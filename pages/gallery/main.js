@@ -178,8 +178,8 @@ function renderHome() {
   return shell(`
     <section class="shell hero">
       <div class="hero-kicker">Complete runnable cases</div>
-      <h1>LangChain Gallery V2</h1>
-      <p>按你要完成的事情组织完整案例：看结果、配环境、复制代码、用本机模型跑通、改成自己的应用。</p>
+      <h1>${escapeHtml(state.bundle.title || "Operation Gallery")}</h1>
+      <p>按你要完成的事情组织完整案例：看结果、配环境、复制代码、本地跑通、改成自己的应用。</p>
       ${searchBox()}
       <div class="stats">
         <span class="chip">${stats.cases} 个完整案例</span>
