@@ -72,10 +72,12 @@ def main() -> None:
     meta_path = CONTENT / "meta.json"
     meta = load_json(meta_path) if meta_path.exists() else {}
     title = meta.get("title", "Operation Gallery")
+    description = meta.get("description") or meta.get("blurb") or ""
 
     bundle = {
         "generated": True,
         "title": title,
+        "description": description,
         "taxonomy": taxonomy,
         "versions": versions,
         "refs": refs,

@@ -25,65 +25,65 @@ THEMES = [
 ]
 
 DESCRIPTIONS = {
-    "torch": "张量计算、神经网络、GPU 运算",
-    "transformers": "加载、运行、训练预训练模型",
-    "tokenizers": "Tokenizer 实现与文本编码",
-    "datasets": "数据集加载、清洗、处理",
-    "safetensors": "模型权重存储",
-    "accelerate": "多 GPU、混合精度、分布式训练",
-    "peft": "LoRA 等参数高效微调",
-    "trl": "SFT、DPO、GRPO 等后训练",
-    "bitsandbytes": "量化与显存优化",
-    "openai": "OpenAI API 调用",
-    "anthropic": "Claude API 调用",
-    "google-genai": "Gemini API 调用",
-    "ollama": "本地模型调用",
-    "litellm": "多模型供应商统一接口、路由与重试",
-    "pydantic": "数据结构定义、类型验证",
-    "instructor": "LLM 结构化输出",
-    "tiktoken": "Token 计算与编码",
-    "tenacity": "自动重试机制",
-    "jsonschema": "JSON Schema 数据验证",
-    "rapidfuzz": "文本模糊匹配",
-    "sentence-transformers": "Embedding、语义相似度、Reranking",
-    "qdrant-client": "Qdrant 向量数据库客户端",
-    "chromadb": "Chroma 向量数据库",
-    "pymilvus": "Milvus 向量数据库客户端",
-    "llama-index": "数据接入、索引、RAG",
-    "pymupdf": "PDF 解析",
-    "python-docx": "Word 文档解析",
-    "unstructured": "多格式文档解析",
-    "langchain": "LLM 应用组件与 Agent 开发",
-    "langgraph": "Agent 状态管理、图工作流",
-    "mcp": "MCP 协议 Python SDK",
-    "pydantic-ai": "类型安全的 Agent 开发",
-    "smolagents": "轻量级 Agent 开发",
-    "crewai": "多 Agent 协作",
-    "dspy": "程序化设计与优化 LLM 程序",
-    "fastapi": "构建 AI 服务 API",
-    "uvicorn": "ASGI 服务运行器",
-    "httpx": "同步与异步 HTTP 请求",
-    "vllm": "高性能 LLM 推理与服务",
-    "ray": "分布式计算与任务调度",
-    "sse-starlette": "服务端事件流式输出",
-    "pytest": "自动化测试",
-    "ragas": "RAG 质量评估",
-    "deepeval": "LLM 应用测试与评估",
-    "langfuse": "LLM 调用追踪、成本与监控",
-    "mlflow": "实验、模型与评估管理",
-    "opentelemetry": "系统级可观测性",
-    "asyncio": "异步编程、并发任务",
-    "concurrent.futures": "线程池、进程池",
-    "multiprocessing": "多进程计算",
-    "threading": "多线程",
-    "subprocess": "调用外部程序、执行命令",
-    "logging": "日志管理",
-    "typing": "类型系统与类型注解",
-    "dataclasses": "数据类定义",
-    "json": "JSON 数据处理",
-    "sqlite3": "本地数据库",
-    "pathlib": "文件系统与路径操作",
-    "contextlib": "上下文管理、资源生命周期",
+    "torch": "PyTorch：张量计算与神经网络框架，支撑 GPU/CPU 上的模型定义、训练与推理。",
+    "transformers": "Hugging Face Transformers：加载、运行与微调主流预训练语言模型与多模态模型。",
+    "tokenizers": "Hugging Face Tokenizers：高性能分词与编解码，把文本变成模型可用的 token。",
+    "datasets": "Hugging Face Datasets：加载、清洗、映射与切分训练/评测数据。",
+    "safetensors": "SafeTensors：安全、快速的模型权重存取格式，替代不安全的 pickle 权重。",
+    "accelerate": "Hugging Face Accelerate：用同一套训练代码切换单机/多卡、混合精度与分布式。",
+    "peft": "PEFT：LoRA 等参数高效微调，在少改原模型权重的前提下适配下游任务。",
+    "trl": "TRL：面向 SFT、DPO、GRPO 等大模型后训练与对齐流程。",
+    "bitsandbytes": "bitsandbytes：8bit/4bit 量化与显存优化，降低大模型加载与训练成本（通常需 CUDA）。",
+    "openai": "OpenAI Python SDK：调用 Chat Completions、Embeddings、Tools 等 OpenAI 兼容接口。",
+    "anthropic": "Anthropic SDK：调用 Claude 对话、工具与流式输出接口。",
+    "google-genai": "Google GenAI SDK：调用 Gemini 文本、多模态与生成接口。",
+    "ollama": "Ollama：在本机拉取并运行开源模型，提供原生 API 与 OpenAI 兼容端点。",
+    "litellm": "LiteLLM：用统一 completion 接口对接多家模型供应商，并支持路由、回退与重试。",
+    "pydantic": "Pydantic：用类型注解定义数据结构并做运行时校验，是 LLM 结构化输入输出的基础。",
+    "instructor": "Instructor：让 LLM 直接返回经 Pydantic 校验的结构化对象，并支持失败重试。",
+    "tiktoken": "tiktoken：按模型编码计算与截断 token，用于上下文预算与计费估算。",
+    "tenacity": "Tenacity：声明式重试与退避，处理 API 抖动、限流与瞬时失败。",
+    "jsonschema": "jsonschema：按 JSON Schema 校验字典/配置，常用于工具参数与 API 载荷检查。",
+    "rapidfuzz": "RapidFuzz：高速模糊字符串匹配，用于检索纠错、近义路由与去重。",
+    "sentence-transformers": "Sentence Transformers：文本向量化、语义相似度与 Cross-Encoder 重排。",
+    "qdrant-client": "Qdrant 客户端：写入、检索与过滤向量，搭建本地或远端向量库。",
+    "chromadb": "Chroma：轻量向量数据库，适合本地 RAG 原型与嵌入检索。",
+    "pymilvus": "PyMilvus：Milvus/Milvus Lite 客户端，管理大规模向量集合与相似度搜索。",
+    "llama-index": "LlamaIndex：文档接入、索引与查询引擎，快速搭建 RAG 应用。",
+    "pymupdf": "PyMuPDF：读写 PDF，抽取文本、图片、目录与页面结构。",
+    "python-docx": "python-docx：创建与解析 Word（.docx）段落、表格与样式。",
+    "unstructured": "Unstructured：把 PDF/HTML/文本等多种文档切成可用元素，服务 RAG 入库。",
+    "langchain": "LangChain：LLM 应用组件库，覆盖 Agent、工具、检索与链式编排。",
+    "langgraph": "LangGraph：用状态图编排 Agent 工作流，支持分支、循环、并行与人工介入。",
+    "mcp": "MCP Python SDK：实现 Model Context Protocol 的工具/资源服务与客户端调用。",
+    "pydantic-ai": "PydanticAI：类型安全的 Agent 框架，强调依赖注入与结构化结果。",
+    "smolagents": "Smolagents：轻量 Agent 运行时，支持代码执行型与工具调用型智能体。",
+    "crewai": "CrewAI：多 Agent 角色协作与任务编排，适合分工流水线。",
+    "dspy": "DSPy：把 LLM 程序写成可组合模块，并用优化器改进提示与权重。",
+    "fastapi": "FastAPI：高性能异步 Web 框架，适合暴露 AI 服务 HTTP API。",
+    "uvicorn": "Uvicorn：ASGI 服务器，用于运行 FastAPI/Starlette 等异步应用。",
+    "httpx": "HTTPX：同步/异步 HTTP 客户端，调用模型服务与内部 API。",
+    "vllm": "vLLM：高吞吐 LLM 推理引擎，提供高效批量生成与 OpenAI 兼容服务。",
+    "ray": "Ray：分布式任务与 Actor 运行时，用于并行推理、数据与训练作业。",
+    "sse-starlette": "sse-starlette：在 Starlette/FastAPI 中输出 Server-Sent Events 流。",
+    "pytest": "pytest：Python 测试框架，组织 AI 应用的单元、集成与回归测试。",
+    "ragas": "Ragas：评估 RAG 质量（忠实度、相关性等），量化检索与回答表现。",
+    "deepeval": "DeepEval：LLM 应用评测与断言，把生成质量写进测试流水线。",
+    "langfuse": "Langfuse：追踪 LLM 调用链、延迟、成本与提示版本。",
+    "mlflow": "MLflow：实验跟踪、模型登记与评测结果管理。",
+    "opentelemetry": "OpenTelemetry：统一采集 traces/metrics，观测服务与 LLM 调用链路。",
+    "asyncio": "asyncio：Python 异步并发原语，适合并行请求模型与 I/O 密集任务。",
+    "concurrent.futures": "concurrent.futures：线程池/进程池，简化并行下载、CPU 与阻塞调用。",
+    "multiprocessing": "multiprocessing：多进程并行，绕过 GIL 做 CPU 密集计算。",
+    "threading": "threading：多线程并发，处理 I/O 等待与后台任务。",
+    "subprocess": "subprocess：安全调用外部命令与工具进程。",
+    "logging": "logging：结构化日志与分级输出，记录 Agent/服务运行过程。",
+    "typing": "typing：类型注解与 Protocol/TypedDict，提升 LLM 工程代码可维护性。",
+    "dataclasses": "dataclasses：轻量数据类，快速定义配置与消息结构。",
+    "json": "json：JSON 编解码，处理模型输入输出与配置文件。",
+    "sqlite3": "sqlite3：内置本地数据库，适合样例存储、缓存与简单 Agent 记忆。",
+    "pathlib": "pathlib：面向对象的路径操作，管理数据集、权重与案例文件。",
+    "contextlib": "contextlib：上下文管理工具，规范资源获取/释放与临时环境。",
 }
 
 
@@ -152,22 +152,49 @@ def main() -> None:
 
             dest = OUT / "artifacts" / theme_id / pkg
             dest.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(bpath, dest / "bundle.json")
 
             meta_path = pkg_dir / "content" / "meta.json"
             title = f"{pkg} Gallery"
+            description = DESCRIPTIONS.get(pkg, "")
             if meta_path.exists():
                 try:
-                    title = json.loads(meta_path.read_text(encoding="utf-8")).get("title", title)
+                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                    title = meta.get("title", title)
+                    description = meta.get("description") or meta.get("blurb") or description
                 except Exception:
                     pass
+            if not description:
+                description = f"{pkg}：完整可运行操作案例库。"
+
+            # Inject package intro into published bundle for the shared viewer.
+            bundle = json.loads(bpath.read_text(encoding="utf-8"))
+            bundle["title"] = bundle.get("title") or title
+            bundle["description"] = description
+            (dest / "bundle.json").write_text(
+                json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+
+            # Keep source meta in sync for local rebuilds.
+            try:
+                meta_obj = {}
+                if meta_path.exists():
+                    meta_obj = json.loads(meta_path.read_text(encoding="utf-8"))
+                meta_obj["title"] = meta_obj.get("title") or title
+                meta_obj["package"] = meta_obj.get("package") or pkg
+                meta_obj["description"] = description
+                meta_path.parent.mkdir(parents=True, exist_ok=True)
+                meta_path.write_text(
+                    json.dumps(meta_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                )
+            except Exception:
+                pass
 
             galleries.append(
                 {
                     "theme": theme_id,
                     "package": pkg,
                     "title": title,
-                    "description": DESCRIPTIONS.get(pkg, title),
+                    "description": description,
                     "priority": priorities.get(pkg, "?"),
                     "cases": case_count(theme_id, pkg, bpath),
                     "href": f"./gallery/?theme={theme_id}&pkg={pkg}",
