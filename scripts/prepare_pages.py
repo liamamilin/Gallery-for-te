@@ -155,12 +155,12 @@ def main() -> None:
 
             meta_path = pkg_dir / "content" / "meta.json"
             title = f"{pkg} Gallery"
+            # Package purpose copy is authoritative for the hero intro.
             description = DESCRIPTIONS.get(pkg, "")
             if meta_path.exists():
                 try:
                     meta = json.loads(meta_path.read_text(encoding="utf-8"))
                     title = meta.get("title", title)
-                    description = meta.get("description") or meta.get("blurb") or description
                 except Exception:
                     pass
             if not description:
