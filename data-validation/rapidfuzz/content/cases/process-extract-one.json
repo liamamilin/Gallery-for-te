@@ -1,0 +1,54 @@
+{
+  "id": "process-extract-one",
+  "domain": "search-candidates",
+  "group": "extract",
+  "level": "basic",
+  "title": "extractOne：从名单里取最相似的一项",
+  "goal": "用 process.extractOne 在固定候选列表中找出最佳匹配；演示默认 WRatio、预处理与低分仍返回最高项的行为。",
+  "result": {
+    "summary": "『cowboys』命中 Dallas Cowboys；带 default_process 时『NEW YORK jets!!!』得 100 分命中 New York Jets；无关查询仍返回最高分项而非 None。",
+    "sample": "== 默认 WRatio，无预处理 ==\n结果: ('Dallas Cowboys', …, 3)\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install rapidfuzz==3.14.5"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["rapidfuzz"],
+  "run": "python examples/process_extract_one.py",
+  "input": "候选名单写死；查询字符串在脚本内。",
+  "explain": [
+    {
+      "target": "process.extractOne",
+      "text": "返回 (choice, score, index)；choices 为 Mapping 时第三项是 key。默认 scorer=fuzz.WRatio。"
+    },
+    {
+      "target": "utils.default_process",
+      "text": "转小写并去掉非字母数字字符，常显著提高真实用户输入的命中率。"
+    },
+    {
+      "target": "无 cutoff 时的行为",
+      "text": "即使分数很低也会返回『相对最好』的一项；需要『不够像就当作没有』请用 score_cutoff（见 score-cutoff-filter）。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换 scorer",
+      "how": "传 scorer=fuzz.ratio 或 fuzz.partial_ratio。"
+    },
+    {
+      "change": "用 dict 候选",
+      "how": "choices={'a': 'Dallas Cowboys', ...}，返回值第三项变为 key。"
+    }
+  ],
+  "limits": "返回值不是『是否足够像』的判定；生产路由务必加 score_cutoff。",
+  "refs": ["rapidfuzz-process", "rapidfuzz-usage"],
+  "tags": ["extractOne", "WRatio", "default_process"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["process-extract-topk", "score-cutoff-filter", "route-query-to-tools"]
+}

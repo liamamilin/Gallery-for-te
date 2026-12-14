@@ -1,0 +1,74 @@
+{
+  "id": "stop-wait-combo",
+  "domain": "stop-wait",
+  "group": "combine",
+  "level": "standard",
+  "title": "stop / wait / retry 组合：用 | 与 + 拼出完整重试策略",
+  "goal": "stop_any（|）、wait 相加（+）、retry 条件相或（|）三种组合，在同一函数里同时处理异常与无效返回值。",
+  "result": {
+    "summary": "函数第 1 次抛 IOError、第 2 次返回 None、第 3 次返回有效值，被 retry_if_exception_type | retry_if_result 一并重试；另一段验证 stop_after_delay 先于 100 次上限触发。",
+    "sample": "== 异常 + None 混合 ==\n  第 1 次调用\n  第 2 次调用\n  第 3 次调用\n第 3 次得到有效结果\n== stop_after_delay 先于次数触发 ==\n因 stop_after_delay 放弃：远少于 100 次（实际 3 次，随机时序略有差异），耗时 < 1s\nPASS\n（第二段调用次数取决于 sleep 时序，示例只断言 <100 且耗时 <1s）"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/stop_wait_combo.py",
+  "input": "无。",
+  "explain": [
+    {
+      "target": "stop_after_attempt(5) | stop_after_delay(0.3)",
+      "text": "任一条件满足即停止，官方文档的组合写法。"
+    },
+    {
+      "target": "wait_fixed(0.01) + wait_random(0, 0.01)",
+      "text": "wait 对象相加表示等待时间相加：固定基础 + 随机抖动。"
+    },
+    {
+      "target": "retry_if_exception_type(IOError) | retry_if_result(is_none)",
+      "text": "重试条件相或：抛 IOError 或返回 None 都重试。"
+    },
+    {
+      "target": "Retrying(...)(fn)",
+      "text": "不用装饰器，直接构造 Retrying 对象调用函数，策略可在运行时拼装。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改成『两者都满足才重试』",
+      "how": "用 & 或 retry_all(...)。"
+    },
+    {
+      "change": "分阶段退避",
+      "how": "wait_chain(wait_fixed(1), wait_fixed(3), wait_fixed(9)) 依次使用。"
+    }
+  ],
+  "limits": "stop_after_delay 依赖真实时钟，调用次数在不同机器上会有差异；示例只断言上下界。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-api"
+  ],
+  "tags": [
+    "stop_any",
+    "wait 相加",
+    "retry_if_result",
+    "组合策略"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑通过（多次运行时第二段调用次数会浮动，断言区间稳定）。"
+  },
+  "related": [
+    "fixed-attempts-basic",
+    "exponential-backoff",
+    "retry-on-result"
+  ]
+}

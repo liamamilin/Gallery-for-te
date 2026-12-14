@@ -1,0 +1,73 @@
+{
+  "id": "computed-field-serializer",
+  "domain": "output",
+  "group": "dump",
+  "level": "standard",
+  "title": "用 computed_field 与 field_serializer 定制输出",
+  "goal": "为 Invoice 加入派生的 total 字段，使用 alias_generator 输出 camelCase，并自定义 Decimal 序列化。",
+  "result": {
+    "summary": "model_dump 含 total；JSON 输出使用 camelCase 且金额保留两位。",
+    "sample": "json   : {\"unitPrice\":\"19.90\",\"quantity\":3,\"taxRate\":\"0.06\",\"total\":\"63.28\"}\n通过字段名也能构造: 2.12"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/computed_field_serializer.py",
+  "input": "脚本内置发票数据。",
+  "explain": [
+    {
+      "target": "@computed_field + @property",
+      "text": "派生值参与序列化与 schema。"
+    },
+    {
+      "target": "alias_generator=to_camel",
+      "text": "批量生成别名。"
+    },
+    {
+      "target": "populate_by_name=True",
+      "text": "同时允许用 Python 字段名构造。"
+    },
+    {
+      "target": "@field_serializer(when_used='json')",
+      "text": "仅在 JSON 输出时生效。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改输出格式",
+      "how": "修改 ser_decimal 返回值。"
+    },
+    {
+      "change": "改别名风格",
+      "how": "换成 to_pascal / to_snake。"
+    }
+  ],
+  "limits": "computed_field 的 property 每次序列化都会重新计算，重计算建议配合 cached_property。",
+  "refs": [
+    "serialization",
+    "alias"
+  ],
+  "tags": [
+    "computed_field",
+    "field_serializer",
+    "alias_generator"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#computed-field-serializer"
+  },
+  "related": [
+    "model-dump-serialization",
+    "model-validator-cross-field"
+  ]
+}

@@ -1,0 +1,535 @@
+{
+  "generated": true,
+  "title": "DeepEval Gallery",
+  "taxonomy": [
+    {
+      "id": "testcase",
+      "name": "测试用例",
+      "description": "构造 LLMTestCase。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "build",
+          "构造用例"
+        ]
+      ]
+    },
+    {
+      "id": "metrics",
+      "name": "指标",
+      "description": "GEval / 启发式或自定义指标。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "geval",
+          "GEval"
+        ],
+        [
+          "custom",
+          "自定义"
+        ],
+        [
+          "relevancy",
+          "AnswerRelevancy"
+        ]
+      ]
+    },
+    {
+      "id": "assert",
+      "name": "断言与运行",
+      "description": "assert_test / evaluate。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "assert",
+          "assert_test"
+        ],
+        [
+          "batch",
+          "evaluate 批跑"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "导入与无密钥策略。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "import",
+          "导入"
+        ],
+        [
+          "mock",
+          "无密钥策略"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "deepeval": "4.3.7",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "deepeval-docs": {
+      "title": "DeepEval Docs",
+      "url": "https://deepeval.com/docs/getting-started"
+    },
+    "deepeval-metrics": {
+      "title": "Metrics",
+      "url": "https://deepeval.com/docs/metrics-introduction"
+    },
+    "deepeval-github": {
+      "title": "GitHub",
+      "url": "https://github.com/confident-ai/deepeval"
+    }
+  },
+  "cases": [
+    {
+      "id": "answer-relevancy-requires-llm",
+      "domain": "metrics",
+      "group": "relevancy",
+      "level": "basic",
+      "title": "AnswerRelevancy 需 LLM（外部）",
+      "goal": "无 Key 诚实跳过。",
+      "result": {
+        "summary": "EXTERNAL 说明。",
+        "sample": "SKIP/EXTERNAL"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "deepeval"
+      ],
+      "run": "python examples/answer_relevancy_requires_llm.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "AnswerRelevancyMetric",
+          "text": "相关性指标。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "阈值",
+          "how": "threshold=0.7"
+        }
+      ],
+      "limits": "需网络与配额。",
+      "refs": [
+        "deepeval-metrics"
+      ],
+      "tags": [
+        "relevancy"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "external",
+        "note": "需外部 API Key；无密钥时诚实说明/跳过",
+        "evidence": "reports/logs/answer_relevancy_requires_llm.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport os\n\ndef main():\n    if not os.getenv(\"OPENAI_API_KEY\"):\n        print(\"SKIP/EXTERNAL: AnswerRelevancyMetric 需要 LLM/Embedding。\")\n        print(\"环境要求: OPENAI_API_KEY + 网络访问。\")\n        print(\"OK: 已诚实标记 external\")\n        return\n    from deepeval.test_case import LLMTestCase\n    from deepeval.metrics import AnswerRelevancyMetric\n    from deepeval import assert_test\n    m = AnswerRelevancyMetric(threshold=0.5)\n    tc = LLMTestCase(input=\"法国首都?\", actual_output=\"巴黎是法国首都。\")\n    assert_test(tc, [m])\n    print(\"OK: AnswerRelevancy 外部评分\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "external"
+    },
+    {
+      "id": "assert-test-custom-metric",
+      "domain": "assert",
+      "group": "assert",
+      "level": "basic",
+      "title": "assert_test 跑自定义指标",
+      "goal": "通过则静默/打印 OK。",
+      "result": {
+        "summary": "不断言失败。",
+        "sample": "OK"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "deepeval"
+      ],
+      "run": "python examples/assert_test_custom_metric.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "assert_test",
+          "text": "pytest 风格断言封装。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多指标",
+          "how": "传入 metrics 列表"
+        }
+      ],
+      "limits": "失败会抛 AssertionError/DeepEvalError。",
+      "refs": [
+        "deepeval-docs"
+      ],
+      "tags": [
+        "assert"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/assert_test_custom_metric.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import KeywordOverlapMetric\nfrom deepeval import assert_test\nfrom deepeval.test_case import LLMTestCase\n\ndef main():\n    tc = LLMTestCase(input=\"q\", actual_output=\"hello world\", expected_output=\"hello\")\n    metric = KeywordOverlapMetric(threshold=0.5)\n    assert_test(tc, [metric])\n    print(\"OK: assert_test 通过自定义 metric\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "build-llm-test-case",
+      "domain": "testcase",
+      "group": "build",
+      "level": "basic",
+      "title": "构造 LLMTestCase",
+      "goal": "input/actual/expected/context。",
+      "result": {
+        "summary": "字段正确。",
+        "sample": "actual=巴黎"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "deepeval"
+      ],
+      "run": "python examples/build_llm_test_case.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "LLMTestCase",
+          "text": "单条评测样本。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "tools",
+          "how": "可加 tools_called 等字段"
+        }
+      ],
+      "limits": "字段随版本扩展。",
+      "refs": [
+        "deepeval-docs"
+      ],
+      "tags": [
+        "testcase"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/build_llm_test_case.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom deepeval.test_case import LLMTestCase\n\ndef main():\n    tc = LLMTestCase(\n        input=\"法国首都是？\",\n        actual_output=\"巴黎\",\n        expected_output=\"巴黎\",\n        retrieval_context=[\"巴黎是法国首都\"],\n    )\n    print(\"input=\", tc.input)\n    print(\"actual=\", tc.actual_output)\n    assert tc.expected_output == \"巴黎\"\n    print(\"OK: LLMTestCase\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "custom-keyword-metric",
+      "domain": "metrics",
+      "group": "custom",
+      "level": "basic",
+      "title": "自定义词重叠 Metric",
+      "goal": "不调用 LLM 的 BaseMetric 子类。",
+      "result": {
+        "summary": "success True。",
+        "sample": "overlap≥0.5"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "deepeval"
+      ],
+      "run": "python examples/custom_keyword_metric.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "BaseMetric.measure",
+          "text": "可插拔指标。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "阈值",
+          "how": "改 threshold"
+        }
+      ],
+      "limits": "非官方指标，便于本地 CI。",
+      "refs": [
+        "deepeval-metrics"
+      ],
+      "tags": [
+        "custom"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/custom_keyword_metric.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import KeywordOverlapMetric\nfrom deepeval.test_case import LLMTestCase\n\ndef main():\n    m = KeywordOverlapMetric(threshold=0.5)\n    tc = LLMTestCase(input=\"q\", actual_output=\"paris is capital\", expected_output=\"paris capital\")\n    score = m.measure(tc)\n    print(\"score=\", score, \"success=\", m.is_successful(), \"reason=\", m.reason)\n    assert m.is_successful()\n    print(\"OK: 自定义非 LLM metric\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "evaluate-batch-custom",
+      "domain": "assert",
+      "group": "batch",
+      "level": "basic",
+      "title": "evaluate 批跑两条用例",
+      "goal": "两条 LLMTestCase + 自定义 metric。",
+      "result": {
+        "summary": "evaluate 返回结果对象。",
+        "sample": "result_type=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "deepeval"
+      ],
+      "run": "python examples/evaluate_batch_custom.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "evaluate",
+          "text": "批量评测入口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "并行",
+          "how": "看文档 hyperparams"
+        }
+      ],
+      "limits": "可能写本地 .deepeval 缓存。",
+      "refs": [
+        "deepeval-docs"
+      ],
+      "tags": [
+        "evaluate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/evaluate_batch_custom.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import KeywordOverlapMetric\nfrom deepeval import evaluate\nfrom deepeval.test_case import LLMTestCase\n\ndef main():\n    cases = [\n        LLMTestCase(input=\"1\", actual_output=\"red apple\", expected_output=\"apple\"),\n        LLMTestCase(input=\"2\", actual_output=\"blue sky\", expected_output=\"sky\"),\n    ]\n    metrics = [KeywordOverlapMetric(threshold=0.4)]\n    result = evaluate(test_cases=cases, metrics=metrics)\n    print(\"result_type=\", type(result).__name__)\n    print(\"OK: evaluate 批跑自定义 metric\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "failing-assert-demo",
+      "domain": "assert",
+      "group": "assert",
+      "level": "basic",
+      "title": "断言失败演示",
+      "goal": "阈值过高导致 assert_test 失败。",
+      "result": {
+        "summary": "捕获异常。",
+        "sample": "caught=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "deepeval"
+      ],
+      "run": "python examples/failing_assert_demo.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "assert_test 失败",
+          "text": "用于理解失败输出。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "阈值",
+          "how": "降低 threshold 可变通过"
+        }
+      ],
+      "limits": "故意失败案例。",
+      "refs": [
+        "deepeval-docs"
+      ],
+      "tags": [
+        "fail"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/failing_assert_demo.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"展示自定义 metric 失败时 assert_test 抛错。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import KeywordOverlapMetric\nfrom deepeval import assert_test\nfrom deepeval.test_case import LLMTestCase\n\ndef main():\n    tc = LLMTestCase(input=\"q\", actual_output=\"zzz\", expected_output=\"apple banana\")\n    metric = KeywordOverlapMetric(threshold=0.9)\n    try:\n        assert_test(tc, [metric])\n        print(\"UNEXPECTED pass\")\n        raise SystemExit(1)\n    except Exception as e:\n        print(\"caught=\", type(e).__name__)\n        print(\"OK: 失败断言按预期抛错\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "geval-requires-llm",
+      "domain": "metrics",
+      "group": "geval",
+      "level": "basic",
+      "title": "GEval 需 LLM（诚实外部）",
+      "goal": "无 Key 打印要求；有 Key 实跑。",
+      "result": {
+        "summary": "无 Key：EXTERNAL 说明。",
+        "sample": "SKIP/EXTERNAL"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "deepeval"
+      ],
+      "run": "python examples/geval_requires_llm.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "GEval",
+          "text": "用准则文本让 LLM 打分。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "准则",
+          "how": "改 criteria"
+        }
+      ],
+      "limits": "默认走 OpenAI。",
+      "refs": [
+        "deepeval-metrics"
+      ],
+      "tags": [
+        "geval"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "external",
+        "note": "需外部 API Key；无密钥时诚实说明/跳过",
+        "evidence": "reports/logs/geval_requires_llm.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport os\nimport sys\n\ndef main():\n    if not os.getenv(\"OPENAI_API_KEY\"):\n        print(\"SKIP/EXTERNAL: GEval 默认需要 OpenAI 兼容 LLM。\")\n        print(\"环境要求: export OPENAI_API_KEY=... 后重跑本脚本。\")\n        print(\"OK: 已诚实标记 external（未伪造 GEval 分数）\")\n        return\n    from deepeval.test_case import LLMTestCase\n    from deepeval.metrics import GEval\n    from deepeval import assert_test\n    metric = GEval(name=\"Correctness\", criteria=\"答案是否正确\", evaluation_params=[\"input\", \"actual_output\", \"expected_output\"], threshold=0.5)\n    tc = LLMTestCase(input=\"1+1?\", actual_output=\"2\", expected_output=\"2\")\n    assert_test(tc, [metric])\n    print(\"OK: GEval 外部评分\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "external"
+    },
+    {
+      "id": "import-probe",
+      "domain": "common",
+      "group": "import",
+      "level": "basic",
+      "title": "导入 deepeval",
+      "goal": "确认包可用。",
+      "result": {
+        "summary": "打印版本。",
+        "sample": "deepeval=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "deepeval"
+      ],
+      "run": "python examples/import_probe.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "import deepeval",
+          "text": "评测框架入口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "升级",
+          "how": "pip install -U deepeval"
+        }
+      ],
+      "limits": "可能拉较多依赖。",
+      "refs": [
+        "deepeval-docs"
+      ],
+      "tags": [
+        "import"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/import_probe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport deepeval\nfrom deepeval.test_case import LLMTestCase\nprint(\"deepeval=\", getattr(deepeval, \"__version__\", \"?\"))\nprint(\"LLMTestCase=\", LLMTestCase)\nprint(\"OK: deepeval 导入\")\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 6,
+    "external": 2,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

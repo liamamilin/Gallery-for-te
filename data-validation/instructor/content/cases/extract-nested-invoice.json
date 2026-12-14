@@ -1,0 +1,58 @@
+{
+  "id": "extract-nested-invoice",
+  "domain": "extract",
+  "group": "nested",
+  "level": "standard",
+  "title": "嵌套发票抽取：Address / Buyer / LineItem + Enum + date",
+  "goal": "用多层 Pydantic 模型抽取一张发票；日期与币种变成 date / Enum；金额合计在 Python 里算，不交给 LLM。",
+  "result": {
+    "summary": "Invoice 含 buyer.address、2 行明细；issue_date=date(2026,3,15)，currency=CNY；本地合计 2397.50。",
+    "sample": "类型检查: issue_date=date, currency=<Currency.CNY: 'CNY'>\n本地计算合计: 2397.50 CNY\nschema 顶层 $defs: ['Address', 'Buyer', 'Currency', 'LineItem']\nOK: 嵌套模型被展开进 JSON Schema，字符串被解析成 date / Enum"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install instructor openai pydantic"],
+    "env": [
+      "OPENAI_API_KEY（可选；未设置则走 Mock）",
+      "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+    ],
+    "files": []
+  },
+  "packages": ["instructor", "openai", "pydantic"],
+  "run": "python examples/extract_nested_invoice.py",
+  "input": "脚本内置中文发票段落（发票号、日期、购买方地址、两行明细、备注）。",
+  "explain": [
+    {
+      "target": "嵌套 BaseModel",
+      "text": "Address → Buyer → Invoice；LineItem 列表在 items。instructor 把子模型放进 JSON Schema 的 $defs。"
+    },
+    {
+      "target": "datetime.date / Enum",
+      "text": "模型返回 ISO 日期字符串与币种代码后，Pydantic 解析成 date 与 Currency 枚举，便于下游类型安全使用。"
+    },
+    {
+      "target": "Invoice.total",
+      "text": "@property 在本地计算 quantity*unit_price；不要让 LLM 做加法，避免算术幻觉。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加税额字段",
+      "how": "在 Invoice 加 tax_rate: float，再用 property 算含税合计。"
+    },
+    {
+      "change": "允许多币种混开",
+      "how": "把 currency 下沉到 LineItem；Invoice 级改为 Optional 或校验一致币种。"
+    }
+  ],
+  "limits": "嵌套越深，模型越容易漏字段；建议保留 max_retries。Mock 不能代表真实抽取正确率。",
+  "refs": ["instructor-quickstart", "instructor-openai"],
+  "tags": ["嵌套模型", "Enum", "date", "发票", "max_retries"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "partial",
+    "note": "2026-12-14 Mock 下实跑通过；合计 2397.50；schema $defs 含 Address/Buyer/Currency/LineItem。无真实 LLM。",
+    "evidence": "reports/logs/extract_nested_invoice.log"
+  },
+  "related": ["extract-basic-user-info", "extract-list-contacts", "enum-classify-ticket"]
+}

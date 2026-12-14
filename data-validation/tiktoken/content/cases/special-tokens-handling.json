@@ -1,0 +1,78 @@
+{
+  "id": "special-tokens-handling",
+  "domain": "tokens",
+  "group": "special",
+  "level": "standard",
+  "title": "特殊 token：默认拒绝、显式放行、当作普通文本",
+  "goal": "理解 <|endoftext|> 等特殊 token 在 encode 时的三种处理方式，并为不可信用户输入选对 API。",
+  "result": {
+    "summary": "默认 encode 抛 ValueError；allowed_special 放行后得到 id 100257；disallowed_special=() 或 encode_ordinary 把它当 13 个普通 token。",
+    "sample": "[默认] ValueError: Encountered text corresponding to disallowed special token '<|endoftext|>'.\n[allowed_special={EOT}] [30537, 15120, 38574, 100257, 30537, 41920, 38574]\n[disallowed_special=()] 13 个 token，不含 100257"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/special_tokens_handling.py",
+  "input": "固定文本「第一段<|endoftext|>第二段」，编码 cl100k_base。",
+  "explain": [
+    {
+      "target": "enc.encode(text)",
+      "text": "默认 disallowed_special='all'：文本里一旦出现特殊 token 字样就抛 ValueError，防止用户输入伪造控制符。"
+    },
+    {
+      "target": "allowed_special={...} / 'all'",
+      "text": "把指定（或全部）特殊 token 字样编码成对应的单个特殊 id。"
+    },
+    {
+      "target": "disallowed_special=() / encode_ordinary",
+      "text": "把字样当普通文本，拆成多个普通 token；encode_ordinary 是等价且略快的写法。"
+    },
+    {
+      "target": "enc.eot_token / is_special_token / special_tokens_set",
+      "text": "查询特殊 token 的元信息。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成 o200k_base",
+      "how": "特殊 token 集合不同，先打印 enc.special_tokens_set 再改 EOT 常量。"
+    },
+    {
+      "change": "只放行自己拼模板用到的控制符",
+      "how": "allowed_special 只写你要用的 token，避免 'all'。"
+    }
+  ],
+  "limits": "是否应放行特殊 token 取决于所接模型/服务的约定；本案例只展示 tiktoken 的编码行为。",
+  "refs": [
+    "tiktoken-core",
+    "tiktoken-public"
+  ],
+  "tags": [
+    "特殊 token",
+    "allowed_special",
+    "disallowed_special",
+    "endoftext",
+    "encode_ordinary",
+    "提示注入"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "cl100k_base 特殊 token：<|endofprompt|> <|endoftext|> <|fim_middle|> <|fim_prefix|> <|fim_suffix|>；eot_token=100257；只放行 EOT 时遇到 <|fim_prefix|> 仍抛 ValueError"
+  },
+  "related": [
+    "custom-encoding-extend",
+    "basic-count-tokens"
+  ]
+}

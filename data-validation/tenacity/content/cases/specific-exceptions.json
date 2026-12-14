@@ -1,0 +1,69 @@
+{
+  "id": "specific-exceptions",
+  "domain": "what-to-retry",
+  "group": "exception",
+  "level": "basic",
+  "title": "只对特定异常重试：网络错误重试，业务错误立即抛出",
+  "goal": "用 retry_if_exception_type 白名单与 retry_if_not_exception_type 黑名单控制哪些异常触发重试。",
+  "result": {
+    "summary": "ConnectionError 重试到第 3 次成功；ValueError 与自定义 ClientError 只调用 1 次就原样抛出；非 ClientError 的其他异常重试后恢复。",
+    "sample": "网络错误: data 调用次数 3\nValueError 立即抛出: 参数非法，重试没有意义 调用次数 1\nClientError 不重试，调用次数 1\n非 ClientError 都重试: recovered 调用次数 3\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/specific_exceptions.py",
+  "input": "无；通过 kind 参数选择触发哪类异常。",
+  "explain": [
+    {
+      "target": "retry_if_exception_type((ConnectionError, TimeoutError))",
+      "text": "白名单：只有命中的异常才重试，其余异常直接向上传播（配合 reraise=True 则是原始异常）。"
+    },
+    {
+      "target": "retry_if_not_exception_type(ClientError)",
+      "text": "黑名单：除 ClientError 外全部重试，对应官方文档中『立即抛出 ClientError』的写法。"
+    },
+    {
+      "target": "wait=lambda retry_state: 0",
+      "text": "wait 可以是接收 retry_state 并返回秒数的普通函数，用于演示时去掉等待。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "按异常消息过滤",
+      "how": "retry_if_exception_message(match=r'timeout')。"
+    },
+    {
+      "change": "按属性过滤",
+      "how": "retry_if_exception(lambda e: getattr(e, 'status_code', 0) >= 500)，见 HTTP 案例。"
+    }
+  ],
+  "limits": "默认策略对所有 Exception 重试，务必显式收窄；不要把 KeyboardInterrupt 等 BaseException 纳入重试。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-api"
+  ],
+  "tags": [
+    "retry_if_exception_type",
+    "retry_if_not_exception_type",
+    "异常过滤"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑通过。"
+  },
+  "related": [
+    "http-local-server-flaky",
+    "reraise-behavior",
+    "retry-on-result"
+  ]
+}

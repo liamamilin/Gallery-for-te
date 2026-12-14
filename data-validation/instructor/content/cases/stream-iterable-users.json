@@ -1,0 +1,54 @@
+{
+  "id": "stream-iterable-users",
+  "domain": "stream",
+  "group": "iterable",
+  "level": "standard",
+  "title": "create_iterable：每解析完一个人就 yield 一条 User",
+  "goal": "一次流式响应里抽出多个人，用 create_iterable 在整表完成前就开始处理已完成的记录。",
+  "result": {
+    "summary": "依次 yield 王安/陈丽/赵强；请求 stream=True；最终共 3 人。",
+    "sample": "yield: {'name': '王安', 'age': 30}\nyield: {'name': '陈丽', 'age': 27}\nyield: {'name': '赵强', 'age': 35}\n共 3 人: ['王安', '陈丽', '赵强']\nOK: create_iterable 在单次流式响应中逐条产出已校验的 User"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install instructor openai pydantic"],
+    "env": [
+      "OPENAI_API_KEY（可选；未设置则走 Mock）",
+      "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+    ],
+    "files": []
+  },
+  "packages": ["instructor", "openai", "pydantic"],
+  "run": "python examples/stream_iterable_users.py",
+  "input": "脚本内置：「会上有三人：王安 30 岁、陈丽 27 岁、赵强 35 岁。」",
+  "explain": [
+    {
+      "target": "create_iterable(response_model=User)",
+      "text": "传入「单条」模型类型；instructor 负责流式拆出多条并逐个校验后 yield。"
+    },
+    {
+      "target": "与 List[User] 的差别",
+      "text": "List/包装模型适合一次拿齐；iterable 适合边收边处理（写库、推送、提前展示）。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "提前结束",
+      "how": "在 for 循环里凑够 N 条就 break；注意仍应关闭底层流（或耗尽）以免挂起连接。"
+    },
+    {
+      "change": "异构记录",
+      "how": "response_model 可用 Union[A, B]（需 mode/provider 支持 anyOf）；见官方 iterable 文档。"
+    }
+  ],
+  "limits": "流在半条记录处断开会抛 IncompleteOutputException；已 yield 的前几条通常仍可用。",
+  "refs": ["instructor-iterable", "instructor-lists"],
+  "tags": ["create_iterable", "stream", "逐条", "多实体"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "partial",
+    "note": "2026-12-14 Mock 下流式逐条产出 3 人，exit 0。无真实 LLM。",
+    "evidence": "reports/logs/stream_iterable_users.log"
+  },
+  "related": ["extract-list-contacts", "stream-partial-user"]
+}

@@ -1,0 +1,72 @@
+{
+  "id": "restricted-imports-codeagent",
+  "domain": "common",
+  "group": "security",
+  "level": "basic",
+  "title": "演示 CodeAgent 导入白名单安全边界",
+  "goal": "用与 CodeAgent 相同的 LocalPythonExecutor 展示：默认允许 math、拒绝 json、授权后放行。",
+  "result": {
+    "summary": "三段执行：math 成功、json 被 InterpreterError 拦截、授权 json 后成功。",
+    "sample": "OK logs='12.0\\n'\\nBLOCKED/ERROR: InterpreterError: Import of json is not allowed...\\nOK logs='{\"a\": 1}'"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -r requirements.txt"
+    ],
+    "env": [],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "smolagents"
+  ],
+  "run": "python examples/restricted_imports_codeagent.py",
+  "input": "无 LLM 任务；直接对解释器喂三段代码。",
+  "explain": [
+    {
+      "target": "BASE_BUILTIN_MODULES",
+      "text": "默认安全导入集合（math、datetime 等），不含 json/os。"
+    },
+    {
+      "target": "additional_authorized_imports",
+      "text": "CodeAgent 同名参数；本案例直接传给 LocalPythonExecutor 以确定性演示。"
+    },
+    {
+      "target": "InterpreterError",
+      "text": "未授权 import 会在执行期失败，不会真正加载模块。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "在真实 Agent 里授权",
+      "how": "CodeAgent(..., additional_authorized_imports=['json','pandas'])。"
+    },
+    {
+      "change": "测试危险模块",
+      "how": "尝试 import os，应被拒绝；切勿在生产授权 os/subprocess。"
+    }
+  ],
+  "limits": "本地执行仍非完整沙箱；高风险场景应改用 executor_type=e2b/docker/modal 等。",
+  "refs": [
+    "secure-code",
+    "guided-tour",
+    "agents-ref"
+  ],
+  "tags": [
+    "安全",
+    "imports",
+    "LocalPythonExecutor",
+    "白名单"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 LocalPythonExecutor：math OK / json blocked / json authorized OK（无 LLM）",
+    "evidence": "research/runs/restricted_imports_codeagent.txt"
+  },
+  "related": [
+    "first-code-agent"
+  ]
+}

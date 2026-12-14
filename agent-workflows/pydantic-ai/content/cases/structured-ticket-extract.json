@@ -1,0 +1,74 @@
+{
+  "id": "structured-ticket-extract",
+  "domain": "structured",
+  "group": "extract",
+  "level": "basic",
+  "title": "把客服文本抽出为 Pydantic 工单",
+  "goal": "用 output_type=SupportTicket 强制返回校验后的结构化字段。",
+  "result": {
+    "summary": "打印 SupportTicket 的 JSON（category/priority/summary/order_id）。",
+    "sample": "{\n  \"category\": \"technical\",\n  \"priority\": \"high\",\n  \"summary\": \"付款成功但未发货\",\n  \"order_id\": \"ORD-88921\"\n}"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -U pydantic-ai"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "pydantic-ai",
+    "pydantic"
+  ],
+  "run": "python examples/structured_ticket_extract.py",
+  "input": "固定客服文本，含订单号 ORD-88921 与发货投诉。",
+  "explain": [
+    {
+      "target": "output_type=SupportTicket",
+      "text": "Agent 保证 result.output 为 SupportTicket 实例，经 Pydantic 校验。"
+    },
+    {
+      "target": "Literal / Field",
+      "text": "枚举与描述进入 JSON Schema，约束模型填槽。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加字段",
+      "how": "在 SupportTicket 增加属性并更新 instructions。"
+    },
+    {
+      "change": "使用 NativeOutput",
+      "how": "对本机较新 Ollama，可改用 NativeOutput(SupportTicket) 做语法约束解码（见官方 ollama 文档）。"
+    }
+  ],
+  "limits": "小模型字段语义可能不准；TestModel 只保证 schema 形状，不保证业务语义。",
+  "refs": [
+    "output",
+    "agents",
+    "ollama"
+  ],
+  "tags": [
+    "structured",
+    "output_type",
+    "Pydantic",
+    "工单"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 Ollama 9b 抽出 technical/high/ORD-88921；TestModel 仅保证 schema 形状",
+    "evidence": "research/VERIFY.md#structured-ticket-extract"
+  },
+  "related": [
+    "first-agent-hello",
+    "deps-context-user"
+  ]
+}

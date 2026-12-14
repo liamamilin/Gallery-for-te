@@ -1,0 +1,60 @@
+{
+  "id": "upload-file",
+  "domain": "payload",
+  "group": "files",
+  "level": "standard",
+  "title": "用 UploadFile 接收 multipart 文件",
+  "goal": "POST /upload 读取文件名、类型与字节内容。",
+  "result": {
+    "summary": "返回 filename/size/preview。",
+    "sample": "上传结果: 200 {'filename': 'note.txt', 'content_type': 'text/plain', 'size': 18, 'preview': 'hello upload\\nline2'}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install 'fastapi[standard]'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "fastapi"
+  ],
+  "run": "python examples/upload_file.py",
+  "input": "脚本构造内存文件 note.txt。",
+  "explain": [
+    {
+      "target": "UploadFile",
+      "text": "对 SpooledTemporaryFile 的异步封装。"
+    },
+    {
+      "target": "File(...)",
+      "text": "标记该参数来自 multipart 文件字段。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "限制大小",
+      "how": "读完后若 len(data)>N 则 raise HTTPException(413)。"
+    }
+  ],
+  "limits": "极大文件应流式落盘，勿一次性 read() 进内存。",
+  "refs": [
+    "request-files",
+    "testing"
+  ],
+  "tags": [
+    "UploadFile",
+    "multipart"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+    "evidence": "reports/VERIFY.md#upload-file"
+  },
+  "related": [
+    "pydantic-request-body",
+    "streaming-sse-response"
+  ]
+}

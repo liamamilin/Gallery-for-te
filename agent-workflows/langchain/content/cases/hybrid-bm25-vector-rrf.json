@@ -1,0 +1,77 @@
+{
+  "id": "hybrid-bm25-vector-rrf",
+  "domain": "rag",
+  "group": "advanced",
+  "level": "advanced",
+  "title": "对同一语料跑 BM25 与向量检索并用 RRF 融合",
+  "goal": "同一批 chunk 分别做 BM25 与向量 similarity_search，用 Reciprocal Rank Fusion 合并排名并打印 top-k id。",
+  "result": {
+    "summary": "打印 bm25 / vector 两路原始 id 列表，以及 RRF 融合后的有序 top-k。",
+    "sample": "=== bm25 ===\n['err-4021', ...]\n=== vector ===\n[...]\n=== rrf_top ===\n- err-4021: ..."
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U rank-bm25"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_EMBED_MODEL=bge-m3:latest"
+    ],
+    "files": [
+      "fixtures/hybrid-bm25-vector-rrf/corpus.md",
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain-openai",
+    "langchain-text-splitters",
+    "langchain-core",
+    "rank-bm25"
+  ],
+  "run": "python examples/hybrid_bm25_vector_rrf.py",
+  "input": "固定查询：ERR-4021 payment declined；语料为 fixtures/hybrid-bm25-vector-rrf/corpus.md。",
+  "explain": [
+    {
+      "target": "bm25_search + RRF",
+      "text": "本地 rank_bm25 召回与向量召回各自产出 id 列表，再 reciprocal rank fusion 融合。"
+    },
+    {
+      "target": "reciprocal_rank_fusion",
+      "text": "按 1/(c+rank) 累加分数，c 默认 60；输出去重后的有序 doc id。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "调整融合常数或权重",
+      "how": "改 rank_constant，或在累加前给某路乘权重。"
+    },
+    {
+      "change": "融合后再生成答案",
+      "how": "取 rrf_top 对应 Document 拼 context，接 ChatOpenAI 作答。"
+    }
+  ],
+  "limits": "本例只演示检索融合，不含生成；向量段依赖本地 embedding；BM25 对中文分词仍弱。 BM25 路径不依赖 langchain-community。",
+  "refs": [
+    "retrieval-optimization",
+    "retrievers",
+    "vectorstores"
+  ],
+  "tags": [
+    "hybrid",
+    "RRF",
+    "BM25",
+    "embedding"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "本机 bge-m3 向量 + BM25 + RRF；融合 top-1 为 err-4021。",
+    "evidence": "research/build-b/VERIFY.md"
+  },
+  "related": [
+    "bm25-keyword-hit",
+    "basic-vector-rag"
+  ]
+}

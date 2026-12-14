@@ -1,0 +1,76 @@
+{
+  "id": "trim-then-ask",
+  "domain": "common",
+  "group": "messages",
+  "level": "basic",
+  "title": "裁剪超长历史后再向模型提问",
+  "goal": "在上下文预算紧张时先 trim_messages，再把裁剪后的消息列表交给本地模型得到回复。",
+  "result": {
+    "summary": "打印裁剪前后消息条数与类型，以及模型对最新问题的回答。",
+    "sample": "before_count=8 types=['system', 'human', 'ai', 'human', 'ai', 'human', 'ai', 'human']\nafter_count=4 types=['system', 'human', 'ai', 'human']\nA: 我们刚才最后讨论的硬件是磁盘。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langchain-openai langchain-core"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langchain-core"
+  ],
+  "run": "python examples/trim_then_ask.py",
+  "input": "多轮硬件相关历史 + 最终问题：我们刚才最后在聊什么硬件？",
+  "explain": [
+    {
+      "target": "trim_messages",
+      "text": "strategy=last + include_system + start_on=human，按预算保留尾部完整轮次。"
+    },
+    {
+      "target": "token_counter=len",
+      "text": "演示用消息条数近似 token；生产应换成真实 tokenizer 或模型计数器。"
+    },
+    {
+      "target": "model.invoke(trimmed)",
+      "text": "裁剪后直接把消息列表交给聊天模型，形成「裁剪 → 提问」完整闭环。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成真实 token 预算",
+      "how": "传入 tiktoken 或模型自带的 get_num_tokens_from_messages。"
+    },
+    {
+      "change": "接入 Agent 多轮线程",
+      "how": "在每次 invoke 前对 checkpointer 读出的 messages 做 trim。"
+    }
+  ],
+  "limits": "len 计数不是真实 token；含 tool 消息时需注意成对保留，避免裁掉 tool_call 对应结果。",
+  "refs": [
+    "messages"
+  ],
+  "tags": [
+    "trim_messages",
+    "上下文",
+    "历史裁剪"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "trim 后本地模型实跑 EXIT:0",
+    "evidence": "research/build-f/VERIFY.md"
+  },
+  "related": [
+    "stream-chat-tokens-gather",
+    "init-chat-model-timeout"
+  ]
+}

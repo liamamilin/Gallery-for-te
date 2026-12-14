@@ -1,0 +1,78 @@
+{
+  "id": "batch-count-documents",
+  "domain": "budget",
+  "group": "batch",
+  "level": "standard",
+  "title": "批量统计多篇文档的 token 并按预算装箱",
+  "goal": "用 encode_ordinary_batch 多线程编码一批文档，汇总 token 分布，找出超限文档，并按每批 token 上限装箱。",
+  "result": {
+    "summary": "对 2000 篇合成文档批量编码，结果与逐条编码完全一致；统计总数、平均值、超限篇数与装箱批数。",
+    "sample": "文档数 = 2000，token 总数 = 100717，平均 = 50.4，最大 = 140\n单篇上限 100 tokens：285 篇超限\n按每批 ≤ 2000 tokens 装箱 -> 52 批"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/batch_count_documents.py",
+  "input": "脚本用 5 条固定种子文本按规则合成 2000 篇文档（可复现，无外部文件）。",
+  "explain": [
+    {
+      "target": "enc.encode_ordinary_batch(docs, num_threads=8)",
+      "text": "线程池并行调用 encode_ordinary；返回与输入同序的 token 列表。"
+    },
+    {
+      "target": "assert batched == sequential",
+      "text": "与逐条编码比对，确认结果一致。"
+    },
+    {
+      "target": "贪心装箱",
+      "text": "顺序累加，超出批预算就开新批；单篇超过批预算时独占一批。"
+    },
+    {
+      "target": "encode_batch",
+      "text": "默认同样拒绝特殊 token 字样，统计用户文本请用 encode_ordinary_batch。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "读取真实文档",
+      "how": "把 make_docs 换成读取目录下 *.txt。"
+    },
+    {
+      "change": "调整线程数",
+      "how": "改 num_threads；请用自己的数据实测，不要想当然。"
+    }
+  ],
+  "limits": "本样例文档很短（平均约 50 tokens），实测批量版（约 28 ms）反而慢于逐条（约 11 ms），线程开销占主导；批量的收益需用大文档自行评估，耗时数字随机器变化，不要当作基准。",
+  "refs": [
+    "tiktoken-core",
+    "tiktoken-readme"
+  ],
+  "tags": [
+    "批量",
+    "encode_ordinary_batch",
+    "多线程",
+    "装箱",
+    "token 预算",
+    "文档统计"
+  ],
+  "kind": "工程实践",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。耗时仅作参考。",
+    "evidence": "2000 篇：token 总数 100717、平均 50.4、最大 140；batched == sequential 断言通过；285 篇 > 100 tokens；52 批"
+  },
+  "related": [
+    "basic-count-tokens",
+    "chunk-text-by-tokens"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "generic-api-response",
+  "domain": "define-parse",
+  "group": "nested",
+  "level": "advanced",
+  "title": "用泛型 ApiResponse[Page[T]] 复用分页响应结构",
+  "goal": "定义 Page[T] 与 ApiResponse[T]，用不同类型参数校验 User 与 Product 的 API 响应。",
+  "result": {
+    "summary": "同一泛型对不同数据类型生效，内层错误路径精确到 data.items.0.id。",
+    "sample": "ok=True data=Page[User](items=[User(id=1, name='Ada')], total=1, page=1) error=None\ndata.items[0] 类型: User\n错误 loc: [('data', 'items', 0, 'id'), ('data', 'items', 0, 'name')]"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/generic_api_response.py",
+  "input": "脚本内置响应 JSON。",
+  "explain": [
+    {
+      "target": "BaseModel, Generic[T]",
+      "text": "pydantic v2 支持泛型模型。"
+    },
+    {
+      "target": "ApiResponse[Page[User]]",
+      "text": "参数化后产生新的具体模型类。"
+    },
+    {
+      "target": "T | None",
+      "text": "可选 data 字段。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的响应",
+      "how": "把 User 替换为业务模型即可。"
+    }
+  ],
+  "limits": "未参数化的 Page 会把 T 当作 Any，不会校验内层类型。",
+  "refs": [
+    "models",
+    "fields"
+  ],
+  "tags": [
+    "Generic",
+    "泛型",
+    "API"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#generic-api-response"
+  },
+  "related": [
+    "nested-models-order"
+  ]
+}

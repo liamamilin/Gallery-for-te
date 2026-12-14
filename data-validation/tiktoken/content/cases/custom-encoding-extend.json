@@ -1,0 +1,73 @@
+{
+  "id": "custom-encoding-extend",
+  "domain": "tokens",
+  "group": "custom",
+  "level": "advanced",
+  "title": "基于 cl100k_base 扩展自定义特殊 token（ChatML 风格）",
+  "goal": "按 tiktoken README 的方式一，构造带 <|im_start|>/<|im_end|> 的新 Encoding，用于自研模型或离线预处理。",
+  "result": {
+    "summary": "扩展编码把 ChatML 模板编成 10 个 token（含 2 个 <|im_start|> 与 1 个 <|im_end|>），基础编码则拆成 24 个普通 token。",
+    "sample": "新增的特殊 token：['<|im_end|>', '<|im_start|>']\ncl100k_base：24 tokens\ncl100k_im ：10 tokens  ids = [100264, 882, 198, 57668, 53901, 100265, 198, 100264, 78191, 198]"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/custom_encoding_extend.py",
+  "input": "固定 ChatML 片段「<|im_start|>user\\n你好<|im_end|>\\n<|im_start|>assistant\\n」。",
+  "explain": [
+    {
+      "target": "tiktoken.Encoding(name=..., pat_str=..., mergeable_ranks=..., special_tokens=...)",
+      "text": "复用 cl100k_base 的正则与合并表，仅扩充特殊 token；README 要求改了特殊 token 集合就必须换名字。"
+    },
+    {
+      "target": "base._pat_str / _mergeable_ranks / _special_tokens",
+      "text": "README 示例直接取私有属性；README 同时提示生产中应直接加载参数。"
+    },
+    {
+      "target": "enc.encode(prompt, allowed_special={...})",
+      "text": "仍需显式放行，否则默认抛 ValueError。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的特殊 token 与 id",
+      "how": "改 special_tokens 字典；id 必须不与已有 token 冲突。"
+    },
+    {
+      "change": "让 get_encoding 能按名字找到",
+      "how": "改用 README 的 tiktoken_ext 插件机制（本案例未实测）。"
+    }
+  ],
+  "limits": "OpenAI 官方模型并不识别这两个 id，别用它给官方 API 计费或拼请求；n_vocab 仍为 100277，因为 n_vocab 取最大 id+1，而新 id 小于已有的 100276。插件注册方式未实测。",
+  "refs": [
+    "tiktoken-readme",
+    "tiktoken-core"
+  ],
+  "tags": [
+    "自定义编码",
+    "Encoding",
+    "ChatML",
+    "im_start",
+    "special_tokens",
+    "扩展"
+  ],
+  "kind": "官方示例改写",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "基础 cl100k_base 24 tokens；cl100k_im 10 tokens；100264 出现 2 次、100265 出现 1 次；decode 往返一致；未放行时 ValueError"
+  },
+  "related": [
+    "special-tokens-handling"
+  ]
+}

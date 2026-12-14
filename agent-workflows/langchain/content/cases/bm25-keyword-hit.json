@@ -1,0 +1,68 @@
+{
+  "id": "bm25-keyword-hit",
+  "domain": "rag",
+  "group": "retrieve",
+  "level": "basic",
+  "title": "用 BM25 精确命中错误码文档",
+  "goal": "从本地 error_codes.md 解析 ERR-* 行，对查询 ERR-4021 做 BM25 关键词召回并打印命中。",
+  "result": {
+    "summary": "命中 id=ERR-4021 的支付拒付说明行。",
+    "sample": "ERR-4021 ERR-4021 Payment declined by the issuing bank..."
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-core rank-bm25"
+    ],
+    "env": [],
+    "files": [
+      "fixtures/bm25-keyword-hit/error_codes.md"
+    ]
+  },
+  "packages": [
+    "langchain-core",
+    "rank-bm25"
+  ],
+  "run": "python examples/bm25_keyword_hit.py",
+  "input": "固定查询：ERR-4021；语料为 fixtures/bm25-keyword-hit/error_codes.md 中的错误码行。",
+  "explain": [
+    {
+      "target": "bm25_search (rank_bm25)",
+      "text": "用 rank_bm25.BM25Okapi 对 Document 列表打分排序，不依赖已日落的 langchain-community BM25Retriever。"
+    },
+    {
+      "target": "ERR-* 行解析",
+      "text": "按行加载错误码，把码本身写入 metadata.id，便于精确命中断言。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "返回前 3 条",
+      "how": "构造时设 k=3，再循环打印 hits。"
+    },
+    {
+      "change": "换成自己的错误码表",
+      "how": "编辑 fixtures/bm25-keyword-hit/error_codes.md，保持每行以 ERR- 开头。"
+    }
+  ],
+  "limits": "默认空白分词；中文长句命中弱，精确码/英文词更稳。无聊天与 embedding，可离线 local。 刻意避免 langchain-community sunset 警告。",
+  "refs": [
+    "retrievers",
+    "rag"
+  ],
+  "tags": [
+    "BM25",
+    "keyword",
+    "error-code"
+  ],
+  "kind": "第三方扩展",
+  "verification": {
+    "status": "local",
+    "note": "无模型；BM25 精确命中 ERR-4021。",
+    "evidence": "research/build-b/VERIFY.md"
+  },
+  "related": [
+    "hybrid-bm25-vector-rrf",
+    "basic-vector-rag"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "id": "discriminated-union-events",
+  "domain": "variant",
+  "group": "union",
+  "level": "standard",
+  "title": "用 discriminated union 按 type 分派事件模型",
+  "goal": "一个事件列表里混合 click / key / scroll 三种结构，按 type 字段精确分派。",
+  "result": {
+    "summary": "每个元素被解析为对应子模型；缺字段/未知 type 的错误只指向命中的分支。",
+    "sample": "Click type='click' x=10 y=20\nKeyPress type='key' key='Enter'\nScroll type='scroll' delta=-3.5\n缺字段 : (0, 'click', 'y') missing\n未知 type: union_tag_invalid"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/discriminated_union_events.py",
+  "input": "脚本内置事件列表。",
+  "explain": [
+    {
+      "target": "Literal[...]",
+      "text": "每个子模型用 Literal 固定标签值。"
+    },
+    {
+      "target": "Field(discriminator='type')",
+      "text": "按标签直接选分支，报错更清晰且更快。"
+    },
+    {
+      "target": "TypeAdapter(list[Event])",
+      "text": "对非 BaseModel 的类型标注做校验。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "新增事件类型",
+      "how": "新建带 Literal 的子模型并加入 Union。"
+    },
+    {
+      "change": "标签嵌套在对象里",
+      "how": "可使用 Discriminator + Tag 的 callable 方式。"
+    }
+  ],
+  "limits": "所有分支必须有 Literal 标签字段；未知 type 会报 union_tag_invalid。",
+  "refs": [
+    "unions",
+    "type-adapter"
+  ],
+  "tags": [
+    "Union",
+    "discriminator",
+    "Literal"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#discriminated-union-events"
+  },
+  "related": [
+    "type-adapter-no-model"
+  ]
+}

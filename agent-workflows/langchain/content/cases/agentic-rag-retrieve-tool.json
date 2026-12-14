@@ -1,0 +1,86 @@
+{
+  "id": "agentic-rag-retrieve-tool",
+  "domain": "rag",
+  "group": "advanced",
+  "level": "standard",
+  "title": "用 create_agent 把 BM25 检索暴露为 tool，由模型决定是否检索",
+  "goal": "知识库问答走 retrieve tool 再 grounded 作答；闲聊不触发检索。演示 Agentic RAG 相对 2-Step RAG 的「按需检索」。",
+  "result": {
+    "summary": "分别打印知识问题与闲聊的 retrieve_called 标志及最终回答。",
+    "sample": "=== knowledge ===\nretrieve_called: True\nanswer: ...30 days...\n=== chitchat ===\nretrieve_called: False\nanswer: ..."
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain langchain-openai langchain-text-splitters langchain-core rank-bm25 langgraph"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "fixtures/agentic-rag-retrieve-tool/policy.md",
+      "examples/_bm25_local.py",
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langchain-text-splitters",
+    "langchain-core",
+    "rank-bm25",
+    "langgraph"
+  ],
+  "run": "python examples/agentic_rag_retrieve_tool.py",
+  "input": "知识问：How many days do I have to return an unused item？闲聊：Hi, how are you today？语料为 fixtures 政策 Markdown。",
+  "explain": [
+    {
+      "target": "@tool retrieve (content_and_artifact)",
+      "text": "用本地 _bm25_local.bm25_search 召回，返回序列化文本 + Document artifact；不依赖 langchain-community BM25Retriever。"
+    },
+    {
+      "target": "create_agent",
+      "text": "system prompt 规定政策问题必须 retrieve、闲聊禁止检索；脚本根据消息历史打印 retrieve_called。"
+    },
+    {
+      "target": "MarkdownHeaderTextSplitter",
+      "text": "按 # 标题切块并写入稳定 chunk id，便于观察命中段落。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成向量检索",
+      "how": "把 retrieve 内 BM25 换成 InMemoryVectorStore.similarity_search，并配置本地 embedding。"
+    },
+    {
+      "change": "换知识库",
+      "how": "替换 fixtures/agentic-rag-retrieve-tool/policy.md 或加载多文件目录。"
+    }
+  ],
+  "limits": "BM25 默认空白分词，中文关键词召回弱；本例语料与问题为英文。Agentic 路径延迟高于固定 2-Step。本地 9B 工具调用偶发漏检时需重跑或收紧 prompt。",
+  "refs": [
+    "retrieval-optimization",
+    "create-agent",
+    "tools",
+    "knowledge-base"
+  ],
+  "tags": [
+    "Agentic RAG",
+    "retrieve tool",
+    "BM25",
+    "create_agent"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "Ollama qwen3.5:9b-mlx；知识问 retrieve_called=True 答 30 days；闲聊 False；exit=0 ~25s",
+    "evidence": "research/build-w2be/VERIFY.md"
+  },
+  "related": [
+    "basic-vector-rag",
+    "rag-answer-citations",
+    "bm25-keyword-hit"
+  ]
+}

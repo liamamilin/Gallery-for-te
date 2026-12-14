@@ -1,0 +1,55 @@
+{
+  "id": "queue-producer-consumer",
+  "domain": "pipeline",
+  "group": "queue",
+  "level": "standard",
+  "title": "Queue 流水线：prompt 生产 → 推理消费",
+  "goal": "生产者把 prompt 放入 asyncio.Queue，消费者取出并产出 ans:*，用 None 哨兵结束。",
+  "result": {
+    "summary": "产出 ans:a/b/c。",
+    "sample": "生产: a\\n消费: ans:a\\n...\\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 仅标准库，无需 pip 安装第三方包"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [],
+  "run": "python examples/queue_producer_consumer.py",
+  "input": "无外部输入；数据在脚本内构造。",
+  "explain": [
+    {
+      "target": "asyncio.Queue",
+      "text": "协程安全队列；maxsize 可反压生产者。"
+    },
+    {
+      "target": "task_done",
+      "text": "与 join() 配对；本例用哨兵结束，仍示范 task_done。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "多消费者",
+      "how": "启动多个 consumer，用多个 None 或计数哨兵。"
+    }
+  ],
+  "limits": "跨进程请用 multiprocessing.Queue；本案例仅单事件循环。",
+  "refs": [
+    "py-asyncio-queue"
+  ],
+  "tags": [
+    "Queue",
+    "流水线"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "event-ready-signal"
+  ]
+}

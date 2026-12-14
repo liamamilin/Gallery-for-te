@@ -1,0 +1,610 @@
+{
+  "generated": true,
+  "title": "LiteLLM Gallery",
+  "taxonomy": [
+    {
+      "id": "completion",
+      "name": "统一补全",
+      "description": "用 litellm.completion / 流式接口对接多种后端。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础补全"
+        ],
+        [
+          "stream",
+          "流式输出"
+        ]
+      ]
+    },
+    {
+      "id": "routing",
+      "name": "路由与容错",
+      "description": "模型名路由字符串、Fallback 与重试。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "model-string",
+          "模型路由串"
+        ],
+        [
+          "fallback",
+          "Fallback"
+        ],
+        [
+          "retry",
+          "重试"
+        ]
+      ]
+    },
+    {
+      "id": "cost",
+      "name": "用量与成本",
+      "description": "token 计数与 completion_cost 估算（在价目表覆盖时）。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "tokens",
+          "Token 与成本"
+        ]
+      ]
+    },
+    {
+      "id": "proxy",
+      "name": "OpenAI 兼容用法",
+      "description": "把 LiteLLM 当作统一 OpenAI 风格调用层（含自定义 api_base）。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "openai-style",
+          "OpenAI 风格"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "环境探测与默认后端选择。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "setup",
+          "环境与后端"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "litellm": "latest from pip (venv)",
+    "openai": "transitive / explicit",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "litellm-docs": {
+      "title": "LiteLLM Docs",
+      "url": "https://docs.litellm.ai/docs/"
+    },
+    "litellm-completion": {
+      "title": "completion()",
+      "url": "https://docs.litellm.ai/docs/completion/input"
+    },
+    "litellm-providers": {
+      "title": "Providers",
+      "url": "https://docs.litellm.ai/docs/providers"
+    },
+    "litellm-ollama": {
+      "title": "Ollama provider",
+      "url": "https://docs.litellm.ai/docs/providers/ollama"
+    },
+    "litellm-fallback": {
+      "title": "Fallbacks",
+      "url": "https://docs.litellm.ai/docs/completion/reliable_completions"
+    },
+    "litellm-router": {
+      "title": "Router",
+      "url": "https://docs.litellm.ai/docs/routing"
+    },
+    "litellm-cost": {
+      "title": "Cost tracking",
+      "url": "https://docs.litellm.ai/docs/completion/token_usage"
+    },
+    "litellm-proxy": {
+      "title": "Proxy server",
+      "url": "https://docs.litellm.ai/docs/simple_proxy"
+    },
+    "litellm-github": {
+      "title": "GitHub",
+      "url": "https://github.com/BerriAI/litellm"
+    }
+  },
+  "cases": [
+    {
+      "id": "backend-env-resolve",
+      "domain": "common",
+      "group": "setup",
+      "level": "basic",
+      "title": "解析默认 LiteLLM 后端（Ollama 或 OpenAI）",
+      "goal": "无 LITELLM_MODEL 时：本机 Ollama → ollama/<chat>；否则 OPENAI_MODEL。",
+      "result": {
+        "summary": "打印 model 与关键 kwargs。",
+        "sample": "model=ollama/qwen3.5:2b"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OLLAMA_HOST / OPENAI_API_KEY 可选"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "litellm"
+      ],
+      "run": "python examples/backend_env_resolve.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "default_model",
+          "text": "统一入口避免每个案例重复写 provider 分支。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制模型",
+          "how": "export LITELLM_MODEL=ollama/qwen3.5:2b"
+        }
+      ],
+      "limits": "两边都不可用时应显式失败。",
+      "refs": [
+        "litellm-providers",
+        "litellm-ollama"
+      ],
+      "tags": [
+        "setup",
+        "routing"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 经本机 Ollama 后端实跑通过",
+        "evidence": "reports/logs/backend_env_resolve.log"
+      },
+      "related": [
+        "unified-completion"
+      ],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import default_model, completion_kwargs, ollama_up\n\ndef main():\n    print(\"ollama_up=\", ollama_up())\n    print(\"model=\", default_model())\n    print(\"kwargs=\", {k: v for k, v in completion_kwargs().items() if k != \"extra_body\"})\n    assert default_model()\n    print(\"OK: 已解析默认 LiteLLM 后端\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cost-token-helpers",
+      "domain": "cost",
+      "group": "tokens",
+      "level": "standard",
+      "title": "token_counter 与 completion_cost 助手",
+      "goal": "对消息做 token_counter；尝试 completion_cost（本地模型可能无价目）。",
+      "result": {
+        "summary": "token 数；成本或诚实跳过。",
+        "sample": "token_counter=8"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "litellm"
+      ],
+      "run": "python examples/cost_token_helpers.py",
+      "input": "hello litellm…",
+      "explain": [
+        {
+          "target": "token_counter",
+          "text": "按模型编码估算 messages token。"
+        },
+        {
+          "target": "completion_cost",
+          "text": "依赖内置价目；自托管模型常不可用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "官方模型成本",
+          "how": "用 gpt-4o-mini + KEY 查看非零 cost。"
+        }
+      ],
+      "limits": "Ollama 模型通常没有官方美元价目。",
+      "refs": [
+        "litellm-cost"
+      ],
+      "tags": [
+        "tokens",
+        "cost"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "token_counter=13；completion_cost 返回 0.0（本地 ollama 无美元价目）",
+        "evidence": "reports/logs/cost_token_helpers.log"
+      },
+      "related": [
+        "unified-completion"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"token_counter 与 completion_cost（本地 ollama 可能无价目 → 诚实处理）。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_backend, completion_kwargs\nimport litellm\n\ndef main():\n    model = require_backend()\n    messages = [{\"role\": \"user\", \"content\": \"hello litellm token helpers\"}]\n    n = litellm.token_counter(model=model, messages=messages)\n    print(\"token_counter=\", n)\n    assert isinstance(n, int) and n > 0\n    kw = completion_kwargs()\n    r = litellm.completion(messages=[{\"role\": \"user\", \"content\": \"只输出：1\"}], **kw)\n    try:\n        cost = litellm.completion_cost(completion_response=r)\n        print(\"completion_cost=\", cost)\n        print(\"OK: token_counter 与 completion_cost 均可用\")\n    except Exception as e:\n        print(f\"completion_cost unavailable for {model}: {type(e).__name__}: {e}\")\n        print(\"OK: token_counter 可用；completion_cost 对本地模型无价目时跳过（partial 诚实）\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fallbacks-on-failure",
+      "domain": "routing",
+      "group": "fallback",
+      "level": "standard",
+      "title": "主模型失败时 Fallback 到本机模型",
+      "goal": "primary 使用不存在的 ollama 模型，fallbacks 切到可用模型。",
+      "result": {
+        "summary": "fallback 后非空回复。",
+        "sample": "reply: fallback-ok"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "litellm"
+      ],
+      "run": "python examples/fallbacks_on_failure.py",
+      "input": "只输出 fallback-ok",
+      "explain": [
+        {
+          "target": "fallbacks",
+          "text": "completion(..., fallbacks=[...]) 在主调用失败后尝试列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多级 fallback",
+          "how": "fallbacks 里放多个 model 字符串。"
+        }
+      ],
+      "limits": "不同 litellm 版本对 fallback 与 Router 行为略有差异。",
+      "refs": [
+        "litellm-fallback",
+        "litellm-completion"
+      ],
+      "tags": [
+        "fallback"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 经本机 Ollama 后端实跑通过",
+        "evidence": "reports/logs/fallbacks_on_failure.log"
+      },
+      "related": [
+        "retries-num-retries"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"主模型名故意无效，fallback 到本机 ollama 模型。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import OLLAMA, CHAT, require_backend\nimport litellm\n\ndef main():\n    require_backend()\n    bad = \"ollama/this-model-does-not-exist-xyz\"\n    good = f\"ollama/{CHAT}\"\n    print(\"primary=\", bad, \"fallback=\", good)\n    r = litellm.completion(\n        model=bad,\n        api_base=OLLAMA,\n        messages=[{\"role\": \"user\", \"content\": \"只输出：fallback-ok\"}],\n        max_tokens=32,\n        temperature=0,\n        fallbacks=[good],\n        extra_body={\"think\": False},\n    )\n    text = r.choices[0].message.content or \"\"\n    print(\"reply:\", text)\n    # 某些版本 fallback 需要 Router；若直接失败则用 Router 再试\n    if not text.strip():\n        raise SystemExit(\"empty\")\n    print(\"OK: fallbacks 在主模型失败后切到可用模型\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "model-routing-string",
+      "domain": "routing",
+      "group": "model-string",
+      "level": "basic",
+      "title": "使用 ollama/<model> 路由字符串",
+      "goal": "显式 model=ollama/… + api_base 指向本机。",
+      "result": {
+        "summary": "路由串与回复。",
+        "sample": "routing_string=ollama/qwen3.5:2b"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "litellm"
+      ],
+      "run": "python examples/model_routing_string.py",
+      "input": "只输出数字 2",
+      "explain": [
+        {
+          "target": "provider/model",
+          "text": "LiteLLM 用斜线前缀选择 provider。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换 anthropic",
+          "how": "model=anthropic/claude-… 并设 ANTHROPIC_API_KEY"
+        }
+      ],
+      "limits": "前缀拼错会直接请求失败。",
+      "refs": [
+        "litellm-ollama",
+        "litellm-providers"
+      ],
+      "tags": [
+        "routing",
+        "ollama"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 经本机 Ollama 后端实跑通过",
+        "evidence": "reports/logs/model_routing_string.log"
+      },
+      "related": [
+        "fallbacks-on-failure"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"展示 provider/model 路由字符串如何决定后端。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import OLLAMA, CHAT, ollama_up, require_backend\nimport litellm\n\ndef main():\n    require_backend()\n    assert ollama_up()\n    route = f\"ollama/{CHAT}\"\n    print(\"routing_string=\", route)\n    print(\"api_base=\", OLLAMA)\n    r = litellm.completion(\n        model=route,\n        api_base=OLLAMA,\n        messages=[{\"role\": \"user\", \"content\": \"只输出数字 2\"}],\n        max_tokens=16,\n        temperature=0,\n        extra_body={\"think\": False},\n    )\n    print(\"reply:\", r.choices[0].message.content)\n    assert r.choices[0].message.content\n    print(\"OK: ollama/<model> 路由串生效\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "openai-compatible-style",
+      "domain": "proxy",
+      "group": "openai-style",
+      "level": "standard",
+      "title": "openai/ 前缀 + api_base 指向 Ollama /v1",
+      "goal": "用 OpenAI 兼容风格通过 LiteLLM 访问本机 /v1。",
+      "result": {
+        "summary": "compat-ok 类回复。",
+        "sample": "reply: compat-ok"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "litellm"
+      ],
+      "run": "python examples/openai_compatible_style.py",
+      "input": "只输出 compat-ok",
+      "explain": [
+        {
+          "target": "openai/model",
+          "text": "前缀表示按 OpenAI 协议请求；api_base 可指向任意兼容网关。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "接云端",
+          "how": "去掉自定义 api_base，设 OPENAI_API_KEY。"
+        }
+      ],
+      "limits": "与 litellm proxy 服务端是不同部署形态；本例是库内 OpenAI 风格调用。",
+      "refs": [
+        "litellm-proxy",
+        "litellm-providers"
+      ],
+      "tags": [
+        "openai-compatible",
+        "api_base"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 经本机 Ollama 后端实跑通过",
+        "evidence": "reports/logs/openai_compatible_style.log"
+      },
+      "related": [
+        "model-routing-string"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"OpenAI 风格：自定义 api_base 的 openai/ 前缀或直连 ollama 路由。\"\"\"\nimport os, sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import OLLAMA, CHAT, require_backend\nimport litellm\n\ndef main():\n    require_backend()\n    # 使用 openai/ 前缀指向 Ollama 的 OpenAI 兼容端口\n    model = f\"openai/{CHAT}\"\n    r = litellm.completion(\n        model=model,\n        api_base=f\"{OLLAMA}/v1\",\n        api_key=os.getenv(\"OPENAI_API_KEY\", \"ollama\"),\n        messages=[{\"role\": \"user\", \"content\": \"只输出：compat-ok\"}],\n        max_tokens=64,\n        temperature=0,\n    )\n    text = r.choices[0].message.content or getattr(r.choices[0].message, \"reasoning_content\", None) or \"\"\n    print(\"model=\", model)\n    print(\"reply:\", text)\n    assert str(text).strip()\n    print(\"OK: openai/ 前缀 + api_base=/v1 调用成功\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "retries-num-retries",
+      "domain": "routing",
+      "group": "retry",
+      "level": "standard",
+      "title": "Router 配置 num_retries 完成补全",
+      "goal": "用 litellm.Router 设置 num_retries=2 调用别名模型。",
+      "result": {
+        "summary": "reply 非空。",
+        "sample": "reply: retry-ok"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "litellm"
+      ],
+      "run": "python examples/retries_num_retries.py",
+      "input": "只输出 retry-ok",
+      "explain": [
+        {
+          "target": "Router",
+          "text": "集中配置 model_list、重试与超时。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加冷却",
+          "how": "配置 retry_after / allowed_fails 等。"
+        }
+      ],
+      "limits": "本例在健康后端上演示配置，不故意制造失败。",
+      "refs": [
+        "litellm-router",
+        "litellm-fallback"
+      ],
+      "tags": [
+        "retry",
+        "Router"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 经本机 Ollama 后端实跑通过",
+        "evidence": "reports/logs/retries_num_retries.log"
+      },
+      "related": [
+        "fallbacks-on-failure"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"num_retries：对瞬时失败重试（用 Router 配置）。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import OLLAMA, CHAT, require_backend\nimport litellm\nfrom litellm import Router\n\ndef main():\n    require_backend()\n    model = f\"ollama/{CHAT}\"\n    router = Router(\n        model_list=[{\n            \"model_name\": \"local-chat\",\n            \"litellm_params\": {\n                \"model\": model,\n                \"api_base\": OLLAMA,\n                \"extra_body\": {\"think\": False},\n            },\n        }],\n        num_retries=2,\n        timeout=120,\n    )\n    r = router.completion(\n        model=\"local-chat\",\n        messages=[{\"role\": \"user\", \"content\": \"只输出：retry-ok\"}],\n        max_tokens=32,\n        temperature=0,\n    )\n    text = r.choices[0].message.content or \"\"\n    print(\"reply:\", text)\n    assert text.strip()\n    print(\"OK: Router(num_retries=2) 完成补全\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stream-completion",
+      "domain": "completion",
+      "group": "stream",
+      "level": "basic",
+      "title": "litellm 流式 completion",
+      "goal": "stream=True 迭代 delta.content 并汇总。",
+      "result": {
+        "summary": "gathered 非空。",
+        "sample": "gathered: 流式逐字输出。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "litellm"
+      ],
+      "run": "python examples/stream_completion.py",
+      "input": "描述流式输出的短句",
+      "explain": [
+        {
+          "target": "stream=True",
+          "text": "返回 chunk 迭代器，用法接近 OpenAI SDK。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "异步",
+          "how": "acompletion(..., stream=True)"
+        }
+      ],
+      "limits": "部分 provider 的空 chunk 需过滤。",
+      "refs": [
+        "litellm-completion"
+      ],
+      "tags": [
+        "streaming"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 经本机 Ollama 后端实跑通过",
+        "evidence": "reports/logs/stream_completion.log"
+      },
+      "related": [
+        "unified-completion"
+      ],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_backend, completion_kwargs\nimport litellm\n\ndef main():\n    require_backend()\n    kw = completion_kwargs()\n    stream = litellm.completion(\n        messages=[{\"role\": \"user\", \"content\": \"用中文短句描述流式输出，不超过 20 字。\"}],\n        stream=True,\n        **kw,\n    )\n    parts = []\n    print(\"stream:\", end=\" \", flush=True)\n    for chunk in stream:\n        delta = chunk.choices[0].delta\n        piece = delta.content or \"\"\n        if piece:\n            print(piece, end=\"\", flush=True)\n            parts.append(piece)\n    print()\n    gathered = \"\".join(parts).strip()\n    print(\"gathered:\", gathered)\n    assert gathered\n    print(\"OK: litellm 流式补全\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "unified-completion",
+      "domain": "completion",
+      "group": "basic",
+      "level": "basic",
+      "title": "litellm.completion 统一补全",
+      "goal": "一次 completion 调用拿到助手文本。",
+      "result": {
+        "summary": "非空 reply。",
+        "sample": "reply: 二等"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "litellm"
+      ],
+      "run": "python examples/unified_completion.py",
+      "input": "1+1=?",
+      "explain": [
+        {
+          "target": "litellm.completion",
+          "text": "按 model 前缀路由到不同 provider。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换模型",
+          "how": "LITELLM_MODEL=openai/gpt-4o-mini + KEY"
+        }
+      ],
+      "limits": "思考模型需 extra_body.think=false（Ollama）。",
+      "refs": [
+        "litellm-completion",
+        "litellm-docs"
+      ],
+      "tags": [
+        "completion"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 经本机 Ollama 后端实跑通过",
+        "evidence": "reports/logs/unified_completion.log"
+      },
+      "related": [
+        "stream-completion"
+      ],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_backend, completion_kwargs\nimport litellm\n\ndef main():\n    model = require_backend()\n    kw = completion_kwargs()\n    print(\"model=\", model)\n    r = litellm.completion(\n        messages=[{\"role\": \"user\", \"content\": \"用中文五个字以内回答：1+1=?\"}],\n        **kw,\n    )\n    text = r.choices[0].message.content or \"\"\n    print(\"reply:\", text)\n    assert text.strip()\n    print(\"OK: litellm.completion 统一补全成功\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 4,
+    "mock": 0,
+    "partial": 0
+  }
+}

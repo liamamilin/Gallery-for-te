@@ -1,0 +1,74 @@
+{
+  "id": "chat-trim-history",
+  "domain": "chat",
+  "group": "trim",
+  "level": "standard",
+  "title": "按 token 预算裁剪对话历史，保留 system 与最近轮次",
+  "goal": "当对话历史超出预算时，保留全部 system 消息并从最新往旧尽量多留消息，总估算不超预算。",
+  "result": {
+    "summary": "18 条消息（估算 430 tokens）在预算 200/120/60 下分别保留 8/5/3 条，估算 180/107/57 tokens；预算小于 system 自身开销时报错。",
+    "sample": "预算 200：保留 8 条，估算 180 tokens\n预算 120：保留 5 条，估算 107 tokens\n预算 60：保留 3 条，估算 57 tokens\n预算过小： system 消息本身（17 tokens）已超过预算 10"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/chat_trim_history.py",
+  "input": "脚本构造 1 条 system + 8 轮问答 + 1 条最后提问，共 18 条中文消息。",
+  "explain": [
+    {
+      "target": "message_cost",
+      "text": "与估算案例相同的规则：每条消息 3 token，name 额外 +1，用 encode_ordinary 计内容。"
+    },
+    {
+      "target": "for m in reversed(rest) ... break",
+      "text": "从最新开始累加，遇到第一条放不下就停止，不「跳着」保留更旧消息，避免上下文断裂。"
+    },
+    {
+      "target": "assert kept[-1] == messages[-1]",
+      "text": "本例用断言确认最新一条消息被保留；这是示例预算下的结果，不是函数的保证（最新消息自身超预算时会被丢弃）。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "成对保留问答",
+      "how": "把 rest 按 user+assistant 成对分组再累加，避免只留下半个轮次。"
+    },
+    {
+      "change": "超限时改为摘要",
+      "how": "被丢弃部分交给模型生成摘要，作为一条 system/assistant 消息放回（本案例不含摘要）。"
+    }
+  ],
+  "limits": "使用的是估算规则（见估算案例），预算务必留余量；当最新单条消息本身超预算时，本实现会只保留 system 而丢掉它，不做内部截断。",
+  "refs": [
+    "cookbook-count-tokens",
+    "tiktoken-core"
+  ],
+  "tags": [
+    "对话历史",
+    "裁剪",
+    "token 预算",
+    "system 消息",
+    "滑动窗口",
+    "上下文窗口"
+  ],
+  "kind": "工程实践",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。估算规则同 Cookbook 写法，未与 API 对照。",
+    "evidence": "完整 430 tokens；预算 200→8 条/180；120→5 条/107；60→3 条/57；预算 10 抛 ValueError"
+  },
+  "related": [
+    "chat-message-token-estimate",
+    "truncate-to-budget"
+  ]
+}

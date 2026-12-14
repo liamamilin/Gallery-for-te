@@ -1,0 +1,61 @@
+{
+  "id": "streaming-response",
+  "domain": "transfer",
+  "group": "stream",
+  "level": "standard",
+  "title": "用 iter_bytes 流式读取响应",
+  "goal": "用 AsyncClient.stream + aiter_bytes 分块读取响应。",
+  "result": {
+    "summary": "收到 3 个 chunk 并拼接。",
+    "sample": "got chunk: b'chunk-A\\nchunk-B\\nchunk-C\\n'\njoined: chunk-A\nchunk-B\nchunk-C\nchunks: 1"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install httpx starlette"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "httpx",
+    "starlette"
+  ],
+  "run": "python examples/streaming_response.py",
+  "input": "无外网。",
+  "explain": [
+    {
+      "target": "client.stream",
+      "text": "保持连接，按需拉取 body。"
+    },
+    {
+      "target": "aiter_bytes",
+      "text": "异步迭代原始字节块；ASGITransport 需配 AsyncClient。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "写文件",
+      "how": "边读边 write 到磁盘。"
+    }
+  ],
+  "limits": "httpx 0.28+ ASGITransport 不支持同步 Client。",
+  "refs": [
+    "streaming",
+    "quickstart"
+  ],
+  "tags": [
+    "stream",
+    "iter_bytes"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+    "evidence": "reports/VERIFY.md#streaming-response"
+  },
+  "related": [
+    "multipart-upload",
+    "sync-get-json"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "field-constraints-ge-le-pattern",
+  "domain": "constrain",
+  "group": "field",
+  "level": "basic",
+  "title": "用 Field 声明数值范围、长度与正则约束",
+  "goal": "在字段上声明 ge/le/gt、min_length/max_length、pattern，一次性报告所有违规项。",
+  "result": {
+    "summary": "合法数据通过；非法数据一次返回 6 个结构化错误（含 type 与 msg）。",
+    "sample": "共 6 个错误:\n  sku       string_pattern_mismatch String should match pattern '^[A-Z]{3}-\\d{4}$'\n  price     greater_than       Input should be greater than 0\n  tags      too_long           List should have at most 3 items after validation, not 4"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/field_constraints_ge_le_pattern.py",
+  "input": "脚本内置一份合法数据与一份全部违规的数据。",
+  "explain": [
+    {
+      "target": "Field(ge=, le=, gt=)",
+      "text": "数值边界约束。"
+    },
+    {
+      "target": "Field(pattern=)",
+      "text": "字符串正则（使用 Rust regex 引擎）。"
+    },
+    {
+      "target": "Annotated[float, Field(...)]",
+      "text": "把约束封装成可复用的类型别名 Percent。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "新增字段规则",
+      "how": "在 Field(...) 中追加 min_length / max_length / multiple_of 等。"
+    },
+    {
+      "change": "复用约束",
+      "how": "把 Annotated 别名放到公共模块。"
+    }
+  ],
+  "limits": "pattern 使用 Rust regex，不支持 lookaround 等特性；需要时改用 field_validator。",
+  "refs": [
+    "fields",
+    "types"
+  ],
+  "tags": [
+    "Field",
+    "pattern",
+    "ge",
+    "le"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#field-constraints-ge-le-pattern"
+  },
+  "related": [
+    "validation-error-handling",
+    "field-validator-normalize"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "stream-updates",
+  "domain": "common",
+  "group": "streaming",
+  "level": "basic",
+  "title": "用 stream_mode=updates 逐步打印每个节点的状态增量",
+  "goal": "对线性三节点图调用 stream，观察每次节点完成后返回的 updates 字典，并对照最终 invoke。",
+  "result": {
+    "summary": "依次打印 a/b/c 三个 updates 块，以及 final value/trace。",
+    "sample": "stream_mode=updates\\n{'a': {'value': 6, 'trace': 'A'}}\\n{'b': {'value': 12, 'trace': 'A→B'}}\\n{'c': {'value': 9, 'trace': 'A→B→C'}}\\nfinal={'value': 9, 'trace': 'A→B→C'}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/stream_updates.py",
+  "input": "初始 value=5；无交互。",
+  "explain": [
+    {
+      "target": "stream_mode=\"updates\"",
+      "text": "每个 chunk 是 {节点名: 该节点返回的增量}，适合调试图推进。"
+    },
+    {
+      "target": "与 invoke 对照",
+      "text": "stream 只展示过程；最终状态仍可用 invoke 一次拿到。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "同时看 values",
+      "how": "stream_mode=['updates','values']，对照完整状态快照。"
+    },
+    {
+      "change": "流式消息 token",
+      "how": "接入聊天模型后用 stream_mode='messages' 收集 token。"
+    }
+  ],
+  "limits": "本例无 LLM token 流；仅演示图节点级 updates。",
+  "refs": [
+    "langgraph",
+    "streaming"
+  ],
+  "tags": [
+    "stream",
+    "updates",
+    "调试",
+    "无 Key"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "stream_mode=updates 三步通过"
+  },
+  "related": [
+    "basic-linear-graph",
+    "parallel-fan-out-join"
+  ]
+}

@@ -1,0 +1,789 @@
+{
+  "generated": true,
+  "title": "RapidFuzz Gallery",
+  "taxonomy": [
+    {
+      "id": "score-strings",
+      "name": "给两段文本打相似度分",
+      "description": "ratio / partial / token 系列与 WRatio、QRatio：选对 scorer，分数才有意义。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "ratio",
+          "fuzz 相似度族"
+        ],
+        [
+          "convenience",
+          "WRatio / QRatio"
+        ]
+      ]
+    },
+    {
+      "id": "search-candidates",
+      "name": "在候选列表里模糊检索",
+      "description": "extractOne / extract / score_cutoff：从名单里找出最像查询的几项。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "extract",
+          "extract / extractOne"
+        ],
+        [
+          "cutoff",
+          "分数门槛过滤"
+        ]
+      ]
+    },
+    {
+      "id": "distance-matrix",
+      "name": "距离与成对矩阵",
+      "description": "Levenshtein 等编辑距离，以及 process.cdist 批量两两比较。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "distance",
+          "编辑距离"
+        ],
+        [
+          "cdist",
+          "成对矩阵"
+        ]
+      ]
+    },
+    {
+      "id": "i18n-dedupe",
+      "name": "中文匹配与近重复去重",
+      "description": "UTF-8 中文模糊匹配；把近似重复的人名/标签合并。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "chinese",
+          "中文"
+        ],
+        [
+          "dedupe",
+          "近重复去重"
+        ]
+      ]
+    },
+    {
+      "id": "llm-routing",
+      "name": "查询路由到工具名",
+      "description": "把自然语言意图模糊匹配到本地工具/标签列表（无外网）。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "route",
+          "工具路由"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "processor、cutoff 等可复用到多种 scorer 的运行时开关。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "processor",
+          "预处理与门槛"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "rapidfuzz": "3.14.5（本库全部案例在该版本实跑）",
+    "numpy": "2.2.6（cdist 案例需要）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "rapidfuzz-usage": {
+      "title": "RapidFuzz Usage（fuzz / process / distance）",
+      "url": "https://rapidfuzz.github.io/RapidFuzz/Usage/index.html"
+    },
+    "rapidfuzz-fuzz": {
+      "title": "rapidfuzz.fuzz API",
+      "url": "https://rapidfuzz.github.io/RapidFuzz/Usage/fuzz.html"
+    },
+    "rapidfuzz-process": {
+      "title": "rapidfuzz.process API",
+      "url": "https://rapidfuzz.github.io/RapidFuzz/Usage/process.html"
+    },
+    "rapidfuzz-distance": {
+      "title": "rapidfuzz.distance（含 Levenshtein）",
+      "url": "https://rapidfuzz.github.io/RapidFuzz/Usage/distance/Levenshtein.html"
+    },
+    "rapidfuzz-github": {
+      "title": "rapidfuzz/RapidFuzz 源码仓库",
+      "url": "https://github.com/rapidfuzz/RapidFuzz"
+    },
+    "rapidfuzz-pypi": {
+      "title": "rapidfuzz on PyPI",
+      "url": "https://pypi.org/project/rapidfuzz/"
+    }
+  },
+  "cases": [
+    {
+      "id": "chinese-fuzzy-match",
+      "domain": "i18n-dedupe",
+      "group": "chinese",
+      "level": "standard",
+      "title": "中文地址/区名模糊匹配（错别字与部分匹配）",
+      "goal": "在 UTF-8 中文候选列表上用 extractOne + ratio/partial_ratio 纠正错别字并匹配子串查询。",
+      "result": {
+        "summary": "『北进市朝阳区』命中『北京市朝阳区』且分数 ≥80；『南山区』用 partial_ratio 满分命中『深圳市南山区』。",
+        "sample": "== 错别字 ==\n结果: ('北京市朝阳区', …)\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/chinese_fuzzy_match.py",
+      "input": "中文地址列表写死；无分词库。",
+      "explain": [
+        {
+          "target": "按字符比较",
+          "text": "rapidfuzz 把 Unicode 字符串当序列；中文无空格时 token_* 几乎等同整句 ratio，错别字场景用 ratio/partial_ratio 更直接。"
+        },
+        {
+          "target": "partial_ratio 子串",
+          "text": "短查询『南山区』对长地址可拿满分，适合『用户只打了末级区名』。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "先按字粗分词再 token_set",
+          "how": "processor=lambda s: ' '.join(s) 把每个汉字隔开，再 scorer=fuzz.token_set_ratio。"
+        }
+      ],
+      "limits": "不包含同义词（『羊城』≠『广州』）；语义匹配需嵌入或词典，不在本案例范围。",
+      "refs": [
+        "rapidfuzz-fuzz",
+        "rapidfuzz-process"
+      ],
+      "tags": [
+        "中文",
+        "UTF-8",
+        "错别字",
+        "partial_ratio"
+      ],
+      "kind": "场景组合",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "fuzz-ratio-family",
+        "dedupe-near-names"
+      ],
+      "code": "\"\"\"中文 UTF-8 字符串的模糊匹配：extractOne / ratio，含错别字与部分匹配。\"\"\"\n\nfrom rapidfuzz import fuzz, process\n\n\ndef main() -> None:\n    catalog = [\n        \"北京市朝阳区\",\n        \"上海市浦东新区\",\n        \"广州市天河区\",\n        \"深圳市南山区\",\n        \"杭州市西湖区\",\n    ]\n\n    print(\"== 错别字：北进市朝阳区 → 北京市朝阳区 ==\")\n    best = process.extractOne(\"北进市朝阳区\", catalog, scorer=fuzz.ratio)\n    print(\"结果:\", best)\n    assert best is not None\n    assert best[0] == \"北京市朝阳区\"\n    assert best[1] >= 80\n\n    print(\"== 部分查询：南山区 → 深圳市南山区（partial_ratio） ==\")\n    best2 = process.extractOne(\"南山区\", catalog, scorer=fuzz.partial_ratio)\n    print(\"结果:\", best2)\n    assert best2 is not None\n    assert best2[0] == \"深圳市南山区\"\n    assert best2[1] == 100.0\n\n    print(\"== 直接 fuzz.ratio：完全相同 = 100 ==\")\n    score = fuzz.ratio(\"杭州市西湖区\", \"杭州市西湖区\")\n    print(\"分数:\", score)\n    assert score == 100.0\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dedupe-near-names",
+      "domain": "i18n-dedupe",
+      "group": "dedupe",
+      "level": "standard",
+      "title": "近重复人名/标签去重（WRatio 门槛）",
+      "goal": "strip 后遍历名单，若与已保留代表项的 fuzz.WRatio ≥ 门槛则丢弃；合并完全重复与英文近重复。",
+      "result": {
+        "summary": "『张伟』只保留一次；『Alice Smth』合并进『Alice Smith』；打印两两 WRatio。",
+        "sample": "== threshold=85 去重后 ==\n['张伟', '李娜', 'Alice Smith', 'Bob Lee']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/dedupe_near_names.py",
+      "input": "名单写死；无外部文件。",
+      "explain": [
+        {
+          "target": "贪心保留首次出现",
+          "text": "算法 O(n²)：适合几百到几千条；更大名单可先分桶或改用 cdist 分块。"
+        },
+        {
+          "target": "threshold / WRatio",
+          "text": "门槛依赖 scorer。简繁差一字的中文人名用 ratio 往往 <90，需业务规则或更低门槛；本例用 WRatio=85 合并英文近重复。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改用 ratio",
+          "how": "把 dedupe 里的 fuzz.WRatio 换成 fuzz.ratio，并按打印分数重调 threshold。"
+        },
+        {
+          "change": "从 CSV 读入",
+          "how": "用 csv 模块读一列名字再调用 dedupe()。"
+        }
+      ],
+      "limits": "不是实体解析/同人识别；简繁体、音译中英名不一定高分。",
+      "refs": [
+        "rapidfuzz-fuzz"
+      ],
+      "tags": [
+        "去重",
+        "近重复",
+        "人名"
+      ],
+      "kind": "场景组合",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "chinese-fuzzy-match",
+        "process-cdist-matrix"
+      ],
+      "code": "\"\"\"对人名/标签列表做近重复去重：相似度超过门槛则合并到代表项。\"\"\"\n\nfrom rapidfuzz import fuzz\n\n\ndef dedupe(names: list[str], threshold: float = 85.0) -> list[str]:\n    \"\"\"保留首次出现的代表名；后续若与任一代表的 WRatio >= threshold 则丢弃。\"\"\"\n    kept: list[str] = []\n    for name in names:\n        if any(fuzz.WRatio(name, k) >= threshold for k in kept):\n            continue\n        kept.append(name)\n    return kept\n\n\ndef main() -> None:\n    raw = [\n        \"张伟\",\n        \"张伟\",  # 完全重复\n        \"李娜\",\n        \"李娜 \",  # 仅尾部空白差异（先 strip 再比）\n        \"Alice Smith\",\n        \"Alice Smth\",  # 英文近重复\n        \"Bob Lee\",\n    ]\n    normalized = [n.strip() for n in raw]\n\n    print(\"== 两两 WRatio（调门槛依据） ==\")\n    pairs = [\n        (\"张伟\", \"张伟\"),\n        (\"李娜\", \"李娜\"),\n        (\"Alice Smith\", \"Alice Smth\"),\n    ]\n    for a, b in pairs:\n        print(f\"  WRatio({a!r}, {b!r}) = {fuzz.WRatio(a, b):.2f}\")\n\n    print(\"== 原始（已 strip） ==\")\n    print(normalized)\n\n    print(\"== threshold=85 去重后 ==\")\n    cleaned = dedupe(normalized, threshold=85.0)\n    print(cleaned)\n\n    assert cleaned.count(\"张伟\") == 1\n    assert cleaned.count(\"李娜\") == 1\n    assert \"Alice Smith\" in cleaned\n    assert \"Alice Smth\" not in cleaned  # 被合并进 Alice Smith\n    assert \"Bob Lee\" in cleaned\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fuzz-ratio-family",
+      "domain": "score-strings",
+      "group": "ratio",
+      "level": "basic",
+      "title": "对比 ratio / partial_ratio / token_sort_ratio / token_set_ratio",
+      "goal": "对同一对字符串分别用四种 fuzz scorer 打分，理解词序交换、子串、词袋重合时该选哪个。",
+      "result": {
+        "summary": "词序交换时 token_sort/token_set 明显高于 ratio；查询是长串子串时 partial_ratio 高于 ratio；四种分数并排打印便于对照。",
+        "sample": "== 'fuzzy wuzzy was a bear' vs 'wuzzy fuzzy was a bear' ==\n  ratio              …\n  token_sort_ratio   …\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/fuzz_ratio_family.py",
+      "input": "无外部输入；字符串对写死在脚本内。",
+      "explain": [
+        {
+          "target": "fuzz.ratio",
+          "text": "基于完整序列的归一化编辑相似度（0–100）。词序一换分数就掉。"
+        },
+        {
+          "target": "fuzz.partial_ratio",
+          "text": "在较短串与较长串的最佳对齐窗口上打分；适合『查询是目标的一部分』。"
+        },
+        {
+          "target": "fuzz.token_sort_ratio / token_set_ratio",
+          "text": "先按空白分词再排序（sort）或取交集/差集（set），对词序不敏感；set 还能容忍一方多出公共词。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成自己的中英混合句子",
+          "how": "改 pairs 列表里的元组，重新跑看四种分数差。"
+        },
+        {
+          "change": "加大小写归一",
+          "how": "调用时传入 processor=utils.default_process（需 from rapidfuzz import utils）。"
+        }
+      ],
+      "limits": "token_* 默认按空白分词，对无空格的中文整句帮助有限；中文场景见 chinese-fuzzy-match。",
+      "refs": [
+        "rapidfuzz-fuzz",
+        "rapidfuzz-usage"
+      ],
+      "tags": [
+        "fuzz.ratio",
+        "partial_ratio",
+        "token_sort_ratio",
+        "token_set_ratio"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "wratio-qratio",
+        "chinese-fuzzy-match"
+      ],
+      "code": "\"\"\"对比 fuzz.ratio / partial_ratio / token_sort_ratio / token_set_ratio 对同一对字符串的分数差异。\"\"\"\n\nfrom rapidfuzz import fuzz\n\n\ndef main() -> None:\n    pairs = [\n        (\"fuzzy wuzzy was a bear\", \"wuzzy fuzzy was a bear\"),\n        (\"new york mets\", \"new york mets vs atlanta braves\"),\n        (\"mariners vs angels\", \"los angeles angels of anaheim vs seattle mariners\"),\n        (\"hello world\", \"hello\"),\n    ]\n\n    scorers = [\n        (\"ratio\", fuzz.ratio),\n        (\"partial_ratio\", fuzz.partial_ratio),\n        (\"token_sort_ratio\", fuzz.token_sort_ratio),\n        (\"token_set_ratio\", fuzz.token_set_ratio),\n    ]\n\n    for a, b in pairs:\n        print(f\"== {a!r} vs {b!r} ==\")\n        scores = {}\n        for name, fn in scorers:\n            score = fn(a, b)\n            scores[name] = score\n            print(f\"  {name:18s} {score:.2f}\")\n        # 词序交换时 token_sort / token_set 应明显高于 ratio\n        if a == \"fuzzy wuzzy was a bear\":\n            assert scores[\"token_sort_ratio\"] > scores[\"ratio\"]\n            assert scores[\"token_set_ratio\"] >= scores[\"token_sort_ratio\"]\n        # 查询是长串子串时 partial_ratio 应高于 ratio\n        if a == \"new york mets\":\n            assert scores[\"partial_ratio\"] > scores[\"ratio\"]\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "levenshtein-distance",
+      "domain": "distance-matrix",
+      "group": "distance",
+      "level": "basic",
+      "title": "Levenshtein 编辑距离与归一化相似度",
+      "goal": "用 rapidfuzz.distance.Levenshtein 计算整数编辑距离、normalized_similarity，并演示自定义 weights。",
+      "result": {
+        "summary": "kitten→sitting 距离为 3；相同串距离 0、相似度为 1.0；加重替换权重后距离 ≥ 默认。",
+        "sample": "== Levenshtein.distance / normalized_similarity ==\n  'kitten' vs 'sitting': distance=3  sim=…\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/levenshtein_distance.py",
+      "input": "字符串对写死在脚本内。",
+      "explain": [
+        {
+          "target": "Levenshtein.distance",
+          "text": "最少插入/删除/替换次数。weights=(ins, del, sub) 可改各类操作代价。"
+        },
+        {
+          "target": "normalized_similarity",
+          "text": "把距离映射到 [0,1] 相似度；与 fuzz.* 的 0–100 标度不同。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只要插入代价",
+          "how": "weights=(1, 0, 0) 等组合（注意 0 代价可能产生非常规最优路径）。"
+        }
+      ],
+      "limits": "这是『距离』不是『百分制相似度』；接入 extract 时注意 score_cutoff 语义反转。",
+      "refs": [
+        "rapidfuzz-distance",
+        "rapidfuzz-usage"
+      ],
+      "tags": [
+        "Levenshtein",
+        "编辑距离",
+        "weights"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "process-cdist-matrix",
+        "fuzz-ratio-family"
+      ],
+      "code": "\"\"\"用 rapidfuzz.distance.Levenshtein 计算编辑距离与归一化相似度。\"\"\"\n\nfrom rapidfuzz.distance import Levenshtein\n\n\ndef main() -> None:\n    pairs = [\n        (\"kitten\", \"sitting\"),\n        (\"flaw\", \"lawn\"),\n        (\"abc\", \"abc\"),\n        (\"\", \"abc\"),\n    ]\n\n    print(\"== Levenshtein.distance / normalized_similarity ==\")\n    for a, b in pairs:\n        dist = Levenshtein.distance(a, b)\n        sim = Levenshtein.normalized_similarity(a, b)\n        print(f\"  {a!r} vs {b!r}: distance={dist}  sim={sim:.4f}\")\n\n    assert Levenshtein.distance(\"kitten\", \"sitting\") == 3\n    assert Levenshtein.distance(\"flaw\", \"lawn\") == 2\n    assert Levenshtein.distance(\"abc\", \"abc\") == 0\n    assert Levenshtein.normalized_similarity(\"abc\", \"abc\") == 1.0\n    assert Levenshtein.distance(\"\", \"abc\") == 3\n\n    print(\"== 自定义权重 weights=(插入, 删除, 替换) ==\")\n    # 默认 (1,1,1)；加重替换代价后 kitten→sitting 的最优路径距离会变\n    d_default = Levenshtein.distance(\"kitten\", \"sitting\")\n    d_heavy_sub = Levenshtein.distance(\"kitten\", \"sitting\", weights=(1, 1, 2))\n    print(f\"  default={d_default}  heavy_sub={d_heavy_sub}\")\n    assert d_heavy_sub >= d_default\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "process-cdist-matrix",
+      "domain": "distance-matrix",
+      "group": "cdist",
+      "level": "standard",
+      "title": "cdist：两组字符串的成对相似度矩阵",
+      "goal": "用 process.cdist(queries, choices) 一次算出 |Q|×|C| 相似度矩阵，用于批量比对或聚类前的距离表。",
+      "result": {
+        "summary": "3×3 矩阵；apple↔apples、banana↔banan 明显高于与 grape 的分数；可显式指定 WRatio。",
+        "sample": "== cdist 默认 scorer=fuzz.ratio ==\nshape: (3, 3)\n[[…]]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5 numpy==2.2.6"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz",
+        "numpy"
+      ],
+      "run": "python examples/process_cdist_matrix.py",
+      "input": "两组短列表写死在脚本内。",
+      "explain": [
+        {
+          "target": "process.cdist",
+          "text": "默认 scorer=fuzz.ratio（注意：与 extractOne 默认的 WRatio 不同）。返回 numpy.ndarray，因此环境需安装 numpy。"
+        },
+        {
+          "target": "workers",
+          "text": "可传 workers=-1 用满 CPU；仅对 RapidFuzz C-API scorer 生效。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "算编辑距离矩阵",
+          "how": "scorer=Levenshtein.distance（from rapidfuzz.distance import Levenshtein）。"
+        }
+      ],
+      "limits": "Q×C 很大时内存与时间线性增长；先做分块或加 score_cutoff。",
+      "refs": [
+        "rapidfuzz-process",
+        "rapidfuzz-usage"
+      ],
+      "tags": [
+        "cdist",
+        "矩阵",
+        "批量比较"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "levenshtein-distance",
+        "dedupe-near-names"
+      ],
+      "code": "\"\"\"用 process.cdist 计算两组字符串的成对相似度矩阵（需 numpy）。\"\"\"\n\nfrom rapidfuzz import fuzz, process\n\n\ndef main() -> None:\n    queries = [\"apple\", \"banana\", \"cherry\"]\n    choices = [\"apples\", \"banan\", \"grape\"]\n\n    print(\"== cdist 默认 scorer=fuzz.ratio ==\")\n    matrix = process.cdist(queries, choices)\n    print(\"type:\", type(matrix).__name__)\n    # numpy.ndarray 或 list-of-lists，统一用下标访问\n    rows = len(matrix)\n    cols = len(matrix[0])\n    print(\"shape:\", rows, \"x\", cols)\n    for i, q in enumerate(queries):\n        row = \", \".join(f\"{choices[j]}={float(matrix[i][j]):.1f}\" for j in range(cols))\n        print(f\"  {q}: {row}\")\n    assert rows == 3 and cols == 3\n    assert float(matrix[0][0]) > float(matrix[0][2])\n    assert float(matrix[1][1]) > float(matrix[1][2])\n\n    print(\"== 显式指定 WRatio ==\")\n    matrix_w = process.cdist(queries, choices, scorer=fuzz.WRatio)\n    print(\"apple~apples WRatio =\", float(matrix_w[0][0]))\n    assert float(matrix_w[0][0]) >= 80.0\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "process-extract-one",
+      "domain": "search-candidates",
+      "group": "extract",
+      "level": "basic",
+      "title": "extractOne：从名单里取最相似的一项",
+      "goal": "用 process.extractOne 在固定候选列表中找出最佳匹配；演示默认 WRatio、预处理与低分仍返回最高项的行为。",
+      "result": {
+        "summary": "『cowboys』命中 Dallas Cowboys；带 default_process 时『NEW YORK jets!!!』得 100 分命中 New York Jets；无关查询仍返回最高分项而非 None。",
+        "sample": "== 默认 WRatio，无预处理 ==\n结果: ('Dallas Cowboys', …, 3)\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/process_extract_one.py",
+      "input": "候选名单写死；查询字符串在脚本内。",
+      "explain": [
+        {
+          "target": "process.extractOne",
+          "text": "返回 (choice, score, index)；choices 为 Mapping 时第三项是 key。默认 scorer=fuzz.WRatio。"
+        },
+        {
+          "target": "utils.default_process",
+          "text": "转小写并去掉非字母数字字符，常显著提高真实用户输入的命中率。"
+        },
+        {
+          "target": "无 cutoff 时的行为",
+          "text": "即使分数很低也会返回『相对最好』的一项；需要『不够像就当作没有』请用 score_cutoff（见 score-cutoff-filter）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换 scorer",
+          "how": "传 scorer=fuzz.ratio 或 fuzz.partial_ratio。"
+        },
+        {
+          "change": "用 dict 候选",
+          "how": "choices={'a': 'Dallas Cowboys', ...}，返回值第三项变为 key。"
+        }
+      ],
+      "limits": "返回值不是『是否足够像』的判定；生产路由务必加 score_cutoff。",
+      "refs": [
+        "rapidfuzz-process",
+        "rapidfuzz-usage"
+      ],
+      "tags": [
+        "extractOne",
+        "WRatio",
+        "default_process"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "process-extract-topk",
+        "score-cutoff-filter",
+        "route-query-to-tools"
+      ],
+      "code": "\"\"\"用 process.extractOne 从候选名单中取出与查询最相似的一项。\"\"\"\n\nfrom rapidfuzz import fuzz, process, utils\n\n\ndef main() -> None:\n    choices = [\n        \"Atlanta Falcons\",\n        \"New York Jets\",\n        \"New York Giants\",\n        \"Dallas Cowboys\",\n    ]\n\n    print(\"== 默认 WRatio，无预处理 ==\")\n    best = process.extractOne(\"cowboys\", choices)\n    print(\"结果:\", best)\n    assert best is not None\n    choice, score, idx = best\n    assert choice == \"Dallas Cowboys\"\n    assert idx == 3\n    assert score > 80\n\n    print(\"== 指定 scorer + default_process（大小写/标点归一） ==\")\n    best2 = process.extractOne(\n        \"NEW YORK jets!!!\",\n        choices,\n        scorer=fuzz.WRatio,\n        processor=utils.default_process,\n    )\n    print(\"结果:\", best2)\n    assert best2 is not None\n    assert best2[0] == \"New York Jets\"\n    assert best2[1] == 100.0\n\n    print(\"== 查询与名单完全无关时仍返回最高分项 ==\")\n    best3 = process.extractOne(\"zzzzz\", choices, scorer=fuzz.ratio)\n    print(\"结果:\", best3)\n    assert best3 is not None\n    assert best3[1] < 50\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "process-extract-topk",
+      "domain": "search-candidates",
+      "group": "extract",
+      "level": "basic",
+      "title": "extract：取 Top-K 相似候选",
+      "goal": "用 process.extract(..., limit=K) 返回按分数降序的前 K 项，用于『给用户几个选项』而非只取第一名。",
+      "result": {
+        "summary": "『new york jets』Top-1 为 New York Jets(100)，Top-3 分数降序且包含另一支 New York / New England 队；『Dallas』Top-1 为 Dallas Cowboys。",
+        "sample": "== extract Top-3 ==\n  ('New York Jets', 100.0, …)\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/process_extract_topk.py",
+      "input": "候选与查询写死在脚本内。",
+      "explain": [
+        {
+          "target": "process.extract",
+          "text": "返回 list[(choice, score, index)]，已按 score 降序。limit 控制条数；limit=None 返回全部。"
+        },
+        {
+          "target": "与 extractOne 的关系",
+          "text": "extractOne 等价于取 extract(..., limit=1) 的首项（若为空则 None）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只要分数 ≥75 的项",
+          "how": "同时传 score_cutoff=75 与 limit=None。"
+        }
+      ],
+      "limits": "候选很大时优先依赖 C 实现的 scorer；自定义纯 Python scorer 会慢很多。",
+      "refs": [
+        "rapidfuzz-process"
+      ],
+      "tags": [
+        "extract",
+        "Top-K",
+        "limit"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "process-extract-one",
+        "score-cutoff-filter"
+      ],
+      "code": "\"\"\"用 process.extract 取 Top-K 候选，并演示 limit 与分数降序。\"\"\"\n\nfrom rapidfuzz import fuzz, process, utils\n\n\ndef main() -> None:\n    choices = [\n        \"Atlanta Falcons\",\n        \"New York Jets\",\n        \"New York Giants\",\n        \"Dallas Cowboys\",\n        \"New England Patriots\",\n    ]\n\n    print(\"== extract Top-3（WRatio + default_process） ==\")\n    top3 = process.extract(\n        \"new york jets\",\n        choices,\n        scorer=fuzz.WRatio,\n        processor=utils.default_process,\n        limit=3,\n    )\n    for item in top3:\n        print(\" \", item)\n    assert len(top3) == 3\n    assert top3[0][0] == \"New York Jets\"\n    assert top3[0][1] == 100.0\n    scores = [s for _, s, _ in top3]\n    assert scores == sorted(scores, reverse=True)\n    # Top-3 应覆盖两支 New York 队（具体第 2/3 名随 scorer 细节可能对调）\n    names = {c for c, _, _ in top3}\n    assert \"New York Jets\" in names\n    assert \"New York Giants\" in names or \"New England Patriots\" in names\n\n    print(\"== extract Top-2（ratio，无预处理） ==\")\n    top2 = process.extract(\"Dallas\", choices, scorer=fuzz.ratio, limit=2)\n    for item in top2:\n        print(\" \", item)\n    assert top2[0][0] == \"Dallas Cowboys\"\n    assert len(top2) == 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "route-query-to-tools",
+      "domain": "llm-routing",
+      "group": "route",
+      "level": "standard",
+      "title": "把自然语言查询路由到本地工具名",
+      "goal": "无外网、无 LLM：用 partial_ratio 匹配工具描述字典，按 score_cutoff 决定是否路由。",
+      "result": {
+        "summary": "五条业务查询分别路由到对应工具；无关乱码因低于门槛返回 None。",
+        "sample": "query='查一下文档里怎么配置'\n  → tool='search_docs' score=100.00\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/route_query_to_tools.py",
+      "input": "工具字典与查询用例写死；不调用任何网络 API。",
+      "explain": [
+        {
+          "target": "extractOne(query, TOOLS)",
+          "text": "传入 Mapping 时比较 value（描述），返回元组第三项是 key（工具名）。"
+        },
+        {
+          "target": "partial_ratio + score_cutoff",
+          "text": "描述里放入与查询重叠的关键词；低于门槛返回 None，避免乱码误路由。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加新工具",
+          "how": "在 TOOLS 字典增加一项，并在 cases 里加一条期望断言。"
+        },
+        {
+          "change": "返回 Top-3 供 LLM 再选",
+          "how": "改用 process.extract(..., limit=3) 把候选交给上层。"
+        }
+      ],
+      "limits": "纯字面相似度，不懂真正意图；复杂路由仍需分类器或 LLM。本案例只验证本地模糊路由管线。",
+      "refs": [
+        "rapidfuzz-process",
+        "rapidfuzz-fuzz"
+      ],
+      "tags": [
+        "工具路由",
+        "Agent",
+        "partial_ratio",
+        "本地"
+      ],
+      "kind": "场景组合",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。无外网。"
+      },
+      "related": [
+        "process-extract-one",
+        "score-cutoff-filter"
+      ],
+      "code": "\"\"\"本地 Agent 路由：把用户自然语言查询模糊匹配到工具描述（无外网）。\"\"\"\n\nfrom rapidfuzz import fuzz, process\n\n\nTOOLS = {\n    \"search_docs\": \"查一下文档里怎么配置 搜索文档 检索配置\",\n    \"run_sql\": \"run a select on users table 执行 SQL 查询数据库\",\n    \"send_email\": \"帮我发封邮件提醒同事 发送邮件 邮件通知\",\n    \"create_ticket\": \"开个支持工单 创建工单\",\n    \"get_weather\": \"明天北京天气怎么样 查询天气\",\n}\n\n\ndef route(query: str, score_cutoff: float = 60.0) -> tuple[str | None, float]:\n    \"\"\"对工具描述做 extractOne；低于门槛返回 (None, 0)。\"\"\"\n    hit = process.extractOne(\n        query,\n        TOOLS,  # Mapping → 比较 value，第三项返回 key\n        scorer=fuzz.partial_ratio,\n        score_cutoff=score_cutoff,\n    )\n    if hit is None:\n        return None, 0.0\n    # hit = (matched_description, score, tool_name)\n    return hit[2], float(hit[1])\n\n\ndef main() -> None:\n    cases = [\n        (\"查一下文档里怎么配置\", \"search_docs\"),\n        (\"run a select on users table\", \"run_sql\"),\n        (\"帮我发封邮件提醒同事\", \"send_email\"),\n        (\"开个支持工单\", \"create_ticket\"),\n        (\"明天北京天气怎么样\", \"get_weather\"),\n        (\"zzzz unrelated gibberish xyz\", None),\n    ]\n\n    for query, expected in cases:\n        tool, score = route(query)\n        print(f\"query={query!r}\")\n        print(f\"  → tool={tool!r} score={score:.2f}\")\n        assert tool == expected, f\"expected {expected!r}, got {tool!r}\"\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "score-cutoff-filter",
+      "domain": "search-candidates",
+      "group": "cutoff",
+      "level": "basic",
+      "title": "score_cutoff：低于门槛当作不匹配",
+      "goal": "给 extractOne / extract / fuzz.ratio 设置 score_cutoff，让低分匹配返回 None、被过滤或记为 0。",
+      "result": {
+        "summary": "cutoff=80 时『alphabt』命中 alphabet；cutoff=95 对无关词返回 None；fuzz.ratio(..., score_cutoff=90) 对不足 90 的对返回 0。",
+        "sample": "== extractOne：cutoff=95，无合格项 → None ==\n结果: None\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/score_cutoff_filter.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "score_cutoff（process）",
+          "text": "extractOne 在无任何 ≥ cutoff 的项时返回 None；extract 只保留达标项。"
+        },
+        {
+          "target": "score_cutoff（scorer）",
+          "text": "fuzz.* 在分数会低于 cutoff 时直接返回 0，可提前剪枝加速。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "调高/调低门槛",
+          "how": "改 score_cutoff=60 或 90，观察命中集合变化。"
+        }
+      ],
+      "limits": "cutoff 语义依赖 scorer：相似度用『≥』；若换用 distance scorer，cutoff 表示『距离上限』。",
+      "refs": [
+        "rapidfuzz-process",
+        "rapidfuzz-fuzz"
+      ],
+      "tags": [
+        "score_cutoff",
+        "过滤",
+        "None"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "process-extract-one",
+        "route-query-to-tools"
+      ],
+      "code": "\"\"\"用 score_cutoff 过滤低分匹配：extractOne 可返回 None；scorer 低于门槛返回 0。\"\"\"\n\nfrom rapidfuzz import fuzz, process\n\n\ndef main() -> None:\n    choices = [\"alpha\", \"beta\", \"gamma\", \"alphabet\"]\n\n    print(\"== extractOne：cutoff=80，能命中 alphabet ==\")\n    hit = process.extractOne(\"alphabt\", choices, scorer=fuzz.ratio, score_cutoff=80)\n    print(\"结果:\", hit)\n    assert hit is not None\n    assert hit[0] == \"alphabet\"\n    assert hit[1] >= 80\n\n    print(\"== extractOne：cutoff=95，无合格项 → None ==\")\n    miss = process.extractOne(\"zzzzz\", choices, scorer=fuzz.ratio, score_cutoff=95)\n    print(\"结果:\", miss)\n    assert miss is None\n\n    print(\"== extract：cutoff=70，只保留高分项 ==\")\n    filtered = process.extract(\"alpha\", choices, scorer=fuzz.ratio, score_cutoff=70, limit=None)\n    for item in filtered:\n        print(\" \", item)\n    assert all(s >= 70 for _, s, _ in filtered)\n    names = [n for n, _, _ in filtered]\n    assert \"alpha\" in names\n    assert \"alphabet\" in names\n    assert \"beta\" not in names\n\n    print(\"== fuzz.ratio 自身的 score_cutoff：低于门槛返回 0 ==\")\n    raw = fuzz.ratio(\"kitten\", \"sitting\")\n    cut = fuzz.ratio(\"kitten\", \"sitting\", score_cutoff=90)\n    print(f\"  raw={raw:.2f}  cutoff90={cut:.2f}\")\n    assert raw > 0\n    assert cut == 0.0 or cut < 90  # 实际低于 90 时应为 0\n    assert cut == 0.0\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "wratio-qratio",
+      "domain": "score-strings",
+      "group": "convenience",
+      "level": "basic",
+      "title": "WRatio 与 QRatio：加权组合 vs 快速 ratio",
+      "goal": "弄清 fuzz.WRatio / fuzz.QRatio 的差异：大小写预处理、子串场景、空串约定。",
+      "result": {
+        "summary": "无 processor 时大小写不同 QRatio 很低；加 default_process 后可达 100。子串场景 WRatio ≥ QRatio。QRatio('', '') == 0。",
+        "sample": "== 大小写 ==\n  QRatio raw=…  QRatio+proc=100.00\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rapidfuzz==3.14.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rapidfuzz"
+      ],
+      "run": "python examples/wratio_qratio.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "fuzz.WRatio",
+          "text": "按长度比等启发式组合 ratio / partial / token 系列；extractOne 的默认 scorer。"
+        },
+        {
+          "target": "fuzz.QRatio",
+          "text": "自 v3 起行为接近 fuzz.ratio，但对两个空串返回 0；常配合 processor 做『干净输入上的快速打分』。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制只用 QRatio 做 extract",
+          "how": "process.extractOne(q, choices, scorer=fuzz.QRatio, processor=utils.default_process)。"
+        }
+      ],
+      "limits": "WRatio 更『聪明』也更不透明；需要可解释分数时优先显式选 ratio/partial/token_*。",
+      "refs": [
+        "rapidfuzz-fuzz",
+        "rapidfuzz-usage"
+      ],
+      "tags": [
+        "WRatio",
+        "QRatio",
+        "default_process"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "fuzz-ratio-family",
+        "process-extract-one"
+      ],
+      "code": "\"\"\"对比 fuzz.WRatio 与 fuzz.QRatio：大小写、子串、空串行为差异。\"\"\"\n\nfrom rapidfuzz import fuzz, utils\n\n\ndef main() -> None:\n    print(\"== 大小写：无 processor 时分数会掉；default_process 后可回到满分 ==\")\n    a, b = \"this is a word\", \"THIS IS A WORD\"\n    q_raw = fuzz.QRatio(a, b)\n    q_norm = fuzz.QRatio(a, b, processor=utils.default_process)\n    w_norm = fuzz.WRatio(a, b, processor=utils.default_process)\n    print(f\"  QRatio raw={q_raw:.2f}  QRatio+proc={q_norm:.2f}  WRatio+proc={w_norm:.2f}\")\n    assert q_raw < 50\n    assert q_norm == 100.0\n    assert w_norm == 100.0\n\n    print(\"== 子串：WRatio 会组合 partial/token 策略，常高于 QRatio ==\")\n    s1, s2 = \"cowboys\", \"Dallas Cowboys\"\n    q = fuzz.QRatio(s1, s2, processor=utils.default_process)\n    w = fuzz.WRatio(s1, s2, processor=utils.default_process)\n    print(f\"  QRatio={q:.2f}  WRatio={w:.2f}\")\n    assert w >= q\n    assert w >= 80\n\n    print(\"== 空串：QRatio('', '') == 0；ratio 对空串另有约定 ==\")\n    q_empty = fuzz.QRatio(\"\", \"\")\n    print(f\"  QRatio('', '') = {q_empty}\")\n    assert q_empty == 0\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

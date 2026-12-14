@@ -1,0 +1,58 @@
+{
+  "id": "extract-list-contacts",
+  "domain": "extract",
+  "group": "multi",
+  "level": "basic",
+  "title": "一段纪要抽出多个联系人：List[Contact] 与包装模型",
+  "goal": "演示两种多实体写法：response_model=List[Contact]（instructor 自动包一层），以及自定义 Directory(contacts=[...])；并确认「无人」时得到空列表。",
+  "result": {
+    "summary": "两种写法都得到王芳/陈伟/刘洋；空文本返回 []；List 写法的 tool 名为 IterableContact。",
+    "sample": "[List[Contact]] 共 3 人: ['王芳', '陈伟', '刘洋']\n[Directory]     共 3 人: ['王芳', '陈伟', '刘洋']\n[无联系人文本] 结果: []\n三次请求的 tool 名: ['IterableContact', 'Directory', 'IterableContact']\nOK: List[Contact] 与包装模型都能抽全；空列表不报错"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install instructor openai pydantic"],
+    "env": [
+      "OPENAI_API_KEY（可选；未设置则走 Mock）",
+      "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+    ],
+    "files": []
+  },
+  "packages": ["instructor", "openai", "pydantic"],
+  "run": "python examples/extract_list_contacts.py",
+  "input": "脚本内置会议纪要参会人段落；另有一段「今天天气不错」测空列表。",
+  "explain": [
+    {
+      "target": "List[Contact]",
+      "text": "instructor 内部会包成带 tasks 字段的可迭代 schema（tool 名常为 IterableContact）；调用方拿到的仍是 list[Contact]。"
+    },
+    {
+      "target": "Directory 包装模型",
+      "text": "自己定义 contacts: List[Contact] 时，字段名由你决定，还可以并行带上会议主题等额外字段。"
+    },
+    {
+      "target": "空列表",
+      "text": "合法业务结果；不要把「抽不到」当成异常，除非你用 min_length 强制至少一人。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "只要有邮箱的人",
+      "how": "抽完后用 [c for c in people if c.email]，或在模型加 field_validator。"
+    },
+    {
+      "change": "改成流式逐条产出",
+      "how": "见 stream-iterable-users：用 create_iterable 而不是一次返回整表。"
+    }
+  ],
+  "limits": "List 写法的内部包装字段名（tasks）是实现细节；若要稳定 schema 字段名，优先自定义包装模型。",
+  "refs": ["instructor-lists", "instructor-quickstart"],
+  "tags": ["List", "多实体", "Directory", "空列表", "IterableContact"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "partial",
+    "note": "2026-12-14 Mock 下三种调用均通过；tool 名 IterableContact / Directory / IterableContact。无真实 LLM。",
+    "evidence": "reports/logs/extract_list_contacts.log"
+  },
+  "related": ["stream-iterable-users", "extract-basic-user-info", "extract-nested-invoice"]
+}

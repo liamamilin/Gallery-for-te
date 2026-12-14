@@ -1,0 +1,73 @@
+{
+  "id": "stream-agent-logs",
+  "domain": "memory",
+  "group": "inspect",
+  "level": "standard",
+  "title": "流式观察 Agent 中间步骤与回放",
+  "goal": "用 run(stream=True)、replay()、write_memory_to_messages() 检查中间 MemoryStep。",
+  "result": {
+    "summary": "打印逐步 yield 的步骤类型、最终结果，以及 memory 消息视图片段。",
+    "sample": "- yielded: ToolCall\n- yielded: ActionStep\n- yielded: FinalAnswerStep\nFinalAnswerStep(output=42)"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -r requirements.txt"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "smolagents",
+    "openai"
+  ],
+  "run": "python examples/stream_agent_logs.py",
+  "input": "调用 double(21) 得到 42。",
+  "explain": [
+    {
+      "target": "run(stream=True)",
+      "text": "返回生成器，必须迭代才会继续执行；每步 yield MemoryStep 或最终输出。"
+    },
+    {
+      "target": "agent.replay / write_memory_to_messages",
+      "text": "跑完后可回放或把 memory 转成聊天消息列表便于调试。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "接到 UI",
+      "how": "在 for 循环里把 step 推到前端或 Gradio。"
+    },
+    {
+      "change": "详细回放",
+      "how": "agent.replay(detailed=True)。"
+    }
+  ],
+  "limits": "stream 模式必须消费生成器；verbosity_level=0 时终端日志较少，依赖自行打印。",
+  "refs": [
+    "agents-ref",
+    "guided-tour"
+  ],
+  "tags": [
+    "stream",
+    "replay",
+    "memory",
+    "调试"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 stream 产出 ToolCall/ActionStep/FinalAnswerStep，最终 42",
+    "evidence": "research/runs/stream_agent_logs.txt"
+  },
+  "related": [
+    "multi-step-research",
+    "first-code-agent"
+  ]
+}

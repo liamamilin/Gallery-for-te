@@ -1,0 +1,78 @@
+{
+  "id": "agent-multi-turn-memory",
+  "domain": "agents",
+  "group": "dialogue",
+  "level": "basic",
+  "title": "用 checkpointer 在同一 thread 记住用户名字",
+  "goal": "两轮 create_agent.invoke 共用 thread_id；第二轮应叫出第一轮登记的名字，并与错误 thread 对照。",
+  "result": {
+    "summary": "同一 thread 第二轮回答含「林沫」；其他 thread 不记得该名字。",
+    "sample": "same thread → 你是林沫 / other thread → 尚不知道名字"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langgraph"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1（本地 Ollama，可选）",
+      "OPENAI_API_KEY=ollama（本地）或云端 Key",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认，可覆盖）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langgraph"
+  ],
+  "run": "python examples/agent_multi_turn_memory.py",
+  "input": "第一轮：「你好，我叫林沫。」第二轮：「请问我是谁？请直接说出我的名字。」另用不同 thread_id 再问一次对照。",
+  "explain": [
+    {
+      "target": "checkpointer=InMemorySaver()",
+      "text": "把短期对话状态按 thread 存入内存；进程结束即丢失。"
+    },
+    {
+      "target": "config.configurable.thread_id",
+      "text": "同一 thread_id 共享历史；换 id 等于新会话，看不到先前名字。"
+    },
+    {
+      "target": "create_agent",
+      "text": "官方多轮路径是 create_agent + checkpointer，而非手写裸 StateGraph。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "持久化到磁盘/数据库",
+      "how": "把 InMemorySaver 换成 SqliteSaver / PostgresSaver 等生产 checkpointer。"
+    },
+    {
+      "change": "改登记信息",
+      "how": "修改第一轮用户消息内容与 system_prompt 记忆指令。"
+    }
+  ],
+  "limits": "InMemorySaver 仅进程内有效。模型需真正读历史；弱模型可能偶发忘记名字。",
+  "refs": [
+    "create-agent",
+    "short-term-memory"
+  ],
+  "tags": [
+    "Agent",
+    "memory",
+    "checkpointer",
+    "多轮"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 用本机 Ollama qwen3.5:9b-mlx 实跑通过；同 thread 叫出林沫，异 thread 不记得",
+    "evidence": "research/build-a/VERIFY.md#agent-multi-turn-memory"
+  },
+  "related": [
+    "first-create-agent",
+    "weather-tool-agent"
+  ]
+}

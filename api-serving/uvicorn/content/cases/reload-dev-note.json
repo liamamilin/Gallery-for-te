@@ -1,0 +1,57 @@
+{
+  "id": "reload-dev-note",
+  "domain": "process",
+  "group": "reload",
+  "level": "basic",
+  "title": "理解 reload 热重载仅用于开发监督进程",
+  "goal": "打印 Config.reload 字段并说明勿在 Server.run 依赖它。",
+  "result": {
+    "summary": "展示 reload/reload_dirs 与推荐 CLI。",
+    "sample": "WARNING:  Current configuration will not reload as not all conditions are met, please refer to documentation.\nreload      : True\nreload_dirs : []\n说明: Config(reload=True) 主要给 CLI/uvicorn.run 的监督进程使用。\n直接 Server(config).run() 时不要依赖 reload（不会监视文件）。\n开发推荐: uvicorn module:app --reload --port 8000"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install uvicorn starlette"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "uvicorn",
+    "starlette"
+  ],
+  "run": "python examples/reload_dev_note.py",
+  "input": "不真正监视文件。",
+  "explain": [
+    {
+      "target": "reload",
+      "text": "由监督进程监视文件并重启 worker。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "限制目录",
+      "how": "reload_dirs=['src']。"
+    }
+  ],
+  "limits": "生产禁用 reload；本案例不拉起监督进程。",
+  "refs": [
+    "settings",
+    "deployment"
+  ],
+  "tags": [
+    "reload",
+    "开发"
+  ],
+  "kind": "说明+可运行",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+    "evidence": "reports/VERIFY.md#reload-dev-note"
+  },
+  "related": [
+    "workers-multiprocess-note",
+    "factory-app-string"
+  ]
+}

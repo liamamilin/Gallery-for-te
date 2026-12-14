@@ -1,0 +1,61 @@
+{
+  "id": "testmodel-local-smoke",
+  "domain": "common",
+  "group": "testing",
+  "level": "basic",
+  "title": "用 TestModel 本地冒烟验证工具链路",
+  "goal": "不发起真实 LLM 请求，用 TestModel + ALLOW_MODEL_REQUESTS=False 验证工具注册与运行闭环。",
+  "result": {
+    "summary": "打印自定义输出文本，并确认 ALLOW_MODEL_REQUESTS=False。",
+    "sample": "output: 工具已调用，结果已汇总。\nALLOW_MODEL_REQUESTS: False"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -U pydantic-ai"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic-ai"
+  ],
+  "run": "python examples/testmodel_local_smoke.py",
+  "input": "固定：「请处理 hello」；工具 echo_upper 会把参数转大写。",
+  "explain": [
+    {
+      "target": "TestModel",
+      "text": "确定性模型：默认尝试调用全部工具并按 schema 填参，再返回文本或结构化结果。"
+    },
+    {
+      "target": "ALLOW_MODEL_REQUESTS=False",
+      "text": "全局禁止非测试模型请求，防止误连外网。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "断言工具参数",
+      "how": "配合 capture_run_messages 检查 ToolCallPart（见官方 testing 文档）。"
+    }
+  ],
+  "limits": "TestModel 不评估回答质量；字段值为 schema 占位，不冒充真实 LLM 语义。",
+  "refs": [
+    "testing",
+    "tools"
+  ],
+  "tags": [
+    "TestModel",
+    "本地",
+    "单元测试"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 TestModel + ALLOW_MODEL_REQUESTS=False 本地确定性通过",
+    "evidence": "research/VERIFY.md#testmodel-local-smoke"
+  },
+  "related": [
+    "first-agent-hello",
+    "model-ollama-openai-compat"
+  ]
+}

@@ -1,0 +1,550 @@
+{
+  "generated": true,
+  "title": "vLLM Gallery",
+  "taxonomy": [
+    {
+      "id": "offline",
+      "name": "离线推理",
+      "description": "LLM.generate + SamplingParams（需 GPU/vLLM 安装）。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "generate",
+          "generate"
+        ],
+        [
+          "sampling",
+          "SamplingParams"
+        ],
+        [
+          "chat",
+          "Chat 模板"
+        ]
+      ]
+    },
+    {
+      "id": "server",
+      "name": "OpenAI 兼容服务",
+      "description": "vllm serve / API server。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "serve",
+          "启动服务"
+        ],
+        [
+          "client",
+          "客户端调用"
+        ]
+      ]
+    },
+    {
+      "id": "batch",
+      "name": "批处理与流式",
+      "description": "多 prompt、流式输出概念。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "batch",
+          "批量"
+        ],
+        [
+          "stream",
+          "流式"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "环境探测与依赖说明。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "probe",
+          "环境探测"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "vllm": "Linux+CUDA (本机未装)",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "vllm-docs": {
+      "title": "vLLM Docs",
+      "url": "https://docs.vllm.ai/"
+    },
+    "vllm-offline": {
+      "title": "Offline Inference",
+      "url": "https://docs.vllm.ai/en/latest/getting_started/quickstart.html"
+    },
+    "vllm-openai": {
+      "title": "OpenAI Compatible Server",
+      "url": "https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html"
+    },
+    "vllm-sampling": {
+      "title": "Sampling Params",
+      "url": "https://docs.vllm.ai/en/latest/dev/sampling_params.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "batch-prompts-generate",
+      "domain": "batch",
+      "group": "batch",
+      "level": "basic",
+      "title": "批量 prompts 一次 generate",
+      "goal": "三个算术 prompt。",
+      "result": {
+        "summary": "texts 长度 3 或跳过。",
+        "sample": "len=3"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "vllm"
+      ],
+      "run": "python examples/batch_prompts_generate.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "generate(list)",
+          "text": "连续批调度。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更多",
+          "how": "加长 prompts"
+        }
+      ],
+      "limits": "吞吐依赖 GPU。",
+      "refs": [
+        "vllm-offline"
+      ],
+      "tags": [
+        "batch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "本机环境未验证（示例完整，未伪造成功）",
+        "evidence": "reports/logs/batch_prompts_generate.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_vllm, model_id\n\ndef main():\n    require_vllm()\n    from vllm import LLM, SamplingParams\n    llm = LLM(model=model_id(), trust_remote_code=True)\n    prompts = [\"1+1=\", \"2+2=\", \"3+3=\"]\n    outs = llm.generate(prompts, SamplingParams(max_tokens=8, temperature=0))\n    texts = [o.outputs[0].text for o in outs]\n    print(\"texts=\", texts)\n    assert len(texts) == 3\n    print(\"OK: batch prompts\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "chat-template-generate",
+      "domain": "offline",
+      "group": "chat",
+      "level": "basic",
+      "title": "Chat 模板后 generate",
+      "goal": "apply_chat_template → generate。",
+      "result": {
+        "summary": "prompt_head 打印或跳过。",
+        "sample": "chat template"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "vllm"
+      ],
+      "run": "python examples/chat_template_generate.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "apply_chat_template",
+          "text": "指令模型对话格式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "system",
+          "how": "messages 加 system"
+        }
+      ],
+      "limits": "依赖 tokenizer 是否带模板。",
+      "refs": [
+        "vllm-offline"
+      ],
+      "tags": [
+        "chat"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "本机环境未验证（示例完整，未伪造成功）",
+        "evidence": "reports/logs/chat_template_generate.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_vllm, model_id\n\ndef main():\n    require_vllm()\n    from vllm import LLM, SamplingParams\n    llm = LLM(model=model_id(), trust_remote_code=True)\n    # 许多指令模型可用 tokenizer chat template\n    tok = llm.get_tokenizer()\n    messages = [{\"role\": \"user\", \"content\": \"用三个字回答：你好吗？\"}]\n    if hasattr(tok, \"apply_chat_template\"):\n        prompt = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)\n    else:\n        prompt = messages[0][\"content\"]\n    print(\"prompt_head=\", prompt[:120].replace(\"\\n\", \"\\\\n\"))\n    out = llm.generate([prompt], SamplingParams(max_tokens=16, temperature=0))[0]\n    print(\"text=\", out.outputs[0].text)\n    print(\"OK: chat template generate\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "env-probe-vllm",
+      "domain": "common",
+      "group": "probe",
+      "level": "basic",
+      "title": "探测本机能否 import vLLM",
+      "goal": "打印 importable 与默认模型。",
+      "result": {
+        "summary": "不假装成功。",
+        "sample": "importable=False/True"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "vllm"
+      ],
+      "run": "python examples/env_probe_vllm.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "import vllm",
+          "text": "安装失败常见于非 Linux GPU。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模型",
+          "how": "VLLM_MODEL=..."
+        }
+      ],
+      "limits": "Apple Silicon 一般不支持官方 vLLM GPU 路径。",
+      "refs": [
+        "vllm-docs"
+      ],
+      "tags": [
+        "probe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/env_probe_vllm.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import vllm_importable, model_id\n\ndef main():\n    ok, info = vllm_importable()\n    print(\"importable=\", ok)\n    print(\"info=\", info)\n    print(\"default_model=\", model_id())\n    print(\"OK: 环境探测完成（不假装 GPU 成功）\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "guided-decoding-notes",
+      "domain": "offline",
+      "group": "sampling",
+      "level": "intermediate",
+      "title": "Guided decoding JSON 示例",
+      "goal": "有 GPU 尝试；否则打印完整代码。",
+      "result": {
+        "summary": "不伪造 JSON 成功。",
+        "sample": "GuidedDecodingParams 示例"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "vllm"
+      ],
+      "run": "python examples/guided_decoding_notes.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "GuidedDecodingParams",
+          "text": "约束解码。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "regex",
+          "how": "GuidedDecodingParams(regex=...)"
+        }
+      ],
+      "limits": "API 名随版本可能调整。",
+      "refs": [
+        "vllm-sampling"
+      ],
+      "tags": [
+        "guided"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "本机环境未验证（示例完整，未伪造成功）",
+        "evidence": "reports/logs/guided_decoding_notes.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"Guided decoding / 结构化输出：完整参数示例；无 GPU 则只打印可复制代码。\"\"\"\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import vllm_importable, require_vllm, model_id\n\n\ndef main():\n    ok, info = vllm_importable()\n    if not ok:\n        print(\"UNVERIFIED: 无法 import vllm —\", info)\n        print(\"完整示例（有 GPU 时）:\")\n        print(\"  from vllm import LLM, SamplingParams\")\n        print(\"  from vllm.sampling_params import GuidedDecodingParams\")\n        schema = '{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}'\n        print(f\"  guided = GuidedDecodingParams(json={schema!r})\")\n        print(\"  params = SamplingParams(max_tokens=64, guided_decoding=guided)\")\n        print(\"  LLM(model=...).generate([prompt], params)\")\n        print(\"OK: 已提供完整 guided decoding 示例文本（未伪造成功）\")\n        return\n    require_vllm()\n    from vllm import LLM, SamplingParams\n\n    try:\n        from vllm.sampling_params import GuidedDecodingParams\n\n        guided = GuidedDecodingParams(\n            json='{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}'\n        )\n        params = SamplingParams(max_tokens=32, temperature=0, guided_decoding=guided)\n        llm = LLM(model=model_id(), trust_remote_code=True)\n        out = llm.generate([\"返回 JSON，城市名键为 city：法国首都\"], params)[0]\n        print(\"text=\", out.outputs[0].text)\n        print(\"OK: guided decoding\")\n    except Exception as e:\n        print(\"guided_api_note=\", type(e).__name__, e)\n        print(\"OK: vLLM 可用但 guided API/模型未验证成功（已如实记录）\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "offline-generate",
+      "domain": "offline",
+      "group": "generate",
+      "level": "intermediate",
+      "title": "LLM.generate 离线补全",
+      "goal": "加载小模型生成短文本。",
+      "result": {
+        "summary": "有 GPU 时非空 text；否则诚实 exit 0。",
+        "sample": "text=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "VLLM_MODEL?"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "vllm"
+      ],
+      "run": "python examples/offline_generate.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "LLM.generate",
+          "text": "批处理引擎入口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模型",
+          "how": "VLLM_MODEL"
+        }
+      ],
+      "limits": "需 CUDA 与显存。",
+      "refs": [
+        "vllm-offline"
+      ],
+      "tags": [
+        "generate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "本机环境未验证（示例完整，未伪造成功）",
+        "evidence": "reports/logs/offline_generate.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"完整离线 generate 示例：可 import 则跑；否则诚实退出 0 并打印要求。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_vllm, model_id\n\ndef main():\n    require_vllm()\n    from vllm import LLM, SamplingParams\n    llm = LLM(model=model_id(), trust_remote_code=True)\n    params = SamplingParams(temperature=0.0, max_tokens=32)\n    outs = llm.generate([\"用一句话介绍 vLLM。\"], params)\n    text = outs[0].outputs[0].text\n    print(\"text=\", text)\n    assert text.strip()\n    print(\"OK: vLLM offline generate\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "openai-server-launch-notes",
+      "domain": "server",
+      "group": "serve",
+      "level": "basic",
+      "title": "OpenAI 兼容服务启动说明",
+      "goal": "打印 vllm serve 与客户端代码。",
+      "result": {
+        "summary": "完整命令可见。",
+        "sample": "vllm serve ..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "vllm",
+        "openai"
+      ],
+      "run": "python examples/openai_server_launch_notes.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "vllm serve",
+          "text": "OpenAI-compatible HTTP。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "端口",
+          "how": "--port 8000"
+        }
+      ],
+      "limits": "本案例不后台拉起 GPU server。",
+      "refs": [
+        "vllm-openai"
+      ],
+      "tags": [
+        "server"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "本机环境未验证（示例完整，未伪造成功）",
+        "evidence": "reports/logs/openai_server_launch_notes.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"不在本机假装拉起 GPU 服务；打印完整启动与客户端调用命令。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import vllm_importable, model_id\n\ndef main():\n    ok, info = vllm_importable()\n    model = model_id()\n    print(\"importable=\", ok, info)\n    print(\"启动服务（需 GPU）:\")\n    print(f\"  vllm serve {model} --host 127.0.0.1 --port 8000\")\n    print(\"或:\")\n    print(f\"  python -m vllm.entrypoints.openai.api_server --model {model} --port 8000\")\n    print(\"客户端示例:\")\n    print(\"from openai import OpenAI\")\n    print(\"client = OpenAI(base_url='http://127.0.0.1:8000/v1', api_key='EMPTY')\")\n    print(f\"r = client.chat.completions.create(model='{model}', messages=[{{'role':'user','content':'你好'}}])\")\n    print(\"print(r.choices[0].message.content)\")\n    print(\"OK: 已给出完整外部启动说明（未伪造本机 GPU server 成功）\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "sampling-params-tune",
+      "domain": "offline",
+      "group": "sampling",
+      "level": "basic",
+      "title": "SamplingParams 调温度与 top_p",
+      "goal": "构造采样参数并生成。",
+      "result": {
+        "summary": "打印 params 与 text 或诚实跳过。",
+        "sample": "temperature=0.8"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "vllm"
+      ],
+      "run": "python examples/sampling_params_tune.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "SamplingParams",
+          "text": "解码超参。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "greedy",
+          "how": "temperature=0"
+        }
+      ],
+      "limits": "参数合法性随版本变。",
+      "refs": [
+        "vllm-sampling"
+      ],
+      "tags": [
+        "sampling"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "本机环境未验证（示例完整，未伪造成功）",
+        "evidence": "reports/logs/sampling_params_tune.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_vllm, model_id\n\ndef main():\n    require_vllm()\n    from vllm import LLM, SamplingParams\n    llm = LLM(model=model_id(), trust_remote_code=True)\n    params = SamplingParams(temperature=0.8, top_p=0.9, max_tokens=16, presence_penalty=0.0)\n    print(\"params=\", params)\n    outs = llm.generate([\"Say hi in Chinese:\"], params)\n    print(\"text=\", outs[0].outputs[0].text)\n    print(\"OK: SamplingParams\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "streaming-generate-concept",
+      "domain": "batch",
+      "group": "stream",
+      "level": "basic",
+      "title": "流式路径说明 + 离线对照",
+      "goal": "说明 server stream=True；离线跑短生成。",
+      "result": {
+        "summary": "有 GPU 打印 offline_text；否则跳过。",
+        "sample": "stream 说明"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "vllm"
+      ],
+      "run": "python examples/streaming_generate_concept.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "stream=True",
+          "text": "服务端 SSE/chunk。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "客户端",
+          "how": "OpenAI SDK stream"
+        }
+      ],
+      "limits": "离线 API 通常非 token 流。",
+      "refs": [
+        "vllm-openai"
+      ],
+      "tags": [
+        "stream"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "本机环境未验证（示例完整，未伪造成功）",
+        "evidence": "reports/logs/streaming_generate_concept.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"流式：优先尝试引擎流式 API；不可用则说明用 OpenAI 兼容流式客户端。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_vllm, model_id\n\ndef main():\n    require_vllm()\n    # 离线 LLM 对象通常非 token 流；服务端 stream=True 更常见\n    print(\"NOTE: 离线 LLM.generate 一般返回完整序列；流式请用 OpenAI 兼容 server：\")\n    print(\"  client.chat.completions.create(..., stream=True)\")\n    from vllm import LLM, SamplingParams\n    llm = LLM(model=model_id(), trust_remote_code=True)\n    out = llm.generate([\"stream demo\"], SamplingParams(max_tokens=8, temperature=0))[0]\n    print(\"offline_text=\", out.outputs[0].text)\n    print(\"OK: 离线完成 + 流式路径说明\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "unverified"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 1,
+    "external": 0,
+    "unverified": 7,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

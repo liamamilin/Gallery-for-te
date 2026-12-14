@@ -1,0 +1,51 @@
+{
+  "id": "process-timeout-kill",
+  "domain": "process",
+  "group": "terminate",
+  "level": "basic",
+  "title": "超时后 terminate：杀掉挂起的子进程",
+  "goal": "子进程 sleep 过久时，主进程 join 超时后 terminate 并确认 exitcode。",
+  "result": {
+    "summary": "子进程被终止，不再存活。",
+    "sample": "alive=False exitcode!=0\\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 仅标准库，无需 pip 安装第三方包"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [],
+  "run": "python examples/process_timeout_kill.py",
+  "input": "无外部输入；数据在脚本内构造。",
+  "explain": [
+    {
+      "target": "Process.terminate",
+      "text": "发送 SIGTERM（Unix）；随后仍应 join 回收僵尸进程。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改用 kill",
+      "how": "Python 3.7+ 的 p.kill() 发 SIGKILL。"
+    }
+  ],
+  "limits": "terminate 不保证清理外部资源；生产应用协作式取消更安全。",
+  "refs": [
+    "py-mp"
+  ],
+  "tags": [
+    "terminate",
+    "timeout"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑退出码 0；本地通过"
+  },
+  "related": [
+    "process-start-join"
+  ]
+}

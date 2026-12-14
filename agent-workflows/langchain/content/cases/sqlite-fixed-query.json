@@ -1,0 +1,59 @@
+{
+  "id": "sqlite-fixed-query",
+  "domain": "data",
+  "group": "query",
+  "level": "basic",
+  "title": "查出 SQLite 中待发货订单并打印结果",
+  "goal": "在无 LLM 的情况下，用固定参数化 SELECT 从 SQLite 取出待发货订单 id，作为数据域基础入口。",
+  "result": {
+    "summary": "stdout 打印待发货订单 id 元组列表。",
+    "sample": "[('A17',)]"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [],
+    "env": [],
+    "files": [
+      "fixtures/sqlite-fixed-query/seed.sql"
+    ]
+  },
+  "packages": [],
+  "run": "python examples/sqlite_fixed_query.py",
+  "input": "seed.sql 含 A17/pending 与 B23/sent；脚本固定查 status=pending。",
+  "explain": [
+    {
+      "target": "参数化 SELECT",
+      "text": "用 ? 绑定 status，避免把用户输入拼进 SQL；LIMIT 限制返回行数。"
+    },
+    {
+      "target": "fixtures/seed.sql",
+      "text": "样例表与插入语句外置，脚本只负责加载并查询。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改查已发货",
+      "how": "把绑定参数从 pending 换成 sent，或抽成命令行参数。"
+    }
+  ],
+  "limits": "本例是固定查询，不含自然语言或 Agent；生产库请用只读账号。 本例故意零 LangChain API，作为后续 SQL 工具/Agent 的地基。",
+  "refs": [
+    "sql",
+    "sqlite"
+  ],
+  "tags": [
+    "SQLite",
+    "SQL",
+    "只读查询"
+  ],
+  "kind": "LC 前序地基",
+  "verification": {
+    "status": "local",
+    "note": "无模型；stdout=[('A17',)] exit=0",
+    "evidence": "python examples/sqlite_fixed_query.py → [('A17',)]"
+  },
+  "related": [
+    "sqlite-order-tool",
+    "nl-filter-sql"
+  ]
+}

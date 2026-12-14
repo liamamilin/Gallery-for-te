@@ -1,0 +1,598 @@
+{
+  "generated": true,
+  "title": "python-docx Gallery",
+  "taxonomy": [
+    {
+      "id": "create-read",
+      "name": "创建与读取文档",
+      "description": "从零写 docx、打开已有文件、遍历段落文本。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "create",
+          "创建文档"
+        ],
+        [
+          "read",
+          "读取段落"
+        ]
+      ]
+    },
+    {
+      "id": "styles-runs",
+      "name": "标题样式与 Run 格式",
+      "description": "Heading 样式、加粗/字号等 Run 级格式。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "heading",
+          "标题样式"
+        ],
+        [
+          "runs",
+          "Run 格式"
+        ]
+      ]
+    },
+    {
+      "id": "tables",
+      "name": "表格读写",
+      "description": "添加表格、填单元格、再读回校验。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "write-table",
+          "写表格"
+        ],
+        [
+          "read-table",
+          "读表格"
+        ]
+      ]
+    },
+    {
+      "id": "structure-meta",
+      "name": "分页与文档属性",
+      "description": "分页符与 core_properties 元数据。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "pagebreak",
+          "分页"
+        ],
+        [
+          "props",
+          "文档属性"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "可复用的保存路径与临时文件约定。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "io",
+          "读写路径"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "python-docx": "1.2.0（本库实跑）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "python-docx-docs": {
+      "title": "python-docx 官方文档",
+      "url": "https://python-docx.readthedocs.io/"
+    },
+    "python-docx-api": {
+      "title": "Document API",
+      "url": "https://python-docx.readthedocs.io/en/latest/api/document.html"
+    },
+    "python-docx-table": {
+      "title": "Working with Tables",
+      "url": "https://python-docx.readthedocs.io/en/latest/user/tables.html"
+    },
+    "python-docx-styles": {
+      "title": "Working with Styles",
+      "url": "https://python-docx.readthedocs.io/en/latest/user/styles-understanding.html"
+    },
+    "python-docx-github": {
+      "title": "python-openxml/python-docx",
+      "url": "https://github.com/python-openxml/python-docx"
+    },
+    "python-docx-pypi": {
+      "title": "python-docx on PyPI",
+      "url": "https://pypi.org/project/python-docx/"
+    }
+  },
+  "cases": [
+    {
+      "id": "core-properties-meta",
+      "domain": "structure-meta",
+      "group": "props",
+      "level": "basic",
+      "title": "设置并读回 title / author / subject",
+      "goal": "写 core_properties 后 save，再打开断言三项属性。",
+      "result": {
+        "summary": "title=Gallery Demo, author=gallery-bot, subject=python-docx。",
+        "sample": "title='Gallery Demo' author='gallery-bot' subject='python-docx'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-docx==1.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-docx"
+      ],
+      "run": "python examples/core_properties_meta.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "core_properties",
+          "text": "对应 OOXML 核心文档属性（Dublin Core 一类字段）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加关键词",
+          "how": "设置 cp.keywords = 'docx,gallery'。"
+        }
+      ],
+      "limits": "自定义属性需其它 API，不在 core_properties。",
+      "refs": [
+        "python-docx-api"
+      ],
+      "tags": [
+        "core_properties"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "page-break-section"
+      ],
+      "code": "\"\"\"读写文档 core_properties（标题、作者、主题）。\"\"\"\nfrom pathlib import Path\nfrom docx import Document\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"props.docx\"\n\n\ndef main() -> None:\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = Document()\n    doc.add_paragraph(\"属性演示正文\")\n    cp = doc.core_properties\n    cp.title = \"Gallery Demo\"\n    cp.author = \"gallery-bot\"\n    cp.subject = \"python-docx\"\n    doc.save(OUT)\n    doc2 = Document(str(OUT))\n    cp2 = doc2.core_properties\n    print(f\"title={cp2.title!r} author={cp2.author!r} subject={cp2.subject!r}\")\n    assert cp2.title == \"Gallery Demo\"\n    assert cp2.author == \"gallery-bot\"\n    assert cp2.subject == \"python-docx\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-simple-docx",
+      "domain": "create-read",
+      "group": "create",
+      "level": "basic",
+      "title": "从零创建含标题与两段正文的 docx",
+      "goal": "用 Document() 新建文件，add_heading / add_paragraph 后 save，再打开核对段落文本。",
+      "result": {
+        "summary": "写出 fixtures/created_simple.docx，重开后首段为标题且至少 3 段非空。",
+        "sample": "wrote .../created_simple.docx\nparagraphs=3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-docx==1.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-docx"
+      ],
+      "run": "python examples/create_simple_docx.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Document()",
+          "text": "创建空白 Word 文档对象；尚未落盘。"
+        },
+        {
+          "target": "add_heading / add_paragraph",
+          "text": "向文档追加段落；heading 会套用 Heading N 样式。"
+        },
+        {
+          "target": "save",
+          "text": "把 OOXML 包写到指定路径。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成英文标题",
+          "how": "改 add_heading 字符串后重跑。"
+        }
+      ],
+      "limits": "不覆盖页眉页脚与复杂节属性。",
+      "refs": [
+        "python-docx-docs",
+        "python-docx-api"
+      ],
+      "tags": [
+        "Document",
+        "add_heading",
+        "save"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "read-paragraphs"
+      ],
+      "code": "\"\"\"从零创建一份含标题与段落的 docx，并写到 fixtures/。\"\"\"\nfrom pathlib import Path\nfrom docx import Document\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"created_simple.docx\"\n\n\ndef main() -> None:\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = Document()\n    doc.add_heading(\"操作案例库演示\", level=1)\n    doc.add_paragraph(\"这是用 python-docx 创建的第一段正文。\")\n    doc.add_paragraph(\"第二段：用于校验段落数量与文本内容。\")\n    doc.save(OUT)\n    assert OUT.exists() and OUT.stat().st_size > 1000\n    reopened = Document(str(OUT))\n    texts = [p.text for p in reopened.paragraphs if p.text.strip()]\n    assert texts[0] == \"操作案例库演示\"\n    assert len(texts) >= 3\n    print(f\"wrote {OUT} ({OUT.stat().st_size} bytes)\")\n    print(f\"paragraphs={len(texts)}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-table",
+      "domain": "tables",
+      "group": "write-table",
+      "level": "basic",
+      "title": "创建 2×3 表格并填充表头与数据行",
+      "goal": "add_table 后按 cell(r,c).text 写入，保存后核对。",
+      "result": {
+        "summary": "表格 2 行 3 列；表头「姓名」、数据「95」可读回。",
+        "sample": "rows=2 cols=3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-docx==1.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-docx"
+      ],
+      "run": "python examples/create_table.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "add_table(rows, cols)",
+          "text": "追加空表格。"
+        },
+        {
+          "target": "cell(r, c).text",
+          "text": "写入会替换单元格内段落文本。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "合并单元格",
+          "how": "cell.merge(other_cell)。"
+        }
+      ],
+      "limits": "合并与嵌套表格未覆盖。",
+      "refs": [
+        "python-docx-table"
+      ],
+      "tags": [
+        "add_table",
+        "cell"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "read-table-cells"
+      ],
+      "code": "\"\"\"创建 2x3 表格并填充单元格文本。\"\"\"\nfrom pathlib import Path\nfrom docx import Document\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"table_write.docx\"\n\n\ndef main() -> None:\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = Document()\n    table = doc.add_table(rows=2, cols=3)\n    table.style = \"Table Grid\"\n    data = [[\"姓名\", \"角色\", \"分数\"], [\"小明\", \"开发\", \"95\"]]\n    for r, row in enumerate(data):\n        for c, val in enumerate(row):\n            table.cell(r, c).text = val\n    doc.save(OUT)\n    doc2 = Document(str(OUT))\n    assert len(doc2.tables) == 1\n    assert doc2.tables[0].cell(0, 0).text.strip() == \"姓名\"\n    assert doc2.tables[0].cell(1, 2).text.strip() == \"95\"\n    print(f\"rows={len(doc2.tables[0].rows)} cols={len(doc2.tables[0].columns)}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "heading-styles-basic",
+      "domain": "styles-runs",
+      "group": "heading",
+      "level": "basic",
+      "title": "用 Heading 1/2/3 写入多级标题",
+      "goal": "验证 add_heading(level=N) 对应的段落样式名。",
+      "result": {
+        "summary": "重开后样式列表含 Heading 1/2/3。",
+        "sample": "styles: ['Heading 1', 'Heading 2', 'Heading 3', 'Normal']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-docx==1.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-docx"
+      ],
+      "run": "python examples/heading_styles_basic.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "add_heading(..., level)",
+          "text": "level 1–9 映射到内置 Heading 样式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义样式名",
+          "how": "用 doc.styles 新建段落样式再赋给 paragraph.style。"
+        }
+      ],
+      "limits": "依赖模板中已有 Heading 样式；空白模板通常自带。",
+      "refs": [
+        "python-docx-styles"
+      ],
+      "tags": [
+        "add_heading",
+        "styles"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "run-formatting"
+      ],
+      "code": "\"\"\"使用 Heading 1/2/3 样式添加多级标题。\"\"\"\nfrom pathlib import Path\nfrom docx import Document\nfrom docx.enum.style import WD_STYLE_TYPE\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"headings.docx\"\n\n\ndef main() -> None:\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = Document()\n    doc.add_heading(\"一级标题\", level=1)\n    doc.add_heading(\"二级标题\", level=2)\n    doc.add_heading(\"三级标题\", level=3)\n    doc.add_paragraph(\"正文段落，样式为 Normal。\")\n    doc.save(OUT)\n    doc2 = Document(str(OUT))\n    styles = [p.style.name for p in doc2.paragraphs if p.text.strip()]\n    print(\"styles:\", styles)\n    assert \"Heading 1\" in styles and \"Heading 2\" in styles and \"Heading 3\" in styles\n    # 确认样式类型存在\n    names = {s.name for s in doc2.styles if s.type == WD_STYLE_TYPE.PARAGRAPH}\n    assert \"Heading 1\" in names\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "page-break-section",
+      "domain": "structure-meta",
+      "group": "pagebreak",
+      "level": "standard",
+      "title": "在两段正文之间插入分页符",
+      "goal": "run.add_break(WD_BREAK.PAGE) 后保存，确认两段文本仍在。",
+      "result": {
+        "summary": "文档含第一页/第二页内容；OOXML 含分页 break。",
+        "sample": "paragraphs: ['第一页内容', '第二页内容']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-docx==1.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-docx"
+      ],
+      "run": "python examples/page_break_section.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "WD_BREAK.PAGE",
+          "text": "在 Run 内插入分页符，后续段落出现在下一页。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "分节",
+          "how": "使用 add_section 而非简单 page break。"
+        }
+      ],
+      "limits": "本案例不分节，仅分页。",
+      "refs": [
+        "python-docx-api"
+      ],
+      "tags": [
+        "add_break",
+        "WD_BREAK"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "core-properties-meta"
+      ],
+      "code": "\"\"\"在两段正文之间插入分页符。\"\"\"\nimport zipfile\nfrom pathlib import Path\nfrom docx import Document\nfrom docx.enum.text import WD_BREAK\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"pagebreak.docx\"\n\n\ndef main() -> None:\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = Document()\n    doc.add_paragraph(\"第一页内容\")\n    p = doc.add_paragraph()\n    run = p.add_run()\n    run.add_break(WD_BREAK.PAGE)\n    doc.add_paragraph(\"第二页内容\")\n    doc.save(OUT)\n    with zipfile.ZipFile(OUT) as zf:\n        xml = zf.read(\"word/document.xml\")\n    assert b'w:type=\"page\"' in xml\n    doc2 = Document(str(OUT))\n    texts = [p.text for p in doc2.paragraphs if p.text.strip()]\n    assert \"第一页内容\" in texts and \"第二页内容\" in texts\n    print(\"paragraphs:\", texts)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "read-paragraphs",
+      "domain": "create-read",
+      "group": "read",
+      "level": "basic",
+      "title": "打开 docx 并列出全部非空段落",
+      "goal": "Document(path) 打开文件，遍历 paragraphs 打印文本。",
+      "result": {
+        "summary": "打印编号段落；断言含「读取样例」与「Alpha 段落」。",
+        "sample": "0: 读取样例\n1: Alpha 段落\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-docx==1.2.0"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample_read.docx（缺失时脚本自建）"
+        ]
+      },
+      "packages": [
+        "python-docx"
+      ],
+      "run": "python examples/read_paragraphs.py",
+      "input": "fixtures/sample_read.docx",
+      "explain": [
+        {
+          "target": "Document(path)",
+          "text": "从磁盘加载已有 docx。"
+        },
+        {
+          "target": "paragraphs",
+          "text": "按文档顺序的段落列表；含空段落。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只打印 Heading",
+          "how": "按 p.style.name.startswith('Heading') 过滤。"
+        }
+      ],
+      "limits": "表格单元格内的段落不在顶层 paragraphs 里完整等价展开。",
+      "refs": [
+        "python-docx-api"
+      ],
+      "tags": [
+        "Document",
+        "paragraphs"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "create-simple-docx"
+      ],
+      "code": "\"\"\"打开 fixtures 中的 docx，打印全部非空段落。\"\"\"\nfrom pathlib import Path\nfrom docx import Document\n\nROOT = Path(__file__).resolve().parents[1]\nSRC = ROOT / \"fixtures\" / \"sample_read.docx\"\n\n\ndef ensure_fixture() -> None:\n    if SRC.exists():\n        return\n    SRC.parent.mkdir(parents=True, exist_ok=True)\n    doc = Document()\n    doc.add_heading(\"读取样例\", level=1)\n    doc.add_paragraph(\"Alpha 段落\")\n    doc.add_paragraph(\"Beta 段落\")\n    doc.save(SRC)\n\n\ndef main() -> None:\n    ensure_fixture()\n    doc = Document(str(SRC))\n    lines = [p.text for p in doc.paragraphs if p.text.strip()]\n    assert \"读取样例\" in lines\n    assert \"Alpha 段落\" in lines\n    for i, t in enumerate(lines):\n        print(f\"{i}: {t}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "read-table-cells",
+      "domain": "tables",
+      "group": "read-table",
+      "level": "basic",
+      "title": "把表格读成二维字符串列表",
+      "goal": "遍历 tables[0].rows / row.cells 提取 strip 后文本。",
+      "result": {
+        "summary": "得到 [['A1','B1'],['A2','B2']]。",
+        "sample": "[['A1', 'B1'], ['A2', 'B2']]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-docx==1.2.0"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/table_read.docx（可自建）"
+        ]
+      },
+      "packages": [
+        "python-docx"
+      ],
+      "run": "python examples/read_table_cells.py",
+      "input": "fixtures/table_read.docx",
+      "explain": [
+        {
+          "target": "tables",
+          "text": "文档中表格列表。"
+        },
+        {
+          "target": "row.cells",
+          "text": "注意合并单元格可能导致重复 cell 对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "导出 CSV",
+          "how": "用 csv.writer 写 grid。"
+        }
+      ],
+      "limits": "垂直合并时 cells 可能重复计数。",
+      "refs": [
+        "python-docx-table"
+      ],
+      "tags": [
+        "tables",
+        "cells"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "create-table"
+      ],
+      "code": "\"\"\"读取表格全部单元格，打平成二维列表。\"\"\"\nfrom pathlib import Path\nfrom docx import Document\n\nROOT = Path(__file__).resolve().parents[1]\nSRC = ROOT / \"fixtures\" / \"table_read.docx\"\n\n\ndef ensure() -> None:\n    if SRC.exists():\n        return\n    SRC.parent.mkdir(parents=True, exist_ok=True)\n    doc = Document()\n    t = doc.add_table(rows=2, cols=2)\n    t.cell(0, 0).text = \"A1\"\n    t.cell(0, 1).text = \"B1\"\n    t.cell(1, 0).text = \"A2\"\n    t.cell(1, 1).text = \"B2\"\n    doc.save(SRC)\n\n\ndef main() -> None:\n    ensure()\n    doc = Document(str(SRC))\n    grid = [[cell.text.strip() for cell in row.cells] for row in doc.tables[0].rows]\n    print(grid)\n    assert grid == [[\"A1\", \"B1\"], [\"A2\", \"B2\"]]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "run-formatting",
+      "domain": "styles-runs",
+      "group": "runs",
+      "level": "basic",
+      "title": "同一段落内用 Run 设置加粗斜体字号",
+      "goal": "paragraph.add_run 后设置 bold/italic/font.size。",
+      "result": {
+        "summary": "三个 Run 分别加粗、斜体、14pt，断言属性正确。",
+        "sample": "text=加粗 斜体 14pt\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-docx==1.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-docx"
+      ],
+      "run": "python examples/run_formatting.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "Run",
+          "text": "段落内连续格式一致的文本片段；格式挂在 Run 上而非整段。"
+        },
+        {
+          "target": "Pt(14)",
+          "text": "docx.shared.Pt 表示磅值字号。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改颜色",
+          "how": "from docx.shared import RGBColor; run.font.color.rgb = RGBColor(0xC0,0x00,0x00)"
+        }
+      ],
+      "limits": "复杂主题字体可能被 Word 端主题覆盖显示。",
+      "refs": [
+        "python-docx-api"
+      ],
+      "tags": [
+        "add_run",
+        "bold",
+        "Pt"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "heading-styles-basic"
+      ],
+      "code": "\"\"\"在同一段落内用多个 Run 设置加粗、斜体与字号。\"\"\"\nfrom pathlib import Path\nfrom docx import Document\nfrom docx.shared import Pt\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"runs.docx\"\n\n\ndef main() -> None:\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = Document()\n    p = doc.add_paragraph()\n    r1 = p.add_run(\"加粗\")\n    r1.bold = True\n    r2 = p.add_run(\" 斜体\")\n    r2.italic = True\n    r3 = p.add_run(\" 14pt\")\n    r3.font.size = Pt(14)\n    doc.save(OUT)\n    doc2 = Document(str(OUT))\n    runs = doc2.paragraphs[0].runs\n    assert runs[0].bold is True\n    assert runs[1].italic is True\n    assert runs[2].font.size == Pt(14)\n    print(\"text=\", doc2.paragraphs[0].text)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

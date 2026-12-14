@@ -1,0 +1,74 @@
+{
+  "id": "session-lifecycle",
+  "domain": "common",
+  "group": "session",
+  "level": "advanced",
+  "title": "走完 initialize → list → call → close 完整会话",
+  "goal": "用低阶 ClientSession + stdio_client 看清会话生命周期，理解高阶 Client 的 async with 背后发生了什么。",
+  "result": {
+    "summary": "按步骤打印 spawn、initialize、list_tools、两次 call_tool，以及关闭会话与传输。",
+    "sample": "1) spawn stdio server\n3) initialize\n   server: LifecycleDemo\n4) list_tools\n   tools: ['ping', 'shout']\n5) call_tool ping\n   result: pong\n8) stdio transport closed (subprocess shutdown)"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install mcp==2.3.0"
+    ],
+    "env": [],
+    "files": [
+      "examples/_servers/lifecycle_server.py"
+    ]
+  },
+  "packages": [
+    "mcp"
+  ],
+  "run": "python examples/session_lifecycle.py",
+  "input": "调用 ping 与 shout(text='mcp')。",
+  "explain": [
+    {
+      "target": "stdio_client",
+      "text": "spawn 子进程并给出 (read, write) 流；退出上下文时按规范关闭 stdin 并回收进程。"
+    },
+    {
+      "target": "ClientSession.initialize",
+      "text": "完成能力协商；高阶 Client 进入 async with 时已自动完成。"
+    },
+    {
+      "target": "双重 async with",
+      "text": "先关 Session 再关 transport，避免泄漏子进程。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改用高阶 Client",
+      "how": "async with Client(StdioServerParameters(...)) as client: 内部已封装本案例步骤。"
+    },
+    {
+      "change": "加采样回调",
+      "how": "ClientSession(..., sampling_callback=...) 以响应 Server 的 sampling 请求。"
+    }
+  ],
+  "limits": "低阶 API 更灵活也更易漏关资源；日常应用优先高阶 Client。",
+  "refs": [
+    "client-transports",
+    "client",
+    "sdk-home"
+  ],
+  "tags": [
+    "ClientSession",
+    "stdio_client",
+    "initialize",
+    "生命周期"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+    "evidence": "research/VERIFY.md#session-lifecycle"
+  },
+  "related": [
+    "stdio-echo-tool-server",
+    "client-list-tools",
+    "client-call-tool"
+  ]
+}

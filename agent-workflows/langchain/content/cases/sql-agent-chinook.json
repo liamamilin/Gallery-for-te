@@ -1,0 +1,83 @@
+{
+  "id": "sql-agent-chinook",
+  "domain": "data",
+  "group": "nl2sql",
+  "level": "advanced",
+  "title": "对迷你曲库用自然语言经 list/schema/query Agent 回答聚合问题",
+  "goal": "演示 LangChain 1.x create_agent 时代的完整 NL→SQL：Agent 先列表明细、再看 schema、再执行只读 SELECT，回答「AC/DC 有多少张专辑」。",
+  "result": {
+    "summary": "打印使用过的 SQL 工具名与最终答案（专辑数为 2）。",
+    "sample": "=== tools_used ===\nsql_db_list_tables, sql_db_schema, sql_db_query\n=== answer ===\nAC/DC has 2 albums."
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain langchain-openai langgraph"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "fixtures/sql-agent-chinook/seed.sql",
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langgraph"
+  ],
+  "run": "python examples/sql_agent_chinook.py",
+  "input": "固定英文问题：How many albums does AC/DC have？库为迷你 Chinook（Artist/Album/Genre/Track），AC/DC 有 2 张专辑。",
+  "explain": [
+    {
+      "target": "sql_db_list_tables / sql_db_schema / sql_db_query",
+      "text": "手写 @tool 薄封装 sqlite3，对齐官方 SQL Agent 教程，不依赖已 sunset 的 SQLDatabaseToolkit。"
+    },
+    {
+      "target": "create_agent",
+      "text": "system prompt 强制 list→schema→query 工作流，并禁止 DML；query 工具额外拦截非 SELECT。"
+    },
+    {
+      "target": "mini Chinook fixture",
+      "text": "seed.sql 多表外键样库，运行时物化为 fixtures/.../mini_chinook.db，无需下载完整 Chinook。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的业务库",
+      "how": "改 SEED/DB_PATH，并收紧表白名单与只读连接账号。"
+    },
+    {
+      "change": "换问题",
+      "how": "修改 QUESTION，例如按 Genre 平均曲长聚合。"
+    }
+  ],
+  "limits": "模型生成 SQL 有风险；本例仅演示 + 正则禁 DML，生产需只读账号、表白名单、强制 LIMIT。迷你库非完整 Chinook。本地 9B 可能多轮纠错，耗时较长。",
+  "refs": [
+    "sql-agent",
+    "create-agent",
+    "tools",
+    "sqlite"
+  ],
+  "tags": [
+    "NL2SQL",
+    "SQL Agent",
+    "create_agent",
+    "SQLite",
+    "Chinook"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "Ollama qwen3.5:9b-mlx；list+schema+query 均调用；答 AC/DC has 2 albums；exit=0 ~30s",
+    "evidence": "research/build-w2be/VERIFY.md"
+  },
+  "related": [
+    "nl-filter-sql",
+    "sqlite-fixed-query",
+    "sqlite-order-tool"
+  ]
+}

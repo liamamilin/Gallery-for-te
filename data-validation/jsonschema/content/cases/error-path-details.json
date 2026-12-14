@@ -1,0 +1,46 @@
+{
+  "id": "error-path-details",
+  "domain": "validate-data",
+  "group": "errors",
+  "level": "standard",
+  "title": "读 ValidationError：absolute_path / schema_path / validator_value",
+  "goal": "在嵌套对象上触发 maximum 失败，打印定位字段所需的全部错误字段。",
+  "result": {
+    "summary": "age=200 触发 maximum；absolute_path 为 user.profile.age；validator_value=150。",
+    "sample": "== 嵌套字段越界 ==\nmessage: 200 is greater than the maximum of 150\nabsolute_path: ['user', 'profile', 'age']\nabsolute_schema_path: ['properties', 'user', ... 'maximum']\nvalidator: maximum\nvalidator_value: 150\ninstance 片段: 200\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install jsonschema==4.26.0"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["jsonschema"],
+  "run": "python examples/error_path_details.py",
+  "input": "无。",
+  "explain": [
+    {
+      "target": "absolute_path",
+      "text": "实例中的路径，可直接映射到 UI 字段或 JSON Pointer。"
+    },
+    {
+      "target": "validator / validator_value",
+      "text": "失败的关键字及其约束值（如 maximum → 150），便于生成中文提示：『年龄不能超过 150』。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改成缺必填",
+      "how": "删掉 age，断言 absolute_path 停在 profile，validator 为 required。"
+    }
+  ],
+  "limits": "message 默认英文；面向用户时请用 validator + path 自己拼文案。",
+  "refs": ["jsonschema-errors", "jsonschema-docs"],
+  "tags": ["absolute_path", "validator_value", "嵌套"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["iter-all-errors", "common-validation-failures"]
+}

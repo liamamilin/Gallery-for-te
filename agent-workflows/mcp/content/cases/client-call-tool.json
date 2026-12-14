@@ -1,0 +1,68 @@
+{
+  "id": "client-call-tool",
+  "domain": "client",
+  "group": "invoke",
+  "level": "basic",
+  "title": "调用 add 工具并读取文本与结构化结果",
+  "goal": "掌握 call_tool 的返回形态：content（给模型看）与 structured_content（给应用代码用）。",
+  "result": {
+    "summary": "调用 add(19,23)，打印 content 文本、structured_content 与 is_error。",
+    "sample": "content: 42.0\nstructured_content: {'result': 42.0}\nis_error: False"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install mcp==2.3.0"
+    ],
+    "env": [],
+    "files": [
+      "examples/_servers/calculator_server.py"
+    ]
+  },
+  "packages": [
+    "mcp"
+  ],
+  "run": "python examples/client_call_tool.py",
+  "input": "固定 arguments：a=19, b=23。",
+  "explain": [
+    {
+      "target": "call_tool",
+      "text": "按工具名与 arguments 字典调用；成功时 is_error=False。"
+    },
+    {
+      "target": "content / structured_content",
+      "text": "content 是内容块列表（需 isinstance 收窄）；structured_content 是结构化 JSON。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "设超时",
+      "how": "Client(..., read_timeout_seconds=30) 或 call_tool(..., read_timeout_seconds=10)。"
+    },
+    {
+      "change": "换工具",
+      "how": "改为 call_tool('multiply', {'a': 3, 'b': 7})。"
+    }
+  ],
+  "limits": "未知工具名不会抛异常，而是 is_error=True；务必检查该标志。",
+  "refs": [
+    "client",
+    "servers-tools"
+  ],
+  "tags": [
+    "call_tool",
+    "structured_content",
+    "Client"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+    "evidence": "research/VERIFY.md#client-call-tool"
+  },
+  "related": [
+    "client-list-tools",
+    "tool-error-handling",
+    "multi-tool-calculator"
+  ]
+}

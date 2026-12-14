@@ -1,0 +1,559 @@
+{
+  "generated": true,
+  "title": "SQLite3 Gallery",
+  "taxonomy": [
+    {
+      "id": "crud",
+      "name": "建表与增删改查",
+      "description": "连接、建表、插入、参数化查询、批量。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "create",
+          "建表插入"
+        ],
+        [
+          "param",
+          "参数化"
+        ],
+        [
+          "many",
+          "executemany"
+        ],
+        [
+          "join",
+          "JOIN"
+        ],
+        [
+          "agg",
+          "聚合"
+        ]
+      ]
+    },
+    {
+      "id": "tx",
+      "name": "事务",
+      "description": "commit / rollback。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "txn",
+          "事务"
+        ]
+      ]
+    },
+    {
+      "id": "api",
+      "name": "连接与行工厂",
+      "description": "内存库、row_factory、上下文管理。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "memory",
+          "内存库"
+        ],
+        [
+          "row",
+          "Row"
+        ],
+        [
+          "ctx",
+          "上下文"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "sqlite3": "stdlib（随 CPython）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-sqlite": {
+      "title": "sqlite3",
+      "url": "https://docs.python.org/3/library/sqlite3.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "aggregate-group-by",
+      "domain": "crud",
+      "group": "agg",
+      "level": "basic",
+      "title": "GROUP BY 聚合：按类别求和",
+      "goal": "对 sales 按 cat 做 SUM。",
+      "result": {
+        "summary": "各类合计正确。",
+        "sample": "[('a', 30), ('b', 5)]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/aggregate_group_by.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "GROUP BY",
+          "text": "分组聚合 COUNT/SUM/AVG 等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "HAVING",
+          "how": "HAVING SUM(amount) > 10。"
+        }
+      ],
+      "limits": "SELECT 非聚合列必须出现在 GROUP BY。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "GROUP BY"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "join-query"
+      ],
+      "code": "\"\"\"GROUP BY 聚合。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.executescript(\n        \"\"\"\n        CREATE TABLE sales(cat TEXT, amount INT);\n        INSERT INTO sales VALUES ('a', 10), ('a', 20), ('b', 5);\n        \"\"\"\n    )\n    rows = con.execute(\n        \"SELECT cat, SUM(amount) FROM sales GROUP BY cat ORDER BY cat\"\n    ).fetchall()\n    print(rows)\n    assert rows == [(\"a\", 30), (\"b\", 5)]\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "connection-context",
+      "domain": "api",
+      "group": "ctx",
+      "level": "basic",
+      "title": "连接上下文管理器：退出时提交事务",
+      "goal": "with connect(...) as con 成功块结束自动 commit。",
+      "result": {
+        "summary": "with 块内插入被提交。",
+        "sample": "n=1\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/connection_context.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "连接作上下文",
+          "text": "__exit__ 无异常则 commit，有异常则 rollback；不自动 close（3.12 前）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "关闭连接",
+          "how": "再套 closing(con) 或手动 close。"
+        }
+      ],
+      "limits": "上下文提交语义易与 close 混淆，注意版本差异。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "context"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "transaction-rollback"
+      ],
+      "code": "\"\"\"连接上下文自动 commit。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.execute(\"CREATE TABLE t(x INT)\")\n    with con:\n        con.execute(\"INSERT INTO t VALUES (1)\")\n    n = con.execute(\"SELECT COUNT(*) FROM t\").fetchone()[0]\n    print(f\"n={n}\")\n    assert n == 1\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-table-insert",
+      "domain": "crud",
+      "group": "create",
+      "level": "basic",
+      "title": "建表并插入：CREATE TABLE + INSERT",
+      "goal": "内存库建 users 表插入一行再 SELECT。",
+      "result": {
+        "summary": "读回插入的行。",
+        "sample": "('alice', 1)\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/create_table_insert.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "execute",
+          "text": "执行单条 SQL。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加主键",
+          "how": "id INTEGER PRIMARY KEY。"
+        }
+      ],
+      "limits": "DDL 也在事务中，注意 commit。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "CREATE",
+        "INSERT"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parameterized-query"
+      ],
+      "code": "\"\"\"建表插入。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.execute(\"CREATE TABLE users(name TEXT, active INT)\")\n    con.execute(\"INSERT INTO users VALUES ('alice', 1)\")\n    con.commit()\n    row = con.execute(\"SELECT name, active FROM users\").fetchone()\n    print(row)\n    assert row == (\"alice\", 1)\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "executemany-bulk",
+      "domain": "crud",
+      "group": "many",
+      "level": "basic",
+      "title": "executemany：批量插入多行",
+      "goal": "一次插入 3 行并 COUNT。",
+      "result": {
+        "summary": "行数为 3。",
+        "sample": "count=3\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/executemany_bulk.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "executemany",
+          "text": "对参数序列反复执行同一 SQL。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用 executemany 更新",
+          "how": "UPDATE ... WHERE id=?。"
+        }
+      ],
+      "limits": "极大批量可考虑事务包起来或 COPY 类方案（非 sqlite 标准）。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "executemany"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parameterized-query"
+      ],
+      "code": "\"\"\"executemany 批量插入。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.execute(\"CREATE TABLE t(x INT)\")\n    con.executemany(\"INSERT INTO t VALUES (?)\", [(i,) for i in range(3)])\n    con.commit()\n    n = con.execute(\"SELECT COUNT(*) FROM t\").fetchone()[0]\n    print(f\"count={n}\")\n    assert n == 3\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "in-memory-db",
+      "domain": "api",
+      "group": "memory",
+      "level": "basic",
+      "title": ":memory: 内存数据库：测试友好",
+      "goal": "使用 :memory: 完成读写，进程结束即消失。",
+      "result": {
+        "summary": "内存库读写成功。",
+        "sample": "ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/in_memory_db.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": ":memory:",
+          "text": "纯内存库，适合单元测试。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "共享内存",
+          "how": "file:memdb1?mode=memory&cache=shared（URI）。"
+        }
+      ],
+      "limits": "默认每连接独立内存库。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "memory"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "create-table-insert"
+      ],
+      "code": "\"\"\"内存数据库。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.execute(\"CREATE TABLE t(x INT)\")\n    con.execute(\"INSERT INTO t VALUES (7)\")\n    assert con.execute(\"SELECT x FROM t\").fetchone()[0] == 7\n    print(\"ok\")\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "join-query",
+      "domain": "crud",
+      "group": "join",
+      "level": "basic",
+      "title": "JOIN：关联 users 与 orders",
+      "goal": "内连接查出用户订单金额。",
+      "result": {
+        "summary": "连接结果正确。",
+        "sample": "[('alice', 10)]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/join_query.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "JOIN",
+          "text": "按外键关联多表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "LEFT JOIN",
+          "how": "保留无订单用户。"
+        }
+      ],
+      "limits": "缺索引时大表 JOIN 变慢。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "JOIN"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "create-table-insert"
+      ],
+      "code": "\"\"\"JOIN 查询。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.executescript(\n        \"\"\"\n        CREATE TABLE users(id INT, name TEXT);\n        CREATE TABLE orders(uid INT, amount INT);\n        INSERT INTO users VALUES (1, 'alice');\n        INSERT INTO orders VALUES (1, 10);\n        \"\"\"\n    )\n    rows = con.execute(\n        \"SELECT u.name, o.amount FROM users u JOIN orders o ON u.id=o.uid\"\n    ).fetchall()\n    print(rows)\n    assert rows == [(\"alice\", 10)]\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parameterized-query",
+      "domain": "crud",
+      "group": "param",
+      "level": "basic",
+      "title": "参数化查询：防止字符串拼接注入",
+      "goal": "用 ? 占位符按名字查询。",
+      "result": {
+        "summary": "按参数命中正确行。",
+        "sample": "('bob',)\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/parameterized_query.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "占位符 ?",
+          "text": "传 tuple/dict 参数，由驱动转义。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "命名参数",
+          "how": "WHERE name=:name，传 {'name':'bob'}。"
+        }
+      ],
+      "limits": "表名/列名不能参数化。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "parameterized"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "create-table-insert"
+      ],
+      "code": "\"\"\"参数化查询。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.execute(\"CREATE TABLE users(name TEXT)\")\n    con.executemany(\"INSERT INTO users VALUES (?)\", [(\"alice\",), (\"bob\",)])\n    row = con.execute(\"SELECT name FROM users WHERE name = ?\", (\"bob\",)).fetchone()\n    print(row)\n    assert row == (\"bob\",)\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "row-factory-dict",
+      "domain": "api",
+      "group": "row",
+      "level": "basic",
+      "title": "row_factory=Row：按列名访问",
+      "goal": "设置 sqlite3.Row，用 row['name'] 读取。",
+      "result": {
+        "summary": "列名访问成功。",
+        "sample": "alice\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/row_factory_dict.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Row",
+          "text": "既可索引也可按列名；便于可读性。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义 factory",
+          "how": "row_factory = lambda c,r: dict(zip([x[0] for x in c.description], r))。"
+        }
+      ],
+      "limits": "Row 是只读的。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "Row"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parameterized-query"
+      ],
+      "code": "\"\"\"sqlite3.Row 列名访问。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.row_factory = sqlite3.Row\n    con.execute(\"CREATE TABLE users(name TEXT)\")\n    con.execute(\"INSERT INTO users VALUES ('alice')\")\n    row = con.execute(\"SELECT name FROM users\").fetchone()\n    print(row[\"name\"])\n    assert row[\"name\"] == \"alice\"\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "transaction-rollback",
+      "domain": "tx",
+      "group": "txn",
+      "level": "basic",
+      "title": "事务 rollback：失败时撤销未提交写入",
+      "goal": "插入后 rollback，确认表仍为空；再 commit 永久写入。",
+      "result": {
+        "summary": "rollback 后无行；commit 后有行。",
+        "sample": "after_rollback=0 after_commit=1\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/transaction_rollback.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "rollback/commit",
+          "text": "显式控制事务边界。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "isolation_level",
+          "how": "connect(..., isolation_level=None) 自动提交模式。"
+        }
+      ],
+      "limits": "DDL 在部分场景会隐式提交。",
+      "refs": [
+        "py-sqlite"
+      ],
+      "tags": [
+        "transaction"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "create-table-insert"
+      ],
+      "code": "\"\"\"事务 rollback / commit。\"\"\"\nimport sqlite3\n\ndef main() -> None:\n    con = sqlite3.connect(\":memory:\")\n    con.execute(\"CREATE TABLE t(x INT)\")\n    con.execute(\"INSERT INTO t VALUES (1)\")\n    con.rollback()\n    n0 = con.execute(\"SELECT COUNT(*) FROM t\").fetchone()[0]\n    con.execute(\"INSERT INTO t VALUES (1)\")\n    con.commit()\n    n1 = con.execute(\"SELECT COUNT(*) FROM t\").fetchone()[0]\n    print(f\"after_rollback={n0} after_commit={n1}\")\n    assert n0 == 0 and n1 == 1\n    con.close()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,539 @@
+{
+  "generated": true,
+  "title": "Ragas Gallery",
+  "taxonomy": [
+    {
+      "id": "data",
+      "name": "评测样本",
+      "description": "构造 SingleTurnSample / EvaluationDataset。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sample",
+          "单轮样本"
+        ],
+        [
+          "dataset",
+          "数据集"
+        ]
+      ]
+    },
+    {
+      "id": "nonllm",
+      "name": "非 LLM 指标",
+      "description": "字符串相似度、精确匹配等，无需模型密钥。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sim",
+          "相似度"
+        ],
+        [
+          "exact",
+          "精确匹配"
+        ],
+        [
+          "presence",
+          "子串存在"
+        ]
+      ]
+    },
+    {
+      "id": "batch",
+      "name": "批量评分",
+      "description": "对多样本循环或 evaluate 风格批跑。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "loop",
+          "批量循环"
+        ]
+      ]
+    },
+    {
+      "id": "llm-metrics",
+      "name": "LLM 指标（需密钥）",
+      "description": "Faithfulness 等依赖 LLM 的指标；无密钥时标记 external。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "faith",
+          "Faithfulness 说明"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "依赖与导入探活。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "import",
+          "导入探活"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "ragas": "0.4.4",
+    "rapidfuzz": "pip",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "ragas-docs": {
+      "title": "Ragas Docs",
+      "url": "https://docs.ragas.io/"
+    },
+    "ragas-traditional": {
+      "title": "Traditional metrics",
+      "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/traditional/"
+    },
+    "ragas-github": {
+      "title": "GitHub",
+      "url": "https://github.com/explodinggradients/ragas"
+    }
+  },
+  "cases": [
+    {
+      "id": "batch-nonllm-scores",
+      "domain": "batch",
+      "group": "loop",
+      "level": "basic",
+      "title": "批量非 LLM 评分比较",
+      "goal": "两对文本打分并比较高低。",
+      "result": {
+        "summary": "相似句分数更高。",
+        "sample": "scores[0]>scores[1]"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "ragas"
+      ],
+      "run": "python examples/batch_nonllm_scores.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "score 循环",
+          "text": "无 LLM 时可本地 CI。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "写 CSV",
+          "how": "把 scores 落盘"
+        }
+      ],
+      "limits": "LLM 指标需另配密钥。",
+      "refs": [
+        "ragas-traditional"
+      ],
+      "tags": [
+        "batch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/batch_nonllm_scores.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401  # lzma shim\nfrom ragas.metrics.collections import NonLLMStringSimilarity\n\nSAMPLES = [\n    (\"巴黎是法国首都\", \"巴黎是法国的首都\"),\n    (\"完全不同的句子\", \"xyz\"),\n]\n\ndef main():\n    scorer = NonLLMStringSimilarity()\n    scores = []\n    for ref, resp in SAMPLES:\n        scores.append(float(scorer.score(reference=ref, response=resp).value))\n    print(\"scores=\", scores)\n    assert scores[0] > scores[1]\n    print(\"OK: 批量非 LLM 评分\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "evaluation-dataset-from-list",
+      "domain": "data",
+      "group": "dataset",
+      "level": "basic",
+      "title": "EvaluationDataset 包装样本列表",
+      "goal": "两行样本组成数据集。",
+      "result": {
+        "summary": "len=2。",
+        "sample": "len=2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "ragas"
+      ],
+      "run": "python examples/evaluation_dataset_from_list.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "EvaluationDataset",
+          "text": "批评测容器。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "从磁盘",
+          "how": "EvaluationDataset.from_list / from_hf"
+        }
+      ],
+      "limits": "与 HuggingFace datasets 可互通。",
+      "refs": [
+        "ragas-docs"
+      ],
+      "tags": [
+        "dataset"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/evaluation_dataset_from_list.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401  # lzma shim\nfrom ragas import EvaluationDataset\nfrom ragas.dataset_schema import SingleTurnSample\n\ndef main():\n    rows = [\n        SingleTurnSample(user_input=\"1+1?\", response=\"2\", reference=\"2\"),\n        SingleTurnSample(user_input=\"首都?\", response=\"北京\", reference=\"北京\"),\n    ]\n    ds = EvaluationDataset(samples=rows)\n    print(\"len=\", len(ds))\n    assert len(ds) == 2\n    print(\"OK: EvaluationDataset\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "exact-match-score",
+      "domain": "nonllm",
+      "group": "exact",
+      "level": "basic",
+      "title": "ExactMatch 精确匹配",
+      "goal": "相同→1，不同→0。",
+      "result": {
+        "summary": "ok=1 bad=0。",
+        "sample": "exact_ok=1.0"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "ragas"
+      ],
+      "run": "python examples/exact_match_score.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ExactMatch",
+          "text": "严格字符串相等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "归一化",
+          "how": "先 lower/strip 再比"
+        }
+      ],
+      "limits": "对生成式答案过严。",
+      "refs": [
+        "ragas-traditional"
+      ],
+      "tags": [
+        "exact"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/exact_match_score.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401  # lzma shim\nfrom ragas.metrics.collections import ExactMatch\n\ndef main():\n    scorer = ExactMatch()\n    ok = float(scorer.score(response=\"北京\", reference=\"北京\").value)\n    bad = float(scorer.score(response=\"上海\", reference=\"北京\").value)\n    print(\"exact_ok=\", ok, \"exact_bad=\", bad)\n    assert ok == 1.0 and bad == 0.0\n    print(\"OK: ExactMatch\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "faithfulness-requires-llm",
+      "domain": "llm-metrics",
+      "group": "faith",
+      "level": "basic",
+      "title": "Faithfulness 需 LLM（诚实外部）",
+      "goal": "无密钥则打印环境要求并 OK 退出；有密钥则实跑。",
+      "result": {
+        "summary": "无密钥：明确 EXTERNAL 说明。",
+        "sample": "SKIP/EXTERNAL 提示"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "ragas"
+      ],
+      "run": "python examples/faithfulness_requires_llm.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "Faithfulness",
+          "text": "用 LLM 判断回答是否忠于上下文。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换后端",
+          "how": "llm_factory 指向兼容网关"
+        }
+      ],
+      "limits": "本仓库验证默认无云端密钥。",
+      "refs": [
+        "ragas-docs"
+      ],
+      "tags": [
+        "faithfulness",
+        "llm"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "external",
+        "note": "需外部 API Key；无密钥时诚实说明/跳过",
+        "evidence": "reports/logs/faithfulness_requires_llm.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401  # lzma shim\n\"\"\"演示 Faithfulness 需要 LLM：无密钥时诚实退出并打印环境要求。\"\"\"\nimport os\nimport sys\n\ndef main():\n    if not (os.getenv(\"OPENAI_API_KEY\") or os.getenv(\"RAGAS_LLM_API_KEY\")):\n        print(\"SKIP/EXTERNAL: Faithfulness 需要 LLM。\")\n        print(\"环境要求: 设置 OPENAI_API_KEY（或配置 ragas llm_factory 兼容后端）后重跑。\")\n        print(\"示例: from ragas.metrics.collections import Faithfulness\")\n        print(\"OK: 已诚实标记为需外部 LLM（未伪造成功评分）\")\n        return\n    # 有密钥时尝试最小调用（仍可能因配额失败）\n    try:\n        from ragas.llms import llm_factory\n        from ragas.metrics.collections import Faithfulness\n        llm = llm_factory(\"openai\")\n        scorer = Faithfulness(llm=llm)\n        result = scorer.score(\n            user_input=\"法国首都？\",\n            response=\"巴黎。\",\n            retrieved_contexts=[\"巴黎是法国首都。\"],\n        )\n        print(\"faithfulness=\", result.value)\n        print(\"OK: Faithfulness 外部 LLM 评分\")\n    except Exception as e:\n        print(\"EXTERNAL_FAIL:\", type(e).__name__, e)\n        sys.exit(2)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "external"
+    },
+    {
+      "id": "import-probe",
+      "domain": "common",
+      "group": "import",
+      "level": "basic",
+      "title": "导入 ragas 与 SingleTurnSample",
+      "goal": "确认包可导入。",
+      "result": {
+        "summary": "打印版本。",
+        "sample": "ragas=x.y"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "ragas"
+      ],
+      "run": "python examples/import_probe.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "import ragas",
+          "text": "依赖 extras 可能含 datasets 等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "升级",
+          "how": "pip install -U ragas"
+        }
+      ],
+      "limits": "API 在 0.3→0.4 有破坏性变更。",
+      "refs": [
+        "ragas-docs"
+      ],
+      "tags": [
+        "import"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/import_probe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401  # lzma shim\nimport ragas\nfrom ragas.dataset_schema import SingleTurnSample\nprint(\"ragas=\", getattr(ragas, \"__version__\", \"?\"))\nprint(\"SingleTurnSample=\", SingleTurnSample)\nprint(\"OK: ragas 导入成功\")\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "nonllm-string-similarity",
+      "domain": "nonllm",
+      "group": "sim",
+      "level": "basic",
+      "title": "NonLLMStringSimilarity 打分",
+      "goal": "Levenshtein 相似度，无需 LLM。",
+      "result": {
+        "summary": "分数∈[0,1] 且偏高。",
+        "sample": "similarity≈0.89"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "ragas",
+        "rapidfuzz"
+      ],
+      "run": "python examples/nonllm_string_similarity.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "NonLLMStringSimilarity",
+          "text": "collections API 的 score()。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "距离",
+          "how": "DistanceMeasure.JARO"
+        }
+      ],
+      "limits": "需 rapidfuzz。",
+      "refs": [
+        "ragas-traditional"
+      ],
+      "tags": [
+        "similarity"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/nonllm_string_similarity.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401  # lzma shim\n\"\"\"非 LLM 字符串相似度（collections API，可 sync score）。\"\"\"\nfrom ragas.metrics.collections import NonLLMStringSimilarity, DistanceMeasure\n\ndef main():\n    scorer = NonLLMStringSimilarity(distance_measure=DistanceMeasure.LEVENSHTEIN)\n    result = scorer.score(\n        reference=\"The Eiffel Tower is located in Paris.\",\n        response=\"The Eiffel Tower is located in India.\",\n    )\n    val = float(result.value)\n    print(\"similarity=\", val)\n    assert 0.0 <= val <= 1.0\n    assert val > 0.7\n    print(\"OK: NonLLMStringSimilarity\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "single-turn-sample-build",
+      "domain": "data",
+      "group": "sample",
+      "level": "basic",
+      "title": "构造 SingleTurnSample",
+      "goal": "填 user_input/response/reference/contexts。",
+      "result": {
+        "summary": "字段可读。",
+        "sample": "response=在巴黎。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "ragas"
+      ],
+      "run": "python examples/single_turn_sample_build.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "SingleTurnSample",
+          "text": "单轮 RAG 评测行。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多轮",
+          "how": "看 MultiTurnSample"
+        }
+      ],
+      "limits": "reference 在 v0.4 为单字符串。",
+      "refs": [
+        "ragas-docs"
+      ],
+      "tags": [
+        "sample"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/single_turn_sample_build.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401  # lzma shim\nfrom ragas.dataset_schema import SingleTurnSample\n\ndef main():\n    s = SingleTurnSample(\n        user_input=\"埃菲尔铁塔在哪？\",\n        response=\"在巴黎。\",\n        reference=\"埃菲尔铁塔位于巴黎。\",\n        retrieved_contexts=[\"埃菲尔铁塔是巴黎地标。\"],\n    )\n    print(\"user_input=\", s.user_input)\n    print(\"response=\", s.response)\n    assert s.reference\n    print(\"OK: SingleTurnSample\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "string-presence-score",
+      "domain": "nonllm",
+      "group": "presence",
+      "level": "basic",
+      "title": "StringPresence 子串检测",
+      "goal": "reference 是否出现在 response。",
+      "result": {
+        "summary": "hit=1 miss=0。",
+        "sample": "hit=1.0"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "ragas"
+      ],
+      "run": "python examples/string_presence_score.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "StringPresence",
+          "text": "关键词是否出现。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多词",
+          "how": "多次 score 或自定义"
+        }
+      ],
+      "limits": "大小写敏感与否取决于实现。",
+      "refs": [
+        "ragas-traditional"
+      ],
+      "tags": [
+        "presence"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/string_presence_score.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401  # lzma shim\nfrom ragas.metrics.collections import StringPresence\n\ndef main():\n    scorer = StringPresence()\n    # reference 是否出现在 response 中（依实现：检查 reference substring in response）\n    hit = float(scorer.score(response=\"答案是巴黎，位于法国。\", reference=\"巴黎\").value)\n    miss = float(scorer.score(response=\"答案是伦敦。\", reference=\"巴黎\").value)\n    print(\"hit=\", hit, \"miss=\", miss)\n    assert hit == 1.0 and miss == 0.0\n    print(\"OK: StringPresence\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 7,
+    "external": 1,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

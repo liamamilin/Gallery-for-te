@@ -1,0 +1,572 @@
+{
+  "generated": true,
+  "title": "JSON Gallery",
+  "taxonomy": [
+    {
+      "id": "basics",
+      "name": "编码解码基础",
+      "description": "loads/dumps 往返、缩进与 ensure_ascii。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "roundtrip",
+          "往返"
+        ],
+        [
+          "pretty",
+          "美化输出"
+        ]
+      ]
+    },
+    {
+      "id": "jsonl",
+      "name": "JSONL 数据集",
+      "description": "逐行读写 JSONL，处理坏行。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "rw",
+          "读写"
+        ],
+        [
+          "errors",
+          "坏行"
+        ]
+      ]
+    },
+    {
+      "id": "custom",
+      "name": "自定义编解码",
+      "description": "default 编码器与 object_hook。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "encode",
+          "default"
+        ],
+        [
+          "decode",
+          "object_hook"
+        ]
+      ]
+    },
+    {
+      "id": "control",
+      "name": "输出控制",
+      "description": "sort_keys、separators 紧凑输出。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "compact",
+          "紧凑与排序"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "json": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-json": {
+      "title": "json 文档",
+      "url": "https://docs.python.org/3/library/json.html"
+    },
+    "jsonl": {
+      "title": "JSON Lines",
+      "url": "https://jsonlines.org/"
+    }
+  },
+  "cases": [
+    {
+      "id": "default-encoder-datetime",
+      "domain": "custom",
+      "group": "encode",
+      "level": "standard",
+      "title": "default=：编码 datetime 与 set",
+      "goal": "自定义 default 把 datetime→isoformat、set→sorted list。",
+      "result": {
+        "summary": "可 loads 回字典。",
+        "sample": "{\"ts\": \"2026-12-14T...\"}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/default_encoder_datetime.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "default",
+          "text": "dumps 遇到未知类型时回调；仍失败则 TypeError。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "编码 Path",
+          "how": "isinstance(o, Path): return str(o)。"
+        }
+      ],
+      "limits": "与 JSONEncoder 子类二选一即可。",
+      "refs": [
+        "py-json"
+      ],
+      "tags": [
+        "default",
+        "datetime"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "object-hook-tag"
+      ],
+      "code": "\"\"\"default=：编码 datetime / set 等默认不可序列化对象。\"\"\"\nimport json\nfrom datetime import datetime, timezone\n\n\ndef default(o):\n    if isinstance(o, datetime):\n        return o.isoformat()\n    if isinstance(o, set):\n        return sorted(o)\n    raise TypeError(type(o))\n\n\ndef main() -> None:\n    obj = {\"ts\": datetime(2026, 12, 14, tzinfo=timezone.utc), \"tags\": {\"a\", \"b\"}}\n    s = json.dumps(obj, default=default)\n    print(s)\n    back = json.loads(s)\n    assert back[\"ts\"].startswith(\"2026-12-14\") and back[\"tags\"] == [\"a\", \"b\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "detect-json-vs-jsonl",
+      "domain": "jsonl",
+      "group": "rw",
+      "level": "standard",
+      "title": "区分单 JSON 与 JSONL 文件",
+      "goal": "先尝试整体 loads，失败再按行 loads。",
+      "result": {
+        "summary": "分别判定 json 与 jsonl。",
+        "sample": "json jsonl\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/detect_json_vs_jsonl.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "启发式",
+          "text": "整文件可 loads 则视为单 JSON；否则 JSONL。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "看扩展名",
+          "how": "优先 .jsonl 后缀。"
+        }
+      ],
+      "limits": "单个 JSON 数组跨多行会被判为 json，不是 jsonl。",
+      "refs": [
+        "py-json",
+        "jsonl"
+      ],
+      "tags": [
+        "detect",
+        "JSONL"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "jsonl-write-read"
+      ],
+      "code": "\"\"\"启发式：文件是单个 JSON 还是 JSONL（首非空白为 [/{ 且整体可 loads）。\"\"\"\nimport json\nfrom pathlib import Path\n\n\ndef detect(path: Path) -> str:\n    text = path.read_text(encoding=\"utf-8\").strip()\n    try:\n        json.loads(text)\n        return \"json\"\n    except json.JSONDecodeError:\n        # 尝试按行\n        ok = 0\n        for line in text.splitlines():\n            if not line.strip():\n                continue\n            json.loads(line)\n            ok += 1\n        if ok:\n            return \"jsonl\"\n        raise\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    fx = root / \"fixtures\"\n    fx.mkdir(parents=True, exist_ok=True)\n    p1 = fx / \"one.json\"\n    p2 = fx / \"many.jsonl\"\n    p1.write_text('{\"a\": 1}\\n', encoding=\"utf-8\")\n    p2.write_text('{\"a\": 1}\\n{\"a\": 2}\\n', encoding=\"utf-8\")\n    print(detect(p1), detect(p2))\n    assert detect(p1) == \"json\" and detect(p2) == \"jsonl\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "jsonl-skip-bad-line",
+      "domain": "jsonl",
+      "group": "errors",
+      "level": "standard",
+      "title": "JSONL：跳过坏行并计数",
+      "goal": "混入非法行，捕获 JSONDecodeError 后继续。",
+      "result": {
+        "summary": "good=2 bad=1。",
+        "sample": "跳过第 2 行: ...\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/jsonl_skip_bad_line.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "JSONDecodeError",
+          "text": "含 msg/doc/pos；可定位列。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "失败即停",
+          "how": "去掉 try，让异常冒泡。"
+        }
+      ],
+      "limits": "生产可把坏行写入 quarantine 文件。",
+      "refs": [
+        "py-json",
+        "jsonl"
+      ],
+      "tags": [
+        "JSONDecodeError"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "jsonl-write-read"
+      ],
+      "code": "\"\"\"JSONL 坏行：捕获 JSONDecodeError 并跳过，统计成功/失败。\"\"\"\nimport json\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    path = root / \"fixtures\" / \"messy.jsonl\"\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_text(\n        '{\"ok\": true}\\n' \"not-json\\n\" '{\"ok\": false}\\n',\n        encoding=\"utf-8\",\n    )\n    good, bad = [], 0\n    for i, line in enumerate(path.read_text(encoding=\"utf-8\").splitlines(), 1):\n        try:\n            good.append(json.loads(line))\n        except json.JSONDecodeError as e:\n            bad += 1\n            print(f\"跳过第 {i} 行: {e.msg}\")\n    print(\"good\", good, \"bad\", bad)\n    assert len(good) == 2 and bad == 1\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "jsonl-write-read",
+      "domain": "jsonl",
+      "group": "rw",
+      "level": "basic",
+      "title": "JSONL 写入再逐行读回",
+      "goal": "写 3 行样本到 fixtures/samples.jsonl 并读回。",
+      "result": {
+        "summary": "列表相等。",
+        "sample": "[{'id': 0, ...}]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/jsonl_write_read.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "JSONL",
+          "text": "每行一个 JSON 值，便于流式与追加。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "追加模式",
+          "how": "open(..., 'a')。"
+        }
+      ],
+      "limits": "一行内不要随意换行，除非转义。",
+      "refs": [
+        "py-json",
+        "jsonl"
+      ],
+      "tags": [
+        "JSONL"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "jsonl-skip-bad-line"
+      ],
+      "code": "\"\"\"JSONL：写入三行样本再逐行读回（数据集常见格式）。\"\"\"\nimport json\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    path = root / \"fixtures\" / \"samples.jsonl\"\n    path.parent.mkdir(parents=True, exist_ok=True)\n    rows = [{\"id\": i, \"text\": f\"doc-{i}\"} for i in range(3)]\n    with path.open(\"w\", encoding=\"utf-8\") as f:\n        for row in rows:\n            f.write(json.dumps(row, ensure_ascii=False) + \"\\n\")\n    loaded = []\n    with path.open(encoding=\"utf-8\") as f:\n        for line in f:\n            line = line.strip()\n            if line:\n                loaded.append(json.loads(line))\n    print(loaded)\n    assert loaded == rows\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "load-dump-file",
+      "domain": "basics",
+      "group": "roundtrip",
+      "level": "basic",
+      "title": "load/dump：读写配置文件",
+      "goal": "json.dump 写 fixtures/config.json，再 json.load 读回。",
+      "result": {
+        "summary": "字典相等。",
+        "sample": "{'model': 'local', 'temp': 0.0}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/load_dump_file.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "json.dump/load",
+          "text": "面向文件对象；注意编码用 UTF-8。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "原子写",
+          "how": "先写临时文件再 replace。"
+        }
+      ],
+      "limits": "超大文件优先 JSONL 流式，而非一次 load。",
+      "refs": [
+        "py-json"
+      ],
+      "tags": [
+        "load",
+        "dump"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "detect-json-vs-jsonl"
+      ],
+      "code": "\"\"\"json.load / dump：读写 UTF-8 文件（单 JSON 文档）。\"\"\"\nimport json\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    path = root / \"fixtures\" / \"config.json\"\n    path.parent.mkdir(parents=True, exist_ok=True)\n    data = {\"model\": \"local\", \"temp\": 0.0}\n    with path.open(\"w\", encoding=\"utf-8\") as f:\n        json.dump(data, f, ensure_ascii=False, indent=2)\n    with path.open(encoding=\"utf-8\") as f:\n        back = json.load(f)\n    print(back)\n    assert back == data\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "loads-dumps-roundtrip",
+      "domain": "basics",
+      "group": "roundtrip",
+      "level": "basic",
+      "title": "loads/dumps：中文消息往返",
+      "goal": "对含中文的 chat 消息 dumps 再 loads，对象相等。",
+      "result": {
+        "summary": "往返成功。",
+        "sample": "{\"role\": \"user\", \"content\": \"你好\"}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/loads_dumps_roundtrip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ensure_ascii=False",
+          "text": "保留中文而不是 \\\\uXXXX。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "数组",
+          "how": "obj 改为消息列表。"
+        }
+      ],
+      "limits": "浮点与 NaN 行为受 allow_nan 影响。",
+      "refs": [
+        "py-json"
+      ],
+      "tags": [
+        "loads",
+        "dumps"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "pretty-indent-ascii"
+      ],
+      "code": "\"\"\"json.loads / dumps：字典往返。\"\"\"\nimport json\n\n\ndef main() -> None:\n    obj = {\"role\": \"user\", \"content\": \"你好\"}\n    s = json.dumps(obj, ensure_ascii=False)\n    back = json.loads(s)\n    print(s)\n    print(back)\n    assert back == obj\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "object-hook-tag",
+      "domain": "custom",
+      "group": "decode",
+      "level": "standard",
+      "title": "object_hook：还原带标签对象",
+      "goal": "遇到 __type__=tool 时变成元组 ('tool', name)。",
+      "result": {
+        "summary": "得到 ('tool','search')。",
+        "sample": "('tool', 'search')\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/object_hook_tag.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "object_hook",
+          "text": "每个 JSON object 解码后调用，可换成自定义类型。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "dataclass",
+          "how": "返回 Tool(name=...)。"
+        }
+      ],
+      "limits": "object_pairs_hook 可保留重复键（罕见）。",
+      "refs": [
+        "py-json"
+      ],
+      "tags": [
+        "object_hook"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "default-encoder-datetime"
+      ],
+      "code": "\"\"\"object_hook：把带 __type__ 的对象还原为自定义结构。\"\"\"\nimport json\n\n\ndef hook(d):\n    if d.get(\"__type__\") == \"tool\":\n        return (\"tool\", d[\"name\"])\n    return d\n\n\ndef main() -> None:\n    raw = '{\"__type__\": \"tool\", \"name\": \"search\"}'\n    obj = json.loads(raw, object_hook=hook)\n    print(obj)\n    assert obj == (\"tool\", \"search\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pretty-indent-ascii",
+      "domain": "basics",
+      "group": "pretty",
+      "level": "basic",
+      "title": "indent 美化 vs ensure_ascii 转义",
+      "goal": "对比可读中文与 ASCII 转义两种 dumps。",
+      "result": {
+        "summary": "pretty 含中文，escaped 含 \\u 转义。",
+        "sample": "{...indent 2 JSON...}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/pretty_indent_ascii.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "indent",
+          "text": "美化输出；日志可读，缓存键宜紧凑。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "indent=4",
+          "how": "改缩进宽度。"
+        }
+      ],
+      "limits": "美化输出不适合超大 JSONL。",
+      "refs": [
+        "py-json"
+      ],
+      "tags": [
+        "indent",
+        "ensure_ascii"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "loads-dumps-roundtrip"
+      ],
+      "code": "\"\"\"indent + ensure_ascii：可读中文美化输出。\"\"\"\nimport json\n\n\ndef main() -> None:\n    obj = {\"tool\": \"search\", \"q\": \"异步扇出\"}\n    pretty = json.dumps(obj, ensure_ascii=False, indent=2)\n    escaped = json.dumps(obj, ensure_ascii=True)\n    print(pretty)\n    print(\"escaped:\", escaped)\n    assert \"异步\" in pretty and \"\\\\u\" in escaped\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sort-keys-separators",
+      "domain": "control",
+      "group": "compact",
+      "level": "basic",
+      "title": "sort_keys + separators：稳定缓存键",
+      "goal": "生成无空格且键排序的紧凑 JSON。",
+      "result": {
+        "summary": "得到 {\"a\":1,\"b\":2}。",
+        "sample": "{\"a\":1,\"b\":2}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/sort_keys_separators.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "separators",
+          "text": "(',', ':') 去掉空白，适合签名/缓存。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "保留空格",
+          "how": "去掉 separators 参数。"
+        }
+      ],
+      "limits": "键类型必须是 str。",
+      "refs": [
+        "py-json"
+      ],
+      "tags": [
+        "sort_keys",
+        "separators"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "load-dump-file"
+      ],
+      "code": "\"\"\"sort_keys + separators：稳定紧凑输出，便于缓存键。\"\"\"\nimport json\n\n\ndef main() -> None:\n    obj = {\"b\": 2, \"a\": 1}\n    s = json.dumps(obj, sort_keys=True, separators=(\",\", \":\"))\n    print(s)\n    assert s == '{\"a\":1,\"b\":2}'\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

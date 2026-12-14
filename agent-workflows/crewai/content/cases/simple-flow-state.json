@@ -1,0 +1,51 @@
+{
+  "id": "simple-flow-state",
+  "domain": "flows",
+  "group": "basic",
+  "level": "standard",
+  "title": "用 Flow 状态把城市名传给趣闻 Crew",
+  "goal": "@start 选定城市写入 state，@listen 启动 Crew 写趣闻并回写 state。",
+  "result": {
+    "summary": "打印 Flow 最终输出与 state 中的 city/fact。",
+    "sample": "FINAL: 杭州西湖边的断桥在冬雪里特别有名。\nSTATE_CITY: 杭州"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": ["pip install crewai"],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": ["examples/_gallery_llm.py"]
+  },
+  "packages": ["crewai"],
+  "run": "python examples/simple_flow_state.py",
+  "input": "固定城市：杭州",
+  "explain": [
+    {
+      "target": "@start / @listen",
+      "text": "标记入口与监听边；listen 方法接收上游返回值。"
+    },
+    {
+      "target": "self.state",
+      "text": "Flow 持久状态字典，自动带 id，可存 city/fact。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "多城市路由",
+      "how": "增加 @router 或条件 listen，按城市分支不同 Crew。"
+    }
+  ],
+  "limits": "官方入门示例常用 litellm.completion；本案例改为内嵌 Crew，避免额外 litellm 依赖。",
+  "refs": ["flows", "crews"],
+  "tags": ["Flow", "state", "listen"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑：STATE_CITY=杭州，输出断桥残雪趣闻",
+    "evidence": "research/build-a/VERIFY.md#simple-flow-state"
+  },
+  "related": ["first-sequential-crew", "crew-kickoff-output"]
+}

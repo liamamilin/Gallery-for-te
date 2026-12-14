@@ -1,0 +1,66 @@
+{
+  "id": "retry-until-pass",
+  "domain": "routing",
+  "group": "conditional",
+  "level": "standard",
+  "title": "用条件边在生成与评审之间循环直到通过或达上限",
+  "goal": "generate→evaluate→条件边：未通过且未达 max_attempts 则回到 generate，否则 END。",
+  "result": {
+    "summary": "打印最终 draft、attempts、passed、critique。",
+    "sample": "draft=草稿1草稿2完成\\nattempts=3\\npassed=True\\ncritique=pass"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/retry_until_pass.py",
+  "input": "空草稿起步；无交互。",
+  "explain": [
+    {
+      "target": "有限循环",
+      "text": "route_after_eval 在 passed 或 attempts>=MAX 时返回 __end__，防止无限循环。"
+    },
+    {
+      "target": "质量门",
+      "text": "草稿须含「完成」且长度≥8；第 3 次 generate 才追加「完成」。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成模型生成与评审",
+      "how": "generate/evaluate 内调用 LLM；保留 attempts 与条件边结构。"
+    },
+    {
+      "change": "调整上限",
+      "how": "修改 MAX_ATTEMPTS 与质量门条件。"
+    }
+  ],
+  "limits": "规则版质量门仅演示循环控制；真实评审需模型或外部校验器。",
+  "refs": [
+    "langgraph",
+    "graph-api",
+    "workflows-agents"
+  ],
+  "tags": [
+    "循环",
+    "重试",
+    "条件边",
+    "质量门"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "有限循环质量门通过 → attempts=3 passed=True"
+  },
+  "related": [
+    "conditional-intent-router",
+    "basic-linear-graph"
+  ]
+}

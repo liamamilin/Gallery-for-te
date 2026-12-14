@@ -1,0 +1,78 @@
+{
+  "id": "inspect-token-pieces",
+  "domain": "tokens",
+  "group": "inspect",
+  "level": "standard",
+  "title": "查看文本被切成哪些 token：字节、id 与字符偏移",
+  "goal": "用 decode_tokens_bytes 与 decode_with_offsets 把一段文本逐 token 展开，调试「为什么这句话这么贵」。",
+  "result": {
+    "summary": "对 4 段文本各打印一张 token 明细表，并演示 encode_single_token。",
+    "sample": "'hello world': #0 15339 b'hello' [0,5)  #1 1917 b' world' [5,11)\n'12345678': b'123' b'456' b'78'（数字按最多 3 位一组）\n'你好，世界': 6 tokens，其中 '世' 被拆成 b'\\xe4\\xb8' + b'\\x96'"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/inspect_token_pieces.py",
+  "input": "四段短文本：hello world、' world'、数字串、中文。",
+  "explain": [
+    {
+      "target": "enc.decode_with_offsets(tokens)",
+      "text": "返回 (文本, 每个 token 的字符起始下标)。若 token 边界落在字符中间，偏移指向包含该 token 字节的第一个字符；整体字节必须是合法 UTF-8，否则抛错。"
+    },
+    {
+      "target": "enc.decode_tokens_bytes(tokens)",
+      "text": "每个 token 的原始字节，用于可视化切分。"
+    },
+    {
+      "target": "' world' 与 'world'",
+      "text": "前导空格并入 token，所以单词前有无空格是不同 token。"
+    },
+    {
+      "target": "enc.encode_single_token(text)",
+      "text": "要求文本恰好是一个 token，否则抛 KeyError。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "查看自己的提示词",
+      "how": "在 main() 中调用 show(enc, 你的文本)。"
+    },
+    {
+      "change": "高亮到网页",
+      "how": "用 offsets 切出每个 token 对应的字符片段，按交替背景色渲染。"
+    }
+  ],
+  "limits": "表中 '覆盖的字符' 在 token 切到字符内部时可能为空串，因为偏移是字符级而 token 是字节级；展示的是 cl100k_base。",
+  "refs": [
+    "tiktoken-core",
+    "tiktoken-readme"
+  ],
+  "tags": [
+    "decode_with_offsets",
+    "decode_tokens_bytes",
+    "token 切分",
+    "可视化",
+    "encode_single_token",
+    "调试"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "hello world→[15339,1917]；12345678→b'123' b'456' b'78'；你好，世界→6 tokens；encode_single_token('hello world') 抛 KeyError"
+  },
+  "related": [
+    "basic-encode-decode-roundtrip",
+    "compare-encodings-on-text"
+  ]
+}

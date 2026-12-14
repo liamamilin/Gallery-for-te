@@ -1,0 +1,72 @@
+{
+  "id": "react-tool-agent",
+  "domain": "reasoning",
+  "group": "react",
+  "level": "standard",
+  "title": "用 ReAct 调用库存工具回答有无货",
+  "goal": "把 lookup_stock 函数交给 dspy.ReAct，让模型在循环中查表后给出中文答案。",
+  "result": {
+    "summary": "打印是否有货及件数；工具数据来自进程内字典。",
+    "sample": "question: 机械键盘还有货吗？还剩几件？\nanswer: 机械键盘还有货，库存 3 件。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install dspy"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "DSPY_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "dspy"
+  ],
+  "run": "python examples/react_tool_agent.py",
+  "input": "固定问：「机械键盘还有货吗？还剩几件？」；库存表内置。",
+  "explain": [
+    {
+      "target": "dspy.ReAct",
+      "text": "按 Signature 目标在 max_iters 内选择工具；工具用普通 Python 函数即可。"
+    },
+    {
+      "target": "lookup_stock",
+      "text": "函数 docstring 会进入工具描述；返回字符串供下一轮推理。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换真实库存 API",
+      "how": "改 lookup_stock 内部为 HTTP/DB 查询，保持签名与返回字符串。"
+    },
+    {
+      "change": "多工具",
+      "how": "把更多函数放进 tools=[...] 列表。"
+    }
+  ],
+  "limits": "依赖模型可靠发出工具调用；小模型可能多轮空转，可调低 max_iters 并加强问题约束。",
+  "refs": [
+    "react",
+    "cheatsheet",
+    "modules"
+  ],
+  "tags": [
+    "ReAct",
+    "Tool",
+    "Agent"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 工具查库存后答还剩3件",
+    "evidence": "research/VERIFY.md#react-tool-agent"
+  },
+  "related": [
+    "module-pipeline",
+    "retrieve-then-answer"
+  ]
+}

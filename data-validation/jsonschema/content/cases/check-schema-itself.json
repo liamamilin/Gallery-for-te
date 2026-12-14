@@ -1,0 +1,46 @@
+{
+  "id": "check-schema-itself",
+  "domain": "schema-meta",
+  "group": "meta",
+  "level": "basic",
+  "title": "check_schema：先确认 Schema 合法，再校验实例",
+  "goal": "对合法 Schema 调用 Draft202012Validator.check_schema；对含非法 type 的 Schema 捕获 SchemaError。",
+  "result": {
+    "summary": "合法 Schema 通过并可校验实例；type=not-a-real-type 抛 SchemaError。",
+    "sample": "== 合法 Schema ==\ncheck_schema 通过\n实例校验通过: {'n': 3}\n== 非法 Schema ==\n捕获 SchemaError: 'not-a-real-type' is not valid under any of the given schemas\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install jsonschema==4.26.0"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["jsonschema"],
+  "run": "python examples/check_schema_itself.py",
+  "input": "无。",
+  "explain": [
+    {
+      "target": "check_schema(schema)",
+      "text": "用该 Draft 的元 Schema 校验『Schema 文档本身』。加载用户上传的 Schema 时务必先跑这一步。"
+    },
+    {
+      "target": "SchemaError vs ValidationError",
+      "text": "Schema 坏了是 SchemaError；实例不符合 Schema 是 ValidationError。不要混用。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "构造缺 type 的 properties 项",
+      "how": "把 properties.n 写成 {}，观察是否仍通过（空 Schema 通常合法）。"
+    }
+  ],
+  "limits": "构造 Validator 时默认也会 check_schema；显式调用便于在创建 Validator 前给出独立错误信息。",
+  "refs": ["jsonschema-validate", "jsonschema-docs", "json-schema-org"],
+  "tags": ["check_schema", "SchemaError", "元校验"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["draft-validator-class", "ref-local-definitions"]
+}

@@ -1,0 +1,667 @@
+{
+  "generated": true,
+  "title": "Asyncio Gallery",
+  "taxonomy": [
+    {
+      "id": "fanout",
+      "name": "并发扇出与限流",
+      "description": "对多个 LLM/工具调用做并发 gather、信号量限流、按完成顺序消费。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "gather",
+          "gather 扇出"
+        ],
+        [
+          "limit",
+          "Semaphore 限流"
+        ],
+        [
+          "as-completed",
+          "按完成顺序"
+        ]
+      ]
+    },
+    {
+      "id": "timeout-cancel",
+      "name": "超时与取消",
+      "description": "wait_for 超时、Task 取消与清理。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "timeout",
+          "wait_for 超时"
+        ],
+        [
+          "cancel",
+          "取消任务"
+        ]
+      ]
+    },
+    {
+      "id": "pipeline",
+      "name": "队列与流水线",
+      "description": "用 asyncio.Queue 做生产者-消费者流水线；Event 做就绪信号。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "queue",
+          "Queue 流水线"
+        ],
+        [
+          "event",
+          "Event 协调"
+        ]
+      ]
+    },
+    {
+      "id": "bridge",
+      "name": "阻塞桥接与流式",
+      "description": "run_in_executor 卸载 CPU/阻塞 IO；async for 消费流式 chunk。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "executor",
+          "run_in_executor"
+        ],
+        [
+          "stream",
+          "异步流式"
+        ]
+      ]
+    },
+    {
+      "id": "errors",
+      "name": "错误汇聚",
+      "description": "gather(return_exceptions=True) 收集部分失败而不中断整批。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "partial-fail",
+          "部分失败"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "asyncio": "stdlib（随 CPython）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-asyncio": {
+      "title": "Python asyncio 文档",
+      "url": "https://docs.python.org/3/library/asyncio.html"
+    },
+    "py-asyncio-task": {
+      "title": "asyncio Task / gather / wait_for",
+      "url": "https://docs.python.org/3/library/asyncio-task.html"
+    },
+    "py-asyncio-sync": {
+      "title": "asyncio 同步原语（Semaphore / Event / Queue）",
+      "url": "https://docs.python.org/3/library/asyncio-sync.html"
+    },
+    "py-asyncio-queue": {
+      "title": "asyncio.Queue",
+      "url": "https://docs.python.org/3/library/asyncio-queue.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "as-completed-stream",
+      "domain": "fanout",
+      "group": "as-completed",
+      "level": "standard",
+      "title": "as_completed：先完成的先处理",
+      "goal": "对多个不同耗时任务使用 asyncio.as_completed，按完成顺序打印并收集。",
+      "result": {
+        "summary": "fast 最先完成；三者集合完整。",
+        "sample": "完成: fast\\n完成: mid\\n完成: slow\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/as_completed_stream.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "asyncio.as_completed",
+          "text": "返回按完成顺序可 await 的迭代器，适合流式入库/展示进度。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加超时",
+          "how": "对每个 fut 再包一层 wait_for。"
+        }
+      ],
+      "limits": "as_completed 不保留原始提交顺序；需要顺序时用 gather。",
+      "refs": [
+        "py-asyncio-task"
+      ],
+      "tags": [
+        "as_completed",
+        "流式完成"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "gather-llm-fanout",
+        "wait-for-timeout"
+      ],
+      "code": "\"\"\"用 as_completed 按完成先后处理结果（先完成先入库）。\"\"\"\nimport asyncio\n\n\nasync def job(name: str, delay: float) -> str:\n    await asyncio.sleep(delay)\n    return name\n\n\nasync def main() -> None:\n    tasks = [\n        asyncio.create_task(job(\"slow\", 0.08)),\n        asyncio.create_task(job(\"fast\", 0.02)),\n        asyncio.create_task(job(\"mid\", 0.05)),\n    ]\n    order = []\n    for fut in asyncio.as_completed(tasks):\n        name = await fut\n        order.append(name)\n        print(\"完成:\", name)\n    print(\"顺序:\", order)\n    assert order[0] == \"fast\"\n    assert set(order) == {\"slow\", \"fast\", \"mid\"}\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "async-stream-chunks",
+      "domain": "bridge",
+      "group": "stream",
+      "level": "basic",
+      "title": "async for：拼装流式 LLM chunk",
+      "goal": "异步生成器 yield 文本片段，主协程 async for 拼接完整回答。",
+      "result": {
+        "summary": "全文 Hello, Agent!",
+        "sample": "chunk: 'Hel'\\n...\\n全文: Hello, Agent!\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/async_stream_chunks.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "async for",
+          "text": "迭代异步生成器；适合 SSE/websocket 流式 token。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "提前中止",
+          "how": "在循环里 break，并取消上游任务。"
+        }
+      ],
+      "limits": "真实 SDK 可能用回调而非 async generator，需自行适配。",
+      "refs": [
+        "py-asyncio"
+      ],
+      "tags": [
+        "stream",
+        "async for"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "run-in-executor-cpu"
+      ],
+      "code": "\"\"\"async for 消费模拟 LLM 流式 chunk，拼出完整回答。\"\"\"\nimport asyncio\n\n\nasync def stream_answer(prompt: str):\n    for part in [\"Hel\", \"lo\", \", \", prompt, \"!\"]:\n        await asyncio.sleep(0.01)\n        yield part\n\n\nasync def main() -> None:\n    chunks = []\n    async for c in stream_answer(\"Agent\"):\n        chunks.append(c)\n        print(\"chunk:\", repr(c))\n    text = \"\".join(chunks)\n    print(\"全文:\", text)\n    assert text == \"Hello, Agent!\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cancel-task-cleanup",
+      "domain": "timeout-cancel",
+      "group": "cancel",
+      "level": "standard",
+      "title": "取消 Task：在 finally/CancelledError 中清理",
+      "goal": "create_task 启动长任务后 cancel，验证 CancelledError 路径执行清理。",
+      "result": {
+        "summary": "清理计数为 1 且 task.cancelled() 为真。",
+        "sample": "任务被取消，已清理\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/cancel_task_cleanup.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Task.cancel",
+          "text": "向任务注入 CancelledError；任务应重新抛出以正确标记取消状态。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "屏蔽取消",
+          "how": "一般不要 except CancelledError: pass；会破坏取消语义。"
+        }
+      ],
+      "limits": "Python 3.11+ 有 TaskGroup / ExceptionGroup，本案例保持 3.10 兼容。",
+      "refs": [
+        "py-asyncio-task"
+      ],
+      "tags": [
+        "cancel",
+        "CancelledError"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "wait-for-timeout"
+      ],
+      "code": "\"\"\"取消长时间任务：CancelledError 在 finally 中做清理。\"\"\"\nimport asyncio\n\n\ncleaned = {\"n\": 0}\n\n\nasync def long_work() -> None:\n    try:\n        await asyncio.sleep(10)\n    except asyncio.CancelledError:\n        cleaned[\"n\"] += 1\n        print(\"任务被取消，已清理\")\n        raise\n\n\nasync def main() -> None:\n    task = asyncio.create_task(long_work())\n    await asyncio.sleep(0.02)\n    task.cancel()\n    try:\n        await task\n    except asyncio.CancelledError:\n        print(\"await 侧也看到 CancelledError\")\n    assert cleaned[\"n\"] == 1\n    assert task.cancelled()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "event-ready-signal",
+      "domain": "pipeline",
+      "group": "event",
+      "level": "basic",
+      "title": "Event：客户端就绪后再批量请求",
+      "goal": "warmup 协程 set Event，batch 协程 wait 后再返回结果。",
+      "result": {
+        "summary": "批量结果 ok1/ok2，Event 已 set。",
+        "sample": "等待就绪…\\n客户端就绪\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/event_ready_signal.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "asyncio.Event",
+          "text": "wait/set/clear；适合一次性就绪信号或闸门。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "可重复闸门",
+          "how": "每次 batch 前 clear，完成后再 set。"
+        }
+      ],
+      "limits": "Event 不传递数据；要传数据用 Queue 或 Future。",
+      "refs": [
+        "py-asyncio-sync"
+      ],
+      "tags": [
+        "Event",
+        "就绪"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "queue-producer-consumer"
+      ],
+      "code": "\"\"\"asyncio.Event：模型客户端就绪后再启动批量请求。\"\"\"\nimport asyncio\n\n\nasync def warmup(ready: asyncio.Event) -> None:\n    await asyncio.sleep(0.03)\n    print(\"客户端就绪\")\n    ready.set()\n\n\nasync def batch(ready: asyncio.Event) -> list[str]:\n    print(\"等待就绪…\")\n    await ready.wait()\n    return [\"ok1\", \"ok2\"]\n\n\nasync def main() -> None:\n    ready = asyncio.Event()\n    _, results = await asyncio.gather(warmup(ready), batch(ready))\n    print(\"批量结果:\", results)\n    assert results == [\"ok1\", \"ok2\"]\n    assert ready.is_set()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "gather-llm-fanout",
+      "domain": "fanout",
+      "group": "gather",
+      "level": "basic",
+      "title": "gather 并发扇出：5 路模拟 LLM 调用汇总",
+      "goal": "用 asyncio.gather 同时发起多个 mock LLM 调用，一次拿到全部结果，证明比串行更快。",
+      "result": {
+        "summary": "5 个结果全部返回；总耗时显著小于各 delay 之和。",
+        "sample": "并发结果数: 5\\n  {'prompt': 'Q0', ...}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/gather_llm_fanout.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "asyncio.gather",
+          "text": "并发调度多个 awaitable，默认任一异常会取消其余；全部成功则按输入顺序返回列表。"
+        },
+        {
+          "target": "asyncio.run",
+          "text": "脚本入口创建事件循环并运行主协程。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成 20 路",
+          "how": "把 prompts 列表拉长；注意下游 API 限流，可配合 Semaphore 案例。"
+        }
+      ],
+      "limits": "真实 LLM HTTP 仍可能阻塞；生产中用 httpx.AsyncClient 或把同步 SDK 放进 executor。",
+      "refs": [
+        "py-asyncio",
+        "py-asyncio-task"
+      ],
+      "tags": [
+        "gather",
+        "fan-out",
+        "LLM"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "semaphore-rate-limit",
+        "gather-return-exceptions"
+      ],
+      "code": "\"\"\"用 asyncio.gather 并发扇出多个模拟 LLM 调用并汇总结果。\"\"\"\nimport asyncio\nimport time\n\n\nasync def mock_llm(prompt: str, delay: float = 0.05) -> dict:\n    await asyncio.sleep(delay)\n    return {\"prompt\": prompt, \"answer\": f\"echo:{prompt}\", \"chars\": len(prompt)}\n\n\nasync def main() -> None:\n    prompts = [f\"Q{i}\" for i in range(5)]\n    t0 = time.perf_counter()\n    results = await asyncio.gather(*(mock_llm(p) for p in prompts))\n    elapsed = time.perf_counter() - t0\n    print(\"并发结果数:\", len(results))\n    for r in results:\n        print(\" \", r)\n    print(f\"耗时约 {elapsed:.3f}s（串行约 0.25s）\")\n    assert len(results) == 5\n    assert elapsed < 0.2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "gather-return-exceptions",
+      "domain": "errors",
+      "group": "partial-fail",
+      "level": "standard",
+      "title": "gather(return_exceptions=True)：部分工具失败仍汇总",
+      "goal": "三路工具调用中一路抛 ValueError，用 return_exceptions=True 收集成功与异常对象。",
+      "result": {
+        "summary": "两路成功字符串 + 一个 ValueError。",
+        "sample": "ValueError tool failed\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/gather_return_exceptions.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "return_exceptions=True",
+          "text": "异常作为结果返回而不直接抛出，便于批处理容错。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "失败重试",
+          "how": "对异常项单独再 gather 或接入 tenacity。"
+        }
+      ],
+      "limits": "默认 return_exceptions=False 时一个失败会取消其余任务。",
+      "refs": [
+        "py-asyncio-task"
+      ],
+      "tags": [
+        "return_exceptions",
+        "容错"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "gather-llm-fanout"
+      ],
+      "code": "\"\"\"gather(return_exceptions=True)：一批工具调用中单个失败不拖垮整批。\"\"\"\nimport asyncio\n\n\nasync def tool(name: str) -> str:\n    await asyncio.sleep(0.01)\n    if name == \"bad\":\n        raise ValueError(\"tool failed\")\n    return f\"{name}:ok\"\n\n\nasync def main() -> None:\n    results = await asyncio.gather(\n        tool(\"search\"),\n        tool(\"bad\"),\n        tool(\"calc\"),\n        return_exceptions=True,\n    )\n    print(\"原始结果:\")\n    for r in results:\n        print(\" \", type(r).__name__, r)\n    oks = [r for r in results if not isinstance(r, BaseException)]\n    errs = [r for r in results if isinstance(r, BaseException)]\n    assert oks == [\"search:ok\", \"calc:ok\"]\n    assert len(errs) == 1 and isinstance(errs[0], ValueError)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "queue-producer-consumer",
+      "domain": "pipeline",
+      "group": "queue",
+      "level": "standard",
+      "title": "Queue 流水线：prompt 生产 → 推理消费",
+      "goal": "生产者把 prompt 放入 asyncio.Queue，消费者取出并产出 ans:*，用 None 哨兵结束。",
+      "result": {
+        "summary": "产出 ans:a/b/c。",
+        "sample": "生产: a\\n消费: ans:a\\n...\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/queue_producer_consumer.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "asyncio.Queue",
+          "text": "协程安全队列；maxsize 可反压生产者。"
+        },
+        {
+          "target": "task_done",
+          "text": "与 join() 配对；本例用哨兵结束，仍示范 task_done。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多消费者",
+          "how": "启动多个 consumer，用多个 None 或计数哨兵。"
+        }
+      ],
+      "limits": "跨进程请用 multiprocessing.Queue；本案例仅单事件循环。",
+      "refs": [
+        "py-asyncio-queue"
+      ],
+      "tags": [
+        "Queue",
+        "流水线"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "event-ready-signal"
+      ],
+      "code": "\"\"\"asyncio.Queue：生产者写入 prompt，消费者模拟推理并产出。\"\"\"\nimport asyncio\n\n\nasync def producer(q: asyncio.Queue, items: list[str]) -> None:\n    for item in items:\n        await q.put(item)\n        print(\"生产:\", item)\n    await q.put(None)  # 哨兵\n\n\nasync def consumer(q: asyncio.Queue, out: list[str]) -> None:\n    while True:\n        item = await q.get()\n        try:\n            if item is None:\n                return\n            await asyncio.sleep(0.01)\n            ans = f\"ans:{item}\"\n            out.append(ans)\n            print(\"消费:\", ans)\n        finally:\n            q.task_done()\n\n\nasync def main() -> None:\n    q: asyncio.Queue = asyncio.Queue(maxsize=2)\n    out: list[str] = []\n    await asyncio.gather(producer(q, [\"a\", \"b\", \"c\"]), consumer(q, out))\n    print(\"产出:\", out)\n    assert out == [\"ans:a\", \"ans:b\", \"ans:c\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "run-in-executor-cpu",
+      "domain": "bridge",
+      "group": "executor",
+      "level": "standard",
+      "title": "run_in_executor：CPU 分词不阻塞事件循环",
+      "goal": "把忙等分词函数丢进默认 ThreadPoolExecutor，同时跑 ticker 证明事件循环仍推进。",
+      "result": {
+        "summary": "返回 token 近似 4，ticker 标记为 True。",
+        "sample": "token 近似: 4 tick: True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/run_in_executor_cpu.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "loop.run_in_executor",
+          "text": "在线程池跑同步函数并返回 awaitable。CPU 重可用 ProcessPoolExecutor。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "指定进程池",
+          "how": "传入 concurrent.futures.ProcessPoolExecutor 实例。"
+        }
+      ],
+      "limits": "默认线程池受 GIL 影响；纯 CPU 更宜进程池（见 concurrent.futures Gallery）。",
+      "refs": [
+        "py-asyncio-task"
+      ],
+      "tags": [
+        "run_in_executor",
+        "CPU"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "async-stream-chunks"
+      ],
+      "code": "\"\"\"run_in_executor：把 CPU 密集分词统计放到默认线程池，避免阻塞事件循环。\"\"\"\nimport asyncio\nimport time\n\n\ndef cpu_count_tokens(text: str) -> int:\n    # 故意忙等模拟 CPU\n    n = 0\n    for _ in range(80_000):\n        n += len(text.split())\n    return n // 80_000\n\n\nasync def main() -> None:\n    loop = asyncio.get_running_loop()\n    t0 = time.perf_counter()\n    # 并发跑两个 CPU 任务 + 一个 sleep，证明事件循环仍可推进\n    marker = {\"tick\": False}\n\n    async def ticker() -> None:\n        await asyncio.sleep(0.01)\n        marker[\"tick\"] = True\n\n    counts, _ = await asyncio.gather(\n        loop.run_in_executor(None, cpu_count_tokens, \"hello world from agent\"),\n        ticker(),\n    )\n    elapsed = time.perf_counter() - t0\n    print(\"token 近似:\", counts, \"tick:\", marker[\"tick\"], f\"耗时 {elapsed:.3f}s\")\n    assert counts == 4\n    assert marker[\"tick\"] is True\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "semaphore-rate-limit",
+      "domain": "fanout",
+      "group": "limit",
+      "level": "basic",
+      "title": "Semaphore 限流：最多 2 路并发 API",
+      "goal": "用 asyncio.Semaphore(2) 包裹模拟 API，保证峰值并发不超过 2。",
+      "result": {
+        "summary": "6 个任务全部完成，峰值并发 ≤ 2。",
+        "sample": "start #0 并发=1\\n...\\n峰值并发: 2\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/semaphore_rate_limit.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "asyncio.Semaphore",
+          "text": "async with sem 获取许可；离开时释放。适合给 Provider QPS/并发上限。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "限流到 1",
+          "how": "Semaphore(1) 即严格串行。"
+        }
+      ],
+      "limits": "Semaphore 只限制本进程内并发，不能替代远端账户级配额。",
+      "refs": [
+        "py-asyncio-sync"
+      ],
+      "tags": [
+        "Semaphore",
+        "限流"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "gather-llm-fanout",
+        "as-completed-stream"
+      ],
+      "code": "\"\"\"用 Semaphore 限制同时进行的模拟 API 调用数（如最多 2 路）。\"\"\"\nimport asyncio\n\n\nasync def call_api(sem: asyncio.Semaphore, i: int, active: list) -> int:\n    async with sem:\n        active[0] += 1\n        peak = active[0]\n        active[1] = max(active[1], peak)\n        print(f\"  start #{i} 并发={peak}\")\n        await asyncio.sleep(0.04)\n        active[0] -= 1\n        return i\n\n\nasync def main() -> None:\n    sem = asyncio.Semaphore(2)\n    active = [0, 0]  # current, peak\n    ids = await asyncio.gather(*(call_api(sem, i, active) for i in range(6)))\n    print(\"完成顺序 ids:\", ids)\n    print(\"峰值并发:\", active[1])\n    assert sorted(ids) == list(range(6))\n    assert active[1] <= 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "wait-for-timeout",
+      "domain": "timeout-cancel",
+      "group": "timeout",
+      "level": "basic",
+      "title": "wait_for：工具调用超时抛 TimeoutError",
+      "goal": "对慢工具使用 wait_for(..., timeout=0.05)，捕获 TimeoutError；对照短调用成功。",
+      "result": {
+        "summary": "慢调用超时；短调用返回 ok。",
+        "sample": "捕获 TimeoutError（预期）\\n短调用结果: ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/wait_for_timeout.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "asyncio.wait_for",
+          "text": "超时会取消被等待的任务并抛 TimeoutError。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "超时 2 秒",
+          "how": "timeout=2.0。"
+        }
+      ],
+      "limits": "取消是否真正中断底层 HTTP/子进程取决于实现是否响应 CancelledError。",
+      "refs": [
+        "py-asyncio-task"
+      ],
+      "tags": [
+        "wait_for",
+        "TimeoutError"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "cancel-task-cleanup"
+      ],
+      "code": "\"\"\"asyncio.wait_for：慢调用超时抛 TimeoutError，并取消底层 Task。\"\"\"\nimport asyncio\n\n\nasync def slow_tool() -> str:\n    await asyncio.sleep(1.0)\n    return \"done\"\n\n\nasync def main() -> None:\n    try:\n        await asyncio.wait_for(slow_tool(), timeout=0.05)\n        raise AssertionError(\"应超时\")\n    except asyncio.TimeoutError:\n        print(\"捕获 TimeoutError（预期）\")\n    # 对照：足够超时则成功\n    result = await asyncio.wait_for(asyncio.sleep(0.01, result=\"ok\"), timeout=0.5)\n    print(\"短调用结果:\", result)\n    assert result == \"ok\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

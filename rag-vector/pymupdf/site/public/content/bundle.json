@@ -1,0 +1,551 @@
+{
+  "generated": true,
+  "title": "PyMuPDF Gallery",
+  "taxonomy": [
+    {
+      "id": "open-extract",
+      "name": "打开与抽取文本",
+      "description": "打开 PDF、按页抽文本、搜索关键字。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "open",
+          "打开与信息"
+        ],
+        [
+          "text",
+          "文本抽取"
+        ],
+        [
+          "search",
+          "页内搜索"
+        ]
+      ]
+    },
+    {
+      "id": "images-write",
+      "name": "图片与写 PDF",
+      "description": "抽取嵌入图片；用代码写出简易 PDF fixture。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "images",
+          "抽图"
+        ],
+        [
+          "write",
+          "写 PDF"
+        ]
+      ]
+    },
+    {
+      "id": "metadata-structure",
+      "name": "元数据与结构",
+      "description": "读写 metadata、获取 TOC、按块结构化文本。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "meta",
+          "元数据"
+        ],
+        [
+          "blocks",
+          "文本块"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "页面计数与资源路径约定。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "pages",
+          "页数与遍历"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pymupdf": "1.28.2（本库实跑）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "pymupdf-docs": {
+      "title": "PyMuPDF Documentation",
+      "url": "https://pymupdf.readthedocs.io/"
+    },
+    "pymupdf-text": {
+      "title": "Text Extraction",
+      "url": "https://pymupdf.readthedocs.io/en/latest/recipes-text.html"
+    },
+    "pymupdf-images": {
+      "title": "Images",
+      "url": "https://pymupdf.readthedocs.io/en/latest/recipes-images.html"
+    },
+    "pymupdf-anno": {
+      "title": "Search & Annotate",
+      "url": "https://pymupdf.readthedocs.io/en/latest/page.html#Page.search_for"
+    },
+    "pymupdf-github": {
+      "title": "pymupdf/PyMuPDF",
+      "url": "https://github.com/pymupdf/PyMuPDF"
+    },
+    "pymupdf-pypi": {
+      "title": "PyMuPDF on PyPI",
+      "url": "https://pypi.org/project/PyMuPDF/"
+    }
+  },
+  "cases": [
+    {
+      "id": "extract-embedded-images",
+      "domain": "images-write",
+      "group": "images",
+      "level": "standard",
+      "title": "导出页面嵌入图片为 PNG",
+      "goal": "get_images + Pixmap.save。",
+      "result": {
+        "summary": "脚本退出码 0 并打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymupdf"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.pdf（可由 examples/_make_fixture 生成）"
+        ]
+      },
+      "packages": [
+        "pymupdf"
+      ],
+      "run": "python examples/extract_embedded_images.py",
+      "input": "本地 PDF fixture",
+      "explain": [
+        {
+          "target": "get_images",
+          "text": "get_images + Pixmap.save。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换自己的 PDF",
+          "how": "把 ensure_sample_pdf() 换成你的路径。"
+        }
+      ],
+      "limits": "复杂表单/数字签名未覆盖。",
+      "refs": [
+        "pymupdf-images"
+      ],
+      "tags": [
+        "get_images",
+        "Pixmap"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"列出并导出页面嵌入图片。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport pymupdf as fitz\nfrom _make_fixture import ensure_sample_pdf\n\nROOT = Path(__file__).resolve().parents[1]\nOUT_DIR = ROOT / \"fixtures\" / \"images_out\"\n\n\ndef main() -> None:\n    OUT_DIR.mkdir(parents=True, exist_ok=True)\n    doc = fitz.open(ensure_sample_pdf())\n    page = doc[0]\n    images = page.get_images(full=True)\n    print(f\"image_count={len(images)}\")\n    assert len(images) >= 1\n    xref = images[0][0]\n    pix = fitz.Pixmap(doc, xref)\n    if pix.n - pix.alpha > 3:\n        pix = fitz.Pixmap(fitz.csRGB, pix)\n    out = OUT_DIR / f\"img_{xref}.png\"\n    pix.save(out)\n    print(f\"saved {out} size={out.stat().st_size}\")\n    assert out.exists()\n    doc.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "extract-text-pages",
+      "domain": "open-extract",
+      "group": "text",
+      "level": "basic",
+      "title": "按页抽取 PDF 纯文本",
+      "goal": "遍历 page.get_text('text')。",
+      "result": {
+        "summary": "脚本退出码 0 并打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymupdf"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.pdf（可由 examples/_make_fixture 生成）"
+        ]
+      },
+      "packages": [
+        "pymupdf"
+      ],
+      "run": "python examples/extract_text_pages.py",
+      "input": "本地 PDF fixture",
+      "explain": [
+        {
+          "target": "get_text",
+          "text": "遍历 page.get_text('text')。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换自己的 PDF",
+          "how": "把 ensure_sample_pdf() 换成你的路径。"
+        }
+      ],
+      "limits": "复杂表单/数字签名未覆盖。",
+      "refs": [
+        "pymupdf-text"
+      ],
+      "tags": [
+        "get_text"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"按页抽取纯文本。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport pymupdf as fitz\nfrom _make_fixture import ensure_sample_pdf\n\n\ndef main() -> None:\n    doc = fitz.open(ensure_sample_pdf())\n    texts = []\n    for i, page in enumerate(doc):\n        t = page.get_text(\"text\").strip()\n        texts.append(t)\n        print(f\"--- page {i} ---\")\n        print(t[:200])\n    assert \"PyMuPDF Gallery Sample\" in texts[0]\n    assert \"Page Two Content\" in texts[1]\n    doc.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "metadata-read-write",
+      "domain": "metadata-structure",
+      "group": "meta",
+      "level": "basic",
+      "title": "更新 PDF 的 title/subject 元数据",
+      "goal": "set_metadata 后另存校验。",
+      "result": {
+        "summary": "脚本退出码 0 并打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymupdf"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.pdf（可由 examples/_make_fixture 生成）"
+        ]
+      },
+      "packages": [
+        "pymupdf"
+      ],
+      "run": "python examples/metadata_read_write.py",
+      "input": "本地 PDF fixture",
+      "explain": [
+        {
+          "target": "metadata",
+          "text": "set_metadata 后另存校验。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换自己的 PDF",
+          "how": "把 ensure_sample_pdf() 换成你的路径。"
+        }
+      ],
+      "limits": "复杂表单/数字签名未覆盖。",
+      "refs": [
+        "pymupdf-docs"
+      ],
+      "tags": [
+        "metadata",
+        "set_metadata"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"读取并更新 PDF metadata。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport pymupdf as fitz\nfrom _make_fixture import ensure_sample_pdf\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"meta_updated.pdf\"\n\n\ndef main() -> None:\n    src = ensure_sample_pdf()\n    doc = fitz.open(src)\n    meta = dict(doc.metadata)\n    print(\"before title=\", meta.get(\"title\"))\n    meta[\"title\"] = \"Updated Gallery Title\"\n    meta[\"subject\"] = \"pymupdf-gallery\"\n    doc.set_metadata(meta)\n    doc.save(OUT)\n    doc.close()\n    doc2 = fitz.open(OUT)\n    print(\"after title=\", doc2.metadata.get(\"title\"))\n    assert doc2.metadata.get(\"title\") == \"Updated Gallery Title\"\n    assert doc2.metadata.get(\"subject\") == \"pymupdf-gallery\"\n    doc2.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "open-pdf-info",
+      "domain": "open-extract",
+      "group": "open",
+      "level": "basic",
+      "title": "打开 PDF 并打印页数与标题",
+      "goal": "fitz.open 后读取 page_count / metadata。",
+      "result": {
+        "summary": "脚本退出码 0 并打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymupdf"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.pdf（可由 examples/_make_fixture 生成）"
+        ]
+      },
+      "packages": [
+        "pymupdf"
+      ],
+      "run": "python examples/open_pdf_info.py",
+      "input": "本地 PDF fixture",
+      "explain": [
+        {
+          "target": "fitz.open",
+          "text": "fitz.open 后读取 page_count / metadata。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换自己的 PDF",
+          "how": "把 ensure_sample_pdf() 换成你的路径。"
+        }
+      ],
+      "limits": "复杂表单/数字签名未覆盖。",
+      "refs": [
+        "pymupdf-docs"
+      ],
+      "tags": [
+        "fitz.open",
+        "page_count"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"打开 PDF 并打印页数与基础信息。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport pymupdf as fitz\nfrom _make_fixture import ensure_sample_pdf\n\n\ndef main() -> None:\n    path = ensure_sample_pdf()\n    doc = fitz.open(path)\n    print(f\"file={path.name} pages={doc.page_count} is_pdf={doc.is_pdf}\")\n    print(f\"metadata_title={doc.metadata.get('title')!r}\")\n    assert doc.page_count >= 2\n    assert doc.is_pdf\n    doc.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "search-text-hits",
+      "domain": "open-extract",
+      "group": "search",
+      "level": "basic",
+      "title": "在页面中搜索关键字矩形",
+      "goal": "page.search_for 返回命中 Rect 列表。",
+      "result": {
+        "summary": "脚本退出码 0 并打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymupdf"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.pdf（可由 examples/_make_fixture 生成）"
+        ]
+      },
+      "packages": [
+        "pymupdf"
+      ],
+      "run": "python examples/search_text_hits.py",
+      "input": "本地 PDF fixture",
+      "explain": [
+        {
+          "target": "search_for",
+          "text": "page.search_for 返回命中 Rect 列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换自己的 PDF",
+          "how": "把 ensure_sample_pdf() 换成你的路径。"
+        }
+      ],
+      "limits": "复杂表单/数字签名未覆盖。",
+      "refs": [
+        "pymupdf-anno"
+      ],
+      "tags": [
+        "search_for"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"在首页 search_for 关键字并打印命中矩形。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport pymupdf as fitz\nfrom _make_fixture import ensure_sample_pdf\n\n\ndef main() -> None:\n    doc = fitz.open(ensure_sample_pdf())\n    page = doc[0]\n    hits = page.search_for(\"VECTOR_SEARCH_TOKEN\")\n    print(f\"hits={len(hits)}\")\n    for r in hits:\n        print(f\"  rect={tuple(r)}\")\n    assert len(hits) >= 1\n    doc.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "text-dict-blocks",
+      "domain": "metadata-structure",
+      "group": "blocks",
+      "level": "standard",
+      "title": "用 dict 模式解析文本块与图片块",
+      "goal": "get_text('dict') 区分 type 0/1。",
+      "result": {
+        "summary": "脚本退出码 0 并打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymupdf"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.pdf（可由 examples/_make_fixture 生成）"
+        ]
+      },
+      "packages": [
+        "pymupdf"
+      ],
+      "run": "python examples/text_dict_blocks.py",
+      "input": "本地 PDF fixture",
+      "explain": [
+        {
+          "target": "get_text dict",
+          "text": "get_text('dict') 区分 type 0/1。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换自己的 PDF",
+          "how": "把 ensure_sample_pdf() 换成你的路径。"
+        }
+      ],
+      "limits": "复杂表单/数字签名未覆盖。",
+      "refs": [
+        "pymupdf-text"
+      ],
+      "tags": [
+        "get_text dict"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"用 get_text('dict') 拿到块级结构并统计。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport pymupdf as fitz\nfrom _make_fixture import ensure_sample_pdf\n\n\ndef main() -> None:\n    doc = fitz.open(ensure_sample_pdf())\n    d = doc[0].get_text(\"dict\")\n    blocks = d.get(\"blocks\", [])\n    text_blocks = [b for b in blocks if b.get(\"type\") == 0]\n    img_blocks = [b for b in blocks if b.get(\"type\") == 1]\n    print(f\"text_blocks={len(text_blocks)} image_blocks={len(img_blocks)}\")\n    assert len(text_blocks) >= 1\n    # 拼接第一文本块的 spans\n    spans = []\n    for line in text_blocks[0].get(\"lines\", []):\n        for sp in line.get(\"spans\", []):\n            spans.append(sp.get(\"text\", \"\"))\n    joined = \"\".join(spans)\n    print(\"first_block_text=\", joined[:80])\n    assert \"PyMuPDF\" in joined or \"Gallery\" in joined\n    doc.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "toc-outline",
+      "domain": "metadata-structure",
+      "group": "meta",
+      "level": "standard",
+      "title": "读取 PDF 书签目录 TOC",
+      "goal": "get_toc 返回 [level, title, page] 列表。",
+      "result": {
+        "summary": "脚本退出码 0 并打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymupdf"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.pdf（可由 examples/_make_fixture 生成）"
+        ]
+      },
+      "packages": [
+        "pymupdf"
+      ],
+      "run": "python examples/toc_outline.py",
+      "input": "本地 PDF fixture",
+      "explain": [
+        {
+          "target": "get_toc",
+          "text": "get_toc 返回 [level, title, page] 列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换自己的 PDF",
+          "how": "把 ensure_sample_pdf() 换成你的路径。"
+        }
+      ],
+      "limits": "复杂表单/数字签名未覆盖。",
+      "refs": [
+        "pymupdf-docs"
+      ],
+      "tags": [
+        "get_toc"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"读取 PDF 目录（TOC / bookmarks）。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport pymupdf as fitz\nfrom _make_fixture import ensure_sample_pdf\n\n\ndef main() -> None:\n    doc = fitz.open(ensure_sample_pdf())\n    toc = doc.get_toc()\n    print(\"toc=\", toc)\n    assert isinstance(toc, list) and len(toc) >= 2\n    assert toc[0][1] == \"Intro\"\n    doc.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "write-simple-pdf",
+      "domain": "images-write",
+      "group": "write",
+      "level": "basic",
+      "title": "从零写出含一行文字的 PDF",
+      "goal": "new_page + insert_text + save。",
+      "result": {
+        "summary": "脚本退出码 0 并打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymupdf"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.pdf（可由 examples/_make_fixture 生成）"
+        ]
+      },
+      "packages": [
+        "pymupdf"
+      ],
+      "run": "python examples/write_simple_pdf.py",
+      "input": "本地 PDF fixture",
+      "explain": [
+        {
+          "target": "new_page",
+          "text": "new_page + insert_text + save。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换自己的 PDF",
+          "how": "把 ensure_sample_pdf() 换成你的路径。"
+        }
+      ],
+      "limits": "复杂表单/数字签名未覆盖。",
+      "refs": [
+        "pymupdf-docs"
+      ],
+      "tags": [
+        "new_page",
+        "insert_text"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"用 PyMuPDF 从零写出一份简易 PDF。\"\"\"\nfrom pathlib import Path\nimport pymupdf as fitz\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"written_simple.pdf\"\n\n\ndef main() -> None:\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = fitz.open()\n    page = doc.new_page()\n    page.insert_text((72, 72), \"Hello from write_simple_pdf\", fontsize=14)\n    doc.save(OUT)\n    doc.close()\n    doc2 = fitz.open(OUT)\n    text = doc2[0].get_text()\n    assert \"Hello from write_simple_pdf\" in text\n    print(f\"wrote {OUT} pages={doc2.page_count}\")\n    doc2.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

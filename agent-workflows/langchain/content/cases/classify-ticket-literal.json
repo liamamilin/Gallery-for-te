@@ -1,0 +1,66 @@
+{
+  "id": "classify-ticket-literal",
+  "domain": "extraction",
+  "group": "classify",
+  "level": "basic",
+  "title": "把客服工单分到 Literal 封闭标签集合",
+  "goal": "用 Literal 约束 label ∈ {billing,shipping,product,other}，对丢件投诉分类并给出简短 reason。",
+  "result": {
+    "summary": "得到固定枚举内的 label 与一句话 reason。",
+    "sample": "{\"label\":\"shipping\",\"reason\":\"包裹丢失\"}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-openai pydantic"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": []
+  },
+  "packages": [
+    "langchain-openai",
+    "pydantic"
+  ],
+  "run": "python examples/classify_ticket_literal.py",
+  "input": "固定投诉句：「我的包裹丢了，运单号 SF123。」",
+  "explain": [
+    {
+      "target": "Literal[...]",
+      "text": "把分类结果限制在固定枚举，避免模型自由发挥标签名。"
+    },
+    {
+      "target": "with_structured_output(Ticket)",
+      "text": "同时拿到 label 与 reason，便于下游路由或人工复核。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加 refund 类别",
+      "how": "扩展 Literal 并同步改 system 提示与评测样本。"
+    }
+  ],
+  "limits": "类别变更时需同步改 schema、提示词与评测集；多意图工单本例只取单一主标签。",
+  "refs": [
+    "structured-output",
+    "openai"
+  ],
+  "tags": [
+    "分类",
+    "工单",
+    "Literal"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 用 Ollama qwen3.5:9b-mlx + Literal schema 实跑通过",
+    "evidence": "{\"label\":\"shipping\",\"reason\":\"客户反馈包裹丢失，涉及物流运输追踪问题。\"}"
+  },
+  "related": [
+    "basic-pydantic-extract",
+    "summarize-fixed-bullets"
+  ]
+}

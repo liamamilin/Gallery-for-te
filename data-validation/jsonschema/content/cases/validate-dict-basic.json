@@ -1,0 +1,50 @@
+{
+  "id": "validate-dict-basic",
+  "domain": "validate-data",
+  "group": "basic",
+  "level": "basic",
+  "title": "用 validate() 校验字典：合法通过，缺字段/类型错抛 ValidationError",
+  "goal": "对一份 Python 字典调用 jsonschema.validate(instance, schema)；演示成功路径与两种典型失败。",
+  "result": {
+    "summary": "合法 {name, age} 静默通过；缺 age 抛 required；age 为字符串抛 type。",
+    "sample": "== 合法实例 ==\n通过: {'name': '张三', 'age': 30}\n== 缺少必填字段 ==\n捕获 ValidationError: 'age' is a required property\n== 类型错误 ==\n捕获 ValidationError: '三十' is not of type 'integer'\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install jsonschema==4.26.0"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["jsonschema"],
+  "run": "python examples/validate_dict_basic.py",
+  "input": "无外部输入；实例写在脚本内。",
+  "explain": [
+    {
+      "target": "validate(instance=..., schema=...)",
+      "text": "成功时无返回值；失败抛 jsonschema.exceptions.ValidationError。默认只报第一个错误。"
+    },
+    {
+      "target": "additionalProperties: False",
+      "text": "禁止 Schema 未声明的键；适合卡住 LLM 或 API 多吐字段。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "允许额外字段",
+      "how": "删掉 additionalProperties，或改为 True。"
+    },
+    {
+      "change": "限制年龄上限",
+      "how": "在 age 上加 \"maximum\": 150。"
+    }
+  ],
+  "limits": "validate() 默认不检查 format；见 format-checker-email。要收集全部错误见 iter-all-errors。",
+  "refs": ["jsonschema-docs", "jsonschema-validate"],
+  "tags": ["validate", "ValidationError", "required", "type"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["iter-all-errors", "common-validation-failures", "draft-validator-class"]
+}

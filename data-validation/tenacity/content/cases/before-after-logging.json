@@ -1,0 +1,75 @@
+{
+  "id": "before-after-logging",
+  "domain": "observe-errors",
+  "group": "logging",
+  "level": "basic",
+  "title": "before / after / before_sleep 回调：看清重试发生在什么时刻",
+  "goal": "分别用 before_log、after_log、before_sleep_log 与自定义 before_sleep 回调，打印重试过程。",
+  "result": {
+    "summary": "同一个失败 2 次后成功的函数，三种钩子各打印不同的日志：before 每次调用前（共 3 条），after 只在失败的尝试后（2 条），before_sleep 只在即将睡眠重试前（2 条）。",
+    "sample": "== before_log：每次调用之前 ==\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 1st time calling it.\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 2nd time calling it.\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 3rd time calling it.\n== after_log：仅在『失败的』尝试之后触发，成功那次不触发 ==\nINFO | Finished call to '__main__.make_flaky.<locals>.flaky' after 3.92e-06(s), this was the 1st time calling it.\nINFO | Finished call to '__main__.make_flaky.<locals>.flaky' after 3.77e-05(s), this was the 2nd time calling it.\n== before_sleep_log：只在即将重试、睡眠之前 ==\nWARNING | Retrying __main__.make_flaky.<locals>.flaky in 0 seconds as it raised ConnectionError: 失败 #1.\nWARNING | Retrying __main__.make_flaky.<locals>.flaky in 0 seconds as it raised ConnectionError: 失败 #2.\n== 自定义回调：读取 retry_state ==\nCUSTOM | 第 1 次失败: ConnectionError('失败 #1')，已耗时 0s，准备重试\nCUSTOM | 第 2 次失败: ConnectionError('失败 #2')，已耗时 0s，准备重试\nPASS\n（after_log 中的耗时数值每次运行会不同）"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/before_after_logging.py",
+  "input": "无。",
+  "explain": [
+    {
+      "target": "before=before_log(logger, level)",
+      "text": "每次调用函数之前触发，包含成功的那次，日志写明这是第几次调用。"
+    },
+    {
+      "target": "after=after_log(...)",
+      "text": "只在失败的尝试之后触发；成功那次不触发。实跑结果与官方描述『after a call that failed』一致。"
+    },
+    {
+      "target": "before_sleep=before_sleep_log(...)",
+      "text": "只在『确定要重试并即将等待』时触发，最适合生产环境告警；日志里包含异常类型与等待秒数。"
+    },
+    {
+      "target": "retry_state",
+      "text": "自定义回调接收 RetryCallState，可读 attempt_number、outcome.exception()、seconds_since_start 等。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "带上堆栈",
+      "how": "before_sleep_log(logger, logging.WARNING, exc_info=True)。"
+    },
+    {
+      "change": "接入指标系统",
+      "how": "在自定义 before_sleep 里调用你的 metrics.inc('retry')。"
+    }
+  ],
+  "limits": "after_log 的耗时数值随机器变化；logging.basicConfig 只在示例中使用，应用里请用自己的日志配置。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-api"
+  ],
+  "tags": [
+    "before_log",
+    "after_log",
+    "before_sleep_log",
+    "日志",
+    "retry_state"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑通过。"
+  },
+  "related": [
+    "reraise-behavior",
+    "statistics-retry-with",
+    "fixed-attempts-basic"
+  ]
+}

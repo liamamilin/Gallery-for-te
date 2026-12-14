@@ -1,0 +1,51 @@
+{
+  "id": "hierarchical-manager",
+  "domain": "process",
+  "group": "hierarchical",
+  "level": "standard",
+  "title": "用 Process.hierarchical 让 Manager 委派工人",
+  "goal": "设置 manager_llm，让层级流程把「数据简述」与「标题」任务委派给合适 Agent。",
+  "result": {
+    "summary": "终端打印最终标题或简述结果。",
+    "sample": "活跃用户周增一成五"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": ["pip install crewai"],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": ["examples/_gallery_llm.py"]
+  },
+  "packages": ["crewai"],
+  "run": "python examples/hierarchical_manager.py",
+  "input": "固定指标：周活 1200，环比 +15%",
+  "explain": [
+    {
+      "target": "Process.hierarchical",
+      "text": "由 Manager（manager_llm 或 manager_agent）动态委派 workers，而不是固定 agent=。"
+    },
+    {
+      "target": "manager_llm",
+      "text": "层级流程必需；本案例复用同一本地 LLM。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "指定专职 Manager",
+      "how": "创建 manager_agent=Agent(...) 传给 Crew，替代或补充 manager_llm。"
+    }
+  ],
+  "limits": "层级流程 token 与延迟更高；本地小模型委派可能不稳定，失败时标 partial。",
+  "refs": ["processes", "crews"],
+  "tags": ["hierarchical", "manager", "委派"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑：输出「周活 1200 人增长 15%」（耗时较长）",
+    "evidence": "research/build-a/VERIFY.md#hierarchical-manager"
+  },
+  "related": ["first-sequential-crew"]
+}

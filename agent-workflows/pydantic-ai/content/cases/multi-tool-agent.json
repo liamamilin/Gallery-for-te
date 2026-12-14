@@ -1,0 +1,68 @@
+{
+  "id": "multi-tool-agent",
+  "domain": "tools",
+  "group": "multi",
+  "level": "standard",
+  "title": "串联订单查询与运费估算两个工具",
+  "goal": "注册 get_order 与 estimate_shipping，让模型按需组合调用后汇总。",
+  "result": {
+    "summary": "打印含 ORD-1001 状态与估算运费的中文摘要。",
+    "sample": "订单 ORD-1001 已发货，收货地杭州，估算运费约 8.50 元。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -U pydantic-ai"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "pydantic-ai"
+  ],
+  "run": "python examples/multi_tool_agent.py",
+  "input": "固定：「查一下 ORD-1001，并估算运费。」",
+  "explain": [
+    {
+      "target": "多 @agent.tool",
+      "text": "同一 Agent 可注册多个工具；模型决定调用顺序与参数。"
+    },
+    {
+      "target": "estimate_shipping",
+      "text": "演示运费公式，便于对照工具返回值。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加退货工具",
+      "how": "再加 @agent.tool 并更新 instructions 说明何时调用。"
+    }
+  ],
+  "limits": "小模型可能只调一个工具；可用更大模型或 UsageLimits 约束循环。",
+  "refs": [
+    "tools",
+    "agents",
+    "ollama"
+  ],
+  "tags": [
+    "multi-tool",
+    "订单",
+    "运费"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 Ollama 9b 串联 get_order + estimate_shipping，运费 8.50",
+    "evidence": "research/VERIFY.md#multi-tool-agent"
+  },
+  "related": [
+    "tool-weather-agent",
+    "agent-to-agent-handoff"
+  ]
+}

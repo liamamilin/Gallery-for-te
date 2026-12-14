@@ -1,0 +1,70 @@
+{
+  "id": "describe-image-standard",
+  "domain": "multimodal",
+  "group": "vision",
+  "level": "basic",
+  "title": "用标准 image content block 描述本地样例图",
+  "goal": "演示 LangChain v1 标准 {type:image, base64, mime_type} 块接入本机视觉模型，得到一句中文描述。",
+  "result": {
+    "summary": "打印 vision_model 与一句中文图片描述。",
+    "sample": "{\"vision_model\": \"qwen3-vl:8b-instruct-q4_K_M\", \"description\": \"...\"}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-openai langchain-core"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_VISION_MODEL=qwen3-vl:8b-instruct-q4_K_M"
+    ],
+    "files": [
+      "fixtures/describe-image-standard/sample-product.png"
+    ]
+  },
+  "packages": [
+    "langchain-openai",
+    "langchain-core"
+  ],
+  "run": "python examples/describe_image_standard.py",
+  "input": "本地 PNG fixtures/describe-image-standard/sample-product.png（纯色示意产品图）。",
+  "explain": [
+    {
+      "target": "create_image_block",
+      "text": "构造标准 image 块；ChatOpenAI 在发往 Ollama OpenAI 兼容接口前会译成 image_url data URI。"
+    },
+    {
+      "target": "HumanMessage(content_blocks=...)",
+      "text": "文本块 + 图像块同条消息送入视觉模型。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换公网 URL 图",
+      "how": "改用 create_image_block(url=\"https://...\")，并确保模型/网关可拉取该 URL。"
+    },
+    {
+      "change": "换视觉模型",
+      "how": "设置 OPENAI_VISION_MODEL=yanying-vision:8b。"
+    }
+  ],
+  "limits": "依赖本机 Ollama 视觉模型；纯色小图描述可能较简略。勿再用仅 OpenAI-native image_url 作为唯一写法。",
+  "refs": [
+    "messages",
+    "models"
+  ],
+  "tags": [
+    "vision",
+    "multimodal",
+    "content-blocks",
+    "Ollama"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "Ollama qwen3-vl:8b-instruct-q4_K_M + 标准 image block；中文描述纯红背景 exit=0",
+    "evidence": "python examples/describe_image_standard.py → description 含「纯红色」"
+  },
+  "related": []
+}

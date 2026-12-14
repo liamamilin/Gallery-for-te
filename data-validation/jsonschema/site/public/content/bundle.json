@@ -1,0 +1,775 @@
+{
+  "generated": true,
+  "title": "JSON Schema Gallery",
+  "taxonomy": [
+    {
+      "id": "validate-data",
+      "name": "校验数据是否符合 Schema",
+      "description": "用 Schema 判断一份 JSON/字典是否合格：一次校验、指定 Draft、收集全部错误。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础 validate"
+        ],
+        [
+          "draft",
+          "Draft / Validator 类"
+        ],
+        [
+          "errors",
+          "错误收集与路径"
+        ]
+      ]
+    },
+    {
+      "id": "formats-refs",
+      "name": "格式检查与 $ref",
+      "description": "email/uri 等 format、自定义 format，以及本地 $ref / definitions 复用。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "format",
+          "FormatChecker"
+        ],
+        [
+          "ref",
+          "$ref 与 definitions"
+        ]
+      ]
+    },
+    {
+      "id": "schema-meta",
+      "name": "校验 Schema 本身与常见失败",
+      "description": "先确认 Schema 合法；再用典型失败（required / type / additionalProperties）读懂报错。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "meta",
+          "check_schema"
+        ],
+        [
+          "failures",
+          "常见失败形态"
+        ]
+      ]
+    },
+    {
+      "id": "llm-scenarios",
+      "name": "LLM / 工具参数场景",
+      "description": "把模型产出的 tool arguments 用 JSON Schema 卡住类型与必填字段（本地模拟，无外网）。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "tools",
+          "工具参数校验"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "不绑定具体业务字段的运行时操作：选择 Validator、复用 FormatChecker。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "runtime",
+          "Validator 复用"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "jsonschema": "4.26.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "jsonschema-docs": {
+      "title": "jsonschema 官方文档",
+      "url": "https://python-jsonschema.readthedocs.io/en/stable/"
+    },
+    "jsonschema-validate": {
+      "title": "validate / Validator",
+      "url": "https://python-jsonschema.readthedocs.io/en/stable/validate/"
+    },
+    "jsonschema-errors": {
+      "title": "ValidationError / ErrorTree",
+      "url": "https://python-jsonschema.readthedocs.io/en/stable/errors/"
+    },
+    "jsonschema-format": {
+      "title": "Format checking",
+      "url": "https://python-jsonschema.readthedocs.io/en/stable/validate/#jsonschema.FormatChecker"
+    },
+    "jsonschema-github": {
+      "title": "python-jsonschema/jsonschema",
+      "url": "https://github.com/python-jsonschema/jsonschema"
+    },
+    "jsonschema-pypi": {
+      "title": "jsonschema on PyPI",
+      "url": "https://pypi.org/project/jsonschema/"
+    },
+    "json-schema-org": {
+      "title": "JSON Schema 规范站",
+      "url": "https://json-schema.org/"
+    }
+  },
+  "cases": [
+    {
+      "id": "check-schema-itself",
+      "domain": "schema-meta",
+      "group": "meta",
+      "level": "basic",
+      "title": "check_schema：先确认 Schema 合法，再校验实例",
+      "goal": "对合法 Schema 调用 Draft202012Validator.check_schema；对含非法 type 的 Schema 捕获 SchemaError。",
+      "result": {
+        "summary": "合法 Schema 通过并可校验实例；type=not-a-real-type 抛 SchemaError。",
+        "sample": "== 合法 Schema ==\ncheck_schema 通过\n实例校验通过: {'n': 3}\n== 非法 Schema ==\n捕获 SchemaError: 'not-a-real-type' is not valid under any of the given schemas\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/check_schema_itself.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "check_schema(schema)",
+          "text": "用该 Draft 的元 Schema 校验『Schema 文档本身』。加载用户上传的 Schema 时务必先跑这一步。"
+        },
+        {
+          "target": "SchemaError vs ValidationError",
+          "text": "Schema 坏了是 SchemaError；实例不符合 Schema 是 ValidationError。不要混用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "构造缺 type 的 properties 项",
+          "how": "把 properties.n 写成 {}，观察是否仍通过（空 Schema 通常合法）。"
+        }
+      ],
+      "limits": "构造 Validator 时默认也会 check_schema；显式调用便于在创建 Validator 前给出独立错误信息。",
+      "refs": [
+        "jsonschema-validate",
+        "jsonschema-docs",
+        "json-schema-org"
+      ],
+      "tags": [
+        "check_schema",
+        "SchemaError",
+        "元校验"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "draft-validator-class",
+        "ref-local-definitions"
+      ],
+      "code": "\"\"\"check_schema：先确认 Schema 自身合法，再拿去校验实例。\"\"\"\n\nfrom jsonschema import Draft202012Validator, SchemaError\n\nGOOD_SCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"n\": {\"type\": \"integer\", \"minimum\": 1},\n    },\n    \"required\": [\"n\"],\n}\n\n# type 写成非法值，Schema 本身不合格\nBAD_SCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"n\": {\"type\": \"not-a-real-type\"},\n    },\n}\n\n\ndef main() -> None:\n    print(\"== 合法 Schema ==\")\n    Draft202012Validator.check_schema(GOOD_SCHEMA)\n    print(\"check_schema 通过\")\n    Draft202012Validator(GOOD_SCHEMA).validate({\"n\": 3})\n    print(\"实例校验通过: {'n': 3}\")\n\n    print(\"== 非法 Schema ==\")\n    try:\n        Draft202012Validator.check_schema(BAD_SCHEMA)\n    except SchemaError as exc:\n        print(\"捕获 SchemaError:\", exc.message)\n        assert \"not-a-real-type\" in str(exc) or exc.validator in {\"enum\", \"const\", \"anyOf\", \"type\"}\n    else:\n        raise AssertionError(\"应抛出 SchemaError\")\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "common-validation-failures",
+      "domain": "schema-meta",
+      "group": "failures",
+      "level": "basic",
+      "title": "五种常见失败：required / type / enum / minimum / additionalProperties",
+      "goal": "用同一份 Schema 依次触发最常见的五种 ValidationError.validator，便于写友好错误映射。",
+      "result": {
+        "summary": "五种载荷分别得到对应关键字，顺序断言稳定。",
+        "sample": "== 五种常见失败 ==\n  required               -> required: 'role' is a required property\n  type                   -> type: '高' is not of type 'integer'\n  enum                   -> enum: 'root' is not one of [...]\n  minimum                -> minimum: 0 is less than the minimum of 1\n  additionalProperties   -> additionalProperties: ... ('hack' was unexpected)\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/common_validation_failures.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "err.validator",
+          "text": "用关键字做 switch/映射表，比解析英文 message 更稳。"
+        },
+        {
+          "target": "只取第一个错误",
+          "text": "本例用 next(iter_errors)；若要一次展示全部，改用完整列表（见 iter-all-errors）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加上 pattern 失败",
+          "how": "给 role 加 pattern，再喂一个不匹配的字符串。"
+        }
+      ],
+      "limits": "oneOf/anyOf 失败时 validator 可能是 oneOf，message 较长；需要再下钻 context。",
+      "refs": [
+        "jsonschema-errors",
+        "jsonschema-validate"
+      ],
+      "tags": [
+        "required",
+        "type",
+        "enum",
+        "additionalProperties",
+        "常见失败"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "validate-dict-basic",
+        "iter-all-errors",
+        "error-path-details"
+      ],
+      "code": "\"\"\"常见失败形态速览：required / type / enum / additionalProperties / minimum。\"\"\"\n\nfrom jsonschema import Draft202012Validator\n\nSCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"role\": {\"type\": \"string\", \"enum\": [\"admin\", \"user\", \"guest\"]},\n        \"level\": {\"type\": \"integer\", \"minimum\": 1},\n        \"active\": {\"type\": \"boolean\"},\n    },\n    \"required\": [\"role\", \"level\", \"active\"],\n    \"additionalProperties\": False,\n}\n\n\ndef first_error(instance: dict) -> tuple[str, str]:\n    validator = Draft202012Validator(SCHEMA)\n    err = next(validator.iter_errors(instance))\n    return err.validator, err.message\n\n\ndef main() -> None:\n    cases = [\n        (\"required\", {\"level\": 1, \"active\": True}),\n        (\"type\", {\"role\": \"admin\", \"level\": \"高\", \"active\": True}),\n        (\"enum\", {\"role\": \"root\", \"level\": 1, \"active\": True}),\n        (\"minimum\", {\"role\": \"user\", \"level\": 0, \"active\": True}),\n        (\"additionalProperties\", {\"role\": \"user\", \"level\": 1, \"active\": True, \"hack\": 1}),\n    ]\n\n    print(\"== 五种常见失败 ==\")\n    seen = []\n    for expect, payload in cases:\n        validator_name, message = first_error(payload)\n        print(f\"  {expect:22} -> {validator_name}: {message}\")\n        assert validator_name == expect, f\"期望 {expect}，得到 {validator_name}\"\n        seen.append(validator_name)\n\n    assert seen == [\"required\", \"type\", \"enum\", \"minimum\", \"additionalProperties\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "custom-format-checker",
+      "domain": "formats-refs",
+      "group": "format",
+      "level": "standard",
+      "title": "自定义 format=phone：用 @checker.checks 注册断言",
+      "goal": "在 FormatChecker 上注册 phone，拒绝不符合 ^\\+?[0-9]{8,15}$ 的字符串。",
+      "result": {
+        "summary": "+8613800138000 通过；abc-123 与过短号码抛 format 错误。",
+        "sample": "== 合法 phone ==\n通过: {'phone': '+8613800138000'}\n== 非法 phone ==\n捕获: 'abc-123' is not a 'phone'\n== 位数过短 ==\n捕获: '12345' is not a 'phone'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/custom_format_checker.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "@checker.checks(\"phone\", raises=ValueError)",
+          "text": "装饰器把函数挂到 FormatChecker；校验失败时应 raise，才能生成可读的 ValidationError。"
+        },
+        {
+          "target": "非 str 返回 True",
+          "text": "format 只约束字符串形态；类型交给 type 关键字，避免重复报错。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成校验工号",
+          "how": "注册 format=\"emp_id\"，断言 ^E[0-9]{6}$。"
+        }
+      ],
+      "limits": "自定义 format 不会出现在 Schema 元校验的「已知 format 列表」里；这是应用层约定。",
+      "refs": [
+        "jsonschema-format",
+        "jsonschema-docs"
+      ],
+      "tags": [
+        "FormatChecker",
+        "checks",
+        "自定义 format"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "format-checker-email",
+        "llm-tool-args-validate"
+      ],
+      "code": "\"\"\"自定义 format：注册 phone 断言，拒绝不符合 ^\\\\+?[0-9]{8,15}$ 的字符串。\"\"\"\n\nimport re\n\nfrom jsonschema import Draft202012Validator, FormatChecker, ValidationError\n\nPHONE_RE = re.compile(r\"^\\+?[0-9]{8,15}$\")\n\nchecker = FormatChecker()\n\n\n@checker.checks(\"phone\", raises=ValueError)\ndef is_phone(value: object) -> bool:\n    if not isinstance(value, str):\n        return True  # 类型交给 type 关键字；format 只看字符串形态\n    if not PHONE_RE.match(value):\n        raise ValueError(f\"不是合法 phone: {value!r}\")\n    return True\n\n\nSCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"phone\": {\"type\": \"string\", \"format\": \"phone\"},\n    },\n    \"required\": [\"phone\"],\n}\n\n\ndef main() -> None:\n    validator = Draft202012Validator(SCHEMA, format_checker=checker)\n\n    print(\"== 合法 phone ==\")\n    good = {\"phone\": \"+8613800138000\"}\n    validator.validate(good)\n    print(\"通过:\", good)\n\n    print(\"== 非法 phone ==\")\n    try:\n        validator.validate({\"phone\": \"abc-123\"})\n    except ValidationError as exc:\n        print(\"捕获:\", exc.message)\n        assert exc.validator == \"format\"\n    else:\n        raise AssertionError(\"应抛出 ValidationError\")\n\n    print(\"== 位数过短 ==\")\n    try:\n        validator.validate({\"phone\": \"12345\"})\n    except ValidationError as exc:\n        print(\"捕获:\", exc.message)\n    else:\n        raise AssertionError(\"应抛出 ValidationError\")\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "draft-validator-class",
+      "domain": "validate-data",
+      "group": "draft",
+      "level": "basic",
+      "title": "Draft202012Validator：编译一次 Schema，is_valid / validate 复用",
+      "goal": "显式选用 Draft 2020-12 的 Validator 类，对多份实例做 is_valid 判断与 validate 抛错。",
+      "result": {
+        "summary": "合法 score 通过 is_valid；120 超出 maximum；同一 Validator 可批量复用。",
+        "sample": "Validator 类: Draft202012Validator\n== is_valid ==\n合法: True 非法: False\n== validate 抛错 ==\n异常类型: ValidationError | 120 is greater than the maximum of 100\n== 同一 Validator 复用 ==\n批量结果: [True, True, True]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/draft_validator_class.py",
+      "input": "无；Schema 含 $schema draft/2020-12。",
+      "explain": [
+        {
+          "target": "Draft202012Validator(SCHEMA)",
+          "text": "把 Schema 编译成可复用对象；热路径上比反复调用 validate() 更合适。"
+        },
+        {
+          "target": "is_valid",
+          "text": "返回 bool，不抛异常；适合过滤/门禁。需要细节时用 validate 或 iter_errors。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改用 Draft-07",
+          "how": "换成 Draft7Validator，并把 $schema 改为 http://json-schema.org/draft-07/schema#。"
+        }
+      ],
+      "limits": "未声明 $schema 时 validate() 会按实现默认 Draft 推断；生产建议显式指定 Validator 类。",
+      "refs": [
+        "jsonschema-docs",
+        "jsonschema-validate",
+        "json-schema-org"
+      ],
+      "tags": [
+        "Draft202012Validator",
+        "is_valid",
+        "Draft"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "validate-dict-basic",
+        "iter-all-errors",
+        "check-schema-itself"
+      ],
+      "code": "\"\"\"显式选用 Draft202012Validator：编译一次 Schema，多次 is_valid / validate。\"\"\"\n\nfrom jsonschema import Draft202012Validator\n\nSCHEMA = {\n    \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n    \"type\": \"object\",\n    \"properties\": {\n        \"id\": {\"type\": \"string\", \"minLength\": 1},\n        \"score\": {\"type\": \"number\", \"minimum\": 0, \"maximum\": 100},\n    },\n    \"required\": [\"id\", \"score\"],\n}\n\n\ndef main() -> None:\n    validator = Draft202012Validator(SCHEMA)\n    print(\"Validator 类:\", type(validator).__name__)\n\n    print(\"== is_valid ==\")\n    good = {\"id\": \"u-1\", \"score\": 88.5}\n    bad = {\"id\": \"u-2\", \"score\": 120}\n    print(\"合法:\", validator.is_valid(good), \"非法:\", validator.is_valid(bad))\n    assert validator.is_valid(good) is True\n    assert validator.is_valid(bad) is False\n\n    print(\"== validate 抛错 ==\")\n    try:\n        validator.validate(bad)\n    except Exception as exc:\n        print(\"异常类型:\", type(exc).__name__, \"|\", exc.message)\n        assert type(exc).__name__ == \"ValidationError\"\n    else:\n        raise AssertionError(\"应抛出 ValidationError\")\n\n    print(\"== 同一 Validator 复用 ==\")\n    results = [validator.is_valid({\"id\": f\"u-{i}\", \"score\": i * 10}) for i in range(3)]\n    print(\"批量结果:\", results)\n    assert results == [True, True, True]\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "error-path-details",
+      "domain": "validate-data",
+      "group": "errors",
+      "level": "standard",
+      "title": "读 ValidationError：absolute_path / schema_path / validator_value",
+      "goal": "在嵌套对象上触发 maximum 失败，打印定位字段所需的全部错误字段。",
+      "result": {
+        "summary": "age=200 触发 maximum；absolute_path 为 user.profile.age；validator_value=150。",
+        "sample": "== 嵌套字段越界 ==\nmessage: 200 is greater than the maximum of 150\nabsolute_path: ['user', 'profile', 'age']\nabsolute_schema_path: ['properties', 'user', ... 'maximum']\nvalidator: maximum\nvalidator_value: 150\ninstance 片段: 200\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/error_path_details.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "absolute_path",
+          "text": "实例中的路径，可直接映射到 UI 字段或 JSON Pointer。"
+        },
+        {
+          "target": "validator / validator_value",
+          "text": "失败的关键字及其约束值（如 maximum → 150），便于生成中文提示：『年龄不能超过 150』。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成缺必填",
+          "how": "删掉 age，断言 absolute_path 停在 profile，validator 为 required。"
+        }
+      ],
+      "limits": "message 默认英文；面向用户时请用 validator + path 自己拼文案。",
+      "refs": [
+        "jsonschema-errors",
+        "jsonschema-docs"
+      ],
+      "tags": [
+        "absolute_path",
+        "validator_value",
+        "嵌套"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "iter-all-errors",
+        "common-validation-failures"
+      ],
+      "code": "\"\"\"从 ValidationError 读取 absolute_path / absolute_schema_path / validator_value。\"\"\"\n\nfrom jsonschema import Draft202012Validator, ValidationError\n\nSCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"user\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"profile\": {\n                    \"type\": \"object\",\n                    \"properties\": {\n                        \"age\": {\"type\": \"integer\", \"minimum\": 0, \"maximum\": 150},\n                    },\n                    \"required\": [\"age\"],\n                }\n            },\n            \"required\": [\"profile\"],\n        }\n    },\n    \"required\": [\"user\"],\n}\n\n\ndef main() -> None:\n    validator = Draft202012Validator(SCHEMA)\n    instance = {\"user\": {\"profile\": {\"age\": 200}}}\n\n    print(\"== 嵌套字段越界 ==\")\n    try:\n        validator.validate(instance)\n    except ValidationError as exc:\n        abs_path = list(exc.absolute_path)\n        schema_path = list(exc.absolute_schema_path)\n        print(\"message:\", exc.message)\n        print(\"absolute_path:\", abs_path)\n        print(\"absolute_schema_path:\", schema_path)\n        print(\"validator:\", exc.validator)\n        print(\"validator_value:\", exc.validator_value)\n        print(\"instance 片段:\", exc.instance)\n        assert abs_path == [\"user\", \"profile\", \"age\"]\n        assert exc.validator == \"maximum\"\n        assert exc.validator_value == 150\n        assert exc.instance == 200\n    else:\n        raise AssertionError(\"应抛出 ValidationError\")\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "format-checker-email",
+      "domain": "formats-refs",
+      "group": "format",
+      "level": "basic",
+      "title": "FormatChecker：打开后才强制 format=email",
+      "goal": "对比未传 / 传入 FormatChecker 时，畸形邮箱字符串的不同行为。",
+      "result": {
+        "summary": "无 checker 时 not-an-email 仍 is_valid；有 checker 时抛 format 错误；合法邮箱通过。",
+        "sample": "== 无 FormatChecker：畸形 email 也会通过 ==\nbare.is_valid(not-an-email) = True\n== 有 FormatChecker：拒绝畸形 email ==\n捕获: 'not-an-email' is not a 'email'\n== 合法 email ==\n通过: {'email': 'user@example.com'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/format_checker_email.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "format 默认不强制",
+          "text": "JSON Schema 规范把 format 标为注解性；python-jsonschema 需显式传入 format_checker=FormatChecker() 才会校验。"
+        },
+        {
+          "target": "FormatChecker()",
+          "text": "内置 email、uri、date、ipv4 等；具体集合见文档。自定义见 custom-format-checker。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成校验 date",
+          "how": "把 format 改为 date，实例用 2026-12-14 / 昨天 对比。"
+        }
+      ],
+      "limits": "内置 email 检查不是完整 RFC 5322；严格业务规则请用自定义 format 或 pattern。",
+      "refs": [
+        "jsonschema-format",
+        "jsonschema-validate",
+        "json-schema-org"
+      ],
+      "tags": [
+        "FormatChecker",
+        "email",
+        "format"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "custom-format-checker",
+        "llm-tool-args-validate"
+      ],
+      "code": "\"\"\"内置 FormatChecker：校验 format=email；未传入 checker 时 format 默认不强制。\"\"\"\n\nfrom jsonschema import Draft202012Validator, FormatChecker, ValidationError\n\nSCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"email\": {\"type\": \"string\", \"format\": \"email\"},\n    },\n    \"required\": [\"email\"],\n}\n\n\ndef main() -> None:\n    bare = Draft202012Validator(SCHEMA)\n    with_fmt = Draft202012Validator(SCHEMA, format_checker=FormatChecker())\n\n    print(\"== 无 FormatChecker：畸形 email 也会通过 ==\")\n    weird = {\"email\": \"not-an-email\"}\n    assert bare.is_valid(weird) is True\n    print(\"bare.is_valid(not-an-email) =\", bare.is_valid(weird))\n\n    print(\"== 有 FormatChecker：拒绝畸形 email ==\")\n    try:\n        with_fmt.validate(weird)\n    except ValidationError as exc:\n        print(\"捕获:\", exc.message)\n        assert exc.validator == \"format\"\n    else:\n        raise AssertionError(\"应抛出 ValidationError\")\n\n    print(\"== 合法 email ==\")\n    good = {\"email\": \"user@example.com\"}\n    with_fmt.validate(good)\n    print(\"通过:\", good)\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "iter-all-errors",
+      "domain": "validate-data",
+      "group": "errors",
+      "level": "basic",
+      "title": "iter_errors：一次扫出全部校验失败",
+      "goal": "用 Draft202012Validator.iter_errors 收集一份脏数据上的全部错误，而不是停在第一个。",
+      "result": {
+        "summary": "空 name、负 age、过短 email、多余 extra 共 4 个错误；关键字含 minLength / minimum / additionalProperties。",
+        "sample": "共 4 个错误：\n  [(root)] additionalProperties: ...\n  [age] minimum: ...\n  [email] minLength: ...\n  [name] minLength: ...\n涉及关键字: ['additionalProperties', 'minLength', 'minimum']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/iter_all_errors.py",
+      "input": "无；坏实例写在脚本内。",
+      "explain": [
+        {
+          "target": "iter_errors(instance)",
+          "text": "返回迭代器；适合表单一次性标红所有字段。validate() 等价于取第一个错误并 raise。"
+        },
+        {
+          "target": "absolute_path",
+          "text": "用 '.'.join(map(str, err.absolute_path)) 得到可读字段路径；根级错误路径为空。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按路径排序输出",
+          "how": "已在示例中 sorted(..., key=lambda e: list(e.absolute_path))；可改成按 validator 分组。"
+        }
+      ],
+      "limits": "某些 anyOf/oneOf 会产出多条相关错误，展示前可能需要去重或按 schema_path 折叠。",
+      "refs": [
+        "jsonschema-errors",
+        "jsonschema-validate"
+      ],
+      "tags": [
+        "iter_errors",
+        "ValidationError",
+        "全部错误"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "error-path-details",
+        "common-validation-failures",
+        "validate-dict-basic"
+      ],
+      "code": "\"\"\"iter_errors：一次扫出实例上的全部校验错误，而不是停在第一个。\"\"\"\n\nfrom jsonschema import Draft202012Validator\n\nSCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"name\": {\"type\": \"string\", \"minLength\": 1},\n        \"age\": {\"type\": \"integer\", \"minimum\": 0},\n        \"email\": {\"type\": \"string\", \"minLength\": 3},\n    },\n    \"required\": [\"name\", \"age\", \"email\"],\n    \"additionalProperties\": False,\n}\n\n\ndef main() -> None:\n    validator = Draft202012Validator(SCHEMA)\n    bad = {\n        \"name\": \"\",\n        \"age\": -1,\n        \"email\": \"x\",\n        \"extra\": True,\n    }\n\n    errors = sorted(validator.iter_errors(bad), key=lambda e: list(e.absolute_path))\n    print(f\"共 {len(errors)} 个错误：\")\n    summaries = []\n    for err in errors:\n        path = \".\".join(str(p) for p in err.absolute_path) or \"(root)\"\n        line = f\"  [{path}] {err.validator}: {err.message}\"\n        print(line)\n        summaries.append((path, err.validator))\n\n    assert len(errors) >= 3\n    validators_seen = {e.validator for e in errors}\n    assert \"minLength\" in validators_seen or \"minimum\" in validators_seen\n    assert \"additionalProperties\" in validators_seen or any(\n        e.validator == \"additionalProperties\" for e in errors\n    )\n    print(\"涉及关键字:\", sorted(validators_seen))\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "llm-tool-args-validate",
+      "domain": "llm-scenarios",
+      "group": "tools",
+      "level": "standard",
+      "title": "本地 Fake：校验 LLM 工具 arguments（缺字段→越界→合格）",
+      "goal": "用 JSON Schema 卡住 search_docs 工具参数：第 1 轮缺 query，第 2 轮 top_k/format 失败，第 3 轮通过。无外网、无真实 API。",
+      "result": {
+        "summary": "轮 1 命中 required+additionalProperties；轮 2 命中 maximum+format；轮 3 得到可执行 arguments。",
+        "sample": "== 第 1 次：缺必填 + 额外字段 ==\n错误关键字: ['additionalProperties', 'required']\n== 第 2 次：top_k 越界 / since 非 date ==\n路径: ['top_k', 'filters.since']\n关键字: ['format', 'maximum']\n== 第 3 次：合格，可交给本地工具执行 ==\n可执行 arguments: {...}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/llm_tool_args_validate.py",
+      "input": "无；fake_model_tool_call 脚本化三轮输出，不访问任何模型。",
+      "explain": [
+        {
+          "target": "Fake 工具参数",
+          "text": "模拟 Agent 框架里 model 产出的 arguments 字典。接入真实 SDK 时，把该字典原样交给同一个 Validator。"
+        },
+        {
+          "target": "FormatChecker + date",
+          "text": "filters.since 使用 format=date；必须传入 FormatChecker，否则『昨天』也会通过。"
+        },
+        {
+          "target": "additionalProperties: False",
+          "text": "防止模型幻觉出未知键（本例 unknown），避免下游工具收到意外参数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成自己的 tool Schema",
+          "how": "替换 TOOL_ARGS_SCHEMA 的 properties/required，保持校验与错误收集逻辑不变。"
+        }
+      ],
+      "limits": "本案例不调用真实 LLM；验证状态为 local（逻辑全在本地）。若接 OpenAI/Anthropic，需自行处理 API Key 与网络。",
+      "refs": [
+        "jsonschema-validate",
+        "jsonschema-format",
+        "jsonschema-errors"
+      ],
+      "tags": [
+        "LLM",
+        "tool arguments",
+        "Fake",
+        "FormatChecker"
+      ],
+      "kind": "场景组合",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑；Fake 工具参数，无外网。退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "format-checker-email",
+        "iter-all-errors",
+        "common-validation-failures"
+      ],
+      "code": "\"\"\"本地 Fake：校验 LLM 工具调用 arguments（search_docs），无外网、无真实 API。\"\"\"\n\nfrom jsonschema import Draft202012Validator, FormatChecker, ValidationError\n\n# 模拟某 Agent 暴露的 tool 参数 Schema（OpenAI tools 风格的 parameters 片段）\nTOOL_ARGS_SCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"query\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 200},\n        \"top_k\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 20, \"default\": 5},\n        \"filters\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"lang\": {\"type\": \"string\", \"enum\": [\"zh\", \"en\"]},\n                \"since\": {\"type\": \"string\", \"format\": \"date\"},\n            },\n            \"additionalProperties\": False,\n        },\n    },\n    \"required\": [\"query\"],\n    \"additionalProperties\": False,\n}\n\n\ndef fake_model_tool_call(round_id: int) -> dict:\n    \"\"\"本地脚本化『模型输出』，不是任何真实 LLM SDK。\"\"\"\n    if round_id == 1:\n        # 缺 query、多了未知字段\n        return {\"top_k\": 3, \"unknown\": True}\n    if round_id == 2:\n        # top_k 越界、since 不是 date\n        return {\"query\": \"jsonschema FormatChecker\", \"top_k\": 99, \"filters\": {\"since\": \"昨天\"}}\n    # 合格\n    return {\n        \"query\": \"jsonschema FormatChecker\",\n        \"top_k\": 5,\n        \"filters\": {\"lang\": \"zh\", \"since\": \"2026-12-01\"},\n    }\n\n\ndef main() -> None:\n    validator = Draft202012Validator(TOOL_ARGS_SCHEMA, format_checker=FormatChecker())\n\n    print(\"== 第 1 次：缺必填 + 额外字段 ==\")\n    args1 = fake_model_tool_call(1)\n    errs1 = list(validator.iter_errors(args1))\n    keys1 = sorted({e.validator for e in errs1})\n    print(\"arguments:\", args1)\n    print(\"错误关键字:\", keys1)\n    assert \"required\" in keys1\n    assert \"additionalProperties\" in keys1\n\n    print(\"== 第 2 次：top_k 越界 / since 非 date ==\")\n    args2 = fake_model_tool_call(2)\n    errs2 = list(validator.iter_errors(args2))\n    keys2 = {e.validator for e in errs2}\n    paths2 = [\".\".join(str(p) for p in e.absolute_path) for e in errs2]\n    print(\"arguments:\", args2)\n    print(\"路径:\", paths2)\n    print(\"关键字:\", sorted(keys2))\n    assert \"maximum\" in keys2\n    assert \"format\" in keys2\n\n    print(\"== 第 3 次：合格，可交给本地工具执行 ==\")\n    args3 = fake_model_tool_call(3)\n    try:\n        validator.validate(args3)\n    except ValidationError:\n        raise AssertionError(\"第 3 次应通过\")\n    print(\"可执行 arguments:\", args3)\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ref-local-definitions",
+      "domain": "formats-refs",
+      "group": "ref",
+      "level": "standard",
+      "title": "本地 $ref：用 $defs 复用 Address，挂到 Person.home/office",
+      "goal": "在 Draft 2020-12 Schema 中定义 $defs.address，经 $ref 引用；演示合法实例与 zip pattern 失败路径。",
+      "result": {
+        "summary": "含 home/office 的 Person 通过；home.zip=ABC 时 absolute_path 为 home.zip，validator=pattern。",
+        "sample": "== 合法 Person ==\n通过: 张三 上海\n== home.zip 不符合 pattern ==\n路径: ['home', 'zip'] | 'ABC' does not match '^[0-9]{5,6}$'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/ref_local_definitions.py",
+      "input": "无；全部为进程内字典。",
+      "explain": [
+        {
+          "target": "\"$ref\": \"#/$defs/address\"",
+          "text": "Draft 2020-12 用 $defs（旧稿用 definitions）。#/ 开头表示同一份文档内的 JSON Pointer。"
+        },
+        {
+          "target": "错误路径穿过 $ref",
+          "text": "报错的 absolute_path 仍是实例路径 home.zip，不会停在 $ref 关键字上。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只允许 home，去掉 office",
+          "how": "删除 properties.office；或把 office 也标进 required。"
+        }
+      ],
+      "limits": "跨文件 / 远程 $ref 需要 retrieval URI 与 referencing 配置；本案例仅覆盖文档内本地引用。",
+      "refs": [
+        "jsonschema-docs",
+        "json-schema-org",
+        "jsonschema-validate"
+      ],
+      "tags": [
+        "$ref",
+        "$defs",
+        "definitions",
+        "pattern"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "error-path-details",
+        "check-schema-itself"
+      ],
+      "code": "\"\"\"本地 $ref：用 $defs 定义 Address，在 Person 中引用，避免重复写结构。\"\"\"\n\nfrom jsonschema import Draft202012Validator, ValidationError\n\nSCHEMA = {\n    \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n    \"$defs\": {\n        \"address\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"city\": {\"type\": \"string\", \"minLength\": 1},\n                \"zip\": {\"type\": \"string\", \"pattern\": \"^[0-9]{5,6}$\"},\n            },\n            \"required\": [\"city\", \"zip\"],\n            \"additionalProperties\": False,\n        }\n    },\n    \"type\": \"object\",\n    \"properties\": {\n        \"name\": {\"type\": \"string\", \"minLength\": 1},\n        \"home\": {\"$ref\": \"#/$defs/address\"},\n        \"office\": {\"$ref\": \"#/$defs/address\"},\n    },\n    \"required\": [\"name\", \"home\"],\n}\n\n\ndef main() -> None:\n    validator = Draft202012Validator(SCHEMA)\n\n    print(\"== 合法 Person ==\")\n    good = {\n        \"name\": \"张三\",\n        \"home\": {\"city\": \"上海\", \"zip\": \"200000\"},\n        \"office\": {\"city\": \"北京\", \"zip\": \"100000\"},\n    }\n    validator.validate(good)\n    print(\"通过:\", good[\"name\"], good[\"home\"][\"city\"])\n\n    print(\"== home.zip 不符合 pattern ==\")\n    bad = {\n        \"name\": \"李四\",\n        \"home\": {\"city\": \"广州\", \"zip\": \"ABC\"},\n    }\n    try:\n        validator.validate(bad)\n    except ValidationError as exc:\n        path = list(exc.absolute_path)\n        print(\"路径:\", path, \"|\", exc.message)\n        assert path == [\"home\", \"zip\"]\n        assert exc.validator == \"pattern\"\n    else:\n        raise AssertionError(\"应抛出 ValidationError\")\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "validate-dict-basic",
+      "domain": "validate-data",
+      "group": "basic",
+      "level": "basic",
+      "title": "用 validate() 校验字典：合法通过，缺字段/类型错抛 ValidationError",
+      "goal": "对一份 Python 字典调用 jsonschema.validate(instance, schema)；演示成功路径与两种典型失败。",
+      "result": {
+        "summary": "合法 {name, age} 静默通过；缺 age 抛 required；age 为字符串抛 type。",
+        "sample": "== 合法实例 ==\n通过: {'name': '张三', 'age': 30}\n== 缺少必填字段 ==\n捕获 ValidationError: 'age' is a required property\n== 类型错误 ==\n捕获 ValidationError: '三十' is not of type 'integer'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jsonschema==4.26.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jsonschema"
+      ],
+      "run": "python examples/validate_dict_basic.py",
+      "input": "无外部输入；实例写在脚本内。",
+      "explain": [
+        {
+          "target": "validate(instance=..., schema=...)",
+          "text": "成功时无返回值；失败抛 jsonschema.exceptions.ValidationError。默认只报第一个错误。"
+        },
+        {
+          "target": "additionalProperties: False",
+          "text": "禁止 Schema 未声明的键；适合卡住 LLM 或 API 多吐字段。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "允许额外字段",
+          "how": "删掉 additionalProperties，或改为 True。"
+        },
+        {
+          "change": "限制年龄上限",
+          "how": "在 age 上加 \"maximum\": 150。"
+        }
+      ],
+      "limits": "validate() 默认不检查 format；见 format-checker-email。要收集全部错误见 iter-all-errors。",
+      "refs": [
+        "jsonschema-docs",
+        "jsonschema-validate"
+      ],
+      "tags": [
+        "validate",
+        "ValidationError",
+        "required",
+        "type"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "iter-all-errors",
+        "common-validation-failures",
+        "draft-validator-class"
+      ],
+      "code": "\"\"\"基础校验：用 validate() 判断字典是否符合 Schema；失败抛 ValidationError。\"\"\"\n\nfrom jsonschema import ValidationError, validate\n\nSCHEMA = {\n    \"type\": \"object\",\n    \"properties\": {\n        \"name\": {\"type\": \"string\", \"minLength\": 1},\n        \"age\": {\"type\": \"integer\", \"minimum\": 0},\n    },\n    \"required\": [\"name\", \"age\"],\n    \"additionalProperties\": False,\n}\n\n\ndef main() -> None:\n    print(\"== 合法实例 ==\")\n    ok = {\"name\": \"张三\", \"age\": 30}\n    validate(instance=ok, schema=SCHEMA)\n    print(\"通过:\", ok)\n\n    print(\"== 缺少必填字段 ==\")\n    try:\n        validate(instance={\"name\": \"李四\"}, schema=SCHEMA)\n    except ValidationError as exc:\n        print(\"捕获 ValidationError:\", exc.message)\n        assert \"age\" in exc.message or exc.validator == \"required\"\n    else:\n        raise AssertionError(\"应抛出 ValidationError\")\n\n    print(\"== 类型错误 ==\")\n    try:\n        validate(instance={\"name\": \"王五\", \"age\": \"三十\"}, schema=SCHEMA)\n    except ValidationError as exc:\n        print(\"捕获 ValidationError:\", exc.message)\n        assert exc.validator == \"type\"\n    else:\n        raise AssertionError(\"应抛出 ValidationError\")\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

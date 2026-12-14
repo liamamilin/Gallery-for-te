@@ -1,0 +1,76 @@
+{
+  "id": "llm-rate-limit-mock",
+  "domain": "scenarios",
+  "group": "llm",
+  "level": "standard",
+  "title": "模拟 LLM 抖动：429→超时→503 后成功，带 jitter 指数退避",
+  "goal": "用 FakeLLM 脚本化地抛出限流/超时/不可用，再成功；用 wait_random_exponential 退避；400 类错误不重试；持续限流则 6 次后原样抛出。",
+  "result": {
+    "summary": "FakeLLM 第 4 次调用返回回答；退避秒数每次不超过当次窗口（1、2、4）；BadRequest 只调用 1 次；持续 429 时调用 6 次后抛 RateLimitError。",
+    "sample": "== 429 -> 超时 -> 503 -> 成功 ==\n回答: 你好，这是模型回答。 | 调用次数: 4\n退避秒数(含 jitter): [0.639, 0.05, 1.1]\n== 400 参数错误：不重试 ==\n立即抛出: prompt too long | 调用次数: 1\n== 一直限流：6 次后放弃，原样抛出 ==\n放弃，调用次数: 6\nPASS\n（random.seed(42) 固定抖动；具体秒数以实跑为准）"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/llm_rate_limit_mock.py",
+  "input": "无；FakeLLM 脚本化异常序列，不访问任何真实模型。",
+  "explain": [
+    {
+      "target": "wait_random_exponential(multiplier=1, max=20)",
+      "text": "Full Jitter：每次在 [0, 指数窗口] 内随机等待，减轻多客户端同时重试的『惊群』。设计依据见 AWS 文章。"
+    },
+    {
+      "target": "retry_if_exception_type(RETRYABLE)",
+      "text": "只对 429/503/超时重试；400 立即抛出，不浪费配额。"
+    },
+    {
+      "target": "random.seed(42)",
+      "text": "固定随机种子使输出可复现；生产不要固定。"
+    },
+    {
+      "target": "FakeLLM（模拟）",
+      "text": "这是本地模拟的客户端，不是任何真实 SDK。接入 openai 等 SDK 时只需把异常类换成 SDK 的 RateLimitError/APITimeoutError。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "接入真实 SDK",
+      "how": "把 FakeLLM.complete 换成 client.chat.completions.create(...)，retry 白名单换为 SDK 的限流/超时异常。注意 SDK 自身可能已内置重试，避免双重重试。"
+    },
+    {
+      "change": "保留 jitter 且设下限",
+      "how": "wait_random_exponential(multiplier=1, min=0.5, max=30)。"
+    }
+  ],
+  "limits": "LLM 为本地模拟，未调用任何真实 API；验证状态因此标记为 mock，仅证明 tenacity 策略逻辑。",
+  "refs": [
+    "tenacity-api",
+    "aws-jitter",
+    "mdn-429"
+  ],
+  "tags": [
+    "LLM",
+    "429",
+    "wait_random_exponential",
+    "jitter",
+    "模拟"
+  ],
+  "kind": "场景组合",
+  "verification": {
+    "status": "mock",
+    "note": "2026-12-14 实跑通过；LLM 客户端为本地模拟，未调用真实服务。"
+  },
+  "related": [
+    "http-retry-after",
+    "exponential-backoff",
+    "llm-invalid-output-retry"
+  ]
+}

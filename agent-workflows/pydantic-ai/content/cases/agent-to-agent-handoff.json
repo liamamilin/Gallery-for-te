@@ -1,0 +1,73 @@
+{
+  "id": "agent-to-agent-handoff",
+  "domain": "multi",
+  "group": "delegation",
+  "level": "advanced",
+  "title": "父 Agent 经工具委派子 Agent 生成笑话",
+  "goal": "在父 Agent 工具内 await 子 Agent.run，实现 agent delegation 并回传候选列表。",
+  "result": {
+    "summary": "打印父 Agent 最终挑选的一条中文笑话。",
+    "sample": "为什么程序员喜欢黑暗？因为光会吸引 bug。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -U pydantic-ai"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）",
+      "GALLERY_USE_TEST_MODEL=1（可选；子 Agent 候选改为本地列表）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "pydantic-ai"
+  ],
+  "run": "python examples/agent_to_agent_handoff.py",
+  "input": "固定：「讲个笑话。」；UsageLimits(request_limit=8)。",
+  "explain": [
+    {
+      "target": "joke_factory tool",
+      "text": "必须是 async def，内部 await 子 Agent；不可在工具内调用 run_sync。"
+    },
+    {
+      "target": "usage=ctx.usage",
+      "text": "把父 run 的 usage 传入子 run，便于累计配额。"
+    },
+    {
+      "target": "子 Agent 纯文本",
+      "text": "本地模型对 output_type=list[str] 常校验失败；本例子 Agent 输出纯文本，工具内按行拆成 list。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成业务子 Agent",
+      "how": "子 Agent 改为检索/抽取专用 output_type，父 Agent 负责汇总。"
+    }
+  ],
+  "limits": "双模型调用成本更高；小模型委派不稳定。TestModel 路径用本地候选列表代替子 Agent。",
+  "refs": [
+    "multi-agent",
+    "agents",
+    "tools"
+  ],
+  "tags": [
+    "multi-agent",
+    "delegation",
+    "handoff"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 Ollama 9b 父 Agent 委派子 Agent 后返回一条笑话；子 Agent 用纯文本避免 list[str] 校验失败",
+    "evidence": "research/VERIFY.md#agent-to-agent-handoff"
+  },
+  "related": [
+    "multi-tool-agent",
+    "testmodel-local-smoke"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "type-adapter-no-model",
+  "domain": "define-parse",
+  "group": "adapter",
+  "level": "standard",
+  "title": "用 TypeAdapter 校验 list / dict / TypedDict / dataclass",
+  "goal": "不定义 BaseModel，直接对任意类型标注做校验、JSON 解析、序列化与 schema 导出。",
+  "result": {
+    "summary": "list[int]、dict[str, float]、TypedDict、dataclass 都被校验并转换。",
+    "sample": "list[int]      : [1, 2, 3]\ndict[str,float]: {'a': 1.5, 'b': 2.0}\nTypedDict      : [{'x': 1, 'y': 2}]\ndataclass      : Rect(w=3.0, h=4.0)"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/type_adapter_no_model.py",
+  "input": "脚本内置多种输入。",
+  "explain": [
+    {
+      "target": "TypeAdapter(T)",
+      "text": "为类型 T 构建校验器，建议只创建一次并复用。"
+    },
+    {
+      "target": "validate_python / validate_json",
+      "text": "分别接收 Python 对象与 JSON。"
+    },
+    {
+      "target": "dump_json / json_schema",
+      "text": "同样可用于序列化与 schema。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "校验接口返回的列表",
+      "how": "TypeAdapter(list[MyModel]).validate_json(...)。"
+    }
+  ],
+  "limits": "TypeAdapter 构建有开销，不要在热路径内反复创建。",
+  "refs": [
+    "type-adapter",
+    "types"
+  ],
+  "tags": [
+    "TypeAdapter",
+    "dataclass",
+    "TypedDict"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#type-adapter-no-model"
+  },
+  "related": [
+    "discriminated-union-events",
+    "basic-model-parse-dict-json"
+  ]
+}

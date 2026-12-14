@@ -1,0 +1,73 @@
+{
+  "id": "init-chat-model-timeout",
+  "domain": "common",
+  "group": "models",
+  "level": "basic",
+  "title": "用 init_chat_model 带超时完成一次本地问答",
+  "goal": "首次接入聊天模型时配置 timeout/max_retries，经 OpenAI 兼容口连本地 Ollama 并拿到完整回复。",
+  "result": {
+    "summary": "终端打印模型名、超时秒数，以及一句非空中文回复。",
+    "sample": "model=qwen3.5:9b-mlx timeout=180.0s\nQ: 用中文一句话说明什么是 SQLite。\nA: SQLite 是一款开源的、轻量级的嵌入式关系型数据库管理系统，数据存储在单个文件中且无需独立的服务器进程。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langchain-openai"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx",
+      "可选 CHAT_TIMEOUT=180"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai"
+  ],
+  "run": "python examples/init_chat_model_timeout.py",
+  "input": "固定中文问题：用中文一句话说明什么是 SQLite。",
+  "explain": [
+    {
+      "target": "init_chat_model",
+      "text": "按模型名与 model_provider 构造聊天模型；timeout/max_retries 作用在 HTTP 客户端请求上。"
+    },
+    {
+      "target": "apply_ollama_env",
+      "text": "写入 OpenAI 兼容的本地 Ollama 默认 base_url / api_key / model，避免硬编码云端。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换模型或超时",
+      "how": "设 OPENAI_MODEL / CHAT_TIMEOUT，或改 init_chat_model 参数。"
+    },
+    {
+      "change": "换成云端 OpenAI",
+      "how": "提供真实 OPENAI_API_KEY，并将 OPENAI_API_BASE 指向官方或留空默认。"
+    }
+  ],
+  "limits": "依赖本机 Ollama 与已拉取的聊天模型；timeout 过小会在冷启动时失败。示例默认 extra_body.think=False 以缩短本地思考模型冒烟时间。",
+  "refs": [
+    "models"
+  ],
+  "tags": [
+    "init_chat_model",
+    "timeout",
+    "Ollama",
+    "OpenAI-compatible"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本机 Ollama qwen3.5:9b-mlx 实跑 EXIT:0",
+    "evidence": "research/build-f/VERIFY.md"
+  },
+  "related": [
+    "model-fallback-on-timeout",
+    "stream-chat-tokens-gather"
+  ]
+}

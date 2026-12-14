@@ -1,0 +1,72 @@
+{
+  "id": "http-retry-after",
+  "domain": "scenarios",
+  "group": "http",
+  "level": "advanced",
+  "title": "遵守 Retry-After：用 wait_exception 按服务端指示等待",
+  "goal": "本机服务依次返回 429（Retry-After: 2）、503（无该头）、200；用 wait_exception 从异常中读取头并决定等待时间。",
+  "result": {
+    "summary": "第 1 次 429 带 Retry-After:2，等待 2×0.05=0.1 秒；第 2 次 503 无头，默认 1×0.05=0.05 秒；第 3 次得到 done。等待序列断言为 [0.1, 0.05]。",
+    "sample": "响应: done | 请求数: 3 | 实际等待(缩放后): [0.1, 0.05]\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/http_retry_after.py",
+  "input": "无；本机临时服务。",
+  "explain": [
+    {
+      "target": "wait_exception(wait_from_error)",
+      "text": "tenacity 9.x 中的等待策略：谓词接收异常对象，返回要等待的秒数。"
+    },
+    {
+      "target": "SCALE = 0.05",
+      "text": "把服务端要求的秒数缩小，仅为示例提速；真实场景应去掉缩放。"
+    },
+    {
+      "target": "exc.headers.get('Retry-After')",
+      "text": "urllib 的 HTTPError 暴露响应头；Retry-After 也可能是 HTTP 日期格式，示例只处理整数秒。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "处理日期格式",
+      "how": "用 email.utils.parsedate_to_datetime 解析，计算与当前时间差。"
+    },
+    {
+      "change": "限制最大等待",
+      "how": "在 wait_from_error 里 return min(seconds, 60)。"
+    }
+  ],
+  "limits": "依赖 wait_exception：在 tenacity 8.5.0 下 ImportError；RTD 的 latest 文档页未收录该类，依据是 9.2.1 源码中的 docstring 与实跑。示例未处理日期格式的 Retry-After。",
+  "refs": [
+    "tenacity-github",
+    "tenacity-pypi",
+    "mdn-retry-after",
+    "mdn-429"
+  ],
+  "tags": [
+    "Retry-After",
+    "429",
+    "wait_exception",
+    "限流"
+  ],
+  "kind": "场景组合",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 9.2.1 实跑通过；8.5.0 下失败（无 wait_exception）。"
+  },
+  "related": [
+    "http-local-server-flaky",
+    "llm-rate-limit-mock",
+    "exponential-backoff"
+  ]
+}

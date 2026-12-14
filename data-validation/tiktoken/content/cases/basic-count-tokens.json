@@ -1,0 +1,76 @@
+{
+  "id": "basic-count-tokens",
+  "domain": "budget",
+  "group": "count",
+  "level": "basic",
+  "title": "给任意文本数 token，并对用户输入安全计数",
+  "goal": "写一个 count_tokens(text, model)：按模型选编码、对含特殊 token 字样的用户文本也不报错，并看各类文本的字符/token 比。",
+  "result": {
+    "summary": "打印 6 类文本的字符数、UTF-8 字节数、token 数与字符/token；对含 <|endoftext|> 的文本，encode 报错而 encode_ordinary 计数为 16。",
+    "sample": "英文短句 44 字符 10 tokens 4.40；中文短句 15 字符 16 tokens 0.94\nenc.encode 默认会拒绝： Encountered text corresponding to disallowed special token '<|endoftext|>'.\nencode_ordinary 计数 = 16"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/basic_count_tokens.py",
+  "input": "脚本内置 英文、中文、数字串、Python 代码、含特殊 token 字样的文本、空字符串。",
+  "explain": [
+    {
+      "target": "len(enc.encode_ordinary(text))",
+      "text": "计数的核心；encode_ordinary 不识别特殊 token，对不可信输入最安全。"
+    },
+    {
+      "target": "encoding_for_model → KeyError → o200k_base",
+      "text": "未知模型兜底（工程选择）。"
+    },
+    {
+      "target": "字符/token 比",
+      "text": "英文约 4.4，中文在 o200k_base 下这段短文本仅 0.94；仅此样例，不是通用结论。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "统计文件",
+      "how": "text = Path(f).read_text(encoding='utf-8') 后调用 count_tokens。"
+    },
+    {
+      "change": "缓存编码对象",
+      "how": "高频调用时把 enc 放到模块级或用 functools.lru_cache 包装，避免每次 encoding_for_model。"
+    }
+  ],
+  "limits": "计数只对 OpenAI 系模型有意义；其他厂商模型分词器不同。这里不含聊天消息的封装开销（见对话估算案例）。",
+  "refs": [
+    "tiktoken-core",
+    "tiktoken-model",
+    "tiktoken-readme"
+  ],
+  "tags": [
+    "数 token",
+    "count_tokens",
+    "encode_ordinary",
+    "字符/token",
+    "用户输入",
+    "o200k_base"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "英文 10 tokens、中文短句 16 tokens、数字串 11 tokens、代码 14 tokens、空串 0；encode 对特殊字样抛 ValueError，encode_ordinary 计数 16"
+  },
+  "related": [
+    "basic-encoding-for-model",
+    "truncate-to-budget",
+    "chat-message-token-estimate"
+  ]
+}

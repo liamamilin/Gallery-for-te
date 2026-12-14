@@ -1,0 +1,77 @@
+{
+  "id": "agent-structured-ticket",
+  "domain": "agents",
+  "group": "output",
+  "level": "standard",
+  "title": "客服 Agent 查单后返回结构化工单对象",
+  "goal": "用 create_agent 的 response_format/ToolStrategy，在工具查单后得到可校验的 TicketResult（order_id/status/summary）。",
+  "result": {
+    "summary": "打印 structured_response 的 repr 与 JSON；order_id=A100、status=shipped。",
+    "sample": "TicketResult(order_id='A100', status='shipped', summary='订单已发货，商品为 coffee ×2。')"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langgraph"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1（本地 Ollama，可选）",
+      "OPENAI_API_KEY=ollama（本地）或云端 Key",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认，可覆盖）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langgraph",
+    "pydantic"
+  ],
+  "run": "python examples/agent_structured_ticket.py",
+  "input": "固定用户消息：请查订单 A100 并生成工单对象。",
+  "explain": [
+    {
+      "target": "response_format=ToolStrategy(TicketResult)",
+      "text": "Agent 级结构化输出走工具策略，最终状态键 structured_response 为校验后的 Pydantic 实例；比仅用模型 with_structured_output 多了工具循环。"
+    },
+    {
+      "target": "lookup_order",
+      "text": "本地演示订单表；Agent 必须先 tool call，再产出 TicketResult，避免编造状态。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成 ProviderStrategy",
+      "how": "若模型原生支持 json_schema，可改 response_format=TicketResult 或 ProviderStrategy(TicketResult)。"
+    },
+    {
+      "change": "扩展工单字段",
+      "how": "在 TicketResult 增加 priority/assignee 等 Field，并更新 system_prompt。"
+    }
+  ],
+  "limits": "本地 Ollama 经 OpenAI 兼容层时优先 ToolStrategy；模型需支持 tool calling。structured_response 为空表示未成功产出 schema。",
+  "refs": [
+    "create-agent",
+    "structured-output",
+    "tools"
+  ],
+  "tags": [
+    "Agent",
+    "structured_response",
+    "ToolStrategy",
+    "工单"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 用本机 Ollama qwen3.5:9b-mlx 实跑通过；structured_response order_id=A100 status=shipped",
+    "evidence": "research/build-w2a/VERIFY.md#agent-structured-ticket"
+  },
+  "related": [
+    "basic-pydantic-extract",
+    "weather-tool-agent",
+    "agent-sqlite-orders"
+  ]
+}

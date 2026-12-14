@@ -1,0 +1,576 @@
+{
+  "generated": true,
+  "title": "Logging Gallery",
+  "taxonomy": [
+    {
+      "id": "basics",
+      "name": "基础配置",
+      "description": "basicConfig、具名 Logger、层级传播。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "basicConfig"
+        ],
+        [
+          "hierarchy",
+          "层级"
+        ]
+      ]
+    },
+    {
+      "id": "structured",
+      "name": "结构化日志",
+      "description": "JSON 行日志、extra 字段、LoggerAdapter 上下文。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "json",
+          "JSON 行"
+        ],
+        [
+          "context",
+          "上下文字段"
+        ]
+      ]
+    },
+    {
+      "id": "handlers",
+      "name": "Handler 与过滤",
+      "description": "文件轮转、Filter、异常堆栈。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "file",
+          "文件轮转"
+        ],
+        [
+          "filter",
+          "过滤"
+        ],
+        [
+          "exc",
+          "异常"
+        ]
+      ]
+    },
+    {
+      "id": "dictconfig",
+      "name": "dictConfig",
+      "description": "用字典一次性配置复杂日志管线。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "dict",
+          "dictConfig"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "logging": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-logging": {
+      "title": "logging 文档",
+      "url": "https://docs.python.org/3/library/logging.html"
+    },
+    "py-logging-config": {
+      "title": "logging.config",
+      "url": "https://docs.python.org/3/library/logging.config.html"
+    },
+    "py-logging-handlers": {
+      "title": "logging.handlers",
+      "url": "https://docs.python.org/3/library/logging.handlers.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "basic-config-console",
+      "domain": "basics",
+      "group": "basic",
+      "level": "basic",
+      "title": "basicConfig：控制台 INFO",
+      "goal": "force=True 配置根 logger，agent.info 可见、debug 不可见。",
+      "result": {
+        "summary": "打印 INFO session start 后 PASS。",
+        "sample": "INFO agent: session start\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/basic_config_console.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "basicConfig",
+          "text": "便捷配置；生产更推荐 dictConfig。force=True 需 3.8+。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改格式",
+          "how": "调整 format 字符串。"
+        }
+      ],
+      "limits": "多次 basicConfig 默认无效，案例用 force=True。",
+      "refs": [
+        "py-logging"
+      ],
+      "tags": [
+        "basicConfig"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "named-logger-hierarchy"
+      ],
+      "code": "\"\"\"logging.basicConfig：控制台 INFO 日志。\"\"\"\nimport logging\nimport sys\n\n\ndef main() -> None:\n    # 强制重置根 logger，保证案例可重复跑\n    root = logging.getLogger()\n    for h in list(root.handlers):\n        root.removeHandler(h)\n    logging.basicConfig(\n        level=logging.INFO,\n        format=\"%(levelname)s %(name)s: %(message)s\",\n        stream=sys.stdout,\n        force=True,\n    )\n    log = logging.getLogger(\"agent\")\n    log.info(\"session start\")\n    log.debug(\"hidden\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dictconfig-pipeline",
+      "domain": "dictconfig",
+      "group": "dict",
+      "level": "standard",
+      "title": "dictConfig：console + 文件双输出",
+      "goal": "用字典配置 agent.dict 同时写 stdout 与 fixtures 文件。",
+      "result": {
+        "summary": "文件含 configured。",
+        "sample": "INFO configured\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/dictconfig_pipeline.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "dictConfig",
+          "text": "声明式配置；version 必须为 1。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 JSON formatter",
+          "how": "() 指定自定义 Formatter 路径。"
+        }
+      ],
+      "limits": "disable_existing_loggers 行为要谨慎，以免静默第三方库。",
+      "refs": [
+        "py-logging-config"
+      ],
+      "tags": [
+        "dictConfig"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "rotating-file-handler"
+      ],
+      "code": "\"\"\"dictConfig：一次性配置 console + 文件两路 Handler。\"\"\"\nimport logging\nimport logging.config\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    out = root / \"fixtures\" / \"dictconfig.log\"\n    out.parent.mkdir(parents=True, exist_ok=True)\n    if out.exists():\n        out.unlink()\n    config = {\n        \"version\": 1,\n        \"disable_existing_loggers\": False,\n        \"formatters\": {\"plain\": {\"format\": \"%(levelname)s %(message)s\"}},\n        \"handlers\": {\n            \"console\": {\n                \"class\": \"logging.StreamHandler\",\n                \"formatter\": \"plain\",\n                \"level\": \"INFO\",\n                \"stream\": \"ext://sys.stdout\",\n            },\n            \"file\": {\n                \"class\": \"logging.FileHandler\",\n                \"formatter\": \"plain\",\n                \"filename\": str(out),\n                \"encoding\": \"utf-8\",\n            },\n        },\n        \"loggers\": {\n            \"agent.dict\": {\n                \"handlers\": [\"console\", \"file\"],\n                \"level\": \"INFO\",\n                \"propagate\": False,\n            }\n        },\n    }\n    logging.config.dictConfig(config)\n    log = logging.getLogger(\"agent.dict\")\n    log.info(\"configured\")\n    assert \"configured\" in out.read_text(encoding=\"utf-8\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "exception-stack-log",
+      "domain": "handlers",
+      "group": "exc",
+      "level": "basic",
+      "title": "exception()：记录工具失败堆栈",
+      "goal": "捕获 ValueError 后 logger.exception，缓冲中含 Traceback。",
+      "result": {
+        "summary": "文本含 bad tool args 与 Traceback。",
+        "sample": "ERROR tool failed\\nTraceback...\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/exception_stack_log.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "logger.exception",
+          "text": "仅在 except 块使用；等价 error(..., exc_info=True)。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只记 repr",
+          "how": "用 error(repr(e)) 不带堆栈。"
+        }
+      ],
+      "limits": "避免在热路径对可预期分支打满堆栈。",
+      "refs": [
+        "py-logging"
+      ],
+      "tags": [
+        "exception",
+        "exc_info"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "filter-drop-debug-noise"
+      ],
+      "code": "\"\"\"logger.exception：自动附带堆栈，便于工具失败排查。\"\"\"\nimport logging\nimport sys\nfrom io import StringIO\n\n\ndef main() -> None:\n    buf = StringIO()\n    log = logging.getLogger(\"agent.exc\")\n    log.handlers.clear()\n    log.setLevel(logging.ERROR)\n    log.propagate = False\n    h = logging.StreamHandler(buf)\n    h.setFormatter(logging.Formatter(\"%(levelname)s %(message)s\"))\n    log.addHandler(h)\n    try:\n        raise ValueError(\"bad tool args\")\n    except ValueError:\n        log.exception(\"tool failed\")\n    text = buf.getvalue()\n    print(text)\n    assert \"bad tool args\" in text and \"Traceback\" in text\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "extra-fields-user",
+      "domain": "structured",
+      "group": "context",
+      "level": "basic",
+      "title": "extra=：单条附加 user_id",
+      "goal": "log.info(..., extra={user_id}) 并在 Formatter 使用。",
+      "result": {
+        "summary": "输出 u-9 quota check。",
+        "sample": "u-9 quota check\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/extra_fields_user.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "extra",
+          "text": "不能覆盖 LogRecord 保留属性名（如 name/message）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多字段",
+          "how": "extra 加 span_id。"
+        }
+      ],
+      "limits": "与 Adapter 相比更适合单条差异字段。",
+      "refs": [
+        "py-logging"
+      ],
+      "tags": [
+        "extra"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "json-line-formatter"
+      ],
+      "code": "\"\"\"extra=：单条日志附加 user_id / span 字段（需 Formatter 声明）。\"\"\"\nimport logging\nimport sys\n\n\ndef main() -> None:\n    log = logging.getLogger(\"agent.extra\")\n    log.handlers.clear()\n    log.setLevel(logging.INFO)\n    log.propagate = False\n    h = logging.StreamHandler(sys.stdout)\n    h.setFormatter(logging.Formatter(\"%(user_id)s %(message)s\"))\n    log.addHandler(h)\n    log.info(\"quota check\", extra={\"user_id\": \"u-9\"})\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "filter-drop-debug-noise",
+      "domain": "handlers",
+      "group": "filter",
+      "level": "basic",
+      "title": "Filter：丢掉 noise= 调试行",
+      "goal": "自定义 Filter 过滤 message 含 noise= 的记录。",
+      "result": {
+        "summary": "只看到 tool_result ok。",
+        "sample": "tool_result ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/filter_drop_debug_noise.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "logging.Filter",
+          "text": "filter() 返回 False 则丢弃。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按 logger 名",
+          "how": "判断 record.name.startswith(...)。"
+        }
+      ],
+      "limits": "Filter 可挂在 Handler 或 Logger 上。",
+      "refs": [
+        "py-logging"
+      ],
+      "tags": [
+        "Filter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "exception-stack-log"
+      ],
+      "code": "\"\"\"Filter：丢弃含 noise= 的调试噪声，保留业务日志。\"\"\"\nimport logging\nimport sys\n\n\nclass DropNoise(logging.Filter):\n    def filter(self, record: logging.LogRecord) -> bool:\n        return \"noise=\" not in record.getMessage()\n\n\ndef main() -> None:\n    log = logging.getLogger(\"agent.filter\")\n    log.handlers.clear()\n    log.setLevel(logging.DEBUG)\n    log.propagate = False\n    h = logging.StreamHandler(sys.stdout)\n    h.setFormatter(logging.Formatter(\"%(message)s\"))\n    h.addFilter(DropNoise())\n    log.addHandler(h)\n    log.debug(\"noise=token_stream\")\n    log.info(\"tool_result ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "json-line-formatter",
+      "domain": "structured",
+      "group": "json",
+      "level": "standard",
+      "title": "JSON 行 Formatter：含 trace_id",
+      "goal": "自定义 Formatter 输出 JSON，并用 extra 传入 trace_id。",
+      "result": {
+        "summary": "一行 JSON 含 level/msg/trace_id。",
+        "sample": "{\"level\": \"INFO\", \"trace_id\": \"t-1\", ...}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/json_line_formatter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Formatter.format",
+          "text": "把 LogRecord 变成字符串；结构化时用 json.dumps。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 token 用量",
+          "how": "在 payload 中读 record.tokens。"
+        }
+      ],
+      "limits": "标准库无官方 JSON formatter，此为最小自研示例。",
+      "refs": [
+        "py-logging"
+      ],
+      "tags": [
+        "JSON",
+        "trace_id"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "logger-adapter-context",
+        "extra-fields-user"
+      ],
+      "code": "\"\"\"自定义 Formatter：输出单行 JSON（便于 Agent trace 采集）。\"\"\"\nimport json\nimport logging\nimport sys\nfrom datetime import datetime, timezone\n\n\nclass JsonFormatter(logging.Formatter):\n    def format(self, record: logging.LogRecord) -> str:\n        payload = {\n            \"ts\": datetime.now(timezone.utc).isoformat(),\n            \"level\": record.levelname,\n            \"logger\": record.name,\n            \"msg\": record.getMessage(),\n        }\n        if hasattr(record, \"trace_id\"):\n            payload[\"trace_id\"] = record.trace_id\n        return json.dumps(payload, ensure_ascii=False)\n\n\ndef main() -> None:\n    log = logging.getLogger(\"agent.json\")\n    log.handlers.clear()\n    log.setLevel(logging.INFO)\n    log.propagate = False\n    h = logging.StreamHandler(sys.stdout)\n    h.setFormatter(JsonFormatter())\n    log.addHandler(h)\n    log.info(\"llm_call\", extra={\"trace_id\": \"t-1\"})\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "logger-adapter-context",
+      "domain": "structured",
+      "group": "context",
+      "level": "standard",
+      "title": "LoggerAdapter：绑定 session_id",
+      "goal": "用 LoggerAdapter 为所有日志注入 session_id。",
+      "result": {
+        "summary": "输出 sess-42 user_msg received。",
+        "sample": "sess-42 user_msg received\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/logger_adapter_context.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "LoggerAdapter",
+          "text": "在 process() 合并额外字段到 extra。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "绑定 user",
+          "how": "extra 字典加 user_id。"
+        }
+      ],
+      "limits": "Formatter 必须包含对应字段名，否则 KeyError。",
+      "refs": [
+        "py-logging"
+      ],
+      "tags": [
+        "LoggerAdapter",
+        "session"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "extra-fields-user"
+      ],
+      "code": "\"\"\"LoggerAdapter：为整段会话绑定 session_id。\"\"\"\nimport logging\nimport sys\n\n\ndef main() -> None:\n    base = logging.getLogger(\"agent.session\")\n    base.handlers.clear()\n    base.setLevel(logging.INFO)\n    base.propagate = False\n    h = logging.StreamHandler(sys.stdout)\n    h.setFormatter(logging.Formatter(\"%(session_id)s %(message)s\"))\n    base.addHandler(h)\n    log = logging.LoggerAdapter(base, {\"session_id\": \"sess-42\"})\n    log.info(\"user_msg received\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "named-logger-hierarchy",
+      "domain": "basics",
+      "group": "hierarchy",
+      "level": "basic",
+      "title": "具名 Logger：agent.tools 层级",
+      "goal": "展示 child.parent 与传播到配置了 handler 的根。",
+      "result": {
+        "summary": "打印两行 name|message。",
+        "sample": "agent.tools|tool=search\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/named_logger_hierarchy.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "getLogger",
+          "text": "按点分名层级；子 logger 默认 propagate=True。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "关闭传播",
+          "how": "child.propagate=False 并自挂 handler。"
+        }
+      ],
+      "limits": "避免到处用 root logger 打印，难以过滤。",
+      "refs": [
+        "py-logging"
+      ],
+      "tags": [
+        "getLogger",
+        "hierarchy"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "basic-config-console"
+      ],
+      "code": "\"\"\"具名 Logger 层级：agent.tools 传播到 agent。\"\"\"\nimport logging\nimport sys\n\n\ndef main() -> None:\n    root = logging.getLogger()\n    for h in list(root.handlers):\n        root.removeHandler(h)\n    logging.basicConfig(level=logging.INFO, format=\"%(name)s|%(message)s\", stream=sys.stdout, force=True)\n    parent = logging.getLogger(\"agent\")\n    child = logging.getLogger(\"agent.tools\")\n    child.info(\"tool=search\")\n    parent.info(\"turn=1\")\n    assert child.parent is parent\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rotating-file-handler",
+      "domain": "handlers",
+      "group": "file",
+      "level": "standard",
+      "title": "RotatingFileHandler：按大小轮转",
+      "goal": "maxBytes=200 写入多行，生成备份文件。",
+      "result": {
+        "summary": "fixtures/logs 下至少 2 个 agent.log*。",
+        "sample": "files: ['agent.log', ...]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/rotating_file_handler.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "RotatingFileHandler",
+          "text": "按字节轮转；另有 TimedRotatingFileHandler。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按天轮转",
+          "how": "改用 TimedRotatingFileHandler。"
+        }
+      ],
+      "limits": "多进程写同一文件需额外方案（QueueHandler 等）。",
+      "refs": [
+        "py-logging-handlers"
+      ],
+      "tags": [
+        "RotatingFileHandler"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "dictconfig-pipeline"
+      ],
+      "code": "\"\"\"RotatingFileHandler：写入并触发轮转的小文件日志。\"\"\"\nimport logging\nfrom logging.handlers import RotatingFileHandler\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    log_dir = root / \"fixtures\" / \"logs\"\n    log_dir.mkdir(parents=True, exist_ok=True)\n    path = log_dir / \"agent.log\"\n    if path.exists():\n        path.unlink()\n    for bak in log_dir.glob(\"agent.log.*\"):\n        bak.unlink()\n\n    logger = logging.getLogger(\"agent.file\")\n    logger.handlers.clear()\n    logger.setLevel(logging.INFO)\n    logger.propagate = False\n    handler = RotatingFileHandler(path, maxBytes=200, backupCount=2, encoding=\"utf-8\")\n    handler.setFormatter(logging.Formatter(\"%(message)s\"))\n    logger.addHandler(handler)\n    for i in range(20):\n        logger.info(\"x\" * 30 + f\"-{i}\")\n    handler.close()\n    files = sorted(p.name for p in log_dir.glob(\"agent.log*\"))\n    print(\"files:\", files)\n    assert path.exists() and len(files) >= 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

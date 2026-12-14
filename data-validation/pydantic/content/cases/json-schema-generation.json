@@ -1,0 +1,67 @@
+{
+  "id": "json-schema-generation",
+  "domain": "output",
+  "group": "schema",
+  "level": "standard",
+  "title": "导出带约束的 JSON Schema 供工具调用或文档使用",
+  "goal": "从 SearchParams 模型生成 JSON Schema，约束自动映射为 minimum/maximum/enum/required。",
+  "result": {
+    "summary": "得到完整 JSON Schema，并有断言确认约束进入 schema。",
+    "sample": "\"limit\": {\"default\": 10, \"description\": \"返回条数\", \"maximum\": 50, \"minimum\": 1, ...}\n\"required\": [\"query\"]\n-> schema 断言通过：required / minimum / maximum / enum 均存在"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/json_schema_generation.py",
+  "input": "无外部输入。",
+  "explain": [
+    {
+      "target": "model_json_schema()",
+      "text": "返回 dict，可交给 json.dumps。"
+    },
+    {
+      "target": "Field(description=)",
+      "text": "写入 schema 的 description。"
+    },
+    {
+      "target": "json_schema_extra",
+      "text": "在 ConfigDict 中追加 examples 等自定义内容。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "给 LLM 做 tool schema",
+      "how": "把 model_json_schema() 放入函数调用定义。"
+    },
+    {
+      "change": "区分输入输出",
+      "how": "model_json_schema(mode='serialization')。"
+    }
+  ],
+  "limits": "pydantic 只负责导出 JSON Schema；从 JSON Schema 反向生成模型需用 datamodel-code-generator（本案例未覆盖）。",
+  "refs": [
+    "json-schema",
+    "fields"
+  ],
+  "tags": [
+    "JSON Schema",
+    "model_json_schema"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#json-schema-generation"
+  },
+  "related": [
+    "model-dump-serialization"
+  ]
+}

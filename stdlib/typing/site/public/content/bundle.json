@@ -1,0 +1,580 @@
+{
+  "generated": true,
+  "title": "Typing Gallery",
+  "taxonomy": [
+    {
+      "id": "structures",
+      "name": "结构化类型",
+      "description": "TypedDict / Protocol / Literal 描述工具参数与客户端接口。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "typeddict",
+          "TypedDict"
+        ],
+        [
+          "protocol",
+          "Protocol"
+        ],
+        [
+          "literal",
+          "Literal"
+        ]
+      ]
+    },
+    {
+      "id": "generics",
+      "name": "泛型与别名",
+      "description": "Generic、TypeAlias、NewType、Callable。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "generic",
+          "Generic"
+        ],
+        [
+          "alias",
+          "TypeAlias/NewType"
+        ],
+        [
+          "callable",
+          "Callable"
+        ]
+      ]
+    },
+    {
+      "id": "advanced",
+      "name": "重载与 Annotated",
+      "description": "@overload 与 Annotated 元数据。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "overload",
+          "overload"
+        ],
+        [
+          "annotated",
+          "Annotated"
+        ]
+      ]
+    },
+    {
+      "id": "runtime",
+      "name": "运行时检查辅助",
+      "description": "get_type_hints / get_args 做轻量运行时校验。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "introspect",
+          "introspect"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "typing": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-typing": {
+      "title": "typing 文档",
+      "url": "https://docs.python.org/3/library/typing.html"
+    },
+    "pep-589": {
+      "title": "PEP 589 TypedDict",
+      "url": "https://peps.python.org/pep-0589/"
+    },
+    "pep-544": {
+      "title": "PEP 544 Protocol",
+      "url": "https://peps.python.org/pep-0544/"
+    }
+  },
+  "cases": [
+    {
+      "id": "annotated-tool-meta",
+      "domain": "advanced",
+      "group": "annotated",
+      "level": "standard",
+      "title": "Annotated：读取 max_len 元数据",
+      "goal": "Query=Annotated[str, 32]，用 get_type_hints(include_extras=True) 取出。",
+      "result": {
+        "summary": "origin Annotated，元数据 32。",
+        "sample": "origin <class 'typing.Annotated'> args (...)\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/annotated_tool_meta.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Annotated",
+          "text": "在类型上挂任意元数据，供校验库/框架读取。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多元数据",
+          "how": "Annotated[str, MaxLen, 'query']。"
+        }
+      ],
+      "limits": "include_extras=True 需要 3.9+ 行为；3.10 可用。",
+      "refs": [
+        "py-typing"
+      ],
+      "tags": [
+        "Annotated"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "get-args-union-tools"
+      ],
+      "code": "\"\"\"Annotated：给字段挂载 max_len 等元数据并运行时读取。\"\"\"\nfrom typing import Annotated, get_args, get_origin, get_type_hints\n\n\nMaxLen = 32\nQuery = Annotated[str, MaxLen]\n\n\nclass Tool:\n    q: Query\n\n\ndef main() -> None:\n    hints = get_type_hints(Tool, include_extras=True)\n    ann = hints[\"q\"]\n    print(\"origin\", get_origin(ann), \"args\", get_args(ann))\n    assert get_origin(ann) is Annotated\n    assert get_args(ann)[1] == 32\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "callable-tool-signature",
+      "domain": "generics",
+      "group": "callable",
+      "level": "basic",
+      "title": "Callable：工具注册表",
+      "goal": "dict[str, Callable[[str], dict]] 注册 echo 工具并调用。",
+      "result": {
+        "summary": "返回 q/n。",
+        "sample": "{'q': 'agent', 'n': 5}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/callable_tool_signature.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Callable",
+          "text": "描述函数参数与返回值；复杂签名可用 Protocol。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多参数",
+          "how": "Callable[[str, int], dict]。"
+        }
+      ],
+      "limits": "ParamSpec/Concatenate 可描述装饰器（进阶）。",
+      "refs": [
+        "py-typing"
+      ],
+      "tags": [
+        "Callable"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "typealias-record-id"
+      ],
+      "code": "\"\"\"Callable[[...], ...]：注册表保存工具函数签名。\"\"\"\nfrom typing import Callable\n\nToolFn = Callable[[str], dict]\n\n\ndef echo_tool(q: str) -> dict:\n    return {\"q\": q, \"n\": len(q)}\n\n\ndef main() -> None:\n    registry: dict[str, ToolFn] = {\"echo\": echo_tool}\n    out = registry[\"echo\"](\"agent\")\n    print(out)\n    assert out == {\"q\": \"agent\", \"n\": 5}\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "generic-result-box",
+      "domain": "generics",
+      "group": "generic",
+      "level": "standard",
+      "title": "Generic Result[T]：成功值或错误",
+      "goal": "Result[int] unwrap 成功；错误路径抛 RuntimeError。",
+      "result": {
+        "summary": "ok 7 / bad parse failed。",
+        "sample": "ok 7\\nbad parse failed\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/generic_result_box.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "TypeVar / Generic",
+          "text": "参数化容器类型，保留值类型信息。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 map",
+          "how": "实现 map(fn) 转换 value。"
+        }
+      ],
+      "limits": "3.10 可用 X | Y；更旧用 Optional/Union。",
+      "refs": [
+        "py-typing"
+      ],
+      "tags": [
+        "Generic",
+        "TypeVar"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "typealias-record-id"
+      ],
+      "code": "\"\"\"Generic：Result[T] 盒子承载成功值或错误字符串。\"\"\"\nfrom typing import Generic, TypeVar, Union\n\nT = TypeVar(\"T\")\n\n\nclass Result(Generic[T]):\n    def __init__(self, value: T | None = None, error: str | None = None):\n        self.value = value\n        self.error = error\n\n    def unwrap(self) -> T:\n        if self.error is not None or self.value is None:\n            raise RuntimeError(self.error or \"empty\")\n        return self.value\n\n\ndef main() -> None:\n    ok: Result[int] = Result(value=7)\n    bad: Result[int] = Result(error=\"parse failed\")\n    print(\"ok\", ok.unwrap())\n    try:\n        bad.unwrap()\n    except RuntimeError as e:\n        print(\"bad\", e)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "get-args-union-tools",
+      "domain": "runtime",
+      "group": "introspect",
+      "level": "basic",
+      "title": "get_args：枚举 Literal 工具名",
+      "goal": "从 Literal 工具名取出集合；并演示 Union args。",
+      "result": {
+        "summary": "tools 含 search/calc/retrieve。",
+        "sample": "tools: ['calc', 'retrieve', 'search']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/get_args_union_tools.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "get_args / get_origin",
+          "text": "运行时拆开泛型/字面量，便于动态校验。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "校验输入",
+          "how": "if name not in get_args(ToolName): raise。"
+        }
+      ],
+      "limits": "对 TypedDict 要用 get_type_hints，不是 get_args。",
+      "refs": [
+        "py-typing"
+      ],
+      "tags": [
+        "get_args",
+        "Literal"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "literal-tool-status"
+      ],
+      "code": "\"\"\"get_args：解析 Union/Literal 允许的工具名集合。\"\"\"\nfrom typing import Literal, Union, get_args, get_origin\n\nToolName = Literal[\"search\", \"calc\", \"retrieve\"]\n\n\ndef main() -> None:\n    assert get_origin(ToolName) is Literal\n    names = set(get_args(ToolName))\n    print(\"tools:\", sorted(names))\n    assert names == {\"search\", \"calc\", \"retrieve\"}\n    u = Union[int, str]\n    print(\"union args:\", get_args(u))\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "literal-tool-status",
+      "domain": "structures",
+      "group": "literal",
+      "level": "basic",
+      "title": "Literal：工具状态白名单",
+      "goal": "Status=Literal[...] 并在运行时用集合校验。",
+      "result": {
+        "summary": "done 通过，weird 拒绝。",
+        "sample": "done\\n拒绝: weird\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/literal_tool_status.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Literal",
+          "text": "把取值收窄到字面量集合，利于穷尽匹配。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 cancelled",
+          "how": "扩展 Literal 与 allowed 集合。"
+        }
+      ],
+      "limits": "静态检查器能用 Literal；裸运行仍需自写校验。",
+      "refs": [
+        "py-typing"
+      ],
+      "tags": [
+        "Literal"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "get-args-union-tools"
+      ],
+      "code": "\"\"\"Literal：限制工具状态枚举值。\"\"\"\nfrom typing import Literal\n\n\nStatus = Literal[\"pending\", \"running\", \"done\", \"error\"]\n\n\ndef set_status(s: Status) -> Status:\n    allowed = {\"pending\", \"running\", \"done\", \"error\"}\n    if s not in allowed:\n        raise ValueError(s)\n    return s\n\n\ndef main() -> None:\n    print(set_status(\"done\"))\n    try:\n        set_status(\"weird\")  # type: ignore[arg-type]\n    except ValueError as e:\n        print(\"拒绝:\", e)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "overload-parse-value",
+      "domain": "advanced",
+      "group": "overload",
+      "level": "standard",
+      "title": "@overload：parse 的双形态签名",
+      "goal": "overload 声明 bool/int 两种返回，实现按 as_bool 分支。",
+      "result": {
+        "summary": "True 与 7。",
+        "sample": "True 42\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/overload_parse_value.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "@overload",
+          "text": "仅供类型检查器；运行时必须紧跟一个实现。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 float",
+          "how": "再加一条 overload。"
+        }
+      ],
+      "limits": "overload 装饰的桩函数体应为 ...",
+      "refs": [
+        "py-typing"
+      ],
+      "tags": [
+        "overload"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "annotated-tool-meta"
+      ],
+      "code": "\"\"\"@overload：为 parse 声明两种调用形态，运行走同一实现。\"\"\"\nfrom typing import overload\n\n\n@overload\ndef parse(flag: str, as_bool: bool) -> bool: ...\n@overload\ndef parse(flag: str, as_bool: bool) -> int: ...\n\n\ndef parse(flag: str, as_bool: bool = True):\n    if as_bool:\n        return flag.lower() in {\"1\", \"true\", \"yes\"}\n    return int(flag)\n\n\ndef main() -> None:\n    print(parse(\"true\", True), parse(\"42\", False))\n    assert parse(\"yes\", True) is True\n    assert parse(\"7\", False) == 7\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "protocol-llm-client",
+      "domain": "structures",
+      "group": "protocol",
+      "level": "basic",
+      "title": "Protocol：鸭子类型 LLMClient",
+      "goal": "runtime_checkable Protocol 检查 EchoClient 是否实现 complete。",
+      "result": {
+        "summary": "isinstance 通过且 echo:hi。",
+        "sample": "echo:hi\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/protocol_llm_client.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Protocol",
+          "text": "结构性子类型；@runtime_checkable 仅检查方法是否存在。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 async",
+          "how": "定义 async def complete 的 AsyncLLM Protocol。"
+        }
+      ],
+      "limits": "runtime_checkable 不检查参数/返回类型。",
+      "refs": [
+        "py-typing",
+        "pep-544"
+      ],
+      "tags": [
+        "Protocol"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "typeddict-tool-args"
+      ],
+      "code": "\"\"\"Protocol：结构性约束 LLM 客户端，无需继承。\"\"\"\nfrom typing import Protocol, runtime_checkable\n\n\n@runtime_checkable\nclass LLMClient(Protocol):\n    def complete(self, prompt: str) -> str: ...\n\n\nclass EchoClient:\n    def complete(self, prompt: str) -> str:\n        return f\"echo:{prompt}\"\n\n\ndef run_prompt(client: LLMClient, prompt: str) -> str:\n    return client.complete(prompt)\n\n\ndef main() -> None:\n    client = EchoClient()\n    assert isinstance(client, LLMClient)\n    out = run_prompt(client, \"hi\")\n    print(out)\n    assert out == \"echo:hi\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "typealias-record-id",
+      "domain": "generics",
+      "group": "alias",
+      "level": "basic",
+      "title": "TypeAlias 与 NewType：RecordId",
+      "goal": "JsonDict 别名 + NewType RecordId 加载记录。",
+      "result": {
+        "summary": "id=rec-1 且 RecordId 运行时是 str。",
+        "sample": "{'id': 'rec-1', 'ok': True}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/typealias_record_id.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "NewType",
+          "text": "静态上区分类型，运行时零成本（仍是底层类型）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "UserId",
+          "how": "再定义 NewType('UserId', str)。"
+        }
+      ],
+      "limits": "NewType 不能用于 isinstance 区分。",
+      "refs": [
+        "py-typing"
+      ],
+      "tags": [
+        "NewType",
+        "TypeAlias"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "callable-tool-signature"
+      ],
+      "code": "\"\"\"TypeAlias + NewType：区分普通 str 与 RecordId。\"\"\"\nfrom typing import NewType, TypeAlias\n\nJsonDict: TypeAlias = dict[str, object]\nRecordId = NewType(\"RecordId\", str)\n\n\ndef load_record(rid: RecordId) -> JsonDict:\n    return {\"id\": str(rid), \"ok\": True}\n\n\ndef main() -> None:\n    rid = RecordId(\"rec-1\")\n    row = load_record(rid)\n    print(row)\n    assert row[\"id\"] == \"rec-1\"\n    # NewType 运行时仍是 str\n    assert isinstance(rid, str)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "typeddict-tool-args",
+      "domain": "structures",
+      "group": "typeddict",
+      "level": "basic",
+      "title": "TypedDict：校验工具参数键",
+      "goal": "SearchArgs TypedDict + get_type_hints 检查缺字段。",
+      "result": {
+        "summary": "合法参数通过；缺 top_k 抛 KeyError。",
+        "sample": "{'query': ..., 'top_k': 3}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/typeddict_tool_args.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "TypedDict",
+          "text": "为字典键提供静态类型；运行时仍是 dict。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "total=False",
+          "how": "部分可选键用 total=False 或 Required/NotRequired。"
+        }
+      ],
+      "limits": "TypedDict 不做深度运行时类型强制，需自写校验或用 pydantic。",
+      "refs": [
+        "py-typing",
+        "pep-589"
+      ],
+      "tags": [
+        "TypedDict"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "protocol-llm-client"
+      ],
+      "code": "\"\"\"TypedDict：描述 Agent 工具参数，并做键存在性校验。\"\"\"\nfrom typing import TypedDict, get_type_hints\n\n\nclass SearchArgs(TypedDict):\n    query: str\n    top_k: int\n\n\ndef validate_search(payload: dict) -> SearchArgs:\n    hints = get_type_hints(SearchArgs)\n    missing = [k for k in hints if k not in payload]\n    if missing:\n        raise KeyError(f\"missing {missing}\")\n    return SearchArgs(query=str(payload[\"query\"]), top_k=int(payload[\"top_k\"]))\n\n\ndef main() -> None:\n    args = validate_search({\"query\": \"asyncio gather\", \"top_k\": 3})\n    print(dict(args))\n    assert args[\"top_k\"] == 3\n    try:\n        validate_search({\"query\": \"x\"})\n    except KeyError as e:\n        print(\"缺字段:\", e)\n    else:\n        raise AssertionError(\"应缺 top_k\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,582 @@
+{
+  "generated": true,
+  "title": "Concurrent.futures Gallery",
+  "taxonomy": [
+    {
+      "id": "thread-io",
+      "name": "线程池 IO 扇出",
+      "description": "ThreadPoolExecutor 并发跑阻塞 IO / SDK 调用。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "submit",
+          "submit 扇出"
+        ],
+        [
+          "map",
+          "map 批量"
+        ]
+      ]
+    },
+    {
+      "id": "process-cpu",
+      "name": "进程池 CPU",
+      "description": "ProcessPoolExecutor 跑 CPU 密集任务（绕开 GIL）。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "process-map",
+          "进程 map"
+        ],
+        [
+          "process-submit",
+          "进程 submit"
+        ]
+      ]
+    },
+    {
+      "id": "futures-api",
+      "name": "Future 控制",
+      "description": "as_completed、wait、timeout、异常传播与取消。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "as-completed",
+          "as_completed"
+        ],
+        [
+          "wait",
+          "wait"
+        ],
+        [
+          "timeout",
+          "超时与取消"
+        ],
+        [
+          "errors",
+          "异常"
+        ]
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "name": "执行器生命周期",
+      "description": "with 管理、复用执行器。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "reuse",
+          "复用"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "concurrent.futures": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-cf": {
+      "title": "concurrent.futures 文档",
+      "url": "https://docs.python.org/3/library/concurrent.futures.html"
+    },
+    "py-multiprocessing": {
+      "title": "multiprocessing 注意事项",
+      "url": "https://docs.python.org/3/library/multiprocessing.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "as-completed-progress",
+      "domain": "futures-api",
+      "group": "as-completed",
+      "level": "basic",
+      "title": "as_completed：打印任务进度",
+      "goal": "对 6 个 Future 用 as_completed 输出 进度 k/n。",
+      "result": {
+        "summary": "进度到 6/6。",
+        "sample": "进度 1/6 -> ...\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/as_completed_progress.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "as_completed",
+          "text": "按完成顺序产出 Future。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "带超时",
+          "how": "as_completed(fs, timeout=1)。"
+        }
+      ],
+      "limits": "超时后未完成的 Future 仍在跑，需要自行 cancel。",
+      "refs": [
+        "py-cf"
+      ],
+      "tags": [
+        "as_completed",
+        "进度"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "wait-first-completed"
+      ],
+      "code": "\"\"\"as_completed：打印完成进度（已完成/总数）。\"\"\"\nimport time\nfrom concurrent.futures import ThreadPoolExecutor, as_completed\n\n\ndef work(i: int) -> int:\n    time.sleep(0.02 * ((i % 3) + 1))\n    return i * i\n\n\ndef main() -> None:\n    n = 6\n    with ThreadPoolExecutor(max_workers=3) as ex:\n        futs = {ex.submit(work, i): i for i in range(n)}\n        done = 0\n        for fut in as_completed(futs):\n            done += 1\n            print(f\"进度 {done}/{n} -> {fut.result()}\")\n    assert done == n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "executor-reuse",
+      "domain": "lifecycle",
+      "group": "reuse",
+      "level": "basic",
+      "title": "复用执行器跑两批 map",
+      "goal": "同一 with ThreadPoolExecutor 内连续两批 map。",
+      "result": {
+        "summary": "batch1/batch2 正确。",
+        "sample": "[2, 4, 6] [8, 10]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/executor_reuse.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "with Executor",
+          "text": "退出 with 会 shutdown(wait=True)。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "非阻塞关闭",
+          "how": "shutdown(wait=False, cancel_futures=True)（3.9+）。"
+        }
+      ],
+      "limits": "进程池复用时注意内存与子进程泄漏。",
+      "refs": [
+        "py-cf"
+      ],
+      "tags": [
+        "reuse",
+        "shutdown"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "thread-pool-map"
+      ],
+      "code": "\"\"\"复用同一 ThreadPoolExecutor 跑两批任务（避免反复创建销毁）。\"\"\"\nfrom concurrent.futures import ThreadPoolExecutor\n\n\ndef double(x: int) -> int:\n    return x * 2\n\n\ndef main() -> None:\n    with ThreadPoolExecutor(max_workers=2) as ex:\n        batch1 = list(ex.map(double, [1, 2, 3]))\n        batch2 = list(ex.map(double, [4, 5]))\n    print(batch1, batch2)\n    assert batch1 == [2, 4, 6] and batch2 == [8, 10]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "future-exception-propagate",
+      "domain": "futures-api",
+      "group": "errors",
+      "level": "basic",
+      "title": "Future 异常在 result() 重新抛出",
+      "goal": "工作函数抛 RuntimeError，主线程 result() 捕获；exception() 非空。",
+      "result": {
+        "summary": "捕获 tool crashed。",
+        "sample": "捕获: tool crashed\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/future_exception_propagate.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Future.exception",
+          "text": "返回异常实例；未完成则阻塞（可 timeout）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "批量容错",
+          "how": "as_completed 中 try/except 每个 result()。"
+        }
+      ],
+      "limits": "不要忽略 Future 异常，否则可能在解释器关机时才显现。",
+      "refs": [
+        "py-cf"
+      ],
+      "tags": [
+        "exception",
+        "result"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "future-timeout"
+      ],
+      "code": "\"\"\"Future 中的异常在 result() 时原样抛出。\"\"\"\nfrom concurrent.futures import ThreadPoolExecutor\n\n\ndef boom() -> None:\n    raise RuntimeError(\"tool crashed\")\n\n\ndef main() -> None:\n    with ThreadPoolExecutor() as ex:\n        fut = ex.submit(boom)\n        try:\n            fut.result()\n        except RuntimeError as e:\n            print(\"捕获:\", e)\n            assert str(e) == \"tool crashed\"\n        else:\n            raise AssertionError(\"应抛 RuntimeError\")\n        assert fut.exception() is not None\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "future-timeout",
+      "domain": "futures-api",
+      "group": "timeout",
+      "level": "basic",
+      "title": "result(timeout)：等待超时",
+      "goal": "对睡眠 1s 的 Future 设 0.05s 超时，捕获 TimeoutError。",
+      "result": {
+        "summary": "打印捕获 TimeoutError。",
+        "sample": "捕获 TimeoutError（预期）\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/future_timeout.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Future.result",
+          "text": "timeout 到期抛 concurrent.futures.TimeoutError。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "超时后继续等",
+          "how": "再次 fut.result() 无 timeout。"
+        }
+      ],
+      "limits": "TimeoutError 不会自动取消工作线程。",
+      "refs": [
+        "py-cf"
+      ],
+      "tags": [
+        "timeout",
+        "result"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "future-exception-propagate"
+      ],
+      "code": "\"\"\"Future.result(timeout=...)：超时抛 TimeoutError。\"\"\"\nimport time\nfrom concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout\n\n\ndef hang() -> str:\n    time.sleep(1.0)\n    return \"late\"\n\n\ndef main() -> None:\n    with ThreadPoolExecutor(max_workers=1) as ex:\n        fut = ex.submit(hang)\n        try:\n            fut.result(timeout=0.05)\n            raise AssertionError(\"应超时\")\n        except FuturesTimeout:\n            print(\"捕获 TimeoutError（预期）\")\n        # 不 cancel 也可持续等待；这里取消避免进程悬挂\n        fut.cancel()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "process-pool-cpu-map",
+      "domain": "process-cpu",
+      "group": "process-map",
+      "level": "standard",
+      "title": "进程池 map：CPU 字符统计",
+      "goal": "ProcessPoolExecutor.map 对多段文本做 CPU 计数。",
+      "result": {
+        "summary": "4 个正整数计数。",
+        "sample": "counts: [...]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/process_pool_cpu_map.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ProcessPoolExecutor",
+          "text": "子进程绕开 GIL；函数必须可 pickle。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "workers=4",
+          "how": "max_workers=4。"
+        }
+      ],
+      "limits": "模块级函数 + `if __name__ == '__main__'` 必需（尤其 Windows/macOS spawn）。",
+      "refs": [
+        "py-cf",
+        "py-multiprocessing"
+      ],
+      "tags": [
+        "ProcessPoolExecutor",
+        "CPU"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "process-pool-submit"
+      ],
+      "code": "\"\"\"ProcessPoolExecutor.map：CPU 密集字符计数（绕开 GIL）。\"\"\"\nfrom concurrent.futures import ProcessPoolExecutor\n\n\ndef count_chars(text: str) -> int:\n    # 纯 Python 循环，适合展示进程池收益场景\n    n = 0\n    for ch in text * 2000:\n        if ch.isalnum():\n            n += 1\n    return n\n\n\ndef main() -> None:\n    chunks = [\"abc12\", \"hello\", \"LLM-Agent\", \"xyz\"]\n    with ProcessPoolExecutor(max_workers=2) as ex:\n        counts = list(ex.map(count_chars, chunks))\n    print(\"counts:\", counts)\n    assert len(counts) == 4 and all(c > 0 for c in counts)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "process-pool-submit",
+      "domain": "process-cpu",
+      "group": "process-submit",
+      "level": "standard",
+      "title": "进程池 submit：并行打文档重叠分",
+      "goal": "submit 可 pickle 顶层函数，as_completed 收集 score。",
+      "result": {
+        "summary": "3 条含 score 的字典。",
+        "sample": "[{'score': ...}, ...]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/process_pool_submit.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "submit",
+          "text": "返回 Future；参数/返回值需可序列化。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改评分",
+          "how": "替换 score_doc 内逻辑。"
+        }
+      ],
+      "limits": "闭包/lambda/局部函数通常无法 pickle。",
+      "refs": [
+        "py-cf"
+      ],
+      "tags": [
+        "submit",
+        "pickle"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "process-pool-cpu-map"
+      ],
+      "code": "\"\"\"ProcessPoolExecutor.submit：提交可 pickle 的顶层函数并取 Future.result。\"\"\"\nfrom concurrent.futures import ProcessPoolExecutor, as_completed\n\n\ndef score_doc(pair: tuple[str, str]) -> dict:\n    q, doc = pair\n    overlap = len(set(q.lower()) & set(doc.lower()))\n    return {\"q\": q, \"doc\": doc, \"score\": overlap}\n\n\ndef main() -> None:\n    pairs = [(\"ai\", \"AI agent\"), (\"rag\", \"vector rag\"), (\"tool\", \"tool call\")]\n    with ProcessPoolExecutor(max_workers=2) as ex:\n        futs = [ex.submit(score_doc, p) for p in pairs]\n        rows = [f.result() for f in as_completed(futs)]\n    print(rows)\n    assert len(rows) == 3 and all(\"score\" in r for r in rows)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "thread-pool-io-fanout",
+      "domain": "thread-io",
+      "group": "submit",
+      "level": "basic",
+      "title": "线程池 submit：8 路阻塞调用扇出",
+      "goal": "ThreadPoolExecutor + submit/as_completed 并发模拟阻塞 SDK。",
+      "result": {
+        "summary": "8 个结果，耗时远小于串行。",
+        "sample": "结果数: 8\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/thread_pool_io_fanout.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ThreadPoolExecutor",
+          "text": "适合阻塞 IO；受 GIL，不适合重 CPU。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改 workers",
+          "how": "max_workers=8。"
+        }
+      ],
+      "limits": "不要在已持锁时再 submit 同锁任务，易死锁。",
+      "refs": [
+        "py-cf"
+      ],
+      "tags": [
+        "ThreadPoolExecutor",
+        "IO"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "thread-pool-map",
+        "as-completed-progress"
+      ],
+      "code": "\"\"\"ThreadPoolExecutor：并发模拟多个阻塞 HTTP/SDK 调用。\"\"\"\nimport time\nfrom concurrent.futures import ThreadPoolExecutor, as_completed\n\n\ndef blocking_call(i: int) -> dict:\n    time.sleep(0.05)\n    return {\"id\": i, \"ok\": True}\n\n\ndef main() -> None:\n    t0 = time.perf_counter()\n    with ThreadPoolExecutor(max_workers=4) as ex:\n        futs = [ex.submit(blocking_call, i) for i in range(8)]\n        results = [f.result() for f in as_completed(futs)]\n    elapsed = time.perf_counter() - t0\n    print(\"结果数:\", len(results), f\"耗时 {elapsed:.3f}s\")\n    assert len(results) == 8 and elapsed < 0.25\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "thread-pool-map",
+      "domain": "thread-io",
+      "group": "map",
+      "level": "basic",
+      "title": "线程池 map：保序批量规范化文本",
+      "goal": "ex.map(normalize, docs) 返回与输入同序的结果列表。",
+      "result": {
+        "summary": "得到 lower/strip 后的三串。",
+        "sample": "['hello', 'world', 'agent']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/thread_pool_map.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Executor.map",
+          "text": "保序；内部仍并发，遇异常会在迭代时抛出。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 chunksize",
+          "how": "进程池 map 可设 chunksize 减 IPC。"
+        }
+      ],
+      "limits": "map 惰性迭代；list() 才会等全部。",
+      "refs": [
+        "py-cf"
+      ],
+      "tags": [
+        "map",
+        "保序"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "thread-pool-io-fanout"
+      ],
+      "code": "\"\"\"ThreadPoolExecutor.map：保序批量映射。\"\"\"\nfrom concurrent.futures import ThreadPoolExecutor\n\n\ndef normalize(doc: str) -> str:\n    return doc.strip().lower()\n\n\ndef main() -> None:\n    docs = [\"  Hello \", \"WORLD\", \" Agent \"]\n    with ThreadPoolExecutor() as ex:\n        out = list(ex.map(normalize, docs))\n    print(out)\n    assert out == [\"hello\", \"world\", \"agent\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "wait-first-completed",
+      "domain": "futures-api",
+      "group": "wait",
+      "level": "standard",
+      "title": "wait(FIRST_COMPLETED)：取最快结果",
+      "goal": "三路 worker 抢第一，取消其余（尽力）。",
+      "result": {
+        "summary": "得到一个 worker-* 胜者。",
+        "sample": "先完成: worker-0\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/wait_first_completed.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "wait",
+          "text": "return_when=FIRST_COMPLETED|FIRST_EXCEPTION|ALL_COMPLETED。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "等全部",
+          "how": "默认 ALL_COMPLETED。"
+        }
+      ],
+      "limits": "已开始执行的线程任务 cancel() 往往无效，只能丢弃结果。",
+      "refs": [
+        "py-cf"
+      ],
+      "tags": [
+        "wait",
+        "FIRST_COMPLETED"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "future-timeout"
+      ],
+      "code": "\"\"\"wait(FIRST_COMPLETED)：抢到第一个完成的 Future，取消其余。\"\"\"\nimport time\nfrom concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED\n\n\ndef slow(i: int) -> str:\n    time.sleep(0.05 + 0.02 * i)\n    return f\"worker-{i}\"\n\n\ndef main() -> None:\n    with ThreadPoolExecutor(max_workers=3) as ex:\n        futs = [ex.submit(slow, i) for i in range(3)]\n        done, not_done = wait(futs, return_when=FIRST_COMPLETED)\n        winner = next(iter(done)).result()\n        print(\"先完成:\", winner)\n        for f in not_done:\n            f.cancel()\n        print(\"未完成数:\", len(not_done))\n    assert winner.startswith(\"worker-\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,811 @@
+{
+  "generated": true,
+  "title": "MCP Gallery",
+  "taxonomy": [
+    {
+      "id": "server",
+      "name": "定义 MCP Server",
+      "description": "用 MCPServer 暴露 tools、resources、prompts，构成可被任意 Host 连接的上下文服务。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basics",
+          "基础 Server"
+        ],
+        [
+          "compose",
+          "组合多种能力"
+        ]
+      ]
+    },
+    {
+      "id": "client",
+      "name": "Client 连接与调用",
+      "description": "用官方 Client 连接 Server：列出能力、调用工具、读取资源、渲染 Prompt。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "discover",
+          "发现能力"
+        ],
+        [
+          "invoke",
+          "发起调用"
+        ]
+      ]
+    },
+    {
+      "id": "transport",
+      "name": "传输与进程",
+      "description": "stdio 子进程启动本地 Server，以及会话建立与关闭的完整链路。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "stdio",
+          "stdio 子进程"
+        ],
+        [
+          "lifecycle",
+          "会话生命周期"
+        ]
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "工具定义与调用",
+      "description": "注册可被模型调用的工具，并用 Client.call_tool 拿到结果。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "define",
+          "定义工具"
+        ],
+        [
+          "multi",
+          "多工具组合"
+        ]
+      ]
+    },
+    {
+      "id": "resources",
+      "name": "资源读写",
+      "description": "用固定 URI 或 URI 模板暴露只读数据，供 Host 注入模型上下文。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "read",
+          "读取资源"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "错误处理、会话管理等跨能力的基础操作。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "errors",
+          "错误处理"
+        ],
+        [
+          "session",
+          "会话管理"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "mcp": "2.3.0",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "sdk-home": {
+      "title": "MCP Python SDK",
+      "url": "https://py.sdk.modelcontextprotocol.io/"
+    },
+    "first-steps": {
+      "title": "First steps — tools / resources / prompts",
+      "url": "https://py.sdk.modelcontextprotocol.io/get-started/first-steps/"
+    },
+    "client": {
+      "title": "The Client",
+      "url": "https://py.sdk.modelcontextprotocol.io/client/"
+    },
+    "client-transports": {
+      "title": "Client transports (stdio)",
+      "url": "https://py.sdk.modelcontextprotocol.io/client/transports/"
+    },
+    "servers-tools": {
+      "title": "Servers — Tools",
+      "url": "https://py.sdk.modelcontextprotocol.io/servers/tools/"
+    },
+    "servers-resources": {
+      "title": "Servers — Resources",
+      "url": "https://py.sdk.modelcontextprotocol.io/servers/resources/"
+    },
+    "servers-prompts": {
+      "title": "Servers — Prompts",
+      "url": "https://py.sdk.modelcontextprotocol.io/servers/prompts/"
+    },
+    "handling-errors": {
+      "title": "Handling errors (ToolError)",
+      "url": "https://py.sdk.modelcontextprotocol.io/servers/handling-errors/"
+    },
+    "migration-v2": {
+      "title": "Migration Guide — FastMCP → MCPServer",
+      "url": "https://py.sdk.modelcontextprotocol.io/migration/"
+    },
+    "protocol-spec": {
+      "title": "Model Context Protocol specification",
+      "url": "https://modelcontextprotocol.io/specification/"
+    }
+  },
+  "cases": [
+    {
+      "id": "client-call-tool",
+      "domain": "client",
+      "group": "invoke",
+      "level": "basic",
+      "title": "调用 add 工具并读取文本与结构化结果",
+      "goal": "掌握 call_tool 的返回形态：content（给模型看）与 structured_content（给应用代码用）。",
+      "result": {
+        "summary": "调用 add(19,23)，打印 content 文本、structured_content 与 is_error。",
+        "sample": "content: 42.0\nstructured_content: {'result': 42.0}\nis_error: False"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": [
+          "examples/_servers/calculator_server.py"
+        ]
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/client_call_tool.py",
+      "input": "固定 arguments：a=19, b=23。",
+      "explain": [
+        {
+          "target": "call_tool",
+          "text": "按工具名与 arguments 字典调用；成功时 is_error=False。"
+        },
+        {
+          "target": "content / structured_content",
+          "text": "content 是内容块列表（需 isinstance 收窄）；structured_content 是结构化 JSON。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "设超时",
+          "how": "Client(..., read_timeout_seconds=30) 或 call_tool(..., read_timeout_seconds=10)。"
+        },
+        {
+          "change": "换工具",
+          "how": "改为 call_tool('multiply', {'a': 3, 'b': 7})。"
+        }
+      ],
+      "limits": "未知工具名不会抛异常，而是 is_error=True；务必检查该标志。",
+      "refs": [
+        "client",
+        "servers-tools"
+      ],
+      "tags": [
+        "call_tool",
+        "structured_content",
+        "Client"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#client-call-tool"
+      },
+      "related": [
+        "client-list-tools",
+        "tool-error-handling",
+        "multi-tool-calculator"
+      ],
+      "code": "\"\"\"stdio Client：call_tool 调用 add，打印文本与结构化结果。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nimport anyio\nfrom mcp import Client, StdioServerParameters\nfrom mcp.types import TextContent\n\nSERVER = Path(__file__).resolve().parent / \"_servers\" / \"calculator_server.py\"\n\n\nasync def main() -> None:\n    params = StdioServerParameters(command=sys.executable, args=[str(SERVER)])\n    async with Client(params) as client:\n        result = await client.call_tool(\"add\", {\"a\": 19, \"b\": 23})\n        text = None\n        for block in result.content:\n            if isinstance(block, TextContent):\n                text = block.text\n                break\n        print(\"content:\", text)\n        print(\"structured_content:\", result.structured_content)\n        print(\"is_error:\", result.is_error)\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "client-list-tools",
+      "domain": "client",
+      "group": "discover",
+      "level": "basic",
+      "title": "列出远程 Server 上的全部工具与 inputSchema",
+      "goal": "在调用前先发现 Server 暴露了哪些工具，以及每个参数的 JSON Schema，供 UI 或模型使用。",
+      "result": {
+        "summary": "打印计算器 Server 的四个工具名、描述与 inputSchema。",
+        "sample": "共 4 个工具：\n- add: 两数相加。\n  inputSchema: {\"type\": \"object\", \"properties\": {\"a\": {\"type\": \"number\"}, \"b\": {\"type\": \"number\"}}, \"required\": [\"a\", \"b\"]}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": [
+          "examples/_servers/calculator_server.py"
+        ]
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/client_list_tools.py",
+      "input": "无用户输入；stdio 连接 calculator_server。",
+      "explain": [
+        {
+          "target": "list_tools",
+          "text": "返回 ListToolsResult；工具定义在 .tools，含 name、description、input_schema。"
+        },
+        {
+          "target": "input_schema",
+          "text": "由 Server 端函数类型注解自动生成，无需手写 JSON Schema。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "分页拉取",
+          "how": "循环 list_tools(cursor=...) 直到 next_cursor 为 None（MCPServer 通常一页返回全部）。"
+        },
+        {
+          "change": "展示 title",
+          "how": "优先用 tool.title，否则用 tool.name；或用 mcp.shared.metadata_utils.get_display_name。"
+        }
+      ],
+      "limits": "仅发现元数据，不执行工具。",
+      "refs": [
+        "client",
+        "servers-tools"
+      ],
+      "tags": [
+        "list_tools",
+        "Client",
+        "发现",
+        "schema"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#client-list-tools"
+      },
+      "related": [
+        "client-call-tool",
+        "multi-tool-calculator",
+        "stdio-echo-tool-server"
+      ],
+      "code": "\"\"\"stdio Client：list_tools 打印工具名、描述与 inputSchema。\"\"\"\n\nfrom __future__ import annotations\n\nimport json\nimport sys\nfrom pathlib import Path\n\nimport anyio\nfrom mcp import Client, StdioServerParameters\n\nSERVER = Path(__file__).resolve().parent / \"_servers\" / \"calculator_server.py\"\n\n\nasync def main() -> None:\n    params = StdioServerParameters(command=sys.executable, args=[str(SERVER)])\n    async with Client(params) as client:\n        result = await client.list_tools()\n        print(f\"共 {len(result.tools)} 个工具：\")\n        for tool in result.tools:\n            print(f\"- {tool.name}: {tool.description}\")\n            schema = tool.input_schema\n            print(\"  inputSchema:\", json.dumps(schema, ensure_ascii=False))\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "define-echo-tool",
+      "domain": "server",
+      "group": "basics",
+      "level": "basic",
+      "title": "用 MCPServer 定义最小 echo 工具",
+      "goal": "从零创建 MCP Server：一个 @mcp.tool，用进程内 Client 立刻验证，无需子进程。",
+      "result": {
+        "summary": "确认 tools 能力已声明，列出 echo，并打印调用结果。",
+        "sample": "capabilities tools: True\ntools: ['echo']\necho: hello-mcp\nstructured: {'result': 'hello-mcp'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/define_echo_tool.py",
+      "input": "echo(message='hello-mcp')。",
+      "explain": [
+        {
+          "target": "MCPServer",
+          "text": "from mcp.server import MCPServer；v2 中取代了 v1 的 FastMCP。"
+        },
+        {
+          "target": "@mcp.tool()",
+          "text": "从函数名、docstring、类型注解自动生成工具元数据与 inputSchema。"
+        },
+        {
+          "target": "Client(mcp)",
+          "text": "把 Server 对象直接交给 Client，走进程内传输，适合开发与测试。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成可执行脚本",
+          "how": "加 if __name__ == '__main__': mcp.run(transport='stdio')，再用 StdioServerParameters 连接。"
+        },
+        {
+          "change": "加第二个工具",
+          "how": "再写一个 @mcp.tool() 函数；参考 multi-tool-calculator。"
+        }
+      ],
+      "limits": "进程内模式不覆盖真实子进程环境隔离；桌面集成请看 stdio-echo-tool-server。",
+      "refs": [
+        "first-steps",
+        "migration-v2",
+        "servers-tools"
+      ],
+      "tags": [
+        "MCPServer",
+        "tool",
+        "入门",
+        "进程内"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#define-echo-tool"
+      },
+      "related": [
+        "stdio-echo-tool-server",
+        "multi-tool-calculator",
+        "client-call-tool"
+      ],
+      "code": "\"\"\"最小 MCPServer：注册 echo 工具，进程内 Client 调用验证。\"\"\"\n\nfrom __future__ import annotations\n\nimport anyio\nfrom mcp import Client\nfrom mcp.server import MCPServer\nfrom mcp.types import TextContent\n\nmcp = MCPServer(\"MinimalEcho\")\n\n\n@mcp.tool()\ndef echo(message: str) -> str:\n    \"\"\"原样返回 message。\"\"\"\n    return message\n\n\nasync def main() -> None:\n    async with Client(mcp) as client:\n        caps = client.server_capabilities\n        print(\"capabilities tools:\", caps.tools is not None)\n        tools = await client.list_tools()\n        print(\"tools:\", [t.name for t in tools.tools])\n        result = await client.call_tool(\"echo\", {\"message\": \"hello-mcp\"})\n        for block in result.content:\n            if isinstance(block, TextContent):\n                print(\"echo:\", block.text)\n        print(\"structured:\", result.structured_content)\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "define-resource-text",
+      "domain": "resources",
+      "group": "read",
+      "level": "basic",
+      "title": "注册固定 URI 与模板资源并用 Client 读取",
+      "goal": "把只读文档/配置暴露为 MCP Resource，供 Host 注入模型上下文（应用控制，而非模型主动调用）。",
+      "result": {
+        "summary": "列出 resources 与 templates，再读取 doc://readme 与 doc://notes/stdio。",
+        "sample": "resources: ['doc://readme']\ntemplates: ['doc://notes/{topic}']\nreadme: MCP Gallery：本地可跑的 MCP Python SDK 操作案例。\nnotes: 关于「stdio」的笔记：用 @mcp.resource 暴露只读数据。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/define_resource_text.py",
+      "input": "读取 URI：doc://readme 与 doc://notes/stdio。",
+      "explain": [
+        {
+          "target": "@mcp.resource",
+          "text": "无参数 URI 进入 list_resources；含 {param} 的进入 list_resource_templates。"
+        },
+        {
+          "target": "read_resource",
+          "text": "传入完整 URI 字符串；对模板需填好参数段。"
+        },
+        {
+          "target": "Client(mcp)",
+          "text": "进程内连接，无需子进程，适合单元测试与本案例。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换 MIME",
+          "how": "@mcp.resource('data://cfg', mime_type='application/json') 并返回 JSON 字符串。"
+        },
+        {
+          "change": "缺失资源",
+          "how": "在 handler 里 raise ResourceNotFoundError，Client 侧会收到协议错误。"
+        }
+      ],
+      "limits": "Resource 约定为只读/无副作用；有副作用的操作应做成 Tool。",
+      "refs": [
+        "servers-resources",
+        "first-steps",
+        "client"
+      ],
+      "tags": [
+        "resource",
+        "URI",
+        "list_resources",
+        "read_resource"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#define-resource-text"
+      },
+      "related": [
+        "prompt-template-server",
+        "multi-tool-calculator"
+      ],
+      "code": "\"\"\"进程内：注册固定 URI 文本资源，Client 列出并读取。\"\"\"\n\nfrom __future__ import annotations\n\nimport anyio\nfrom mcp import Client\nfrom mcp.server import MCPServer\nfrom mcp.types import TextResourceContents\n\nmcp = MCPServer(\"ResourceDemo\")\n\n\n@mcp.resource(\"doc://readme\", mime_type=\"text/plain\")\ndef readme() -> str:\n    \"\"\"项目说明文档（固定 URI）。\"\"\"\n    return \"MCP Gallery：本地可跑的 MCP Python SDK 操作案例。\"\n\n\n@mcp.resource(\"doc://notes/{topic}\")\ndef notes(topic: str) -> str:\n    \"\"\"按主题读取笔记（URI 模板）。\"\"\"\n    return f\"关于「{topic}」的笔记：用 @mcp.resource 暴露只读数据。\"\n\n\nasync def main() -> None:\n    async with Client(mcp) as client:\n        listed = await client.list_resources()\n        print(\"resources:\", [str(r.uri) for r in listed.resources])\n\n        templates = await client.list_resource_templates()\n        print(\n            \"templates:\",\n            [t.uri_template for t in templates.resource_templates],\n        )\n\n        fixed = await client.read_resource(\"doc://readme\")\n        for block in fixed.contents:\n            if isinstance(block, TextResourceContents):\n                print(\"readme:\", block.text)\n\n        templated = await client.read_resource(\"doc://notes/stdio\")\n        for block in templated.contents:\n            if isinstance(block, TextResourceContents):\n                print(\"notes:\", block.text)\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "multi-tool-calculator",
+      "domain": "tools",
+      "group": "multi",
+      "level": "standard",
+      "title": "在同一 Server 上注册并调用多个计算工具",
+      "goal": "展示一个 MCPServer 可挂多个 @mcp.tool，Client 连续调用不同工具完成组合计算。",
+      "result": {
+        "summary": "列出三个工具，并打印 2+3、5*6、20/4 的 structured_content。",
+        "sample": "tools: ['add', 'multiply', 'divide']\n2+3 = {'result': 5.0}\n5*6 = {'result': 30.0}\n20/4 = {'result': 5.0}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/multi_tool_calculator.py",
+      "input": "固定三组数值调用。",
+      "explain": [
+        {
+          "target": "@mcp.tool()",
+          "text": "每个函数独立注册；名称默认取函数名，描述取 docstring。"
+        },
+        {
+          "target": "连续 call_tool",
+          "text": "同一 Client 会话内可多次调用不同工具，无需重新 initialize。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加幂运算",
+          "how": "新增 @mcp.tool() def power(base, exp): return base ** exp。"
+        },
+        {
+          "change": "改成 stdio",
+          "how": "把 Server 挪到 examples/_servers/，主脚本用 StdioServerParameters 连接（参考 client-call-tool）。"
+        }
+      ],
+      "limits": "本案例为进程内 Client(mcp)；生产桌面集成通常用 stdio。",
+      "refs": [
+        "servers-tools",
+        "first-steps"
+      ],
+      "tags": [
+        "多工具",
+        "计算器",
+        "MCPServer",
+        "call_tool"
+      ],
+      "kind": "组合模式",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#multi-tool-calculator"
+      },
+      "related": [
+        "client-call-tool",
+        "client-list-tools",
+        "tool-error-handling"
+      ],
+      "code": "\"\"\"进程内多工具计算器：依次调用 add / multiply / divide。\"\"\"\n\nfrom __future__ import annotations\n\nimport anyio\nfrom mcp import Client\nfrom mcp.server import MCPServer\n\nmcp = MCPServer(\"MultiCalc\")\n\n\n@mcp.tool()\ndef add(a: float, b: float) -> float:\n    \"\"\"相加。\"\"\"\n    return a + b\n\n\n@mcp.tool()\ndef multiply(a: float, b: float) -> float:\n    \"\"\"相乘。\"\"\"\n    return a * b\n\n\n@mcp.tool()\ndef divide(a: float, b: float) -> float:\n    \"\"\"相除。\"\"\"\n    return a / b\n\n\nasync def main() -> None:\n    async with Client(mcp) as client:\n        names = [t.name for t in (await client.list_tools()).tools]\n        print(\"tools:\", names)\n\n        s = await client.call_tool(\"add\", {\"a\": 2, \"b\": 3})\n        print(\"2+3 =\", s.structured_content)\n\n        p = await client.call_tool(\"multiply\", {\"a\": 5, \"b\": 6})\n        print(\"5*6 =\", p.structured_content)\n\n        q = await client.call_tool(\"divide\", {\"a\": 20, \"b\": 4})\n        print(\"20/4 =\", q.structured_content)\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "prompt-template-server",
+      "domain": "server",
+      "group": "compose",
+      "level": "standard",
+      "title": "定义 Prompt 模板并用 get_prompt 渲染消息",
+      "goal": "把可复用的用户指令做成 Prompt，由用户/UI 按名选取并填参数，Host 再交给模型。",
+      "result": {
+        "summary": "列出 prompts，再渲染 code_review，打印 role=user 的消息文本。",
+        "sample": "prompts:\n- code_review title='代码审查' args=['language', 'focus']\nmessage role=user: 请以资深工程师身份审查这段 Python 代码，重点关注：错误处理与类型注解。列出问题与改进建议。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/prompt_template_server.py",
+      "input": "get_prompt('code_review', language=Python, focus=错误处理与类型注解)。",
+      "explain": [
+        {
+          "target": "@mcp.prompt()",
+          "text": "返回的字符串会变成一条 user 消息；参数类型在协议层均为字符串。"
+        },
+        {
+          "target": "get_prompt",
+          "text": "arguments 为 dict[str,str]；结果在 messages 列表中。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多轮消息",
+          "how": "prompt 函数可返回消息列表（见官方 Prompts 文档），而不只是单个字符串。"
+        },
+        {
+          "change": "加 title",
+          "how": "@mcp.prompt(title='...') 便于 UI 展示。"
+        }
+      ],
+      "limits": "Prompt 由用户触发，不是模型自主选择；不要把副作用操作做成 Prompt。",
+      "refs": [
+        "servers-prompts",
+        "first-steps",
+        "client"
+      ],
+      "tags": [
+        "prompt",
+        "get_prompt",
+        "模板",
+        "MCPServer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#prompt-template-server"
+      },
+      "related": [
+        "define-resource-text",
+        "stdio-echo-tool-server"
+      ],
+      "code": "\"\"\"注册 Prompt 模板，list_prompts + get_prompt 渲染消息。\"\"\"\n\nfrom __future__ import annotations\n\nimport anyio\nfrom mcp import Client\nfrom mcp.server import MCPServer\nfrom mcp.types import TextContent\n\nmcp = MCPServer(\"PromptDemo\")\n\n\n@mcp.prompt(title=\"代码审查\")\ndef code_review(language: str, focus: str) -> str:\n    \"\"\"生成一段代码审查用的用户消息。\"\"\"\n    return (\n        f\"请以资深工程师身份审查这段 {language} 代码，\"\n        f\"重点关注：{focus}。列出问题与改进建议。\"\n    )\n\n\n@mcp.prompt()\ndef translate(text: str, target: str = \"zh-CN\") -> str:\n    \"\"\"生成翻译指令。\"\"\"\n    return f\"把下面内容翻译成 {target}：\\n\\n{text}\"\n\n\nasync def main() -> None:\n    async with Client(mcp) as client:\n        listed = await client.list_prompts()\n        print(\"prompts:\")\n        for p in listed.prompts:\n            args = [a.name for a in (p.arguments or [])]\n            print(f\"- {p.name} title={p.title!r} args={args}\")\n\n        rendered = await client.get_prompt(\n            \"code_review\",\n            {\"language\": \"Python\", \"focus\": \"错误处理与类型注解\"},\n        )\n        for msg in rendered.messages:\n            content = msg.content\n            text = content.text if isinstance(content, TextContent) else str(content)\n            print(f\"message role={msg.role}: {text}\")\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "session-lifecycle",
+      "domain": "common",
+      "group": "session",
+      "level": "advanced",
+      "title": "走完 initialize → list → call → close 完整会话",
+      "goal": "用低阶 ClientSession + stdio_client 看清会话生命周期，理解高阶 Client 的 async with 背后发生了什么。",
+      "result": {
+        "summary": "按步骤打印 spawn、initialize、list_tools、两次 call_tool，以及关闭会话与传输。",
+        "sample": "1) spawn stdio server\n3) initialize\n   server: LifecycleDemo\n4) list_tools\n   tools: ['ping', 'shout']\n5) call_tool ping\n   result: pong\n8) stdio transport closed (subprocess shutdown)"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": [
+          "examples/_servers/lifecycle_server.py"
+        ]
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/session_lifecycle.py",
+      "input": "调用 ping 与 shout(text='mcp')。",
+      "explain": [
+        {
+          "target": "stdio_client",
+          "text": "spawn 子进程并给出 (read, write) 流；退出上下文时按规范关闭 stdin 并回收进程。"
+        },
+        {
+          "target": "ClientSession.initialize",
+          "text": "完成能力协商；高阶 Client 进入 async with 时已自动完成。"
+        },
+        {
+          "target": "双重 async with",
+          "text": "先关 Session 再关 transport，避免泄漏子进程。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改用高阶 Client",
+          "how": "async with Client(StdioServerParameters(...)) as client: 内部已封装本案例步骤。"
+        },
+        {
+          "change": "加采样回调",
+          "how": "ClientSession(..., sampling_callback=...) 以响应 Server 的 sampling 请求。"
+        }
+      ],
+      "limits": "低阶 API 更灵活也更易漏关资源；日常应用优先高阶 Client。",
+      "refs": [
+        "client-transports",
+        "client",
+        "sdk-home"
+      ],
+      "tags": [
+        "ClientSession",
+        "stdio_client",
+        "initialize",
+        "生命周期"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#session-lifecycle"
+      },
+      "related": [
+        "stdio-echo-tool-server",
+        "client-list-tools",
+        "client-call-tool"
+      ],
+      "code": "\"\"\"低阶 ClientSession + stdio_client：initialize → list → call → 退出关闭。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nimport anyio\nfrom mcp import ClientSession, StdioServerParameters\nfrom mcp.client.stdio import stdio_client\nfrom mcp.types import TextContent\n\nSERVER = Path(__file__).resolve().parent / \"_servers\" / \"lifecycle_server.py\"\n\n\nasync def main() -> None:\n    params = StdioServerParameters(command=sys.executable, args=[str(SERVER)])\n    print(\"1) spawn stdio server\")\n    async with stdio_client(params) as (read, write):\n        print(\"2) open ClientSession\")\n        async with ClientSession(read, write) as session:\n            print(\"3) initialize\")\n            init = await session.initialize()\n            info = init.server_info\n            print(\"   server:\", info.name if info else \"?\")\n            print(\"   protocol:\", init.protocol_version)\n\n            print(\"4) list_tools\")\n            tools = await session.list_tools()\n            print(\"   tools:\", [t.name for t in tools.tools])\n\n            print(\"5) call_tool ping\")\n            result = await session.call_tool(\"ping\")\n            text = \"\"\n            for block in result.content:\n                if isinstance(block, TextContent):\n                    text = block.text\n            print(\"   result:\", text)\n\n            print(\"6) call_tool shout\")\n            shout = await session.call_tool(\"shout\", {\"text\": \"mcp\"})\n            for block in shout.content:\n                if isinstance(block, TextContent):\n                    print(\"   shout:\", block.text)\n\n        print(\"7) ClientSession closed\")\n    print(\"8) stdio transport closed (subprocess shutdown)\")\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stdio-echo-tool-server",
+      "domain": "transport",
+      "group": "stdio",
+      "level": "basic",
+      "title": "用 stdio 启动 Echo Server 并调用 echo 工具",
+      "goal": "演示桌面 Host 最常见的本地连接方式：Client 以子进程启动 Server，通过 stdin/stdout 交换 JSON-RPC，再调用工具。",
+      "result": {
+        "summary": "打印 Server 名称、工具列表，以及 echo 返回的中文原文。",
+        "sample": "server: EchoServer\ntools: ['echo']\necho: 你好，MCP\nis_error: False"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": [
+          "examples/_servers/echo_server.py"
+        ]
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/stdio_echo_tool_server.py",
+      "input": "固定调用 echo(message='你好，MCP')。",
+      "explain": [
+        {
+          "target": "StdioServerParameters",
+          "text": "描述如何启动 Server 子进程：command 为当前 Python，args 指向 echo_server.py。"
+        },
+        {
+          "target": "Client(params)",
+          "text": "async with 进入时 spawn 子进程并完成协议握手；退出时关闭 stdin 并回收进程。"
+        },
+        {
+          "target": "mcp.run(transport='stdio')",
+          "text": "Server 侧默认/显式以 stdio 监听；不得向 stdout 打印调试信息，以免污染协议流。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成自己的工具",
+          "how": "编辑 examples/_servers/echo_server.py，用 @mcp.tool() 注册新函数，再在主脚本 call_tool。"
+        },
+        {
+          "change": "传入环境变量",
+          "how": "StdioServerParameters(..., env={'API_KEY': '...'})；子进程默认不继承完整父环境。"
+        }
+      ],
+      "limits": "stdio Server 的 stdout 专供协议；调试请写 stderr。不涉及云端 LLM。",
+      "refs": [
+        "client-transports",
+        "first-steps",
+        "sdk-home"
+      ],
+      "tags": [
+        "stdio",
+        "Client",
+        "MCPServer",
+        "echo",
+        "子进程"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#stdio-echo-tool-server"
+      },
+      "related": [
+        "client-list-tools",
+        "client-call-tool",
+        "session-lifecycle"
+      ],
+      "code": "\"\"\"stdio 启动 Echo Server，Client 调用 echo 工具。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nimport anyio\nfrom mcp import Client, StdioServerParameters\nfrom mcp.types import TextContent\n\nSERVER = Path(__file__).resolve().parent / \"_servers\" / \"echo_server.py\"\n\n\nasync def main() -> None:\n    params = StdioServerParameters(\n        command=sys.executable,\n        args=[str(SERVER)],\n    )\n    async with Client(params) as client:\n        print(\"server:\", client.server_info.name if client.server_info else \"?\")\n        tools = await client.list_tools()\n        print(\"tools:\", [t.name for t in tools.tools])\n        result = await client.call_tool(\"echo\", {\"message\": \"你好，MCP\"})\n        text = \"\"\n        for block in result.content:\n            if isinstance(block, TextContent):\n                text = block.text\n                break\n        print(\"echo:\", text)\n        print(\"is_error:\", result.is_error)\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tool-error-handling",
+      "domain": "common",
+      "group": "errors",
+      "level": "standard",
+      "title": "用 ToolError 让工具失败变成 is_error 结果",
+      "goal": "理解工具执行失败时协议行为：raise ToolError 不会让 Client 抛异常，而是返回 is_error=True 供模型阅读。",
+      "result": {
+        "summary": "成功查询 Dune；失败查询 Solaris（含错误文案）；未知工具同样 is_error=True。",
+        "sample": "ok is_error: False\nok structured: {'result': 'Frank Herbert'}\nbad is_error: True\nbad content: Error executing tool get_author: 目录中没有书名 'Solaris'\nmissing is_error: True"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install mcp==2.3.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "mcp"
+      ],
+      "run": "python examples/tool_error_handling.py",
+      "input": "三种调用：Dune / Solaris / no_such_tool。",
+      "explain": [
+        {
+          "target": "ToolError",
+          "text": "from mcp.server.mcpserver.exceptions import ToolError；消息会出现在 content，模型可读后重试。"
+        },
+        {
+          "target": "is_error",
+          "text": "务必先检查再信任 structured_content；失败时 structured_content 通常为 None。"
+        },
+        {
+          "target": "不要 return 错误字符串",
+          "text": "return 错误文案会使 is_error=False，看起来像成功。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "协议级拒绝",
+          "how": "raise MCPError(code=INVALID_PARAMS, message=...) 让整个 JSON-RPC 请求失败（模型看不到 content）。"
+        },
+        {
+          "change": "未捕获异常",
+          "how": "普通 Exception 也会变成 is_error=True，但模型侧消息被消毒，详情只进 Server 日志。"
+        }
+      ],
+      "limits": "ToolError 面向「模型可修正」的失败；配置缺失等应用级问题宜用 MCPError。",
+      "refs": [
+        "handling-errors",
+        "client"
+      ],
+      "tags": [
+        "ToolError",
+        "is_error",
+        "错误处理"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+        "evidence": "research/VERIFY.md#tool-error-handling"
+      },
+      "related": [
+        "client-call-tool",
+        "session-lifecycle"
+      ],
+      "code": "\"\"\"演示 ToolError：call_tool 返回 is_error=True 而非抛异常。\"\"\"\n\nfrom __future__ import annotations\n\nimport anyio\nfrom mcp import Client\nfrom mcp.server import MCPServer\nfrom mcp.server.mcpserver.exceptions import ToolError\nfrom mcp.types import TextContent\n\nmcp = MCPServer(\"ErrorDemo\")\n\nCATALOG = {\"Dune\": \"Frank Herbert\", \"Neuromancer\": \"William Gibson\"}\n\n\n@mcp.tool()\ndef get_author(title: str) -> str:\n    \"\"\"按书名查作者；缺失时 raise ToolError。\"\"\"\n    if title not in CATALOG:\n        raise ToolError(f\"目录中没有书名 {title!r}\")\n    return CATALOG[title]\n\n\nasync def main() -> None:\n    async with Client(mcp) as client:\n        ok = await client.call_tool(\"get_author\", {\"title\": \"Dune\"})\n        print(\"ok is_error:\", ok.is_error)\n        print(\"ok structured:\", ok.structured_content)\n\n        bad = await client.call_tool(\"get_author\", {\"title\": \"Solaris\"})\n        print(\"bad is_error:\", bad.is_error)\n        for block in bad.content:\n            if isinstance(block, TextContent):\n                print(\"bad content:\", block.text)\n        print(\"bad structured:\", bad.structured_content)\n\n        missing = await client.call_tool(\"no_such_tool\", {})\n        print(\"missing is_error:\", missing.is_error)\n        for block in missing.content:\n            if isinstance(block, TextContent):\n                print(\"missing content:\", block.text)\n\n\nif __name__ == \"__main__\":\n    anyio.run(main)\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

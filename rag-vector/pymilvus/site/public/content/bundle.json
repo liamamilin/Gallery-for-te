@@ -1,0 +1,584 @@
+{
+  "generated": true,
+  "title": "PyMilvus Gallery",
+  "taxonomy": [
+    {
+      "id": "connect-collection",
+      "name": "连接与集合",
+      "description": "MilvusClient 连接、创建/描述集合。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "connect",
+          "连接"
+        ],
+        [
+          "schema",
+          "集合 schema"
+        ]
+      ]
+    },
+    {
+      "id": "crud-search",
+      "name": "写入检索删除",
+      "description": "insert、search、query、delete。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "insert",
+          "插入"
+        ],
+        [
+          "search",
+          "向量搜索"
+        ],
+        [
+          "query",
+          "标量查询"
+        ],
+        [
+          "delete",
+          "删除"
+        ]
+      ]
+    },
+    {
+      "id": "index-drop",
+      "name": "索引与清理",
+      "description": "创建索引、释放/删除集合。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "index",
+          "索引"
+        ],
+        [
+          "drop",
+          "删除集合"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "Lite uri 与服务器模式切换。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "uri",
+          "连接 URI"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pymilvus": "3.0.4（本库实跑）",
+    "milvus-lite": "3.2.2（本库实跑）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "milvus-docs": {
+      "title": "Milvus Docs",
+      "url": "https://milvus.io/docs"
+    },
+    "pymilvus-client": {
+      "title": "MilvusClient (Python)",
+      "url": "https://milvus.io/docs/install-overview.md"
+    },
+    "milvus-lite": {
+      "title": "Milvus Lite",
+      "url": "https://milvus.io/docs/milvus_lite.md"
+    },
+    "pymilvus-api": {
+      "title": "pymilvus API",
+      "url": "https://milvus.io/api-reference/pymilvus/v2.4.x/About.md"
+    },
+    "pymilvus-github": {
+      "title": "milvus-io/pymilvus",
+      "url": "https://github.com/milvus-io/pymilvus"
+    },
+    "pymilvus-pypi": {
+      "title": "pymilvus PyPI",
+      "url": "https://pypi.org/project/pymilvus/"
+    }
+  },
+  "cases": [
+    {
+      "id": "connect-milvus-lite",
+      "domain": "connect-collection",
+      "group": "connect",
+      "level": "basic",
+      "title": "用本地文件 URI 连接 Milvus Lite",
+      "goal": "MilvusClient(uri=*.db)",
+      "result": {
+        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymilvus"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/milvus_lite.db（自动创建）"
+        ]
+      },
+      "packages": [
+        "pymilvus"
+      ],
+      "run": "python examples/connect_milvus_lite.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "MilvusClient",
+          "text": "MilvusClient(uri=*.db)"
+        },
+        {
+          "target": "uri",
+          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "连远程 Milvus",
+          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+        }
+      ],
+      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "refs": [
+        "milvus-lite"
+      ],
+      "tags": [
+        "MilvusClient"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"用本地文件 URI 连接 Milvus Lite。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _client import make_client, DB\n\n\ndef main() -> None:\n    try:\n        client = make_client()\n    except Exception as e:\n        print(f\"EXTERNAL_REQUIRED: Milvus Lite unavailable: {e}\")\n        print(\"See README for docker milvus / server URI.\")\n        raise SystemExit(2)\n    print(f\"uri={DB} client={type(client).__name__}\")\n    # list collections should work\n    cols = client.list_collections()\n    print(\"collections=\", cols)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-collection-schema",
+      "domain": "connect-collection",
+      "group": "schema",
+      "level": "basic",
+      "title": "创建指定 dimension 的集合",
+      "goal": "create_collection",
+      "result": {
+        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymilvus"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/milvus_lite.db（自动创建）"
+        ]
+      },
+      "packages": [
+        "pymilvus"
+      ],
+      "run": "python examples/create_collection_schema.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "create_collection",
+          "text": "create_collection"
+        },
+        {
+          "target": "uri",
+          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "连远程 Milvus",
+          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+        }
+      ],
+      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "refs": [
+        "pymilvus-client"
+      ],
+      "tags": [
+        "create_collection"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"创建带 id/vector/color 字段的集合。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _client import make_client\n\nNAME = \"gallery_demo\"\n\n\ndef main() -> None:\n    client = make_client()\n    if client.has_collection(NAME):\n        client.drop_collection(NAME)\n    client.create_collection(collection_name=NAME, dimension=4, metric_type=\"COSINE\")\n    assert client.has_collection(NAME)\n    print(\"created\", NAME)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "delete-by-ids",
+      "domain": "crud-search",
+      "group": "delete",
+      "level": "basic",
+      "title": "按 ids 删除实体",
+      "goal": "delete",
+      "result": {
+        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymilvus"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/milvus_lite.db（自动创建）"
+        ]
+      },
+      "packages": [
+        "pymilvus"
+      ],
+      "run": "python examples/delete_by_ids.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "delete",
+          "text": "delete"
+        },
+        {
+          "target": "uri",
+          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "连远程 Milvus",
+          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+        }
+      ],
+      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "refs": [
+        "pymilvus-api"
+      ],
+      "tags": [
+        "delete"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"按 id 删除实体。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _client import make_client\n\nNAME = \"gallery_delete\"\n\n\ndef main() -> None:\n    client = make_client()\n    if client.has_collection(NAME):\n        client.drop_collection(NAME)\n    client.create_collection(collection_name=NAME, dimension=2, metric_type=\"L2\")\n    client.insert(collection_name=NAME, data=[{\"id\": i, \"vector\": [float(i), 0.1]} for i in (1, 2, 3)])\n    client.delete(collection_name=NAME, ids=[2])\n    rows = client.query(collection_name=NAME, filter=\"id >= 0\", output_fields=[\"id\"])\n    ids = sorted(r[\"id\"] for r in rows)\n    print(\"ids=\", ids)\n    assert 2 not in ids\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "drop-collection",
+      "domain": "index-drop",
+      "group": "drop",
+      "level": "basic",
+      "title": "删除集合",
+      "goal": "drop_collection",
+      "result": {
+        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymilvus"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/milvus_lite.db（自动创建）"
+        ]
+      },
+      "packages": [
+        "pymilvus"
+      ],
+      "run": "python examples/drop_collection.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "drop_collection",
+          "text": "drop_collection"
+        },
+        {
+          "target": "uri",
+          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "连远程 Milvus",
+          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+        }
+      ],
+      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "refs": [
+        "pymilvus-api"
+      ],
+      "tags": [
+        "drop_collection"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"drop_collection 删除集合。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _client import make_client\n\nNAME = \"gallery_drop\"\n\n\ndef main() -> None:\n    client = make_client()\n    if client.has_collection(NAME):\n        client.drop_collection(NAME)\n    client.create_collection(collection_name=NAME, dimension=2)\n    client.drop_collection(NAME)\n    assert not client.has_collection(NAME)\n    print(\"dropped\", NAME)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "insert-vectors",
+      "domain": "crud-search",
+      "group": "insert",
+      "level": "basic",
+      "title": "insert 带标量字段的向量行",
+      "goal": "insert",
+      "result": {
+        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymilvus"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/milvus_lite.db（自动创建）"
+        ]
+      },
+      "packages": [
+        "pymilvus"
+      ],
+      "run": "python examples/insert_vectors.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "insert",
+          "text": "insert"
+        },
+        {
+          "target": "uri",
+          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "连远程 Milvus",
+          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+        }
+      ],
+      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "refs": [
+        "pymilvus-api"
+      ],
+      "tags": [
+        "insert"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"向集合 insert 若干向量行。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _client import make_client\n\nNAME = \"gallery_insert\"\n\n\ndef main() -> None:\n    client = make_client()\n    if client.has_collection(NAME):\n        client.drop_collection(NAME)\n    client.create_collection(collection_name=NAME, dimension=4, metric_type=\"L2\")\n    data = [\n        {\"id\": 1, \"vector\": [0.1, 0.2, 0.3, 0.4], \"color\": \"red\"},\n        {\"id\": 2, \"vector\": [0.9, 0.1, 0.0, 0.0], \"color\": \"blue\"},\n    ]\n    res = client.insert(collection_name=NAME, data=data)\n    print(\"insert=\", res)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "list-describe-collections",
+      "domain": "connect-collection",
+      "group": "schema",
+      "level": "basic",
+      "title": "列出并描述集合",
+      "goal": "list/describe_collection",
+      "result": {
+        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymilvus"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/milvus_lite.db（自动创建）"
+        ]
+      },
+      "packages": [
+        "pymilvus"
+      ],
+      "run": "python examples/list_describe_collections.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "describe_collection",
+          "text": "list/describe_collection"
+        },
+        {
+          "target": "uri",
+          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "连远程 Milvus",
+          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+        }
+      ],
+      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "refs": [
+        "pymilvus-api"
+      ],
+      "tags": [
+        "describe_collection"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"列出集合并 describe_collection。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _client import make_client\n\nNAME = \"gallery_desc\"\n\n\ndef main() -> None:\n    client = make_client()\n    if client.has_collection(NAME):\n        client.drop_collection(NAME)\n    client.create_collection(collection_name=NAME, dimension=8, metric_type=\"COSINE\")\n    names = client.list_collections()\n    info = client.describe_collection(NAME)\n    print(\"names=\", names)\n    print(\"desc_keys=\", list(info.keys()) if isinstance(info, dict) else type(info))\n    assert NAME in names\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "query-filter-expr",
+      "domain": "crud-search",
+      "group": "query",
+      "level": "standard",
+      "title": "filter 表达式标量 query",
+      "goal": "query + filter",
+      "result": {
+        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymilvus"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/milvus_lite.db（自动创建）"
+        ]
+      },
+      "packages": [
+        "pymilvus"
+      ],
+      "run": "python examples/query_filter_expr.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "query",
+          "text": "query + filter"
+        },
+        {
+          "target": "uri",
+          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "连远程 Milvus",
+          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+        }
+      ],
+      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "refs": [
+        "pymilvus-api"
+      ],
+      "tags": [
+        "query"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"用 filter 表达式做标量 query。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _client import make_client\n\nNAME = \"gallery_query\"\n\n\ndef main() -> None:\n    client = make_client()\n    if client.has_collection(NAME):\n        client.drop_collection(NAME)\n    client.create_collection(collection_name=NAME, dimension=2, metric_type=\"L2\")\n    client.insert(\n        collection_name=NAME,\n        data=[\n            {\"id\": 1, \"vector\": [0.1, 0.1], \"color\": \"red\"},\n            {\"id\": 2, \"vector\": [0.2, 0.2], \"color\": \"blue\"},\n            {\"id\": 3, \"vector\": [0.3, 0.3], \"color\": \"red\"},\n        ],\n    )\n    rows = client.query(collection_name=NAME, filter='color == \"red\"', output_fields=[\"id\", \"color\"])\n    print(rows)\n    ids = {r[\"id\"] for r in rows}\n    assert ids == {1, 3}\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "search-vectors",
+      "domain": "crud-search",
+      "group": "search",
+      "level": "basic",
+      "title": "向量 search 取 top-2",
+      "goal": "search",
+      "result": {
+        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pymilvus"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/milvus_lite.db（自动创建）"
+        ]
+      },
+      "packages": [
+        "pymilvus"
+      ],
+      "run": "python examples/search_vectors.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "search",
+          "text": "search"
+        },
+        {
+          "target": "uri",
+          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "连远程 Milvus",
+          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+        }
+      ],
+      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "refs": [
+        "milvus-docs"
+      ],
+      "tags": [
+        "search"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "\"\"\"向量 search 取 top-k。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _client import make_client\n\nNAME = \"gallery_search\"\n\n\ndef main() -> None:\n    client = make_client()\n    if client.has_collection(NAME):\n        client.drop_collection(NAME)\n    client.create_collection(collection_name=NAME, dimension=4, metric_type=\"COSINE\")\n    client.insert(\n        collection_name=NAME,\n        data=[\n            {\"id\": 1, \"vector\": [1.0, 0.0, 0.0, 0.0], \"tag\": \"x\"},\n            {\"id\": 2, \"vector\": [0.0, 1.0, 0.0, 0.0], \"tag\": \"y\"},\n            {\"id\": 3, \"vector\": [0.95, 0.05, 0.0, 0.0], \"tag\": \"near\"},\n        ],\n    )\n    hits = client.search(collection_name=NAME, data=[[1.0, 0.0, 0.0, 0.0]], limit=2, output_fields=[\"tag\"])\n    print(hits)\n    assert len(hits[0]) == 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

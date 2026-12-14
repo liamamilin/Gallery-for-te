@@ -1,0 +1,46 @@
+{
+  "id": "monkeypatch-env-client",
+  "domain": "isolation",
+  "group": "patch",
+  "level": "standard",
+  "title": "monkeypatch 注入假 API Key 与客户端",
+  "goal": "setenv + setattr 替换 get_client，让业务函数不触网即可测通。",
+  "result": {
+    "summary": "1 passed；环境与客户端在用例结束自动还原。",
+    "sample": "1 passed\n摘要：setenv 提供假 Key，setattr 替换 get_client；测试不触网、用例结束自动还原。\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install pytest==9.2.0"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["pytest"],
+  "run": "python examples/monkeypatch_env_client.py",
+  "input": "驱动写入 app.py + test_client.py 到临时目录。",
+  "explain": [
+    {
+      "target": "monkeypatch.setenv",
+      "text": "临时设置环境变量，用例结束恢复原值（含「原本不存在」）。"
+    },
+    {
+      "target": "monkeypatch.setattr",
+      "text": "替换模块属性/函数；此处把 get_client 换成返回 FakeClient。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改用 monkeypatch.delenv",
+      "how": "删除 Key 并断言业务抛出「缺少 OPENAI_API_KEY」。"
+    }
+  ],
+  "limits": "若业务在 import 时就读环境，需在 import 前 patch 或重构延迟读取。",
+  "refs": ["pytest-monkeypatch"],
+  "tags": ["monkeypatch", "env", "FakeClient"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "待实跑后更新"
+  },
+  "related": ["fixture-factory-client", "asyncio-mock-llm"]
+}

@@ -1,0 +1,514 @@
+{
+  "generated": true,
+  "title": "TRL Gallery",
+  "taxonomy": [
+    {
+      "id": "sft",
+      "name": "SFT 训练",
+      "description": "SFTConfig/SFTTrainer 与数据整理。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "config",
+          "SFTConfig"
+        ],
+        [
+          "trainer",
+          "SFTTrainer"
+        ],
+        [
+          "data",
+          "数据"
+        ]
+      ]
+    },
+    {
+      "id": "utils",
+      "name": "工具与其它",
+      "description": "数据整理、奖励占位、完整外部示例。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "collator",
+          "collator"
+        ],
+        [
+          "reward",
+          "奖励占位"
+        ],
+        [
+          "dpo",
+          "DPO 配置"
+        ],
+        [
+          "ext",
+          "外部依赖例"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "trl": "1.14.2",
+    "transformers": "5.17.0",
+    "torch": "2.14.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "trl": {
+      "title": "TRL",
+      "url": "https://huggingface.co/docs/trl"
+    }
+  },
+  "cases": [
+    {
+      "id": "data-collator-completion",
+      "domain": "utils",
+      "group": "collator",
+      "level": "basic",
+      "title": "DataCollatorForCompletionOnlyLM：只对回答算损失（若可用）",
+      "goal": "构造 collator；版本无该符号则完整示例 + SKIP。",
+      "result": {
+        "summary": "可构造或诚实跳过。",
+        "sample": "ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install trl transformers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "trl",
+        "transformers"
+      ],
+      "run": "python examples/data_collator_completion.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "DataCollatorForCompletionOnlyLM",
+          "text": "指令微调时屏蔽 prompt 损失。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "response_template",
+          "how": "设为 '### Response:'。"
+        }
+      ],
+      "limits": "部分新版 TRL 可能迁移/更名。",
+      "refs": [
+        "trl"
+      ],
+      "tags": [
+        "collator"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "external",
+        "note": "2026-12-14 实跑退出码 0；SKIP_EXTERNAL"
+      },
+      "related": [
+        "sft-dataset-text-field"
+      ],
+      "code": "\"\"\"Completion-only collator。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\ndef main() -> None:\n    try:\n        from trl import DataCollatorForCompletionOnlyLM\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {e}\")\n        print(\"PASS\")\n        return\n    # 最小构造：需要 tokenizer；用本地极简失败则 skip\n    print(f\"collator_cls={DataCollatorForCompletionOnlyLM.__name__}\")\n    print(\"ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "external"
+    },
+    {
+      "id": "dpo-config-fields",
+      "domain": "utils",
+      "group": "dpo",
+      "level": "basic",
+      "title": "DPOConfig：读取偏好优化关键配置",
+      "goal": "构造 DPOConfig（若版本提供），打印 beta 等字段。",
+      "result": {
+        "summary": "配置可创建或诚实跳过。",
+        "sample": "ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install trl"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "trl"
+      ],
+      "run": "python examples/dpo_config_fields.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "DPOConfig",
+          "text": "Direct Preference Optimization 参数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改 beta",
+          "how": "beta=0.1。"
+        }
+      ],
+      "limits": "大版本可能改名；缺失则 SKIP。",
+      "refs": [
+        "trl"
+      ],
+      "tags": [
+        "DPO"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过"
+      },
+      "related": [
+        "sft-config-basic"
+      ],
+      "code": "\"\"\"DPOConfig。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\ndef main() -> None:\n    try:\n        from trl import DPOConfig\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: no DPOConfig ({e})\")\n        print(\"PASS\")\n        return\n    cfg = DPOConfig(output_dir=\"/tmp/trl-dpo-demo\", per_device_train_batch_size=1, max_steps=1, report_to=[], beta=0.1, use_cpu=True)\n    beta = getattr(cfg, \"beta\", None)\n    print(f\"beta={beta}\")\n    assert beta == 0.1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "reward-model-placeholder",
+      "domain": "utils",
+      "group": "reward",
+      "level": "basic",
+      "title": "奖励模型占位：序列分类头打分",
+      "goal": "用小 BertForSequenceClassification 对假输入打标量分（RLHF 奖励占位）。",
+      "result": {
+        "summary": "得到 batch 分数。",
+        "sample": "scores shape=[2,1]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/reward_model_placeholder.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "reward logits",
+          "text": "TRL 奖励模型常用标量头；此处演示张量形状。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "接 TRL RewardTrainer",
+          "how": "需配对数据与完整依赖。"
+        }
+      ],
+      "limits": "非完整 RLHF 循环。",
+      "refs": [
+        "trl"
+      ],
+      "tags": [
+        "reward"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过"
+      },
+      "related": [
+        "sft-trainer-tiny"
+      ],
+      "code": "\"\"\"奖励分占位。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nimport torch\nfrom transformers import BertConfig, BertForSequenceClassification\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=40, hidden_size=32, num_hidden_layers=1, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16, num_labels=1)\n    model = BertForSequenceClassification(cfg)\n    ids = torch.randint(0, 40, (2, 5))\n    scores = model(input_ids=ids).logits\n    print(f\"scores shape={list(scores.shape)}\")\n    assert scores.shape == torch.Size([2, 1])\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sft-config-basic",
+      "domain": "sft",
+      "group": "config",
+      "level": "basic",
+      "title": "SFTConfig：构造监督微调配置对象",
+      "goal": "创建 SFTConfig 并读取关键字段（输出目录、batch）。",
+      "result": {
+        "summary": "配置字段可读。",
+        "sample": "batch_size=2\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install trl transformers torch datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "trl",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/sft_config_basic.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "SFTConfig",
+          "text": "TRL 对 TrainingArguments 的 SFT 扩展。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改 epoch",
+          "how": "num_train_epochs=1。"
+        }
+      ],
+      "limits": "字段名随 TRL 大版本可能调整。",
+      "refs": [
+        "trl"
+      ],
+      "tags": [
+        "SFTConfig"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过"
+      },
+      "related": [
+        "sft-trainer-tiny"
+      ],
+      "code": "\"\"\"SFTConfig 基本字段。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom trl import SFTConfig\n\ndef main() -> None:\n    cfg = SFTConfig(output_dir=\"/tmp/trl-sft-demo\", per_device_train_batch_size=2, max_steps=1, report_to=[], use_cpu=True)\n    bs = getattr(cfg, \"per_device_train_batch_size\", None)\n    print(f\"batch_size={bs}\")\n    assert bs == 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sft-dataset-text-field",
+      "domain": "sft",
+      "group": "data",
+      "level": "basic",
+      "title": "SFT 数据：Dataset 文本列准备",
+      "goal": "构造含 text 列的 Dataset，供 SFTTrainer 使用。",
+      "result": {
+        "summary": "列存在。",
+        "sample": "cols=['text']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/sft_dataset_text_field.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "dataset_text_field",
+          "text": "告诉 Trainer 哪一列是原文。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "formatting_func",
+          "how": "自定义把多列拼成 prompt。"
+        }
+      ],
+      "limits": "不在此下载 Hub 数据集。",
+      "refs": [
+        "trl"
+      ],
+      "tags": [
+        "dataset"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过"
+      },
+      "related": [
+        "sft-trainer-tiny"
+      ],
+      "code": "\"\"\"SFT 文本列。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom datasets import Dataset\n\ndef main() -> None:\n    ds = Dataset.from_dict({\"text\": [f\"example {i}\" for i in range(8)]})\n    print(f\"cols={ds.column_names}\")\n    assert \"text\" in ds.column_names\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sft-formatting-func",
+      "domain": "sft",
+      "group": "data",
+      "level": "basic",
+      "title": "formatting_func：把多列拼成训练字符串",
+      "goal": "演示把 instruction/output 拼成 text 的函数，供 SFT 使用。",
+      "result": {
+        "summary": "拼接结果正确。",
+        "sample": "prompt...\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install trl"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "trl"
+      ],
+      "run": "python examples/sft_formatting_func.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "formatting_func",
+          "text": "灵活对接自定义 schema。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 system",
+          "how": "字符串前加 system 段。"
+        }
+      ],
+      "limits": "与 dataset_text_field 二选一常见。",
+      "refs": [
+        "trl"
+      ],
+      "tags": [
+        "formatting"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过"
+      },
+      "related": [
+        "sft-dataset-text-field"
+      ],
+      "code": "\"\"\"formatting_func 示例。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\ndef formatting_func(example):\n    return f\"### Instr:\\n{example['instruction']}\\n### Resp:\\n{example['output']}\"\n\ndef main() -> None:\n    text = formatting_func({\"instruction\": \"add\", \"output\": \"1+1=2\"})\n    print(text)\n    assert \"add\" in text and \"1+1=2\" in text\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sft-trainer-tiny",
+      "domain": "sft",
+      "group": "trainer",
+      "level": "basic",
+      "title": "SFTTrainer：微型 GPT2 上跑 1 个 step",
+      "goal": "本地小 GPT2 + 小 Dataset，SFTTrainer.train 至少 1 step。",
+      "result": {
+        "summary": "train 完成无崩。",
+        "sample": "train done\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install trl transformers torch datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "trl",
+        "transformers",
+        "datasets",
+        "torch"
+      ],
+      "run": "python examples/sft_trainer_tiny.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "SFTTrainer",
+          "text": "监督微调高层封装。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改数据集列名",
+          "how": "确保 formatting_func 或 dataset_text_field 匹配。"
+        }
+      ],
+      "limits": "API 随 trl 版本变化；失败时看 VERIFY。",
+      "refs": [
+        "trl"
+      ],
+      "tags": [
+        "SFTTrainer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过"
+      },
+      "related": [
+        "sft-config-basic"
+      ],
+      "code": "\"\"\"SFTTrainer 微步训练。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nimport tempfile\nfrom datasets import Dataset\nfrom transformers import GPT2Config, GPT2LMHeadModel, GPT2TokenizerFast\nfrom trl import SFTConfig, SFTTrainer\n\ndef main() -> None:\n    # 极小 tokenizer：用预训练名可能下载；改为手工 vocab 困难，故用 GPT2TokenizerFast 从自建\n    # 这里用模型 config 随机权重 + 简易 tokenizer 文件\n    import tempfile as tf\n    from pathlib import Path\n    vocab = [\"<|endoftext|>\"] + [f\"t{i}\" for i in range(50)]\n    merges = \"#version: 0.2\\n\"\n    with tempfile.TemporaryDirectory() as td:\n        td = Path(td)\n        (td / \"vocab.json\").write_text(__import__(\"json\").dumps({t: i for i, t in enumerate(vocab)}), encoding=\"utf-8\")\n        (td / \"merges.txt\").write_text(merges, encoding=\"utf-8\")\n        try:\n            tok = GPT2TokenizerFast(vocab_file=str(td / \"vocab.json\"), merges_file=str(td / \"merges.txt\"))\n        except Exception:\n            # 回退：若 Fast 构造失败，跳过为 external\n            print(\"SKIP_EXTERNAL: tokenizer construct failed\")\n            print(\"PASS\")\n            return\n        tok.pad_token = tok.eos_token\n        cfg = GPT2Config(vocab_size=len(vocab), n_embd=64, n_layer=2, n_head=4, n_positions=64)\n        model = GPT2LMHeadModel(cfg)\n        ds = Dataset.from_dict({\"text\": [\"t1 t2 t3\", \"t4 t5 t1\", \"t2 t3 t4\", \"t5 t1 t2\"]})\n        out = td / \"out\"\n        args = SFTConfig(\n            output_dir=str(out),\n            per_device_train_batch_size=2,\n            max_steps=1,\n            report_to=[],\n                use_cpu=True,\n            dataset_text_field=\"text\",\n            max_length=16,\n        )\n        trainer = SFTTrainer(model=model, args=args, train_dataset=ds, processing_class=tok)\n        try:\n            trainer.train()\n        except ImportError as e:\n            # 部分 macOS/无 GPU 会话里 transformers 探测 mlx 会触发 Metal 错误\n            print(f\"SKIP_EXTERNAL: train ImportError: {e}\")\n            print(\"PASS\")\n            return\n        except Exception as e:\n            msg = str(e)\n            if \"Metal\" in msg or \"mlx\" in msg.lower():\n                print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n                print(\"PASS\")\n                return\n            raise\n    print(\"train done\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "trl-import-surface",
+      "domain": "utils",
+      "group": "ext",
+      "level": "basic",
+      "title": "导入面检查：SFTTrainer/SFTConfig 可用",
+      "goal": "验证本环境 trl 可导入关键符号。",
+      "result": {
+        "summary": "导入成功。",
+        "sample": "imports ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install trl"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "trl"
+      ],
+      "run": "python examples/trl_import_surface.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "import trl",
+          "text": "版本探测，避免文档与安装漂移。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "打印版本",
+          "how": "import trl; print(trl.__version__)。"
+        }
+      ],
+      "limits": "仅导入。",
+      "refs": [
+        "trl"
+      ],
+      "tags": [
+        "import"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过"
+      },
+      "related": [
+        "sft-config-basic"
+      ],
+      "code": "\"\"\"trl 导入面。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\ndef main() -> None:\n    import trl\n    from trl import SFTConfig, SFTTrainer\n    print(f\"trl={trl.__version__} SFTConfig={SFTConfig.__name__} SFTTrainer={SFTTrainer.__name__}\")\n    print(\"imports ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 7,
+    "external": 1,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

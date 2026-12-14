@@ -1,0 +1,69 @@
+{
+  "id": "tool-error-handling",
+  "domain": "common",
+  "group": "errors",
+  "level": "standard",
+  "title": "用 ToolError 让工具失败变成 is_error 结果",
+  "goal": "理解工具执行失败时协议行为：raise ToolError 不会让 Client 抛异常，而是返回 is_error=True 供模型阅读。",
+  "result": {
+    "summary": "成功查询 Dune；失败查询 Solaris（含错误文案）；未知工具同样 is_error=True。",
+    "sample": "ok is_error: False\nok structured: {'result': 'Frank Herbert'}\nbad is_error: True\nbad content: Error executing tool get_author: 目录中没有书名 'Solaris'\nmissing is_error: True"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install mcp==2.3.0"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "mcp"
+  ],
+  "run": "python examples/tool_error_handling.py",
+  "input": "三种调用：Dune / Solaris / no_such_tool。",
+  "explain": [
+    {
+      "target": "ToolError",
+      "text": "from mcp.server.mcpserver.exceptions import ToolError；消息会出现在 content，模型可读后重试。"
+    },
+    {
+      "target": "is_error",
+      "text": "务必先检查再信任 structured_content；失败时 structured_content 通常为 None。"
+    },
+    {
+      "target": "不要 return 错误字符串",
+      "text": "return 错误文案会使 is_error=False，看起来像成功。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "协议级拒绝",
+      "how": "raise MCPError(code=INVALID_PARAMS, message=...) 让整个 JSON-RPC 请求失败（模型看不到 content）。"
+    },
+    {
+      "change": "未捕获异常",
+      "how": "普通 Exception 也会变成 is_error=True，但模型侧消息被消毒，详情只进 Server 日志。"
+    }
+  ],
+  "limits": "ToolError 面向「模型可修正」的失败；配置缺失等应用级问题宜用 MCPError。",
+  "refs": [
+    "handling-errors",
+    "client"
+  ],
+  "tags": [
+    "ToolError",
+    "is_error",
+    "错误处理"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+    "evidence": "research/VERIFY.md#tool-error-handling"
+  },
+  "related": [
+    "client-call-tool",
+    "session-lifecycle"
+  ]
+}

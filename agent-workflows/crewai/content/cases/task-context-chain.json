@@ -1,0 +1,62 @@
+{
+  "id": "task-context-chain",
+  "domain": "tasks",
+  "group": "context",
+  "level": "basic",
+  "title": "用 Task.context 把上游事实传给下游总结",
+  "goal": "抽取员先抽事实短语，总结员只依据 context 写一句包含指定词的中文结论。",
+  "result": {
+    "summary": "打印上游 raw 与最终总结。",
+    "sample": "UPSTREAM: 小明 / 社区图书馆 / 辅导数学\nFINAL: 小明在图书馆坚持辅导小学生数学。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install crewai"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_llm.py"
+    ]
+  },
+  "packages": [
+    "crewai"
+  ],
+  "run": "python examples/task_context_chain.py",
+  "input": "固定源句（小明义务辅导）",
+  "explain": [
+    {
+      "target": "Task.context",
+      "text": "传入上游 Task 对象列表；框架把其 raw 拼进下游提示的 context 段。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "加第三环",
+      "how": "新建 Task，context=[summary_task]，做翻译或润色。"
+    }
+  ],
+  "limits": "context 只注入文本，不保证模型一定引用；需在 description 中明确要求。",
+  "refs": [
+    "tasks",
+    "crews"
+  ],
+  "tags": [
+    "Task",
+    "context",
+    "链式"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑：FINAL 含小明/图书馆/数学",
+    "evidence": "research/build-a/VERIFY.md#task-context-chain"
+  },
+  "related": [
+    "first-sequential-crew"
+  ]
+}

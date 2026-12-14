@@ -1,0 +1,67 @@
+{
+  "id": "summarize-fixed-bullets",
+  "domain": "extraction",
+  "group": "rewrite",
+  "level": "basic",
+  "title": "把短会议稿收成恰好三条中文要点",
+  "goal": "用 structured output 约束 bullets 列表长度为 3，对会议草稿生成固定条数中文要点并打印。",
+  "result": {
+    "summary": "终端打印恰好三行以 - 开头的中文要点。",
+    "sample": "- 发版窗口\\n- 回滚预案\\n- 值班表更新"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-openai pydantic"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": []
+  },
+  "packages": [
+    "langchain-openai",
+    "pydantic"
+  ],
+  "run": "python examples/summarize_fixed_bullets.py",
+  "input": "固定会议草稿：「讨论了发版窗口、回滚预案，以及值班表更新。」",
+  "explain": [
+    {
+      "target": "BulletSummary.bullets",
+      "text": "用 Pydantic 列表字段承载要点；field_validator 校验恰好 N 条。"
+    },
+    {
+      "target": "with_structured_output(..., method='json_schema')",
+      "text": "比纯字符串提示更稳地固定条数；避免手写解析 - 前缀。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改成五条要点",
+      "how": "改 N_BULLETS=5，并同步 Field description 与 system 文案。"
+    }
+  ],
+  "limits": "本例假设短草稿；长文需先分块再 map-merge。摘要可能改写措辞，但不应虚构原文没有的事项。",
+  "refs": [
+    "structured-output",
+    "openai",
+    "prompts"
+  ],
+  "tags": [
+    "摘要",
+    "会议",
+    "要点"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 用 Ollama qwen3.5:9b-mlx + BulletSummary structured list 实跑通过，恰好 3 条",
+    "evidence": "- 讨论了发版窗口。\\n- 讨论了回滚预案。\\n- 讨论了值班表更新。"
+  },
+  "related": [
+    "basic-pydantic-extract",
+    "classify-ticket-literal"
+  ]
+}

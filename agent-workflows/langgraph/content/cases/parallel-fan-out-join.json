@@ -1,0 +1,66 @@
+{
+  "id": "parallel-fan-out-join",
+  "domain": "parallel",
+  "group": "fanout",
+  "level": "basic",
+  "title": "并行检查库存与配送后合并成一条摘要",
+  "goal": "用 StateGraph 固定多出边让 stock 与 delivery 同超步并行，再多入边 join 合并笔记。",
+  "result": {
+    "summary": "合并后的 summary 同时含库存与配送结论。",
+    "sample": "缺货；配送较慢"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/parallel_fan_out_join.py",
+  "input": "stock=0、days=7；无交互。",
+  "explain": [
+    {
+      "target": "START 多出边",
+      "text": "对 stock 与 delivery 各 add_edge(START, ...)，同一 super-step 并行执行。"
+    },
+    {
+      "target": "多入边 join",
+      "text": "add_edge(['stock','delivery'], 'join') 等待两边都完成后进入 join。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加第三路并行检查",
+      "how": "新增 risk 节点，START 再连一条边，join 入边列表加上 risk。"
+    },
+    {
+      "change": "动态数量并行",
+      "how": "改用 Send map-reduce（见 map-reduce-send），不要硬编码多出边。"
+    }
+  ],
+  "limits": "固定并行边适合已知分支数；动态列表请用 Send。勿用 RunnableParallel 冒充图并行。",
+  "refs": [
+    "langgraph",
+    "graph-api",
+    "workflows-agents"
+  ],
+  "tags": [
+    "并行",
+    "fan-out",
+    "join",
+    "StateGraph"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "无模型；并行 join 通过 → 缺货；配送较慢"
+  },
+  "related": [
+    "map-reduce-send",
+    "basic-linear-graph"
+  ]
+}

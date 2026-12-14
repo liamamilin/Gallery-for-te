@@ -1,0 +1,81 @@
+{
+  "id": "agent-hitl-refund",
+  "domain": "agents",
+  "group": "controlled",
+  "level": "standard",
+  "title": "退款工具调用前用 HITL 中间件等待批准",
+  "goal": "模型提出 refund 时由 HumanInTheLoopMiddleware 中断；Command(resume=approve) 后才执行退款副作用。",
+  "result": {
+    "summary": "第一次 invoke 打印 paused_payload；批准前 REFUNDS 为空，批准后含 A100/500，并打印最终中文答复。",
+    "sample": "paused_payload {...action_requests...}\\nrefunds_before_approve []\\nrefunds_after_approve [{'order_id': 'A100', 'amount': 500}]"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langgraph"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1（本地 Ollama，可选）",
+      "OPENAI_API_KEY=ollama（本地）或云端 Key",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认，可覆盖）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langgraph"
+  ],
+  "run": "python examples/agent_hitl_refund.py",
+  "input": "固定用户消息：给订单 A100 退款 500 元；脚本自动 approve。",
+  "explain": [
+    {
+      "target": "HumanInTheLoopMiddleware",
+      "text": "interrupt_on 声明 refund 需人工决策；这是 create_agent 官方 HITL 路径，不是裸 StateGraph interrupt 教学。"
+    },
+    {
+      "target": "checkpointer + Command(resume)",
+      "text": "HITL 依赖 checkpointer 与 thread_id；resume 传入 decisions 列表（batched 默认模式）。"
+    },
+    {
+      "target": "refund 副作用",
+      "text": "工具内写入内存账本；批准前列表必须为空，证明中断发生在工具执行前。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "拒绝退款",
+      "how": "Command(resume={\"decisions\": [{\"type\": \"reject\", \"message\": \"金额超限\"}]})。"
+    },
+    {
+      "change": "per_call 模式",
+      "how": "HumanInTheLoopMiddleware(..., interrupt_mode=\"per_call\")，按 interrupt.id 回答单个 Decision。"
+    }
+  ],
+  "limits": "演示用 InMemorySaver；需支持 tool calling 的模型。与 workflows 域 human-approve-action（裸 interrupt）对照，勿混为一谈。",
+  "refs": [
+    "create-agent",
+    "interrupts",
+    "persistence",
+    "tools"
+  ],
+  "tags": [
+    "HITL",
+    "HumanInTheLoopMiddleware",
+    "退款",
+    "middleware"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 用本机 Ollama qwen3.5:9b-mlx 实跑通过；批准前 REFUNDS 空，批准后写入 A100/500",
+    "evidence": "research/build-w2a/VERIFY.md#agent-hitl-refund"
+  },
+  "related": [
+    "human-approve-action",
+    "weather-tool-agent",
+    "agent-structured-ticket"
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "openai-compatible-env",
+  "domain": "client-setup",
+  "group": "openai-env",
+  "level": "basic",
+  "title": "用 OPENAI_API_KEY / BASE / MODEL 接任意 OpenAI 兼容网关",
+  "goal": "按环境变量约定组装 OpenAI(...) 再 from_openai；无 Key 时明确降级 Mock，有 Key 时指向兼容 Chat Completions 端点。",
+  "result": {
+    "summary": "打印三件套探测结果；抽出 Contact(韩梅梅, han@example.com)；请求 model 字段等于 OPENAI_MODEL（默认 gpt-4o-mini）。",
+    "sample": "环境探测:\n  OPENAI_API_KEY  : 未设置 → Mock\n  OPENAI_API_BASE : (默认官方/SDK 内置)\n  OPENAI_MODEL    : gpt-4o-mini\n结果: {'name': '韩梅梅', 'email': 'han@example.com'}\n实际请求 model 字段: gpt-4o-mini\nOK: 客户端按环境变量组装；无 Key 时降级 Mock，有 Key 时指向兼容网关"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install instructor openai pydantic"],
+    "env": [
+      "OPENAI_API_KEY：真实模式必填",
+      "OPENAI_API_BASE 或 OPENAI_BASE_URL：兼容网关根路径，如 https://api.openai.com/v1",
+      "OPENAI_MODEL：模型名，默认 gpt-4o-mini"
+    ],
+    "files": []
+  },
+  "packages": ["instructor", "openai", "pydantic"],
+  "run": "python examples/openai_compatible_env.py",
+  "input": "脚本内置联系人短句；网关与模型完全由环境变量决定。",
+  "explain": [
+    {
+      "target": "OPENAI_API_BASE / OPENAI_BASE_URL",
+      "text": "二者任一即可；传入 OpenAI(base_url=...)。为 None 时 SDK 使用默认官方地址。"
+    },
+    {
+      "target": "OPENAI_MODEL",
+      "text": "只是 create(model=...) 的字符串；兼容网关常要求自己的模型 id（如本地部署名）。"
+    },
+    {
+      "target": "USE_MOCK = not API_KEY",
+      "text": "本 Gallery 的统一约定：没 Key 不假装连外网，改走 MockTransport，并在输出标明。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "接本地 vLLM / 代理",
+      "how": "export OPENAI_API_BASE=http://127.0.0.1:8000/v1 OPENAI_API_KEY=dummy OPENAI_MODEL=your-model"
+    },
+    {
+      "change": "改用 from_provider",
+      "how": "新版文档推荐 instructor.from_provider(\"openai/...\")；接自定义 base_url 时 from_openai 更直观。"
+    }
+  ],
+  "limits": "「兼容」只保证 Chat Completions 形态接近；tool calling / json_object / 流式细节因网关而异，需实测。",
+  "refs": ["instructor-openai", "instructor-quickstart", "instructor-home"],
+  "tags": ["OPENAI_API_KEY", "OPENAI_API_BASE", "OPENAI_MODEL", "兼容网关", "环境变量"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "partial",
+    "note": "2026-12-14 无 API Key，验证了环境探测与 Mock 组装路径；未连接真实外部网关。",
+    "evidence": "reports/logs/openai_compatible_env.log"
+  },
+  "related": ["extract-basic-user-info", "mode-json-vs-tools"]
+}

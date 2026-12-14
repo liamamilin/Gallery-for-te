@@ -1,0 +1,592 @@
+{
+  "generated": true,
+  "title": "PyTorch Gallery",
+  "taxonomy": [
+    {
+      "id": "tensor",
+      "name": "张量与设备",
+      "description": "创建张量、运算、device 选择。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "ops",
+          "张量运算"
+        ],
+        [
+          "device",
+          "device"
+        ]
+      ]
+    },
+    {
+      "id": "autograd",
+      "name": "自动微分",
+      "description": "requires_grad、backward、no_grad。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "grad",
+          "backward"
+        ],
+        [
+          "infer",
+          "no_grad"
+        ]
+      ]
+    },
+    {
+      "id": "nn",
+      "name": "模块与训练",
+      "description": "nn.Module、损失优化、小循环、DataLoader、保存。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "module",
+          "nn.Module"
+        ],
+        [
+          "train",
+          "训练循环"
+        ],
+        [
+          "data",
+          "DataLoader"
+        ],
+        [
+          "ckpt",
+          "保存加载"
+        ],
+        [
+          "optim",
+          "loss/optim"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "torch": "2.14.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "torch": {
+      "title": "PyTorch",
+      "url": "https://pytorch.org/docs/stable/index.html"
+    },
+    "torch-nn": {
+      "title": "torch.nn",
+      "url": "https://pytorch.org/docs/stable/nn.html"
+    },
+    "torch-data": {
+      "title": "DataLoader",
+      "url": "https://pytorch.org/docs/stable/data.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "autograd-backward",
+      "domain": "autograd",
+      "group": "grad",
+      "level": "basic",
+      "title": "autograd：标量损失 backward 得梯度",
+      "goal": "y = (x**2).sum()；backward 后检查 x.grad。",
+      "result": {
+        "summary": "grad == 2x。",
+        "sample": "grad=tensor([2., 4.])\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/autograd_backward.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "requires_grad",
+          "text": "追踪运算以便反向。"
+        },
+        {
+          "target": "backward",
+          "text": "从标量反传填充 .grad。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "retain_graph",
+          "how": "多次 backward 需 retain_graph=True。"
+        }
+      ],
+      "limits": "非标量需 grad_tensors。",
+      "refs": [
+        "torch"
+      ],
+      "tags": [
+        "autograd"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "no-grad-inference"
+      ],
+      "code": "\"\"\"autograd backward。\"\"\"\nimport torch\n\ndef main() -> None:\n    x = torch.tensor([1.0, 2.0], requires_grad=True)\n    y = (x ** 2).sum()\n    y.backward()\n    print(f\"grad={x.grad}\")\n    assert torch.allclose(x.grad, torch.tensor([2.0, 4.0]))\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dataloader-batch",
+      "domain": "nn",
+      "group": "data",
+      "level": "basic",
+      "title": "DataLoader：TensorDataset 按 batch 迭代",
+      "goal": "构造 TensorDataset，DataLoader batch_size=4 迭代。",
+      "result": {
+        "summary": "批次数与末批 shape 正确。",
+        "sample": "batches=3\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/dataloader_batch.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "DataLoader",
+          "text": "批采样、打乱、多进程加载（num_workers）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "shuffle",
+          "how": "DataLoader(..., shuffle=True)。"
+        }
+      ],
+      "limits": "num_workers>0 在 notebook/部分平台需注意。",
+      "refs": [
+        "torch-data"
+      ],
+      "tags": [
+        "DataLoader"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "tiny-train-loop-cpu"
+      ],
+      "code": "\"\"\"DataLoader 批迭代。\"\"\"\nimport torch\nfrom torch.utils.data import DataLoader, TensorDataset\n\ndef main() -> None:\n    x = torch.arange(10).float().unsqueeze(1)\n    y = x * 2\n    loader = DataLoader(TensorDataset(x, y), batch_size=4)\n    batches = list(loader)\n    print(f\"batches={len(batches)} last={batches[-1][0].shape}\")\n    assert len(batches) == 3 and batches[-1][0].shape[0] == 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "device-cpu-select",
+      "domain": "tensor",
+      "group": "device",
+      "level": "basic",
+      "title": "device 选择：优先 CUDA 否则 CPU",
+      "goal": "检测 cuda 可用性并把张量放到选定 device。",
+      "result": {
+        "summary": "打印 device；张量 device 一致。",
+        "sample": "device=cpu\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/device_cpu_select.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "torch.device",
+          "text": "统一描述 cpu/cuda:0。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制 CPU",
+          "how": "device = torch.device('cpu')。"
+        }
+      ],
+      "limits": "本 gallery 默认 CPU 可复现。",
+      "refs": [
+        "torch"
+      ],
+      "tags": [
+        "device"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "tensor-basics-ops"
+      ],
+      "code": "\"\"\"device 选择。\"\"\"\nimport torch\n\ndef main() -> None:\n    device = torch.device(\"cuda\" if torch.cuda.is_available() else \"cpu\")\n    x = torch.ones(2, device=device)\n    print(f\"device={device}\")\n    assert x.device.type == device.type\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "loss-optimizer-step",
+      "domain": "nn",
+      "group": "optim",
+      "level": "basic",
+      "title": "损失与优化器：CrossEntropy + Adam 单步",
+      "goal": "对随机 logits/标签做一步 Adam，确认参数变化。",
+      "result": {
+        "summary": "参数在 step 后改变。",
+        "sample": "changed=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/loss_optimizer_step.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "CrossEntropyLoss",
+          "text": "分类常用损失，输入为未归一化 logits。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 weight_decay",
+          "how": "Adam(..., weight_decay=1e-4)。"
+        }
+      ],
+      "limits": "单步只为演示 API。",
+      "refs": [
+        "torch-nn"
+      ],
+      "tags": [
+        "optimizer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "tiny-train-loop-cpu"
+      ],
+      "code": "\"\"\"loss + optimizer 单步。\"\"\"\nimport torch\nimport torch.nn as nn\n\ndef main() -> None:\n    torch.manual_seed(0)\n    m = nn.Linear(4, 3)\n    before = m.weight.detach().clone()\n    opt = torch.optim.Adam(m.parameters(), lr=1e-2)\n    loss = nn.CrossEntropyLoss()(m(torch.randn(8, 4)), torch.randint(0, 3, (8,)))\n    opt.zero_grad()\n    loss.backward()\n    opt.step()\n    changed = not torch.allclose(before, m.weight)\n    print(f\"changed={changed}\")\n    assert changed\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "nn-module-forward",
+      "domain": "nn",
+      "group": "module",
+      "level": "basic",
+      "title": "nn.Module：自定义两层 MLP 前向",
+      "goal": "定义 TinyMLP，输入 (4,8) 得到 (4,2)。",
+      "result": {
+        "summary": "输出 shape 正确。",
+        "sample": "torch.Size([4, 2])\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/nn_module_forward.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "nn.Module",
+          "text": "参数注册与 forward 约定。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 Dropout",
+          "how": "self.drop = nn.Dropout(0.1)。"
+        }
+      ],
+      "limits": "训练模式/评估模式影响 Dropout/BN。",
+      "refs": [
+        "torch-nn"
+      ],
+      "tags": [
+        "nn.Module"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "tiny-train-loop-cpu"
+      ],
+      "code": "\"\"\"nn.Module 前向。\"\"\"\nimport torch\nimport torch.nn as nn\n\nclass TinyMLP(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.net = nn.Sequential(nn.Linear(8, 16), nn.ReLU(), nn.Linear(16, 2))\n\n    def forward(self, x):\n        return self.net(x)\n\ndef main() -> None:\n    m = TinyMLP()\n    y = m(torch.randn(4, 8))\n    print(y.shape)\n    assert y.shape == torch.Size([4, 2])\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "no-grad-inference",
+      "domain": "autograd",
+      "group": "infer",
+      "level": "basic",
+      "title": "torch.no_grad：推理禁用梯度跟踪",
+      "goal": "在 no_grad 下前向，确认输出无 requires_grad。",
+      "result": {
+        "summary": "推理张量不建图。",
+        "sample": "requires_grad=False\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/no_grad_inference.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "no_grad",
+          "text": "上下文内运算不记录梯度，省内存加速。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "inference_mode",
+          "how": "torch.inference_mode() 更彻底。"
+        }
+      ],
+      "limits": "该上下文内不能 backward。",
+      "refs": [
+        "torch"
+      ],
+      "tags": [
+        "no_grad"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "autograd-backward"
+      ],
+      "code": "\"\"\"no_grad 推理。\"\"\"\nimport torch\nimport torch.nn as nn\n\ndef main() -> None:\n    m = nn.Linear(3, 1)\n    x = torch.randn(2, 3)\n    with torch.no_grad():\n        y = m(x)\n    print(f\"requires_grad={y.requires_grad}\")\n    assert y.requires_grad is False\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "save-load-state-dict",
+      "domain": "nn",
+      "group": "ckpt",
+      "level": "basic",
+      "title": "state_dict 保存与加载：权重往返一致",
+      "goal": "保存 Linear 的 state_dict 到临时文件再 load，权重相等。",
+      "result": {
+        "summary": "往返后 weight 一致。",
+        "sample": "equal=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/save_load_state_dict.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "state_dict",
+          "text": "参数与缓冲字典；推荐此方式而非整模 pickle。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "保存优化器",
+          "how": "torch.save({'model':..., 'opt': opt.state_dict()}, path)。"
+        }
+      ],
+      "limits": "跨设备 load 需 map_location。",
+      "refs": [
+        "torch"
+      ],
+      "tags": [
+        "checkpoint"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "nn-module-forward"
+      ],
+      "code": "\"\"\"save/load state_dict。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport torch\nimport torch.nn as nn\n\ndef main() -> None:\n    m = nn.Linear(3, 2)\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"m.pt\"\n        torch.save(m.state_dict(), path)\n        m2 = nn.Linear(3, 2)\n        m2.load_state_dict(torch.load(path, map_location=\"cpu\", weights_only=True))\n    equal = torch.allclose(m.weight, m2.weight) and torch.allclose(m.bias, m2.bias)\n    print(f\"equal={equal}\")\n    assert equal\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tensor-basics-ops",
+      "domain": "tensor",
+      "group": "ops",
+      "level": "basic",
+      "title": "张量创建与基本运算：matmul / reshape",
+      "goal": "创建 float 张量做矩阵乘与 reshape，打印 shape。",
+      "result": {
+        "summary": "输出 shape 正确。",
+        "sample": "torch.Size([2, 3])\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/tensor_basics_ops.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "torch.tensor",
+          "text": "从 Python 数据创建张量。"
+        },
+        {
+          "target": "@ / matmul",
+          "text": "矩阵乘法。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改 dtype",
+          "how": "dtype=torch.float64。"
+        }
+      ],
+      "limits": "大张量注意内存。",
+      "refs": [
+        "torch"
+      ],
+      "tags": [
+        "tensor"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "device-cpu-select"
+      ],
+      "code": "\"\"\"张量基本运算。\"\"\"\nimport torch\n\ndef main() -> None:\n    a = torch.tensor([[1.0, 2.0], [3.0, 4.0]])\n    b = torch.tensor([[1.0, 0.0, 1.0], [0.0, 1.0, 0.0]])\n    c = a @ b\n    print(c.shape)\n    assert c.shape == torch.Size([2, 3])\n    assert torch.allclose(c.reshape(-1)[:2], torch.tensor([1.0, 2.0]))\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tiny-train-loop-cpu",
+      "domain": "nn",
+      "group": "train",
+      "level": "basic",
+      "title": "CPU 小训练循环：拟合 y=2x",
+      "goal": "线性层 + MSE + SGD，若干 step 后损失下降。",
+      "result": {
+        "summary": "末损失显著小于初损失。",
+        "sample": "loss_start>loss_end\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "torch"
+      ],
+      "run": "python examples/tiny_train_loop_cpu.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "zero_grad/backward/step",
+          "text": "标准优化三步。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换 Adam",
+          "how": "torch.optim.Adam(model.parameters(), lr=1e-2)。"
+        }
+      ],
+      "limits": "玩具数据；非真实数据集。",
+      "refs": [
+        "torch-nn"
+      ],
+      "tags": [
+        "train"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "loss-optimizer-step"
+      ],
+      "code": "\"\"\"CPU 小训练循环。\"\"\"\nimport torch\nimport torch.nn as nn\n\ndef main() -> None:\n    torch.manual_seed(0)\n    model = nn.Linear(1, 1)\n    opt = torch.optim.SGD(model.parameters(), lr=0.1)\n    loss_fn = nn.MSELoss()\n    x = torch.linspace(-1, 1, 32).unsqueeze(1)\n    y = 2 * x\n    losses = []\n    for _ in range(40):\n        pred = model(x)\n        loss = loss_fn(pred, y)\n        opt.zero_grad()\n        loss.backward()\n        opt.step()\n        losses.append(loss.item())\n    print(f\"loss_start={losses[0]:.4f} loss_end={losses[-1]:.4f}\")\n    assert losses[-1] < losses[0] * 0.2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "retry-on-result",
+  "domain": "what-to-retry",
+  "group": "result",
+  "level": "standard",
+  "title": "按返回值重试：轮询直到有效，TryAgain 主动重试，耗尽后返回兜底",
+  "goal": "用 retry_if_result 在『没抛异常但结果无效』时重试；用 raise TryAgain 主动要求再试；用 retry_error_callback 在耗尽后返回最后一次结果。",
+  "result": {
+    "summary": "轮询函数返回 None、''、'  ' 后第 4 次拿到 READY；TryAgain 函数第 3 次返回；never_true 重试 3 次后返回 False 而不是抛 RetryError。",
+    "sample": "== retry_if_result ==\n  轮询 #1 -> None\n  轮询 #2 -> ''\n  轮询 #3 -> '  '\n  轮询 #4 -> 'READY'\n最终值: READY\n== TryAgain ==\n结果: 3 调用次数 3\n== retry_error_callback ==\n耗尽后返回: False\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/retry_on_result.py",
+  "input": "无；队列 [None, '', '  ', 'READY'] 模拟轮询状态。",
+  "explain": [
+    {
+      "target": "retry_if_result(is_blank)",
+      "text": "谓词返回 True 时重试。默认的异常重试条件被替换了，所以此时抛异常不会重试。"
+    },
+    {
+      "target": "raise TryAgain",
+      "text": "官方提供的显式重试信号，不会作为错误向外暴露。"
+    },
+    {
+      "target": "retry_error_callback=last_value",
+      "text": "耗尽时调用该回调并返回其返回值，不再抛 RetryError；官方文档用同样方式返回最后一次结果。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "异常与结果都重试",
+      "how": "retry=retry_if_exception_type() | retry_if_result(is_blank)。"
+    },
+    {
+      "change": "改为失败时返回默认值",
+      "how": "retry_error_callback=lambda rs: DEFAULT。"
+    }
+  ],
+  "limits": "只写 retry_if_result 会让异常不再被重试（retry 条件被替换），需要时显式用 | 合并。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-api"
+  ],
+  "tags": [
+    "retry_if_result",
+    "TryAgain",
+    "retry_error_callback",
+    "轮询"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑通过。"
+  },
+  "related": [
+    "stop-wait-combo",
+    "reraise-behavior",
+    "llm-invalid-output-retry"
+  ]
+}

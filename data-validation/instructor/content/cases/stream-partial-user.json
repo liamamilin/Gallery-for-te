@@ -1,0 +1,58 @@
+{
+  "id": "stream-partial-user",
+  "domain": "stream",
+  "group": "partial",
+  "level": "standard",
+  "title": "create_partial：字段从 None 逐步填满的中间快照",
+  "goal": "对流式 JSON 使用 client.create_partial，在完整对象到达前就把已解析字段渲染到 UI。",
+  "result": {
+    "summary": "多个 snapshot；早期 city 仍为 None，最终 name/age/city 齐全；请求 stream=True。",
+    "sample": "snapshot: {'name': '李雷', 'age': 28, 'city': None}\nsnapshot: {'name': '李雷', 'age': 28, 'city': None}\nsnapshot: {'name': '李雷', 'age': 28, 'city': '杭州'}\n最终: {'name': '李雷', 'age': 28, 'city': '杭州'}\nOK: create_partial 在完整 JSON 到达前就给出可用中间对象"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install instructor openai pydantic"],
+    "env": [
+      "OPENAI_API_KEY（可选；未设置则走 Mock）",
+      "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+    ],
+    "files": []
+  },
+  "packages": ["instructor", "openai", "pydantic"],
+  "run": "python examples/stream_partial_user.py",
+  "input": "脚本内置：「李雷，28 岁，住在杭州。」",
+  "explain": [
+    {
+      "target": "create_partial",
+      "text": "内部打开 stream=True，并对模型做 Partial 化（未到达字段可为 None），每次 yield 当前快照。"
+    },
+    {
+      "target": "最后一次 yield",
+      "text": "通常代表完整对象；UI 可只展示非 None 字段，或等最后一次再提交业务逻辑。"
+    },
+    {
+      "target": "校验器限制",
+      "text": "流式中间态往往无法跑完整 field_validator；严格校验应在流结束后对最终对象再做一次。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "接到前端进度条",
+      "how": "每收到 snapshot 就推送 WebSocket / SSE；按非 None 字段数算进度。"
+    },
+    {
+      "change": "只要最终值",
+      "how": "final = None\nfor partial in client.create_partial(...):\n    final = partial"
+    }
+  ],
+  "limits": "并非所有 provider/mode 都支持 partial 流式；网关若缓冲整段响应，中间快照会退化成一次。",
+  "refs": ["instructor-partial", "instructor-quickstart"],
+  "tags": ["create_partial", "stream", "流式", "Partial", "UI"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "partial",
+    "note": "2026-12-14 Mock SSE 分片下产生多个 snapshot，最终字段齐全。无真实 LLM 流式。",
+    "evidence": "reports/logs/stream_partial_user.log"
+  },
+  "related": ["stream-iterable-users", "extract-basic-user-info"]
+}

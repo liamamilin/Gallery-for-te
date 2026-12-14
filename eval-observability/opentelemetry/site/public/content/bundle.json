@@ -1,0 +1,563 @@
+{
+  "generated": true,
+  "title": "OpenTelemetry Gallery",
+  "taxonomy": [
+    {
+      "id": "traces",
+      "name": "分布式追踪",
+      "description": "TracerProvider + ConsoleSpanExporter 输出 span。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础 span"
+        ],
+        [
+          "nested",
+          "父子 span"
+        ],
+        [
+          "attr",
+          "属性与事件"
+        ]
+      ]
+    },
+    {
+      "id": "metrics",
+      "name": "指标",
+      "description": "Meter + ConsoleMetricExporter 周期导出 counter/histogram。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "counter",
+          "Counter"
+        ],
+        [
+          "hist",
+          "Histogram"
+        ]
+      ]
+    },
+    {
+      "id": "http",
+      "name": "HTTP / LLM 风格 Span",
+      "description": "为 HTTP 请求或类 LLM 调用手工建 span。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "http",
+          "HTTP span"
+        ],
+        [
+          "llm",
+          "LLM-ish span"
+        ]
+      ]
+    },
+    {
+      "id": "context",
+      "name": "上下文传播",
+      "description": "baggage 与 context 附着。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "baggage",
+          "Baggage"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "Provider 初始化与强制 flush。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "setup",
+          "Provider 初始化"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "opentelemetry-api": "pip",
+    "opentelemetry-sdk": "pip",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "otel-py": {
+      "title": "OpenTelemetry Python",
+      "url": "https://opentelemetry.io/docs/languages/python/"
+    },
+    "otel-trace": {
+      "title": "Tracing",
+      "url": "https://opentelemetry.io/docs/languages/python/instrumentation/"
+    },
+    "otel-metrics": {
+      "title": "Metrics",
+      "url": "https://opentelemetry.io/docs/languages/python/instrumentation/#metrics"
+    },
+    "otel-baggage": {
+      "title": "Baggage",
+      "url": "https://opentelemetry.io/docs/concepts/signals/baggage/"
+    }
+  },
+  "cases": [
+    {
+      "id": "baggage-attach-context",
+      "domain": "context",
+      "group": "baggage",
+      "level": "basic",
+      "title": "Baggage 写入上下文",
+      "goal": "set_baggage(tenant) 后在 span 中读回。",
+      "result": {
+        "summary": "tenant=acme。",
+        "sample": "tenant=acme"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "opentelemetry-api",
+        "opentelemetry-sdk"
+      ],
+      "run": "python examples/baggage_attach_context.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "baggage.set_baggage",
+          "text": "跨进程需注入 propagator。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多键",
+          "how": "再 set_baggage('region',..)"
+        }
+      ],
+      "limits": "baggage 不会自动变成 span 属性，需手动拷。",
+      "refs": [
+        "otel-baggage"
+      ],
+      "tags": [
+        "baggage"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/baggage_attach_context.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import setup_tracer\nfrom opentelemetry import baggage, context\n\ndef main():\n    tracer, provider = setup_tracer()\n    ctx = baggage.set_baggage(\"tenant\", \"acme\")\n    token = context.attach(ctx)\n    try:\n        with tracer.start_as_current_span(\"with-baggage\") as span:\n            span.set_attribute(\"tenant\", baggage.get_baggage(\"tenant\"))\n            print(\"tenant=\", baggage.get_baggage(\"tenant\"))\n            assert baggage.get_baggage(\"tenant\") == \"acme\"\n    finally:\n        context.detach(token)\n    provider.force_flush()\n    print(\"OK: baggage attach\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "counter-metric-console",
+      "domain": "metrics",
+      "group": "counter",
+      "level": "basic",
+      "title": "Counter 指标 Console 导出",
+      "goal": "create_counter 累加请求次数。",
+      "result": {
+        "summary": "PeriodicExportingMetricReader 刷出数值。",
+        "sample": "gallery.requests +=3"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "opentelemetry-sdk"
+      ],
+      "run": "python examples/counter_metric_console.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "create_counter",
+          "text": "只增不减的累加器。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "标签",
+          "how": "改 attributes 字典"
+        }
+      ],
+      "limits": "export_interval 过短会刷屏。",
+      "refs": [
+        "otel-metrics"
+      ],
+      "tags": [
+        "counter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/counter_metric_console.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport time\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import setup_meter\n\ndef main():\n    meter, provider = setup_meter()\n    counter = meter.create_counter(\"gallery.requests\", unit=\"1\", description=\"demo counter\")\n    counter.add(1, {\"route\": \"/v1/chat\"})\n    counter.add(2, {\"route\": \"/v1/chat\"})\n    time.sleep(0.8)\n    provider.force_flush()\n    print(\"OK: Counter 导出到 ConsoleMetricExporter\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "histogram-latency-metric",
+      "domain": "metrics",
+      "group": "hist",
+      "level": "basic",
+      "title": "Histogram 记录延迟",
+      "goal": "记录三次 latency_ms。",
+      "result": {
+        "summary": "Console 出现直方图点。",
+        "sample": "12/30/18 ms"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "opentelemetry-sdk"
+      ],
+      "run": "python examples/histogram_latency_metric.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "create_histogram",
+          "text": "分布型指标。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "单位",
+          "how": "改 unit=s"
+        }
+      ],
+      "limits": "桶边界由视图配置，默认即可演示。",
+      "refs": [
+        "otel-metrics"
+      ],
+      "tags": [
+        "histogram"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/histogram_latency_metric.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport time\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import setup_meter\n\ndef main():\n    meter, provider = setup_meter()\n    hist = meter.create_histogram(\"gallery.latency_ms\", unit=\"ms\")\n    for ms in (12.0, 30.0, 18.0):\n        hist.record(ms, {\"op\": \"infer\"})\n    time.sleep(0.8)\n    provider.force_flush()\n    print(\"OK: Histogram 记录延迟\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "http-client-manual-span",
+      "domain": "http",
+      "group": "http",
+      "level": "basic",
+      "title": "手工 HTTP CLIENT Span",
+      "goal": "本地临时 HTTPServer + urllib，包 CLIENT span。",
+      "result": {
+        "summary": "body=ok 且 status=200 属性。",
+        "sample": "body=ok"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "opentelemetry-sdk"
+      ],
+      "run": "python examples/http_client_manual_span.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "SpanKind.CLIENT",
+          "text": "出站调用用 CLIENT。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "instrument",
+          "how": "可换 opentelemetry-instrumentation-urllib"
+        }
+      ],
+      "limits": "未装 auto-instrumentation。",
+      "refs": [
+        "otel-trace"
+      ],
+      "tags": [
+        "http"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/http_client_manual_span.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"对一次本地 HTTP GET 手工包一层 CLIENT span（不强制装 instrument 包）。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import setup_tracer\nfrom opentelemetry.trace import SpanKind, Status, StatusCode\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\nimport threading\nimport urllib.request\n\nclass H(BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"ok\")\n    def log_message(self, *args):\n        pass\n\ndef main():\n    tracer, provider = setup_tracer()\n    srv = HTTPServer((\"127.0.0.1\", 0), H)\n    port = srv.server_address[1]\n    t = threading.Thread(target=srv.handle_request, daemon=True)\n    t.start()\n    url = f\"http://127.0.0.1:{port}/health\"\n    with tracer.start_as_current_span(\"HTTP GET\", kind=SpanKind.CLIENT) as span:\n        span.set_attribute(\"http.url\", url)\n        span.set_attribute(\"http.method\", \"GET\")\n        with urllib.request.urlopen(url, timeout=2) as resp:\n            body = resp.read().decode()\n            span.set_attribute(\"http.status_code\", resp.status)\n            span.set_status(Status(StatusCode.OK))\n        print(\"body=\", body)\n    provider.force_flush()\n    srv.server_close()\n    print(\"OK: HTTP CLIENT span\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "llm-ish-completion-span",
+      "domain": "http",
+      "group": "llm",
+      "level": "basic",
+      "title": "类 LLM 补全 Span（gen_ai 属性）",
+      "goal": "假补全函数外包 llm.completion span，写 gen_ai.* 属性。",
+      "result": {
+        "summary": "completion 非空。",
+        "sample": "gen_ai.request.model=mock-mini"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "opentelemetry-sdk"
+      ],
+      "run": "python examples/llm_ish_completion_span.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "gen_ai.* attributes",
+          "text": "对齐语义约定，便于后端解析。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "真实模型",
+          "how": "在 span 内调用 OpenAI/Ollama"
+        }
+      ],
+      "limits": "无真实 LLM，仅演示 span 形状。",
+      "refs": [
+        "otel-trace"
+      ],
+      "tags": [
+        "llm",
+        "gen_ai"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/llm_ish_completion_span.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"用 span 描述一次「类 LLM 补全」：模型名、token、耗时属性。\"\"\"\nimport time\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import setup_tracer\n\ndef fake_complete(prompt: str) -> str:\n    time.sleep(0.05)\n    return f\"echo:{prompt[:20]}\"\n\ndef main():\n    tracer, provider = setup_tracer()\n    prompt = \"用一句话介绍可观测性\"\n    with tracer.start_as_current_span(\"llm.completion\") as span:\n        span.set_attribute(\"gen_ai.system\", \"gallery-mock\")\n        span.set_attribute(\"gen_ai.request.model\", \"mock-mini\")\n        span.set_attribute(\"gen_ai.prompt\", prompt)\n        out = fake_complete(prompt)\n        span.set_attribute(\"gen_ai.completion\", out)\n        span.set_attribute(\"gen_ai.usage.input_tokens\", len(prompt))\n        span.set_attribute(\"gen_ai.usage.output_tokens\", len(out))\n        print(\"completion=\", out)\n    provider.force_flush()\n    print(\"OK: LLM-ish completion span\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "nested-parent-child-spans",
+      "domain": "traces",
+      "group": "nested",
+      "level": "basic",
+      "title": "父子嵌套 Span 共享 trace_id",
+      "goal": "parent 内开 child，断言同一 trace。",
+      "result": {
+        "summary": "trace_id 一致。",
+        "sample": "parent/child span_id 不同"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "opentelemetry-sdk"
+      ],
+      "run": "python examples/nested_parent_child_spans.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "start_as_current_span",
+          "text": "当前上下文自动成为父 span。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多子 span",
+          "how": "循环创建 sibling"
+        }
+      ],
+      "limits": "需 force_flush 才能看到控制台输出。",
+      "refs": [
+        "otel-trace"
+      ],
+      "tags": [
+        "nested"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/nested_parent_child_spans.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import setup_tracer\n\ndef main():\n    tracer, provider = setup_tracer()\n    with tracer.start_as_current_span(\"parent\") as parent:\n        with tracer.start_as_current_span(\"child\") as child:\n            assert child.get_span_context().trace_id == parent.get_span_context().trace_id\n            print(\"trace_id=\", format(parent.get_span_context().trace_id, \"032x\"))\n            print(\"parent_span=\", format(parent.get_span_context().span_id, \"016x\"))\n            print(\"child_span=\", format(child.get_span_context().span_id, \"016x\"))\n    provider.force_flush()\n    print(\"OK: nested parent/child spans\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "provider-console-setup",
+      "domain": "common",
+      "group": "setup",
+      "level": "basic",
+      "title": "初始化 TracerProvider + Console 导出",
+      "goal": "SimpleSpanProcessor 把 span 打到 stdout。",
+      "result": {
+        "summary": "强制 flush 后打印 OK。",
+        "sample": "span_id 非零"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "opentelemetry-sdk"
+      ],
+      "run": "python examples/provider_console_setup.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ConsoleSpanExporter",
+          "text": "开发期无需 Collector。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Batch",
+          "how": "改用 BatchSpanProcessor"
+        }
+      ],
+      "limits": "生产应改 OTLP exporter。",
+      "refs": [
+        "otel-py"
+      ],
+      "tags": [
+        "setup"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/provider_console_setup.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import setup_tracer\n\ndef main():\n    tracer, provider = setup_tracer()\n    with tracer.start_as_current_span(\"bootstrap\") as span:\n        span.set_attribute(\"ok\", True)\n        print(\"span=\", span.get_span_context().span_id)\n    provider.force_flush()\n    print(\"OK: TracerProvider + ConsoleSpanExporter\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "span-attributes-and-events",
+      "domain": "traces",
+      "group": "attr",
+      "level": "basic",
+      "title": "Span 属性与事件",
+      "goal": "设置 http.* 属性并 add_event。",
+      "result": {
+        "summary": "控制台可见属性。",
+        "sample": "attrs_set=True"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "opentelemetry-sdk"
+      ],
+      "run": "python examples/span_attributes_and_events.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "set_attribute / add_event",
+          "text": "事件带时间戳，属性描述维度。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "异常",
+          "how": "span.record_exception(e)"
+        }
+      ],
+      "limits": "属性值应为基本类型。",
+      "refs": [
+        "otel-trace"
+      ],
+      "tags": [
+        "attributes"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/span_attributes_and_events.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import setup_tracer\n\ndef main():\n    tracer, provider = setup_tracer()\n    with tracer.start_as_current_span(\"work\") as span:\n        span.set_attribute(\"http.method\", \"GET\")\n        span.set_attribute(\"http.route\", \"/health\")\n        span.add_event(\"cache_miss\", {\"key\": \"user:1\"})\n        print(\"attrs_set=True\")\n    provider.force_flush()\n    print(\"OK: attributes + events\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

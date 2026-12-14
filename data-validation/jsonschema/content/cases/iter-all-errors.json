@@ -1,0 +1,46 @@
+{
+  "id": "iter-all-errors",
+  "domain": "validate-data",
+  "group": "errors",
+  "level": "basic",
+  "title": "iter_errors：一次扫出全部校验失败",
+  "goal": "用 Draft202012Validator.iter_errors 收集一份脏数据上的全部错误，而不是停在第一个。",
+  "result": {
+    "summary": "空 name、负 age、过短 email、多余 extra 共 4 个错误；关键字含 minLength / minimum / additionalProperties。",
+    "sample": "共 4 个错误：\n  [(root)] additionalProperties: ...\n  [age] minimum: ...\n  [email] minLength: ...\n  [name] minLength: ...\n涉及关键字: ['additionalProperties', 'minLength', 'minimum']\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install jsonschema==4.26.0"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["jsonschema"],
+  "run": "python examples/iter_all_errors.py",
+  "input": "无；坏实例写在脚本内。",
+  "explain": [
+    {
+      "target": "iter_errors(instance)",
+      "text": "返回迭代器；适合表单一次性标红所有字段。validate() 等价于取第一个错误并 raise。"
+    },
+    {
+      "target": "absolute_path",
+      "text": "用 '.'.join(map(str, err.absolute_path)) 得到可读字段路径；根级错误路径为空。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "按路径排序输出",
+      "how": "已在示例中 sorted(..., key=lambda e: list(e.absolute_path))；可改成按 validator 分组。"
+    }
+  ],
+  "limits": "某些 anyOf/oneOf 会产出多条相关错误，展示前可能需要去重或按 schema_path 折叠。",
+  "refs": ["jsonschema-errors", "jsonschema-validate"],
+  "tags": ["iter_errors", "ValidationError", "全部错误"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["error-path-details", "common-validation-failures", "validate-dict-basic"]
+}

@@ -1,0 +1,549 @@
+{
+  "generated": true,
+  "title": "Sentence Transformers Gallery",
+  "taxonomy": [
+    {
+      "id": "embed",
+      "name": "句向量编码",
+      "description": "encode、批处理、归一化、指定 CPU。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础编码"
+        ],
+        [
+          "batch",
+          "批处理与归一化"
+        ],
+        [
+          "device",
+          "设备"
+        ]
+      ]
+    },
+    {
+      "id": "similarity-search",
+      "name": "相似度与语义检索",
+      "description": "成对相似度、语料 top-k 检索。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sim",
+          "相似度"
+        ],
+        [
+          "search",
+          "语义检索"
+        ]
+      ]
+    },
+    {
+      "id": "multilingual-rerank",
+      "name": "多语言与重排",
+      "description": "多语言模型；CrossEncoder 重排。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "multi",
+          "多语言"
+        ],
+        [
+          "rerank",
+          "CrossEncoder"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "模型名与缓存目录约定。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "model",
+          "模型选择"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "sentence-transformers": "6.3.0（本库实跑）",
+    "torch": "2.14.1（本库实跑）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "st-docs": {
+      "title": "Sentence-Transformers Docs",
+      "url": "https://www.sbert.net/"
+    },
+    "st-usage": {
+      "title": "Usage / Encoding",
+      "url": "https://www.sbert.net/docs/sentence_transformer/usage/usage.html"
+    },
+    "st-cross": {
+      "title": "Cross-Encoders",
+      "url": "https://www.sbert.net/docs/cross_encoder/usage/usage.html"
+    },
+    "st-pretrained": {
+      "title": "Pretrained Models",
+      "url": "https://www.sbert.net/docs/sentence_transformer/pretrained_models.html"
+    },
+    "st-github": {
+      "title": "UKPLab/sentence-transformers",
+      "url": "https://github.com/UKPLab/sentence-transformers"
+    },
+    "st-pypi": {
+      "title": "sentence-transformers PyPI",
+      "url": "https://pypi.org/project/sentence-transformers/"
+    }
+  },
+  "cases": [
+    {
+      "id": "batch-encode-normalize",
+      "domain": "embed",
+      "group": "batch",
+      "level": "basic",
+      "title": "批编码并 L2 归一化",
+      "goal": "batch_size + normalize_embeddings",
+      "result": {
+        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install sentence-transformers torch"
+        ],
+        "env": [
+          "可选 HF_HOME 指定缓存"
+        ],
+        "files": []
+      },
+      "packages": [
+        "sentence-transformers"
+      ],
+      "run": "python examples/batch_encode_normalize.py",
+      "input": "无（需可下载 Hugging Face 模型）",
+      "explain": [
+        {
+          "target": "batch_size",
+          "text": "batch_size + normalize_embeddings"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换更小/更大模型",
+          "how": "改脚本顶部 MODEL 常量。"
+        }
+      ],
+      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "refs": [
+        "st-usage"
+      ],
+      "tags": [
+        "batch_size",
+        "normalize_embeddings"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS（模型已缓存后复跑）。"
+      },
+      "related": [],
+      "code": "\"\"\"batch_size 批编码并 normalize_embeddings=True。\"\"\"\nimport numpy as np\nfrom sentence_transformers import SentenceTransformer\n\nMODEL = \"sentence-transformers/all-MiniLM-L6-v2\"\n\n\ndef main() -> None:\n    model = SentenceTransformer(MODEL, device=\"cpu\")\n    texts = [f\"sentence number {i}\" for i in range(20)]\n    emb = model.encode(texts, batch_size=8, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)\n    norms = np.linalg.norm(emb, axis=1)\n    print(f\"shape={emb.shape} mean_norm={norms.mean():.4f}\")\n    assert emb.shape == (20, model.get_sentence_embedding_dimension())\n    assert np.allclose(norms, 1.0, atol=1e-4)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cosine-similarity-pairs",
+      "domain": "similarity-search",
+      "group": "sim",
+      "level": "basic",
+      "title": "比较近义句与无关句的余弦相似度",
+      "goal": "util.cos_sim",
+      "result": {
+        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install sentence-transformers torch"
+        ],
+        "env": [
+          "可选 HF_HOME 指定缓存"
+        ],
+        "files": []
+      },
+      "packages": [
+        "sentence-transformers"
+      ],
+      "run": "python examples/cosine_similarity_pairs.py",
+      "input": "无（需可下载 Hugging Face 模型）",
+      "explain": [
+        {
+          "target": "cos_sim",
+          "text": "util.cos_sim"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换更小/更大模型",
+          "how": "改脚本顶部 MODEL 常量。"
+        }
+      ],
+      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "refs": [
+        "st-usage"
+      ],
+      "tags": [
+        "cos_sim"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS（模型已缓存后复跑）。"
+      },
+      "related": [],
+      "code": "\"\"\"对句向量算余弦相似度，验证近义句高于无关句。\"\"\"\nfrom sentence_transformers import SentenceTransformer, util\n\nMODEL = \"sentence-transformers/all-MiniLM-L6-v2\"\n\n\ndef main() -> None:\n    model = SentenceTransformer(MODEL, device=\"cpu\")\n    a = model.encode(\"I like apples\", convert_to_tensor=True)\n    b = model.encode(\"Apples are my favorite fruit\", convert_to_tensor=True)\n    c = model.encode(\"The stock market crashed\", convert_to_tensor=True)\n    sim_ab = float(util.cos_sim(a, b))\n    sim_ac = float(util.cos_sim(a, c))\n    print(f\"sim(apple,apple-ish)={sim_ab:.4f} sim(apple,market)={sim_ac:.4f}\")\n    assert sim_ab > sim_ac\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cross-encoder-rerank",
+      "domain": "multilingual-rerank",
+      "group": "rerank",
+      "level": "standard",
+      "title": "CrossEncoder 对候选重排",
+      "goal": "CrossEncoder.predict",
+      "result": {
+        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install sentence-transformers torch"
+        ],
+        "env": [
+          "可选 HF_HOME 指定缓存"
+        ],
+        "files": []
+      },
+      "packages": [
+        "sentence-transformers"
+      ],
+      "run": "python examples/cross_encoder_rerank.py",
+      "input": "无（需可下载 Hugging Face 模型）",
+      "explain": [
+        {
+          "target": "CrossEncoder",
+          "text": "CrossEncoder.predict"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换更小/更大模型",
+          "how": "改脚本顶部 MODEL 常量。"
+        }
+      ],
+      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "refs": [
+        "st-cross"
+      ],
+      "tags": [
+        "CrossEncoder"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS（模型已缓存后复跑）。"
+      },
+      "related": [],
+      "code": "\"\"\"用 CrossEncoder 对检索候选重打分排序。\"\"\"\nfrom sentence_transformers import CrossEncoder\n\nMODEL = \"cross-encoder/ms-marco-MiniLM-L-6-v2\"\n\n\ndef main() -> None:\n    model = CrossEncoder(MODEL, device=\"cpu\")\n    query = \"how to make pasta\"\n    cands = [\n        \"A guide to boiling spaghetti\",\n        \"Stock market analysis today\",\n        \"Italian pasta recipes for beginners\",\n    ]\n    pairs = [[query, c] for c in cands]\n    scores = model.predict(pairs)\n    ranked = sorted(zip(cands, scores), key=lambda x: float(x[1]), reverse=True)\n    for c, s in ranked:\n        print(f\"{float(s):.4f}  {c}\")\n    assert \"pasta\" in ranked[0][0].lower() or \"spaghetti\" in ranked[0][0].lower()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "device-cpu-encode",
+      "domain": "embed",
+      "group": "device",
+      "level": "basic",
+      "title": "强制在 CPU 上加载并编码",
+      "goal": "device='cpu'",
+      "result": {
+        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install sentence-transformers torch"
+        ],
+        "env": [
+          "可选 HF_HOME 指定缓存"
+        ],
+        "files": []
+      },
+      "packages": [
+        "sentence-transformers"
+      ],
+      "run": "python examples/device_cpu_encode.py",
+      "input": "无（需可下载 Hugging Face 模型）",
+      "explain": [
+        {
+          "target": "device",
+          "text": "device='cpu'"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换更小/更大模型",
+          "how": "改脚本顶部 MODEL 常量。"
+        }
+      ],
+      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "refs": [
+        "st-docs"
+      ],
+      "tags": [
+        "device"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS（模型已缓存后复跑）。"
+      },
+      "related": [],
+      "code": "\"\"\"显式 device='cpu' 编码并确认模型设备。\"\"\"\nfrom sentence_transformers import SentenceTransformer\n\nMODEL = \"sentence-transformers/all-MiniLM-L6-v2\"\n\n\ndef main() -> None:\n    model = SentenceTransformer(MODEL, device=\"cpu\")\n    dev = next(model.parameters()).device\n    print(f\"device={dev}\")\n    assert str(dev).startswith(\"cpu\")\n    v = model.encode(\"cpu only\", convert_to_numpy=True)\n    assert v.ndim == 1\n    print(f\"dim={v.shape[0]}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "encode-basic-embeddings",
+      "domain": "embed",
+      "group": "basic",
+      "level": "basic",
+      "title": "把两句文本编码为稠密向量",
+      "goal": "SentenceTransformer.encode",
+      "result": {
+        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install sentence-transformers torch"
+        ],
+        "env": [
+          "可选 HF_HOME 指定缓存"
+        ],
+        "files": []
+      },
+      "packages": [
+        "sentence-transformers"
+      ],
+      "run": "python examples/encode_basic_embeddings.py",
+      "input": "无（需可下载 Hugging Face 模型）",
+      "explain": [
+        {
+          "target": "encode",
+          "text": "SentenceTransformer.encode"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换更小/更大模型",
+          "how": "改脚本顶部 MODEL 常量。"
+        }
+      ],
+      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "refs": [
+        "st-usage"
+      ],
+      "tags": [
+        "encode"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS（模型已缓存后复跑）。"
+      },
+      "related": [],
+      "code": "\"\"\"用 SentenceTransformer 把句子编成稠密向量。\"\"\"\nfrom sentence_transformers import SentenceTransformer\n\nMODEL = \"sentence-transformers/all-MiniLM-L6-v2\"\n\n\ndef main() -> None:\n    model = SentenceTransformer(MODEL, device=\"cpu\")\n    texts = [\"A cat sat on the mat.\", \"一只猫坐在垫子上。\"]\n    emb = model.encode(texts, convert_to_numpy=True)\n    print(f\"shape={emb.shape} dtype={emb.dtype}\")\n    assert emb.shape[0] == 2 and emb.shape[1] > 10\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "encode-prompt-query",
+      "domain": "similarity-search",
+      "group": "search",
+      "level": "standard",
+      "title": "查询前缀 + 文档库非对称检索演示",
+      "goal": "encode query/docs",
+      "result": {
+        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install sentence-transformers torch"
+        ],
+        "env": [
+          "可选 HF_HOME 指定缓存"
+        ],
+        "files": []
+      },
+      "packages": [
+        "sentence-transformers"
+      ],
+      "run": "python examples/encode_prompt_query.py",
+      "input": "无（需可下载 Hugging Face 模型）",
+      "explain": [
+        {
+          "target": "encode",
+          "text": "encode query/docs"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换更小/更大模型",
+          "how": "改脚本顶部 MODEL 常量。"
+        }
+      ],
+      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "refs": [
+        "st-usage"
+      ],
+      "tags": [
+        "encode"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS（模型已缓存后复跑）。"
+      },
+      "related": [],
+      "code": "\"\"\"对查询与文档分别 encode，演示非对称检索向量用法。\"\"\"\nfrom sentence_transformers import SentenceTransformer, util\n\nMODEL = \"sentence-transformers/all-MiniLM-L6-v2\"\n\n\ndef main() -> None:\n    model = SentenceTransformer(MODEL, device=\"cpu\")\n    docs = [\"Python list comprehension tutorial\", \"Java garbage collection basics\"]\n    doc_emb = model.encode(docs, convert_to_tensor=True, normalize_embeddings=True)\n    # 查询侧可加简短指令前缀（部分新模型原生支持 prompt；此处用手工前缀演示用法）\n    query = \"query: learn python lists\"\n    q_emb = model.encode(query, convert_to_tensor=True, normalize_embeddings=True)\n    hits = util.semantic_search(q_emb, doc_emb, top_k=1)[0]\n    print(\"top=\", docs[hits[0][\"corpus_id\"]], \"score=\", round(hits[0][\"score\"], 4))\n    assert \"Python\" in docs[hits[0][\"corpus_id\"]]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "multilingual-similarity",
+      "domain": "multilingual-rerank",
+      "group": "multi",
+      "level": "standard",
+      "title": "多语言模型上中英近义相似度",
+      "goal": "paraphrase-multilingual-MiniLM",
+      "result": {
+        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install sentence-transformers torch"
+        ],
+        "env": [
+          "可选 HF_HOME 指定缓存"
+        ],
+        "files": []
+      },
+      "packages": [
+        "sentence-transformers"
+      ],
+      "run": "python examples/multilingual_similarity.py",
+      "input": "无（需可下载 Hugging Face 模型）",
+      "explain": [
+        {
+          "target": "multilingual",
+          "text": "paraphrase-multilingual-MiniLM"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换更小/更大模型",
+          "how": "改脚本顶部 MODEL 常量。"
+        }
+      ],
+      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "refs": [
+        "st-pretrained"
+      ],
+      "tags": [
+        "multilingual"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS（模型已缓存后复跑）。"
+      },
+      "related": [],
+      "code": "\"\"\"多语言模型：中英近义句相似度应高于无关句。\"\"\"\nfrom sentence_transformers import SentenceTransformer, util\n\nMODEL = \"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\"\n\n\ndef main() -> None:\n    model = SentenceTransformer(MODEL, device=\"cpu\")\n    zh = model.encode(\"今天天气很好\", convert_to_tensor=True)\n    en = model.encode(\"The weather is nice today\", convert_to_tensor=True)\n    other = model.encode(\"Database indexing strategies\", convert_to_tensor=True)\n    s1 = float(util.cos_sim(zh, en))\n    s2 = float(util.cos_sim(zh, other))\n    print(f\"zh-en={s1:.4f} zh-other={s2:.4f}\")\n    assert s1 > s2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "semantic-search-topk",
+      "domain": "similarity-search",
+      "group": "search",
+      "level": "basic",
+      "title": "在小语料上做语义 top-k 检索",
+      "goal": "util.semantic_search",
+      "result": {
+        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install sentence-transformers torch"
+        ],
+        "env": [
+          "可选 HF_HOME 指定缓存"
+        ],
+        "files": []
+      },
+      "packages": [
+        "sentence-transformers"
+      ],
+      "run": "python examples/semantic_search_topk.py",
+      "input": "无（需可下载 Hugging Face 模型）",
+      "explain": [
+        {
+          "target": "semantic_search",
+          "text": "util.semantic_search"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换更小/更大模型",
+          "how": "改脚本顶部 MODEL 常量。"
+        }
+      ],
+      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "refs": [
+        "st-usage"
+      ],
+      "tags": [
+        "semantic_search"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS（模型已缓存后复跑）。"
+      },
+      "related": [],
+      "code": "\"\"\"在小语料上做语义检索 top-k。\"\"\"\nfrom sentence_transformers import SentenceTransformer, util\n\nMODEL = \"sentence-transformers/all-MiniLM-L6-v2\"\nCORPUS = [\n    \"How to bake a chocolate cake\",\n    \"Tips for training a puppy\",\n    \"Introduction to vector databases\",\n    \"Chocolate frosting recipe\",\n    \"Milvus and Qdrant comparison\",\n]\n\n\ndef main() -> None:\n    model = SentenceTransformer(MODEL, device=\"cpu\")\n    corpus_emb = model.encode(CORPUS, convert_to_tensor=True, normalize_embeddings=True)\n    query = \"cake baking dessert\"\n    q = model.encode(query, convert_to_tensor=True, normalize_embeddings=True)\n    hits = util.semantic_search(q, corpus_emb, top_k=2)[0]\n    for h in hits:\n        print(f\"{h['score']:.4f}  {CORPUS[h['corpus_id']]}\")\n    top_texts = [CORPUS[h[\"corpus_id\"]] for h in hits]\n    assert any(\"cake\" in t.lower() or \"Chocolate\" in t or \"chocolate\" in t for t in top_texts)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

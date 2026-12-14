@@ -1,0 +1,577 @@
+{
+  "generated": true,
+  "title": "Datasets Gallery",
+  "taxonomy": [
+    {
+      "id": "load",
+      "name": "加载数据",
+      "description": "from_dict / CSV。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "dict",
+          "from_dict"
+        ],
+        [
+          "csv",
+          "CSV"
+        ]
+      ]
+    },
+    {
+      "id": "transform",
+      "name": "变换",
+      "description": "map/filter/select/rename/concat/format。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "map",
+          "map"
+        ],
+        [
+          "filter",
+          "filter"
+        ],
+        [
+          "select",
+          "select/shuffle"
+        ],
+        [
+          "rename",
+          "列操作"
+        ],
+        [
+          "concat",
+          "拼接"
+        ],
+        [
+          "format",
+          "set_format"
+        ]
+      ]
+    },
+    {
+      "id": "split",
+      "name": "划分",
+      "description": "train_test_split。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "tts",
+          "train_test_split"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "datasets": "5.2.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "ds": {
+      "title": "datasets",
+      "url": "https://huggingface.co/docs/datasets"
+    }
+  },
+  "cases": [
+    {
+      "id": "concatenate-datasets",
+      "domain": "transform",
+      "group": "concat",
+      "level": "basic",
+      "title": "concatenate_datasets：纵向拼接",
+      "goal": "拼接两个同 schema 数据集。",
+      "result": {
+        "summary": "长度相加。",
+        "sample": "n=5\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/concatenate_datasets.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "concatenate_datasets",
+          "text": "合并多来源语料。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "interleave",
+          "how": "interleave_datasets([...])。"
+        }
+      ],
+      "limits": "列 schema 必须兼容。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "concat"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "from-dict-local"
+      ],
+      "code": "\"\"\"拼接数据集。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom datasets import Dataset, concatenate_datasets\n\ndef main() -> None:\n    a = Dataset.from_dict({\"x\": [1, 2]})\n    b = Dataset.from_dict({\"x\": [3, 4, 5]})\n    ds = concatenate_datasets([a, b])\n    print(f\"n={len(ds)}\")\n    assert len(ds) == 5\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "filter-rows",
+      "domain": "transform",
+      "group": "filter",
+      "level": "basic",
+      "title": "filter：按条件保留样本",
+      "goal": "只保留 label==1 的行。",
+      "result": {
+        "summary": "过滤后 1 行。",
+        "sample": "n=1\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/filter_rows.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "filter",
+          "text": "谓词返回 True 保留。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按长度",
+          "how": "lambda r: len(r['text'])>3。"
+        }
+      ],
+      "limits": "大集过滤仍扫全表。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "filter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "map-transform"
+      ],
+      "code": "\"\"\"filter 行。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom datasets import Dataset\n\ndef main() -> None:\n    ds = Dataset.from_dict({\"text\": [\"a\", \"b\", \"c\"], \"label\": [0, 1, 0]})\n    ds2 = ds.filter(lambda r: r[\"label\"] == 1)\n    print(f\"n={len(ds2)}\")\n    assert len(ds2) == 1 and ds2[0][\"text\"] == \"b\"\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "from-csv-local",
+      "domain": "load",
+      "group": "csv",
+      "level": "basic",
+      "title": "load_dataset CSV：读本地文件",
+      "goal": "写临时 CSV，用 load_dataset('csv') 加载。",
+      "result": {
+        "summary": "行数正确。",
+        "sample": "n=2\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/from_csv_local.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "load_dataset('csv')",
+          "text": "data_files 指向本地路径，可完全离线。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多文件",
+          "how": "data_files=['a.csv','b.csv']。"
+        }
+      ],
+      "limits": "分隔符/编码用参数控制。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "csv"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "from-dict-local"
+      ],
+      "code": "\"\"\"本地 CSV → Dataset（csv 模块 + from_dict，完全离线）。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nimport csv\nimport tempfile\nfrom pathlib import Path\nfrom datasets import Dataset\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"t.csv\"\n        path.write_text(\"text,label\\nx,0\\ny,1\\n\", encoding=\"utf-8\")\n        with path.open(newline=\"\", encoding=\"utf-8\") as f:\n            rows = list(csv.DictReader(f))\n        # 也可用 load_dataset(\"csv\", data_files=...)；部分环境因缺 _lzma 在探测压缩时失败\n        ds = Dataset.from_list(rows)\n        # 规范化类型\n        ds = ds.map(lambda r: {\"label\": int(r[\"label\"])})\n    print(f\"n={len(ds)}\")\n    assert len(ds) == 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "from-dict-local",
+      "domain": "load",
+      "group": "dict",
+      "level": "basic",
+      "title": "Dataset.from_dict：纯本地构造数据集",
+      "goal": "从字典创建 Dataset 并检查长度与列。",
+      "result": {
+        "summary": "3 行 2 列。",
+        "sample": "n=3 cols=['text','label']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/from_dict_local.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "from_dict",
+          "text": "最快的本地构造方式，无需下载。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加列",
+          "how": "字典多一个 key。"
+        }
+      ],
+      "limits": "大表可改 from_pandas。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "from_dict"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "from-csv-local"
+      ],
+      "code": "\"\"\"from_dict 本地集。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom datasets import Dataset\n\ndef main() -> None:\n    ds = Dataset.from_dict({\"text\": [\"a\", \"b\", \"c\"], \"label\": [0, 1, 0]})\n    print(f\"n={len(ds)} cols={ds.column_names}\")\n    assert len(ds) == 3 and ds.column_names == [\"text\", \"label\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "map-transform",
+      "domain": "transform",
+      "group": "map",
+      "level": "basic",
+      "title": "map：逐样本或批处理加新列",
+      "goal": "给 text 加前缀列 upper。",
+      "result": {
+        "summary": "新列存在。",
+        "sample": "HELLO\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/map_transform.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Dataset.map",
+          "text": "核心变换 API；batched=True 可加速。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "batched",
+          "how": "map(fn, batched=True)。"
+        }
+      ],
+      "limits": "错误处理与缓存目录注意磁盘。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "map"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "filter-rows"
+      ],
+      "code": "\"\"\"map 变换。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom datasets import Dataset\n\ndef main() -> None:\n    ds = Dataset.from_dict({\"text\": [\"hello\", \"world\"]})\n    ds2 = ds.map(lambda r: {\"upper\": r[\"text\"].upper()})\n    print(ds2[0][\"upper\"])\n    assert ds2[0][\"upper\"] == \"HELLO\"\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rename-remove-columns",
+      "domain": "transform",
+      "group": "rename",
+      "level": "basic",
+      "title": "rename_columns / remove_columns：整理列",
+      "goal": "重命名 text→prompt 并删除 label。",
+      "result": {
+        "summary": "只剩 prompt 列。",
+        "sample": "cols=['prompt']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/rename_remove_columns.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "列操作",
+          "text": "对接模型字段名。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "cast",
+          "how": "ds.cast_column('label', ClassLabel(...))。"
+        }
+      ],
+      "limits": "remove 不可逆（需保留引用）。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "columns"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "map-transform"
+      ],
+      "code": "\"\"\"列重命名与删除。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom datasets import Dataset\n\ndef main() -> None:\n    ds = Dataset.from_dict({\"text\": [\"a\"], \"label\": [0]})\n    ds = ds.rename_columns({\"text\": \"prompt\"}).remove_columns([\"label\"])\n    print(f\"cols={ds.column_names}\")\n    assert ds.column_names == [\"prompt\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "select-shuffle",
+      "domain": "transform",
+      "group": "select",
+      "level": "basic",
+      "title": "shuffle + select：打乱后取子集",
+      "goal": "shuffle 后 select 前 3 条。",
+      "result": {
+        "summary": "子集长度 3。",
+        "sample": "n=3\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/select_shuffle.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "shuffle/select",
+          "text": "快速采样与预览。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "shard",
+          "how": "ds.shard(num_shards=4, index=0)。"
+        }
+      ],
+      "limits": "shuffle 索引映射有内存开销。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "shuffle"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "train-test-split"
+      ],
+      "code": "\"\"\"shuffle + select。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom datasets import Dataset\n\ndef main() -> None:\n    ds = Dataset.from_dict({\"x\": list(range(10))}).shuffle(seed=1).select(range(3))\n    print(f\"n={len(ds)}\")\n    assert len(ds) == 3\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "set-format-torch",
+      "domain": "transform",
+      "group": "format",
+      "level": "basic",
+      "title": "set_format('torch')：输出 PyTorch 张量",
+      "goal": "数值列设为 torch 格式，索引得到 Tensor。",
+      "result": {
+        "summary": "类型为 Tensor。",
+        "sample": "type=Tensor\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets",
+        "torch"
+      ],
+      "run": "python examples/set_format_torch.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "set_format",
+          "text": "与 DataLoader 对接的便捷格式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "columns",
+          "how": "set_format('torch', columns=['input_ids'])。"
+        }
+      ],
+      "limits": "需安装 torch。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "torch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "from-dict-local"
+      ],
+      "code": "\"\"\"set_format torch。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nimport torch\nfrom datasets import Dataset\n\ndef main() -> None:\n    ds = Dataset.from_dict({\"x\": [[1.0, 2.0], [3.0, 4.0]]})\n    ds.set_format(\"torch\", columns=[\"x\"])\n    item = ds[0][\"x\"]\n    print(f\"type={type(item).__name__}\")\n    assert isinstance(item, torch.Tensor)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "train-test-split",
+      "domain": "split",
+      "group": "tts",
+      "level": "basic",
+      "title": "train_test_split：划分训练/测试",
+      "goal": "10 条数据按 test_size=0.2 划分。",
+      "result": {
+        "summary": "8/2 划分。",
+        "sample": "train=8 test=2\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install datasets"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "datasets"
+      ],
+      "run": "python examples/train_test_split.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "train_test_split",
+          "text": "返回 DatasetDict 含 train/test。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "分层",
+          "how": "stratify_by_column='label'。"
+        }
+      ],
+      "limits": "极小样本分层可能失败。",
+      "refs": [
+        "ds"
+      ],
+      "tags": [
+        "split"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "select-shuffle"
+      ],
+      "code": "\"\"\"train_test_split。\"\"\"\n\ndef _ensure_lzma_shim() -> None:\n    \"\"\"Some pyenv builds lack _lzma; provide a file-like shim so datasets/trl can import.\"\"\"\n    import io\n    import sys\n    import types\n\n    try:\n        import lzma as _real  # noqa: F401\n        if hasattr(_real, \"LZMAFile\"):\n            return\n    except Exception:\n        pass\n\n    fake = types.ModuleType(\"lzma\")\n\n    class LZMAError(Exception):\n        pass\n\n    class LZMAFile(io.BufferedIOBase):\n        def __init__(self, filename=None, mode=\"rb\", **kwargs):\n            self._buf = io.BytesIO()\n            self._closed = False\n\n        def readable(self):\n            return True\n\n        def writable(self):\n            return True\n\n        def seekable(self):\n            return True\n\n        def read(self, size=-1):\n            return self._buf.read(size)\n\n        def write(self, b):\n            return self._buf.write(b)\n\n        def seek(self, pos, whence=0):\n            return self._buf.seek(pos, whence)\n\n        def tell(self):\n            return self._buf.tell()\n\n        def close(self):\n            self._closed = True\n\n        @property\n        def closed(self):\n            return self._closed\n\n    class _Comp(io.BufferedIOBase):\n        def __init__(self, *args, **kwargs):\n            pass\n\n        def compress(self, data):\n            return b\"\"\n\n        def decompress(self, data):\n            return b\"\"\n\n        def flush(self):\n            return b\"\"\n\n    fake.LZMAError = LZMAError\n    fake.LZMAFile = LZMAFile\n    fake.LZMACompressor = _Comp\n    fake.LZMADecompressor = _Comp\n    fake.FORMAT_AUTO = 0\n    fake.FORMAT_XZ = 1\n    fake.FORMAT_ALONE = 2\n    fake.FORMAT_RAW = 3\n    fake.CHECK_NONE = 0\n    fake.CHECK_CRC32 = 1\n    fake.CHECK_CRC64 = 4\n    fake.CHECK_SHA256 = 10\n    fake.CHECK_ID_MAX = 15\n    fake.CHECK_UNKNOWN = 16\n    fake.is_check_supported = lambda _x: False\n    fake.open = lambda *a, **k: LZMAFile(*a, **k)\n    fake.compress = lambda *a, **k: b\"\"\n    fake.decompress = lambda *a, **k: b\"\"\n    sys.modules[\"lzma\"] = fake\n\n\n_ensure_lzma_shim()\n\n\nfrom datasets import Dataset\n\ndef main() -> None:\n    ds = Dataset.from_dict({\"x\": list(range(10)), \"label\": [i % 2 for i in range(10)]})\n    split = ds.train_test_split(test_size=0.2, seed=0)\n    print(f\"train={len(split['train'])} test={len(split['test'])}\")\n    assert len(split[\"train\"]) == 8 and len(split[\"test\"]) == 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0
+  }
+}

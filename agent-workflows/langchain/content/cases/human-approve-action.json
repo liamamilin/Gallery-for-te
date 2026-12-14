@@ -1,0 +1,71 @@
+{
+  "id": "human-approve-action",
+  "domain": "workflows",
+  "group": "hitl",
+  "level": "standard",
+  "title": "退款执行前 interrupt，批准后才写入最终状态",
+  "goal": "图跑到审批节点用 interrupt 暂停并暴露 payload；外部 Command(resume='approve') 后才执行退款副作用节点。",
+  "result": {
+    "summary": "第一次 invoke 进入中断并打印 payload；resume 后 status 为 refunded:500。",
+    "sample": "paused_payload {'action': 'refund', 'amount': 500}\\n{'amount': 500, 'status': 'refunded:500'}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/human_approve_action.py",
+  "input": "默认 amount=500；脚本自动 resume='approve'，无人工交互。",
+  "explain": [
+    {
+      "target": "interrupt",
+      "text": "节点内 interrupt(payload) 暂停图；compile 必须带 checkpointer，且调用方提供 thread_id。"
+    },
+    {
+      "target": "Command(resume=...)",
+      "text": "同一 thread 上 resume 值成为 interrupt 的返回值；被中断节点会从开头重跑，副作用宜放在后续节点。"
+    },
+    {
+      "target": "InMemorySaver",
+      "text": "进程内 checkpoint；生产应换 SqliteSaver/PostgresSaver。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "拒绝退款",
+      "how": "Command(resume='reject')，观察 execute 返回 status=rejected。"
+    },
+    {
+      "change": "持久化审批",
+      "how": "换成 SqliteSaver 与固定 db 路径，重启进程后仍可 resume。"
+    }
+  ],
+  "limits": "演示用 InMemorySaver，进程退出后不可恢复；真实审批需鉴权通道与幂等副作用。",
+  "refs": [
+    "langgraph",
+    "interrupts",
+    "persistence"
+  ],
+  "tags": [
+    "HITL",
+    "interrupt",
+    "Command",
+    "退款",
+    "checkpoint"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "无模型；interrupt + Command(resume) 通过"
+  },
+  "related": [
+    "basic-linear-workflow",
+    "intent-conditional-router"
+  ]
+}

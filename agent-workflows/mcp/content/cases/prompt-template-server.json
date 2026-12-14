@@ -1,0 +1,67 @@
+{
+  "id": "prompt-template-server",
+  "domain": "server",
+  "group": "compose",
+  "level": "standard",
+  "title": "定义 Prompt 模板并用 get_prompt 渲染消息",
+  "goal": "把可复用的用户指令做成 Prompt，由用户/UI 按名选取并填参数，Host 再交给模型。",
+  "result": {
+    "summary": "列出 prompts，再渲染 code_review，打印 role=user 的消息文本。",
+    "sample": "prompts:\n- code_review title='代码审查' args=['language', 'focus']\nmessage role=user: 请以资深工程师身份审查这段 Python 代码，重点关注：错误处理与类型注解。列出问题与改进建议。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install mcp==2.3.0"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "mcp"
+  ],
+  "run": "python examples/prompt_template_server.py",
+  "input": "get_prompt('code_review', language=Python, focus=错误处理与类型注解)。",
+  "explain": [
+    {
+      "target": "@mcp.prompt()",
+      "text": "返回的字符串会变成一条 user 消息；参数类型在协议层均为字符串。"
+    },
+    {
+      "target": "get_prompt",
+      "text": "arguments 为 dict[str,str]；结果在 messages 列表中。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "多轮消息",
+      "how": "prompt 函数可返回消息列表（见官方 Prompts 文档），而不只是单个字符串。"
+    },
+    {
+      "change": "加 title",
+      "how": "@mcp.prompt(title='...') 便于 UI 展示。"
+    }
+  ],
+  "limits": "Prompt 由用户触发，不是模型自主选择；不要把副作用操作做成 Prompt。",
+  "refs": [
+    "servers-prompts",
+    "first-steps",
+    "client"
+  ],
+  "tags": [
+    "prompt",
+    "get_prompt",
+    "模板",
+    "MCPServer"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+    "evidence": "research/VERIFY.md#prompt-template-server"
+  },
+  "related": [
+    "define-resource-text",
+    "stdio-echo-tool-server"
+  ]
+}

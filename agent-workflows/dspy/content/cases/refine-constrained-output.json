@@ -1,0 +1,72 @@
+{
+  "id": "refine-constrained-output",
+  "domain": "reasoning",
+  "group": "refine",
+  "level": "standard",
+  "title": "用 Refine 约束首都问答为短国家名",
+  "goal": "DSPy 3.x 已移除 Assert/Suggest；用 Refine + reward_fn 最多重试 N 次直到短答案达标。",
+  "result": {
+    "summary": "打印短答案及 reward 分数。",
+    "sample": "question: 东京是哪个国家的首都？\nanswer: 日本\nreward: 1.0"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install dspy"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "DSPY_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "dspy"
+  ],
+  "run": "python examples/refine_constrained_output.py",
+  "input": "固定问：「东京是哪个国家的首都？」",
+  "explain": [
+    {
+      "target": "dspy.Refine",
+      "text": "按 reward_fn 与 threshold 评估；未达标则带反馈重试，最多 N 次。"
+    },
+    {
+      "target": "Assert/Suggest",
+      "text": "自 2.6 起由 Refine/BestOfN 替代；本库实测 3.5.0 无 dspy.Assert。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改约束",
+      "how": "重写 reward_fn，例如必须含「市」或以数字结尾。"
+    },
+    {
+      "change": "只要选优不要反馈",
+      "how": "改用 dspy.BestOfN，同样传 N/reward_fn/threshold。"
+    }
+  ],
+  "limits": "最多 N 次 LM 调用；reward 设计不当会导致一直失败或过宽通过。",
+  "refs": [
+    "refine",
+    "cheatsheet"
+  ],
+  "tags": [
+    "Refine",
+    "BestOfN",
+    "约束",
+    "Assert替代"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 answer=日本 reward=1.0",
+    "evidence": "research/VERIFY.md#refine-constrained-output"
+  },
+  "related": [
+    "chain-of-thought-math",
+    "first-predict-qa"
+  ]
+}

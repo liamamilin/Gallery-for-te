@@ -1,0 +1,73 @@
+{
+  "id": "multi-tool-agent",
+  "domain": "agents",
+  "group": "basic",
+  "level": "basic",
+  "title": "同一 Agent 按问题选择天气或订单工具",
+  "goal": "挂载 get_weather 与 find_order，用两则用户问题演示模型按意图择一调用并打印最终回答。",
+  "result": {
+    "summary": "问订单时走 find_order；问天气时走 get_weather；各打印一段最终回答。",
+    "sample": "订单 A100 状态为 shipped。 / 东京天气晴朗。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langgraph"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1（本地 Ollama，可选）",
+      "OPENAI_API_KEY=ollama（本地）或云端 Key",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认，可覆盖）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langgraph"
+  ],
+  "run": "python examples/multi_tool_agent.py",
+  "input": "两则固定消息：订单 A100 状态；东京天气。",
+  "explain": [
+    {
+      "target": "tools=[get_weather, find_order]",
+      "text": "create_agent 接收多个可调用对象；模型根据 docstring 与参数选择工具。"
+    },
+    {
+      "target": "两次 invoke",
+      "text": "同一 Agent 实例分别处理订单与天气问题，验证择一调用。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加第三个工具",
+      "how": "定义新函数并加入 tools 列表，同步更新 system_prompt。"
+    },
+    {
+      "change": "扩展订单目录",
+      "how": "编辑 find_order 内 catalog 字典。"
+    }
+  ],
+  "limits": "工具描述需足够区分，否则可能选错工具。需要支持 tool calling 的模型。",
+  "refs": [
+    "create-agent",
+    "tools"
+  ],
+  "tags": [
+    "Agent",
+    "multi-tool",
+    "订单"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 用本机 Ollama qwen3.5:9b-mlx 实跑通过；订单与天气两则均命中对应工具事实",
+    "evidence": "research/build-a/VERIFY.md#multi-tool-agent"
+  },
+  "related": [
+    "weather-tool-agent",
+    "first-create-agent"
+  ]
+}

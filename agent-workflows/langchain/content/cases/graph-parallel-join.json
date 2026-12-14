@@ -1,0 +1,66 @@
+{
+  "id": "graph-parallel-join",
+  "domain": "workflows",
+  "group": "parallel",
+  "level": "standard",
+  "title": "库存与物流并行检查后汇总一句结论",
+  "goal": "用 StateGraph 从 START 拉出两条固定边并行跑 stock/delivery，再多入边 join 成一句 summary；不是 LCEL RunnableParallel。",
+  "result": {
+    "summary": "缺货场景与慢配送合并为一句中文结论。",
+    "sample": "缺货；配送较慢"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/graph_parallel_join.py",
+  "input": "默认 stock=0、days=7；无交互。",
+  "explain": [
+    {
+      "target": "START 多出边",
+      "text": "add_edge(START, 'stock') 与 add_edge(START, 'delivery') 在同一 super-step 并行执行。"
+    },
+    {
+      "target": "多入边 join",
+      "text": "add_edge(['stock', 'delivery'], 'join') 等两路都写完状态后再汇总。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加价格检查分支",
+      "how": "再 add_node('price', ...)，从 START 连出第三条边，并把 join 的入边列表扩为三者。"
+    },
+    {
+      "change": "动态 fan-out",
+      "how": "改用 Send + reducer（见后续 send-map-reduce 案例），本例保持固定边。"
+    }
+  ],
+  "limits": "固定图结构并行；并行写同一 key 需 reducer，本例各写不同字段故可不加。禁止用 RunnableParallel 冒充 LangGraph 并行语义。",
+  "refs": [
+    "langgraph",
+    "graph-api",
+    "workflows-agents"
+  ],
+  "tags": [
+    "并行",
+    "join",
+    "StateGraph",
+    "fan-in"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "无模型；StateGraph 多出边+join 通过"
+  },
+  "related": [
+    "basic-linear-workflow",
+    "intent-conditional-router"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "llm-tool-args-validate",
+  "domain": "llm-scenarios",
+  "group": "tools",
+  "level": "standard",
+  "title": "本地 Fake：校验 LLM 工具 arguments（缺字段→越界→合格）",
+  "goal": "用 JSON Schema 卡住 search_docs 工具参数：第 1 轮缺 query，第 2 轮 top_k/format 失败，第 3 轮通过。无外网、无真实 API。",
+  "result": {
+    "summary": "轮 1 命中 required+additionalProperties；轮 2 命中 maximum+format；轮 3 得到可执行 arguments。",
+    "sample": "== 第 1 次：缺必填 + 额外字段 ==\n错误关键字: ['additionalProperties', 'required']\n== 第 2 次：top_k 越界 / since 非 date ==\n路径: ['top_k', 'filters.since']\n关键字: ['format', 'maximum']\n== 第 3 次：合格，可交给本地工具执行 ==\n可执行 arguments: {...}\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install jsonschema==4.26.0"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["jsonschema"],
+  "run": "python examples/llm_tool_args_validate.py",
+  "input": "无；fake_model_tool_call 脚本化三轮输出，不访问任何模型。",
+  "explain": [
+    {
+      "target": "Fake 工具参数",
+      "text": "模拟 Agent 框架里 model 产出的 arguments 字典。接入真实 SDK 时，把该字典原样交给同一个 Validator。"
+    },
+    {
+      "target": "FormatChecker + date",
+      "text": "filters.since 使用 format=date；必须传入 FormatChecker，否则『昨天』也会通过。"
+    },
+    {
+      "target": "additionalProperties: False",
+      "text": "防止模型幻觉出未知键（本例 unknown），避免下游工具收到意外参数。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的 tool Schema",
+      "how": "替换 TOOL_ARGS_SCHEMA 的 properties/required，保持校验与错误收集逻辑不变。"
+    }
+  ],
+  "limits": "本案例不调用真实 LLM；验证状态为 local（逻辑全在本地）。若接 OpenAI/Anthropic，需自行处理 API Key 与网络。",
+  "refs": ["jsonschema-validate", "jsonschema-format", "jsonschema-errors"],
+  "tags": ["LLM", "tool arguments", "Fake", "FormatChecker"],
+  "kind": "场景组合",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑；Fake 工具参数，无外网。退出码 0 并打印 PASS。"
+  },
+  "related": ["format-checker-email", "iter-all-errors", "common-validation-failures"]
+}

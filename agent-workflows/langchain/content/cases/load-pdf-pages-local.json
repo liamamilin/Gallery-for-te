@@ -1,0 +1,64 @@
+{
+  "id": "load-pdf-pages-local",
+  "domain": "extraction",
+  "group": "loaders",
+  "level": "basic",
+  "title": "按页加载本地文本层 PDF 并保留页码元数据",
+  "goal": "用自写 BaseLoader + pypdf 读取 fixtures/load-pdf-pages-local/sample-pages.pdf，得到每页 Document（metadata.page），打印预览。不依赖已日落的 community PyPDFLoader。",
+  "result": {
+    "summary": "打印总页数与每页 page 索引及文本预览。",
+    "sample": "pages=2\\npage=0 Return within 30 days...\\npage=1 Contact support@example.com..."
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-core pypdf"
+    ],
+    "env": [],
+    "files": [
+      "fixtures/load-pdf-pages-local/sample-pages.pdf"
+    ]
+  },
+  "packages": [
+    "langchain-core",
+    "pypdf"
+  ],
+  "run": "python examples/load_pdf_pages_local.py",
+  "input": "fixtures/load-pdf-pages-local/sample-pages.pdf（2 页可选中文本）",
+  "explain": [
+    {
+      "target": "LocalPdfPagesLoader(BaseLoader)",
+      "text": "薄封装 pypdf.PdfReader：每页一个 Document，metadata 含 source 与 0-based page。"
+    },
+    {
+      "target": "lazy_load()",
+      "text": "按 BaseLoader 约定惰性产出 Document，可直接接切分/检索链路。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的 PDF",
+      "how": "改脚本中的 pdf 路径；确认文件含可选中文本而非纯扫描件。"
+    }
+  ],
+  "limits": "仅提取嵌入文本层；扫描件需 OCR（另案）。page 为 0-based。勿在新案例默认导入 langchain_community.document_loaders.PyPDFLoader。",
+  "refs": [
+    "document-loaders"
+  ],
+  "tags": [
+    "PDF",
+    "loader",
+    "page",
+    "pypdf"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 无模型；LocalPdfPagesLoader+pypdf 读取 2 页 fixture 通过",
+    "evidence": "pages=2; page=0 Return within 30 days...; page=1 Contact support@example.com..."
+  },
+  "related": [
+    "basic-pydantic-extract",
+    "load-csv-rows"
+  ]
+}

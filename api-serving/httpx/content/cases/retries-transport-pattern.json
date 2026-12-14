@@ -1,0 +1,61 @@
+{
+  "id": "retries-transport-pattern",
+  "domain": "resilience",
+  "group": "retry",
+  "level": "standard",
+  "title": "对 503 做有限次退避重试",
+  "goal": "应用层包装 get_with_retries，Mock 前两次 503、第三次成功。",
+  "result": {
+    "summary": "重试后 200，总尝试 3 次。",
+    "sample": "retry#1 status=503 sleep=0.010s\nretry#2 status=503 sleep=0.020s\nfinal status: 200 {'ok': True, 'n': 3}\nserver saw attempts: 3"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install httpx"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "httpx"
+  ],
+  "run": "python examples/retries_transport_pattern.py",
+  "input": "MockTransport，无网络。",
+  "explain": [
+    {
+      "target": "应用层重试",
+      "text": "httpx 不内置通用重试；用循环+退避即可。"
+    },
+    {
+      "target": "MockTransport",
+      "text": "可控地模拟瞬时失败。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "只重试幂等",
+      "how": "限制方法为 GET/HEAD。"
+    }
+  ],
+  "limits": "生产可接 tenacity；注意非幂等 POST 的重试风险。",
+  "refs": [
+    "transports",
+    "quickstart"
+  ],
+  "tags": [
+    "retry",
+    "503",
+    "MockTransport"
+  ],
+  "kind": "模式",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+    "evidence": "reports/VERIFY.md#retries-transport-pattern"
+  },
+  "related": [
+    "timeout-config",
+    "mock-transport-testing"
+  ]
+}

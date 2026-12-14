@@ -1,0 +1,79 @@
+{
+  "id": "offline-cache-dir",
+  "domain": "ops",
+  "group": "cache",
+  "level": "standard",
+  "title": "用 TIKTOKEN_CACHE_DIR 让 tiktoken 离线可用",
+  "goal": "理解首次 get_encoding 会下载 BPE 文件并按 URL 的 sha1 缓存，用环境变量指定缓存目录，并用子进程在不可达代理下验证离线可用。",
+  "result": {
+    "summary": "缓存目录里只有一个以 URL sha1 命名的 1.68 MB 文件；有缓存时子进程在断网（代理不可达）下仍成功，空缓存时失败。",
+    "sample": "缓存目录文件：['9b5ad71b2ce5302211f9c61530b329a4922fc6a4']（1.68 MB）\n[有缓存 + 不可达代理] OK cl100k_base 100277 [15339, 1917]\n[空缓存 + 不可达代理]  returncode = 1 | requests.exceptions.ProxyError: ..."
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/offline_cache_dir.py",
+  "input": "无需外部输入；脚本在临时目录里建立缓存目录并清理。",
+  "explain": [
+    {
+      "target": "TIKTOKEN_CACHE_DIR / DATA_GYM_CACHE_DIR",
+      "text": "按 load.py：先看 TIKTOKEN_CACHE_DIR，再看 DATA_GYM_CACHE_DIR，都没有则用 <临时目录>/data-gym-cache；设为空串表示禁用缓存。"
+    },
+    {
+      "target": "hashlib.sha1(URL.encode())",
+      "text": "缓存文件名是下载 URL 的 sha1；缓存命中时还会校验 sha256，不符则删除重下。"
+    },
+    {
+      "target": "run_child",
+      "text": "子进程把所有代理指向 127.0.0.1:9 模拟断网，仅凭缓存目录完成加载。"
+    },
+    {
+      "target": "prepare_cache",
+      "text": "默认缓存已有文件则复制，否则联网加载一次（两条路径均已实测）。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "打包进镜像",
+      "how": "构建阶段设 TIKTOKEN_CACHE_DIR 并预加载所需编码，把该目录拷入运行镜像并设同名环境变量。"
+    },
+    {
+      "change": "预热其它编码",
+      "how": "把脚本里的 cl100k_base 换成 o200k_base 等，URL 见 tiktoken_ext/openai_public.py。"
+    }
+  ],
+  "limits": "仅验证了 cl100k_base；是否能在完全无外网的真实内网环境运行，取决于你预先拿到缓存文件的方式。缓存规则以 0.14.0 的 load.py 为准，未来版本可能变化。",
+  "refs": [
+    "tiktoken-load",
+    "tiktoken-public",
+    "tiktoken-readme"
+  ],
+  "tags": [
+    "离线",
+    "缓存",
+    "TIKTOKEN_CACHE_DIR",
+    "data-gym-cache",
+    "内网部署",
+    "代理",
+    "BPE 文件"
+  ],
+  "kind": "工程实践",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。联网下载分支与默认缓存复制分支均已实测。",
+    "evidence": "缓存文件名=sha1(URL)=9b5ad71b…；有缓存+不可达代理：OK cl100k_base 100277 [15339, 1917]；空缓存+不可达代理：ProxyError，returncode=1"
+  },
+  "related": [
+    "basic-encoding-for-model"
+  ]
+}

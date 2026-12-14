@@ -1,0 +1,558 @@
+{
+  "generated": true,
+  "title": "Threading Gallery",
+  "taxonomy": [
+    {
+      "id": "basic",
+      "name": "线程启停",
+      "description": "Thread 启动、join、Timer。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "start",
+          "start/join"
+        ],
+        [
+          "timer",
+          "Timer"
+        ]
+      ]
+    },
+    {
+      "id": "sync",
+      "name": "同步原语",
+      "description": "Lock、RLock、Event、Condition、Semaphore、Barrier。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "lock",
+          "Lock"
+        ],
+        [
+          "rlock",
+          "RLock"
+        ],
+        [
+          "event",
+          "Event"
+        ],
+        [
+          "condition",
+          "Condition"
+        ],
+        [
+          "semaphore",
+          "Semaphore"
+        ],
+        [
+          "barrier",
+          "Barrier"
+        ]
+      ]
+    },
+    {
+      "id": "tls",
+      "name": "线程局部",
+      "description": "threading.local 存每线程状态。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "local",
+          "local"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "threading": "stdlib（随 CPython）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-th": {
+      "title": "threading",
+      "url": "https://docs.python.org/3/library/threading.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "barrier-sync",
+      "domain": "sync",
+      "group": "barrier",
+      "level": "basic",
+      "title": "Barrier：N 个线程到齐后再继续",
+      "goal": "3 个线程 wait Barrier，全部到达后各自记录通过。",
+      "result": {
+        "summary": "3 个线程都通过屏障。",
+        "sample": "passed=3\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/barrier_sync.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Barrier",
+          "text": "parties 个 wait 调用齐了才放行；可用于阶段同步。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "超时",
+          "how": "wait(timeout=...) 超时抛 BrokenBarrierError。"
+        }
+      ],
+      "limits": "一方崩溃可能导致 Barrier 破坏。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "Barrier"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "event-wait-set"
+      ],
+      "code": "\"\"\"Barrier 阶段同步。\"\"\"\nfrom threading import Barrier, Lock, Thread\n\nbarrier = Barrier(3)\npassed = 0\nlock = Lock()\n\ndef work() -> None:\n    global passed\n    barrier.wait(timeout=2)\n    with lock:\n        passed += 1\n\ndef main() -> None:\n    ts = [Thread(target=work) for _ in range(3)]\n    for t in ts:\n        t.start()\n    for t in ts:\n        t.join()\n    print(f\"passed={passed}\")\n    assert passed == 3\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "condition-producer-consumer",
+      "domain": "sync",
+      "group": "condition",
+      "level": "basic",
+      "title": "Condition：队列不满/不空时通知等待方",
+      "goal": "生产者 put、消费者 get，用 Condition 等待与 notify。",
+      "result": {
+        "summary": "消费到全部产物。",
+        "sample": "got=['a', 'b']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/condition_producer_consumer.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Condition",
+          "text": "结合锁的等待队列；wait/notify/notify_all。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "有界队列",
+          "how": "容量满时生产者 wait，消费者 notify。"
+        }
+      ],
+      "limits": "wait 必须在持锁时调用；注意虚假唤醒用 while 循环。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "Condition"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "event-wait-set"
+      ],
+      "code": "\"\"\"Condition 生产消费。\"\"\"\nfrom threading import Condition, Thread\n\nbuf: list[str] = []\ncv = Condition()\ngot: list[str] = []\n\ndef producer() -> None:\n    for x in [\"a\", \"b\"]:\n        with cv:\n            buf.append(x)\n            cv.notify()\n\ndef consumer(n: int) -> None:\n    while len(got) < n:\n        with cv:\n            while not buf:\n                cv.wait(timeout=2)\n            got.append(buf.pop(0))\n\ndef main() -> None:\n    t1 = Thread(target=producer)\n    t2 = Thread(target=consumer, args=(2,))\n    t2.start()\n    t1.start()\n    t1.join()\n    t2.join()\n    print(f\"got={got}\")\n    assert got == [\"a\", \"b\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "event-wait-set",
+      "domain": "sync",
+      "group": "event",
+      "level": "basic",
+      "title": "Event：等待就绪信号后再开工",
+      "goal": "工作线程 wait Event；主线程 set 后工作继续。",
+      "result": {
+        "summary": "工作在 set 之后执行。",
+        "sample": "order=['set', 'work']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/event_wait_set.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Event",
+          "text": "wait() 阻塞直到 set()；clear() 可再次等待。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多等待者",
+          "how": "多个线程 wait 同一 Event，一次 set 全部唤醒。"
+        }
+      ],
+      "limits": "set 前的竞态需结合初始状态设计。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "Event"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "condition-producer-consumer"
+      ],
+      "code": "\"\"\"Event 就绪信号。\"\"\"\nimport time\nfrom threading import Event, Thread\n\nready = Event()\norder = []\n\ndef worker() -> None:\n    ready.wait(timeout=2)\n    order.append(\"work\")\n\ndef main() -> None:\n    t = Thread(target=worker)\n    t.start()\n    time.sleep(0.05)\n    order.append(\"set\")\n    ready.set()\n    t.join(timeout=2)\n    print(f\"order={order}\")\n    assert order == [\"set\", \"work\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "lock-critical-section",
+      "domain": "sync",
+      "group": "lock",
+      "level": "basic",
+      "title": "Lock：保护共享计数器临界区",
+      "goal": "多线程在 Lock 下对 counter += 1，验证最终值正确。",
+      "result": {
+        "summary": "counter == 线程数 × 次数。",
+        "sample": "counter=1000\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/lock_critical_section.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Lock",
+          "text": "非重入互斥锁；with lock 获取/释放。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "去掉锁看竞态",
+          "how": "注释 with lock（演示用，结果可能不稳定）。"
+        }
+      ],
+      "limits": "锁粒度过大损害吞吐。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "Lock"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "rlock-reentrant"
+      ],
+      "code": "\"\"\"Lock 保护共享计数。\"\"\"\nfrom threading import Lock, Thread\n\ncounter = 0\nlock = Lock()\n\ndef bump(n: int) -> None:\n    global counter\n    for _ in range(n):\n        with lock:\n            counter += 1\n\ndef main() -> None:\n    threads = [Thread(target=bump, args=(250,)) for _ in range(4)]\n    for t in threads:\n        t.start()\n    for t in threads:\n        t.join()\n    print(f\"counter={counter}\")\n    assert counter == 1000\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rlock-reentrant",
+      "domain": "sync",
+      "group": "rlock",
+      "level": "basic",
+      "title": "RLock：同一线程可重入加锁",
+      "goal": "在持有 RLock 时再次 with 同一锁调用嵌套函数，证明不会自死锁。",
+      "result": {
+        "summary": "嵌套调用成功完成。",
+        "sample": "value=3\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/rlock_reentrant.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "RLock",
+          "text": "可重入锁：同一线程可多次 acquire，需同样次数 release。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成 Lock",
+          "how": "会自死锁；仅作对比理解。"
+        }
+      ],
+      "limits": "跨线程仍互斥。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "RLock"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "lock-critical-section"
+      ],
+      "code": "\"\"\"RLock 可重入。\"\"\"\nfrom threading import RLock\n\nlock = RLock()\nvalue = 0\n\ndef inner() -> None:\n    global value\n    with lock:\n        value += 1\n\ndef outer() -> None:\n    global value\n    with lock:\n        value += 1\n        inner()\n        value += 1\n\ndef main() -> None:\n    outer()\n    print(f\"value={value}\")\n    assert value == 3\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "semaphore-limit",
+      "domain": "sync",
+      "group": "semaphore",
+      "level": "basic",
+      "title": "Semaphore：限制同时进入临界区的线程数",
+      "goal": "Semaphore(2) 下启动 5 个线程，记录峰值并发 ≤ 2。",
+      "result": {
+        "summary": "峰值并发为 2。",
+        "sample": "peak=2\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/semaphore_limit.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Semaphore",
+          "text": "计数信号量；acquire 减一，release 加一。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成互斥",
+          "how": "Semaphore(1) 等价于锁。"
+        }
+      ],
+      "limits": "不区分读写；读写锁需自行实现或用第三方。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "Semaphore"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "lock-critical-section"
+      ],
+      "code": "\"\"\"Semaphore 限流。\"\"\"\nimport time\nfrom threading import Semaphore, Thread\n\nsem = Semaphore(2)\ncurrent = 0\npeak = 0\nlock_peak = __import__(\"threading\").Lock()\n\ndef work() -> None:\n    global current, peak\n    with sem:\n        with lock_peak:\n            current += 1\n            peak = max(peak, current)\n        time.sleep(0.05)\n        with lock_peak:\n            current -= 1\n\ndef main() -> None:\n    ts = [Thread(target=work) for _ in range(5)]\n    for t in ts:\n        t.start()\n    for t in ts:\n        t.join()\n    print(f\"peak={peak}\")\n    assert peak == 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "thread-local-storage",
+      "domain": "tls",
+      "group": "local",
+      "level": "basic",
+      "title": "threading.local：每线程独立属性",
+      "goal": "两线程对 local.x 写入不同值，互不覆盖。",
+      "result": {
+        "summary": "各线程读到自己的值。",
+        "sample": "vals={'A': 1, 'B': 2}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/thread_local_storage.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "local",
+          "text": "属性按线程隔离，常用于请求上下文、DB 连接。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "存 dict",
+          "how": "local.ctx = {}。"
+        }
+      ],
+      "limits": "不要在线程间传递 local 对象当共享状态。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "local"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "thread-start-join"
+      ],
+      "code": "\"\"\"threading.local 隔离。\"\"\"\nfrom threading import Thread, local\n\ntls = local()\nvals = {}\n\ndef work(name: str, x: int) -> None:\n    tls.x = x\n    vals[name] = tls.x\n\ndef main() -> None:\n    t1 = Thread(target=work, args=(\"A\", 1))\n    t2 = Thread(target=work, args=(\"B\", 2))\n    t1.start(); t2.start()\n    t1.join(); t2.join()\n    print(f\"vals={vals}\")\n    assert vals == {\"A\": 1, \"B\": 2}\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "thread-start-join",
+      "domain": "basic",
+      "group": "start",
+      "level": "basic",
+      "title": "Thread 启动与 join：后台计算后回收",
+      "goal": "启动线程写共享列表，主线程 join 后读取结果。",
+      "result": {
+        "summary": "结果列表含线程写入值。",
+        "sample": "out=[42]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/thread_start_join.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Thread",
+          "text": "target 为可调用对象；daemon=False 时主进程会等其结束（仍建议显式 join）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "传参",
+          "how": "args=(...) 或 kwargs={...}。"
+        }
+      ],
+      "limits": "CPython GIL 下 CPU 密集并行受限。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "Thread"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "timer-delay"
+      ],
+      "code": "\"\"\"Thread start/join。\"\"\"\nfrom threading import Thread\n\nout = []\n\ndef work(x: int) -> None:\n    out.append(x * 2)\n\ndef main() -> None:\n    t = Thread(target=work, args=(21,))\n    t.start()\n    t.join(timeout=2)\n    print(f\"out={out}\")\n    assert out == [42]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "timer-delay",
+      "domain": "basic",
+      "group": "timer",
+      "level": "basic",
+      "title": "Timer：延迟执行一次性回调",
+      "goal": "Timer(0.05, callback) 延迟追加标记。",
+      "result": {
+        "summary": "回调在 delay 后执行。",
+        "sample": "flags=['tick']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/timer_delay.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Timer",
+          "text": "Thread 子类；start 后等待 interval 再跑函数；cancel 可取消。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "取消",
+          "how": "start 后立刻 cancel，flags 应仍为空。"
+        }
+      ],
+      "limits": "不是高精度实时定时器。",
+      "refs": [
+        "py-th"
+      ],
+      "tags": [
+        "Timer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "thread-start-join"
+      ],
+      "code": "\"\"\"Timer 延迟回调。\"\"\"\nimport time\nfrom threading import Timer\n\nflags = []\n\ndef main() -> None:\n    t = Timer(0.05, flags.append, args=(\"tick\",))\n    t.start()\n    time.sleep(0.12)\n    t.join(timeout=1)\n    print(f\"flags={flags}\")\n    assert flags == [\"tick\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0
+  }
+}

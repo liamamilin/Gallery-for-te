@@ -1,0 +1,1185 @@
+{
+  "generated": true,
+  "title": "Pydantic Gallery",
+  "taxonomy": [
+    {
+      "id": "define-parse",
+      "name": "定义模型并解析数据",
+      "description": "把 dict / JSON / 任意类型标注变成校验过的 Python 对象。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "model",
+          "BaseModel 入门"
+        ],
+        [
+          "adapter",
+          "无模型校验"
+        ],
+        [
+          "nested",
+          "嵌套与泛型结构"
+        ]
+      ]
+    },
+    {
+      "id": "constrain",
+      "name": "约束与自定义校验",
+      "description": "声明字段规则、编写清洗/跨字段逻辑，并处理校验错误。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "field",
+          "字段约束"
+        ],
+        [
+          "custom",
+          "自定义校验器"
+        ],
+        [
+          "errors",
+          "错误处理"
+        ]
+      ]
+    },
+    {
+      "id": "variant",
+      "name": "多形态数据分派",
+      "description": "同一入口接收多种结构，按类型标签精确匹配。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "union",
+          "联合类型"
+        ]
+      ]
+    },
+    {
+      "id": "output",
+      "name": "输出与 Schema",
+      "description": "把模型输出为 dict / JSON，或导出 JSON Schema 给外部系统。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "dump",
+          "序列化"
+        ],
+        [
+          "schema",
+          "JSON Schema"
+        ]
+      ]
+    },
+    {
+      "id": "behavior",
+      "name": "行为配置与环境",
+      "description": "用 ConfigDict 调整校验行为，用 pydantic-settings 读取环境配置。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "config",
+          "模型配置"
+        ],
+        [
+          "env",
+          "环境变量配置"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pydantic": "2.14.4",
+    "pydantic-settings": "2.16.4",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "models": {
+      "title": "Pydantic Models",
+      "url": "https://docs.pydantic.dev/latest/concepts/models/"
+    },
+    "fields": {
+      "title": "Pydantic Fields",
+      "url": "https://docs.pydantic.dev/latest/concepts/fields/"
+    },
+    "validators": {
+      "title": "Pydantic Validators",
+      "url": "https://docs.pydantic.dev/latest/concepts/validators/"
+    },
+    "unions": {
+      "title": "Pydantic Unions",
+      "url": "https://docs.pydantic.dev/latest/concepts/unions/"
+    },
+    "serialization": {
+      "title": "Pydantic Serialization",
+      "url": "https://docs.pydantic.dev/latest/concepts/serialization/"
+    },
+    "json-schema": {
+      "title": "Pydantic JSON Schema",
+      "url": "https://docs.pydantic.dev/latest/concepts/json_schema/"
+    },
+    "config": {
+      "title": "Pydantic Configuration",
+      "url": "https://docs.pydantic.dev/latest/concepts/config/"
+    },
+    "type-adapter": {
+      "title": "Pydantic TypeAdapter",
+      "url": "https://docs.pydantic.dev/latest/concepts/type_adapter/"
+    },
+    "errors": {
+      "title": "Pydantic Error Handling",
+      "url": "https://docs.pydantic.dev/latest/errors/errors/"
+    },
+    "validation-errors": {
+      "title": "Pydantic Validation Errors",
+      "url": "https://docs.pydantic.dev/latest/errors/validation_errors/"
+    },
+    "settings": {
+      "title": "Pydantic Settings Management",
+      "url": "https://docs.pydantic.dev/latest/concepts/pydantic_settings/"
+    },
+    "alias": {
+      "title": "Pydantic Alias",
+      "url": "https://docs.pydantic.dev/latest/concepts/alias/"
+    },
+    "strict-mode": {
+      "title": "Pydantic Strict Mode",
+      "url": "https://docs.pydantic.dev/latest/concepts/strict_mode/"
+    },
+    "conversion-table": {
+      "title": "Pydantic Conversion Table",
+      "url": "https://docs.pydantic.dev/latest/concepts/conversion_table/"
+    },
+    "types": {
+      "title": "Pydantic Types",
+      "url": "https://docs.pydantic.dev/latest/concepts/types/"
+    },
+    "github": {
+      "title": "pydantic GitHub",
+      "url": "https://github.com/pydantic/pydantic"
+    },
+    "pypi": {
+      "title": "pydantic on PyPI",
+      "url": "https://pypi.org/project/pydantic/"
+    },
+    "pypi-settings": {
+      "title": "pydantic-settings on PyPI",
+      "url": "https://pypi.org/project/pydantic-settings/"
+    }
+  },
+  "cases": [
+    {
+      "id": "basic-model-parse-dict-json",
+      "domain": "define-parse",
+      "group": "model",
+      "level": "basic",
+      "title": "定义 User 模型并解析 dict 与 JSON 字符串",
+      "goal": "用 BaseModel 声明字段类型，把 dict 或 JSON 文本解析为带类型的对象，并捕获失败。",
+      "result": {
+        "summary": "得到类型已转换的 User 实例（\"42\" 自动变 int 42），非法输入抛出 ValidationError。",
+        "sample": "from dict : id=42 name='Ada' is_active=True tags=['admin']\nid 类型   : int 42\nfrom json : id=7 name='Linus' is_active=False tags=[]\n失败类型  : ValidationError"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/basic_model_parse_dict_json.py",
+      "input": "脚本内置 dict 与 JSON 字符串，无需外部输入。",
+      "explain": [
+        {
+          "target": "BaseModel",
+          "text": "类型注解即校验规则；未标注默认值的字段为必填。"
+        },
+        {
+          "target": "model_validate / model_validate_json",
+          "text": "前者吃 Python 对象，后者直接解析 JSON 文本。"
+        },
+        {
+          "target": "lax 模式",
+          "text": "默认会做安全的类型强转，如 \"42\" → 42；需要禁止见 config-dict 案例。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成自己的字段",
+          "how": "修改 User 的字段与类型注解即可。"
+        },
+        {
+          "change": "需要不可变默认值",
+          "how": "可变默认（list/dict）pydantic 会拷贝，也可用 Field(default_factory=...)。"
+        }
+      ],
+      "limits": "默认 lax 模式会隐式转换类型，对严格场景需开启 strict。",
+      "refs": [
+        "models",
+        "conversion-table",
+        "github"
+      ],
+      "tags": [
+        "BaseModel",
+        "model_validate",
+        "入门"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#basic-model-parse-dict-json"
+      },
+      "related": [
+        "field-constraints-ge-le-pattern",
+        "type-adapter-no-model"
+      ],
+      "code": "\"\"\"定义带校验的 BaseModel，并解析 dict / JSON 字符串。\"\"\"\n\nfrom pydantic import BaseModel\n\n\nclass User(BaseModel):\n    id: int\n    name: str\n    is_active: bool = True\n    tags: list[str] = []\n\n\ndef main() -> None:\n    # 1) 从 dict 解析：字符串 \"42\" 会按 lax 模式转成 int\n    user = User.model_validate({\"id\": \"42\", \"name\": \"Ada\", \"tags\": [\"admin\"]})\n    print(\"from dict :\", user)\n    print(\"id 类型   :\", type(user.id).__name__, user.id)\n\n    # 2) 直接从 JSON 字符串解析（比 json.loads + model_validate 更快）\n    user2 = User.model_validate_json('{\"id\": 7, \"name\": \"Linus\", \"is_active\": false}')\n    print(\"from json :\", user2)\n\n    # 3) 默认值生效，且可变默认值不会在实例间共享\n    a, b = User(id=1, name=\"a\"), User(id=2, name=\"b\")\n    a.tags.append(\"x\")\n    print(\"默认值隔离:\", a.tags, b.tags)\n\n    # 4) 校验失败抛 ValidationError\n    try:\n        User.model_validate({\"id\": \"abc\", \"name\": \"Bad\"})\n    except Exception as exc:  # noqa: BLE001\n        print(\"失败类型  :\", type(exc).__name__)\n        print(exc)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "computed-field-serializer",
+      "domain": "output",
+      "group": "dump",
+      "level": "standard",
+      "title": "用 computed_field 与 field_serializer 定制输出",
+      "goal": "为 Invoice 加入派生的 total 字段，使用 alias_generator 输出 camelCase，并自定义 Decimal 序列化。",
+      "result": {
+        "summary": "model_dump 含 total；JSON 输出使用 camelCase 且金额保留两位。",
+        "sample": "json   : {\"unitPrice\":\"19.90\",\"quantity\":3,\"taxRate\":\"0.06\",\"total\":\"63.28\"}\n通过字段名也能构造: 2.12"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/computed_field_serializer.py",
+      "input": "脚本内置发票数据。",
+      "explain": [
+        {
+          "target": "@computed_field + @property",
+          "text": "派生值参与序列化与 schema。"
+        },
+        {
+          "target": "alias_generator=to_camel",
+          "text": "批量生成别名。"
+        },
+        {
+          "target": "populate_by_name=True",
+          "text": "同时允许用 Python 字段名构造。"
+        },
+        {
+          "target": "@field_serializer(when_used='json')",
+          "text": "仅在 JSON 输出时生效。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改输出格式",
+          "how": "修改 ser_decimal 返回值。"
+        },
+        {
+          "change": "改别名风格",
+          "how": "换成 to_pascal / to_snake。"
+        }
+      ],
+      "limits": "computed_field 的 property 每次序列化都会重新计算，重计算建议配合 cached_property。",
+      "refs": [
+        "serialization",
+        "alias"
+      ],
+      "tags": [
+        "computed_field",
+        "field_serializer",
+        "alias_generator"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#computed-field-serializer"
+      },
+      "related": [
+        "model-dump-serialization",
+        "model-validator-cross-field"
+      ],
+      "code": "\"\"\"computed_field / field_serializer / alias_generator：控制输出形态。\"\"\"\n\nfrom decimal import Decimal\n\nfrom pydantic import BaseModel, ConfigDict, computed_field, field_serializer\nfrom pydantic.alias_generators import to_camel\n\n\nclass Invoice(BaseModel):\n    # 输入输出都可使用 camelCase 别名，Python 内部仍是 snake_case\n    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)\n\n    unit_price: Decimal\n    quantity: int\n    tax_rate: Decimal = Decimal(\"0.06\")\n\n    @computed_field  # 出现在 model_dump / JSON schema(serialization) 中\n    @property\n    def total(self) -> Decimal:\n        return (self.unit_price * self.quantity * (1 + self.tax_rate)).quantize(Decimal(\"0.01\"))\n\n    # Decimal 默认序列化成字符串，这里改成保留两位的 float 文本\n    @field_serializer(\"unit_price\", \"tax_rate\", \"total\", when_used=\"json\")\n    def ser_decimal(self, v: Decimal) -> str:\n        return f\"{v:.2f}\"\n\n\ndef main() -> None:\n    inv = Invoice.model_validate({\"unitPrice\": \"19.90\", \"quantity\": 3})\n    print(\"python :\", inv.model_dump())\n    print(\"json   :\", inv.model_dump_json(by_alias=True))\n    print(\"通过字段名也能构造:\", Invoice(unit_price=Decimal(\"1\"), quantity=2).total)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "config-dict-strict-forbid",
+      "domain": "behavior",
+      "group": "config",
+      "level": "standard",
+      "title": "用 ConfigDict 禁止多余字段、启用严格与冻结",
+      "goal": "用 extra=forbid、strict、validate_assignment、frozen 与 str_strip_whitespace 收紧模型行为。",
+      "result": {
+        "summary": "多余字段、隐式类型转换、非法赋值与修改冻结对象都会被拒绝；字符串自动 strip。",
+        "sample": "strip : 'Ada'\n多余字段: extra_forbidden\nstrict 拒绝 '30': int_type\n赋值校验: int_type\nfrozen : frozen_instance\n可哈希 : True"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/config_dict_strict_forbid.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "extra='forbid'",
+          "text": "默认 ignore；forbid 可捕获拼写错误字段。"
+        },
+        {
+          "target": "strict=True",
+          "text": "禁止 '30'→30 这类转换。"
+        },
+        {
+          "target": "validate_assignment",
+          "text": "赋值时重新校验。"
+        },
+        {
+          "target": "frozen=True",
+          "text": "实例不可变且可哈希。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只对单字段严格",
+          "how": "使用 Field(strict=True) 或 StrictInt。"
+        },
+        {
+          "change": "允许额外字段",
+          "how": "extra='allow'。"
+        }
+      ],
+      "limits": "strict 模式对 JSON 输入下的某些类型（如日期字符串）行为与 Python 输入不同，需分别测试。",
+      "refs": [
+        "config",
+        "strict-mode"
+      ],
+      "tags": [
+        "ConfigDict",
+        "strict",
+        "frozen",
+        "extra"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#config-dict-strict-forbid"
+      },
+      "related": [
+        "basic-model-parse-dict-json",
+        "settings-from-env"
+      ],
+      "code": "\"\"\"ConfigDict：禁止多余字段、去空白、冻结、赋值时重新校验、严格模式。\"\"\"\n\nfrom pydantic import BaseModel, ConfigDict, ValidationError\n\n\nclass Strict(BaseModel):\n    model_config = ConfigDict(\n        extra=\"forbid\",  # 多余字段直接报错\n        str_strip_whitespace=True,  # 字符串自动 strip\n        validate_assignment=True,  # 赋值时重新校验\n        strict=True,  # 禁用 \"42\" -> 42 之类的隐式转换\n    )\n    name: str\n    age: int\n\n\nclass Frozen(BaseModel):\n    model_config = ConfigDict(frozen=True)  # 不可变且可哈希\n    x: int\n    y: int\n\n\ndef main() -> None:\n    s = Strict(name=\"  Ada  \", age=30)\n    print(\"strip :\", repr(s.name))\n\n    for label, fn in [\n        (\"多余字段\", lambda: Strict(name=\"a\", age=1, extra_field=1)),\n        (\"strict 拒绝 '30'\", lambda: Strict(name=\"a\", age=\"30\")),\n    ]:\n        try:\n            fn()\n        except ValidationError as exc:\n            print(f\"{label}: {exc.errors()[0]['type']}\")\n\n    try:\n        s.age = \"old\"  # validate_assignment 生效\n    except ValidationError as exc:\n        print(\"赋值校验:\", exc.errors()[0][\"type\"])\n\n    p = Frozen(x=1, y=2)\n    try:\n        p.x = 5\n    except ValidationError as exc:\n        print(\"frozen :\", exc.errors()[0][\"type\"])\n    print(\"可哈希 :\", hash(p) == hash(Frozen(x=1, y=2)))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "discriminated-union-events",
+      "domain": "variant",
+      "group": "union",
+      "level": "standard",
+      "title": "用 discriminated union 按 type 分派事件模型",
+      "goal": "一个事件列表里混合 click / key / scroll 三种结构，按 type 字段精确分派。",
+      "result": {
+        "summary": "每个元素被解析为对应子模型；缺字段/未知 type 的错误只指向命中的分支。",
+        "sample": "Click type='click' x=10 y=20\nKeyPress type='key' key='Enter'\nScroll type='scroll' delta=-3.5\n缺字段 : (0, 'click', 'y') missing\n未知 type: union_tag_invalid"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/discriminated_union_events.py",
+      "input": "脚本内置事件列表。",
+      "explain": [
+        {
+          "target": "Literal[...]",
+          "text": "每个子模型用 Literal 固定标签值。"
+        },
+        {
+          "target": "Field(discriminator='type')",
+          "text": "按标签直接选分支，报错更清晰且更快。"
+        },
+        {
+          "target": "TypeAdapter(list[Event])",
+          "text": "对非 BaseModel 的类型标注做校验。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "新增事件类型",
+          "how": "新建带 Literal 的子模型并加入 Union。"
+        },
+        {
+          "change": "标签嵌套在对象里",
+          "how": "可使用 Discriminator + Tag 的 callable 方式。"
+        }
+      ],
+      "limits": "所有分支必须有 Literal 标签字段；未知 type 会报 union_tag_invalid。",
+      "refs": [
+        "unions",
+        "type-adapter"
+      ],
+      "tags": [
+        "Union",
+        "discriminator",
+        "Literal"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#discriminated-union-events"
+      },
+      "related": [
+        "type-adapter-no-model"
+      ],
+      "code": "\"\"\"联合类型与 discriminated union：按 type 字段精确分派到对应模型。\"\"\"\n\nfrom typing import Annotated, Literal\n\nfrom pydantic import BaseModel, Field, TypeAdapter, ValidationError\n\n\nclass Click(BaseModel):\n    type: Literal[\"click\"]\n    x: int\n    y: int\n\n\nclass KeyPress(BaseModel):\n    type: Literal[\"key\"]\n    key: str\n\n\nclass Scroll(BaseModel):\n    type: Literal[\"scroll\"]\n    delta: float\n\n\n# discriminator 让 pydantic 直接根据 type 选模型，报错也只针对命中的分支\nEvent = Annotated[Click | KeyPress | Scroll, Field(discriminator=\"type\")]\nevents_adapter = TypeAdapter(list[Event])\n\n\ndef main() -> None:\n    raw = [\n        {\"type\": \"click\", \"x\": 10, \"y\": \"20\"},\n        {\"type\": \"key\", \"key\": \"Enter\"},\n        {\"type\": \"scroll\", \"delta\": -3.5},\n    ]\n    events = events_adapter.validate_python(raw)\n    for e in events:\n        print(type(e).__name__, e)\n\n    # 普通 Union 会把所有分支的错误都报出来；discriminated 只报命中分支\n    try:\n        events_adapter.validate_python([{\"type\": \"click\", \"x\": 1}])\n    except ValidationError as exc:\n        print(\"缺字段 :\", exc.errors()[0][\"loc\"], exc.errors()[0][\"type\"])\n\n    try:\n        events_adapter.validate_python([{\"type\": \"drag\"}])\n    except ValidationError as exc:\n        print(\"未知 type:\", exc.errors()[0][\"type\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "field-constraints-ge-le-pattern",
+      "domain": "constrain",
+      "group": "field",
+      "level": "basic",
+      "title": "用 Field 声明数值范围、长度与正则约束",
+      "goal": "在字段上声明 ge/le/gt、min_length/max_length、pattern，一次性报告所有违规项。",
+      "result": {
+        "summary": "合法数据通过；非法数据一次返回 6 个结构化错误（含 type 与 msg）。",
+        "sample": "共 6 个错误:\n  sku       string_pattern_mismatch String should match pattern '^[A-Z]{3}-\\d{4}$'\n  price     greater_than       Input should be greater than 0\n  tags      too_long           List should have at most 3 items after validation, not 4"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/field_constraints_ge_le_pattern.py",
+      "input": "脚本内置一份合法数据与一份全部违规的数据。",
+      "explain": [
+        {
+          "target": "Field(ge=, le=, gt=)",
+          "text": "数值边界约束。"
+        },
+        {
+          "target": "Field(pattern=)",
+          "text": "字符串正则（使用 Rust regex 引擎）。"
+        },
+        {
+          "target": "Annotated[float, Field(...)]",
+          "text": "把约束封装成可复用的类型别名 Percent。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "新增字段规则",
+          "how": "在 Field(...) 中追加 min_length / max_length / multiple_of 等。"
+        },
+        {
+          "change": "复用约束",
+          "how": "把 Annotated 别名放到公共模块。"
+        }
+      ],
+      "limits": "pattern 使用 Rust regex，不支持 lookaround 等特性；需要时改用 field_validator。",
+      "refs": [
+        "fields",
+        "types"
+      ],
+      "tags": [
+        "Field",
+        "pattern",
+        "ge",
+        "le"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#field-constraints-ge-le-pattern"
+      },
+      "related": [
+        "validation-error-handling",
+        "field-validator-normalize"
+      ],
+      "code": "\"\"\"用 Field 声明数值范围、字符串长度与正则约束。\"\"\"\n\nfrom typing import Annotated\n\nfrom pydantic import BaseModel, Field, ValidationError\n\n# 可复用的约束类型别名\nPercent = Annotated[float, Field(ge=0, le=100)]\n\n\nclass Product(BaseModel):\n    sku: str = Field(pattern=r\"^[A-Z]{3}-\\d{4}$\", description=\"如 ABC-1234\")\n    name: str = Field(min_length=2, max_length=20)\n    price: float = Field(gt=0, description=\"单价，必须大于 0\")\n    stock: int = Field(default=0, ge=0, le=10_000)\n    discount: Percent = 0\n    tags: list[str] = Field(default_factory=list, max_length=3)\n\n\ndef main() -> None:\n    ok = Product(sku=\"ABC-1234\", name=\"键盘\", price=199.0, stock=50, discount=15.5)\n    print(\"合法:\", ok)\n\n    bad = {\n        \"sku\": \"abc-12\",\n        \"name\": \"x\",\n        \"price\": 0,\n        \"stock\": -1,\n        \"discount\": 120,\n        \"tags\": [\"a\", \"b\", \"c\", \"d\"],\n    }\n    try:\n        Product(**bad)\n    except ValidationError as exc:\n        print(f\"共 {exc.error_count()} 个错误:\")\n        for err in exc.errors():\n            print(f\"  {err['loc'][0]:<9} {err['type']:<18} {err['msg']}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "field-validator-normalize",
+      "domain": "constrain",
+      "group": "custom",
+      "level": "standard",
+      "title": "用 field_validator 清洗并校验邮箱与标签",
+      "goal": "在字段级别用 before 模式整理原始输入、after 模式做业务校验，并让一个校验器作用于多字段。",
+      "result": {
+        "summary": "\"  Alice@Example.COM \" 被规范化为小写；逗号分隔字符串被拆成列表；违规项给出带字段名的错误。",
+        "sample": "email='alice@example.com' username='alice' tags=['python', 'pydantic', 'web']\nemail: Value error, 邮箱格式不正确\nusername: Value error, 不能包含空格"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/field_validator_normalize.py",
+      "input": "脚本内置注册数据。",
+      "explain": [
+        {
+          "target": "@field_validator(mode='before')",
+          "text": "在类型转换前拿到原始值。"
+        },
+        {
+          "target": "默认 after",
+          "text": "类型转换后拿到已校验类型的值。"
+        },
+        {
+          "target": "raise ValueError",
+          "text": "会被包装成 ValidationError，消息前缀 'Value error, '。"
+        },
+        {
+          "target": "@classmethod",
+          "text": "校验器需要写在 field_validator 之下。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "新增规则",
+          "how": "增加新的 @field_validator 方法即可。"
+        },
+        {
+          "change": "简单规则",
+          "how": "能用 Field 约束就不用 validator。"
+        }
+      ],
+      "limits": "校验器内不要做 I/O 或有副作用的操作；需要真实邮箱格式校验请用 EmailStr（需 email-validator）。",
+      "refs": [
+        "validators"
+      ],
+      "tags": [
+        "field_validator",
+        "清洗"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#field-validator-normalize"
+      },
+      "related": [
+        "model-validator-cross-field",
+        "field-constraints-ge-le-pattern"
+      ],
+      "code": "\"\"\"field_validator：在字段级别清洗（before）与校验（after）数据。\"\"\"\n\nfrom pydantic import BaseModel, ValidationError, field_validator\n\n\nclass Signup(BaseModel):\n    email: str\n    username: str\n    tags: list[str]\n\n    # mode=\"before\"：拿到的是原始输入，可先做类型整理\n    @field_validator(\"tags\", mode=\"before\")\n    @classmethod\n    def split_tags(cls, v):\n        if isinstance(v, str):\n            return [t.strip() for t in v.split(\",\") if t.strip()]\n        return v\n\n    # 默认 mode=\"after\"：拿到的是已转换好的值\n    @field_validator(\"email\")\n    @classmethod\n    def normalize_email(cls, v: str) -> str:\n        v = v.strip().lower()\n        if \"@\" not in v or v.startswith(\"@\") or v.endswith(\"@\"):\n            raise ValueError(\"邮箱格式不正确\")\n        return v\n\n    # 一个校验器可以同时作用于多个字段\n    @field_validator(\"username\", \"email\")\n    @classmethod\n    def no_spaces(cls, v: str) -> str:\n        if \" \" in v:\n            raise ValueError(\"不能包含空格\")\n        return v\n\n\ndef main() -> None:\n    s = Signup(email=\"  Alice@Example.COM \", username=\"alice\", tags=\"python, pydantic ,,web\")\n    print(s)\n\n    try:\n        Signup(email=\"not-an-email\", username=\"bad name\", tags=[\"x\"])\n    except ValidationError as exc:\n        for err in exc.errors():\n            print(f\"{err['loc'][0]}: {err['msg']}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "generic-api-response",
+      "domain": "define-parse",
+      "group": "nested",
+      "level": "advanced",
+      "title": "用泛型 ApiResponse[Page[T]] 复用分页响应结构",
+      "goal": "定义 Page[T] 与 ApiResponse[T]，用不同类型参数校验 User 与 Product 的 API 响应。",
+      "result": {
+        "summary": "同一泛型对不同数据类型生效，内层错误路径精确到 data.items.0.id。",
+        "sample": "ok=True data=Page[User](items=[User(id=1, name='Ada')], total=1, page=1) error=None\ndata.items[0] 类型: User\n错误 loc: [('data', 'items', 0, 'id'), ('data', 'items', 0, 'name')]"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/generic_api_response.py",
+      "input": "脚本内置响应 JSON。",
+      "explain": [
+        {
+          "target": "BaseModel, Generic[T]",
+          "text": "pydantic v2 支持泛型模型。"
+        },
+        {
+          "target": "ApiResponse[Page[User]]",
+          "text": "参数化后产生新的具体模型类。"
+        },
+        {
+          "target": "T | None",
+          "text": "可选 data 字段。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成自己的响应",
+          "how": "把 User 替换为业务模型即可。"
+        }
+      ],
+      "limits": "未参数化的 Page 会把 T 当作 Any，不会校验内层类型。",
+      "refs": [
+        "models",
+        "fields"
+      ],
+      "tags": [
+        "Generic",
+        "泛型",
+        "API"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#generic-api-response"
+      },
+      "related": [
+        "nested-models-order"
+      ],
+      "code": "\"\"\"泛型模型：一个 Page[T] / ApiResponse[T] 复用于不同数据类型。\"\"\"\n\nfrom typing import Generic, TypeVar\n\nfrom pydantic import BaseModel, ValidationError\n\nT = TypeVar(\"T\")\n\n\nclass User(BaseModel):\n    id: int\n    name: str\n\n\nclass Product(BaseModel):\n    sku: str\n    price: float\n\n\nclass Page(BaseModel, Generic[T]):\n    items: list[T]\n    total: int\n    page: int = 1\n\n\nclass ApiResponse(BaseModel, Generic[T]):\n    ok: bool\n    data: T | None = None\n    error: str | None = None\n\n\ndef main() -> None:\n    raw = '{\"ok\": true, \"data\": {\"items\": [{\"id\": \"1\", \"name\": \"Ada\"}], \"total\": 1}}'\n\n    resp = ApiResponse[Page[User]].model_validate_json(raw)\n    print(resp)\n    print(\"data.items[0] 类型:\", type(resp.data.items[0]).__name__)\n\n    # 同一泛型换一种类型参数\n    resp2 = ApiResponse[Page[Product]].model_validate(\n        {\"ok\": True, \"data\": {\"items\": [{\"sku\": \"A\", \"price\": \"9.9\"}], \"total\": 1}}\n    )\n    print(resp2.data.items[0])\n\n    # 错误的内层类型会被精确定位\n    try:\n        ApiResponse[Page[User]].model_validate({\"ok\": True, \"data\": {\"items\": [{\"id\": \"x\"}], \"total\": 1}})\n    except ValidationError as exc:\n        print(\"错误 loc:\", [e[\"loc\"] for e in exc.errors()])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "json-schema-generation",
+      "domain": "output",
+      "group": "schema",
+      "level": "standard",
+      "title": "导出带约束的 JSON Schema 供工具调用或文档使用",
+      "goal": "从 SearchParams 模型生成 JSON Schema，约束自动映射为 minimum/maximum/enum/required。",
+      "result": {
+        "summary": "得到完整 JSON Schema，并有断言确认约束进入 schema。",
+        "sample": "\"limit\": {\"default\": 10, \"description\": \"返回条数\", \"maximum\": 50, \"minimum\": 1, ...}\n\"required\": [\"query\"]\n-> schema 断言通过：required / minimum / maximum / enum 均存在"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/json_schema_generation.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "model_json_schema()",
+          "text": "返回 dict，可交给 json.dumps。"
+        },
+        {
+          "target": "Field(description=)",
+          "text": "写入 schema 的 description。"
+        },
+        {
+          "target": "json_schema_extra",
+          "text": "在 ConfigDict 中追加 examples 等自定义内容。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "给 LLM 做 tool schema",
+          "how": "把 model_json_schema() 放入函数调用定义。"
+        },
+        {
+          "change": "区分输入输出",
+          "how": "model_json_schema(mode='serialization')。"
+        }
+      ],
+      "limits": "pydantic 只负责导出 JSON Schema；从 JSON Schema 反向生成模型需用 datamodel-code-generator（本案例未覆盖）。",
+      "refs": [
+        "json-schema",
+        "fields"
+      ],
+      "tags": [
+        "JSON Schema",
+        "model_json_schema"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#json-schema-generation"
+      },
+      "related": [
+        "model-dump-serialization"
+      ],
+      "code": "\"\"\"生成 JSON Schema：给 LLM 工具调用、OpenAPI 或前端表单复用模型定义。\"\"\"\n\nimport json\nfrom typing import Literal\n\nfrom pydantic import BaseModel, ConfigDict, Field\n\n\nclass SearchParams(BaseModel):\n    \"\"\"搜索工具参数\"\"\"\n\n    model_config = ConfigDict(\n        title=\"SearchParams\",\n        json_schema_extra={\"examples\": [{\"query\": \"pydantic\", \"limit\": 5}]},\n    )\n\n    query: str = Field(min_length=1, description=\"搜索关键词\")\n    limit: int = Field(default=10, ge=1, le=50, description=\"返回条数\")\n    sort: Literal[\"relevance\", \"date\"] = \"relevance\"\n\n\ndef main() -> None:\n    schema = SearchParams.model_json_schema()\n    print(json.dumps(schema, ensure_ascii=False, indent=2))\n\n    # 约束都被写进了 schema\n    props = schema[\"properties\"]\n    assert props[\"limit\"][\"minimum\"] == 1 and props[\"limit\"][\"maximum\"] == 50\n    assert schema[\"required\"] == [\"query\"]\n    assert props[\"sort\"][\"enum\"] == [\"relevance\", \"date\"]\n    print(\"\\n-> schema 断言通过：required / minimum / maximum / enum 均存在\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "model-dump-serialization",
+      "domain": "output",
+      "group": "dump",
+      "level": "basic",
+      "title": "控制 model_dump 与 model_dump_json 的输出",
+      "goal": "按别名、排除 None / 敏感字段、只输出部分字段、转 JSON 兼容类型。",
+      "result": {
+        "summary": "同一个模型可输出 python 对象 dict、JSON 兼容 dict 与 JSON 字符串；password_hash 始终被排除。",
+        "sample": "json 模式   : {'user_id': 1, 'name': 'Ada', 'nickname': None, 'created_at': '2026-01-02T03:04:00Z', 'scores': {'math': 99.5}}\n按别名      : {'userId': 1, 'name': 'Ada', 'created_at': datetime.datetime(...), 'scores': {...}}\nexclude_unset: {'name': 'NewName'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/model_dump_serialization.py",
+      "input": "脚本内置账户数据。",
+      "explain": [
+        {
+          "target": "Field(exclude=True)",
+          "text": "字段永不序列化。"
+        },
+        {
+          "target": "mode='json'",
+          "text": "datetime 等转为 JSON 兼容类型。"
+        },
+        {
+          "target": "by_alias / exclude_none / include",
+          "text": "常用输出开关。"
+        },
+        {
+          "target": "exclude_unset",
+          "text": "只输出显式设置的字段，适合 PATCH。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "输出给前端",
+          "how": "model_dump(mode='json', by_alias=True)。"
+        },
+        {
+          "change": "敏感字段",
+          "how": "用 Field(exclude=True) 或 exclude 参数。"
+        }
+      ],
+      "limits": "model_construct 跳过校验，仅用于受信数据演示。",
+      "refs": [
+        "serialization",
+        "alias"
+      ],
+      "tags": [
+        "model_dump",
+        "序列化",
+        "alias"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#model-dump-serialization"
+      },
+      "related": [
+        "computed-field-serializer",
+        "json-schema-generation"
+      ],
+      "code": "\"\"\"序列化：model_dump / model_dump_json 的常用开关。\"\"\"\n\nfrom datetime import datetime, timezone\n\nfrom pydantic import BaseModel, Field\n\n\nclass Account(BaseModel):\n    user_id: int = Field(alias=\"userId\")\n    name: str\n    password_hash: str = Field(exclude=True)  # 永远不输出\n    nickname: str | None = None\n    created_at: datetime\n    scores: dict[str, float] = {}\n\n\ndef main() -> None:\n    acc = Account.model_validate(\n        {\n            \"userId\": 1,\n            \"name\": \"Ada\",\n            \"password_hash\": \"x\" * 8,\n            \"created_at\": datetime(2026, 1, 2, 3, 4, tzinfo=timezone.utc),\n            \"scores\": {\"math\": 99.5},\n        }\n    )\n\n    print(\"python 模式 :\", acc.model_dump())\n    print(\"json 模式   :\", acc.model_dump(mode=\"json\"))  # datetime -> str\n    print(\"按别名      :\", acc.model_dump(by_alias=True, exclude_none=True))\n    print(\"只含部分字段:\", acc.model_dump(include={\"name\", \"scores\"}))\n    print(\"JSON 字符串 :\", acc.model_dump_json(by_alias=True, indent=None))\n\n    # 只输出显式设置过的字段（PATCH 场景）\n    patch = Account.model_construct(name=\"NewName\")\n    print(\"exclude_unset:\", patch.model_dump(exclude_unset=True))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "model-validator-cross-field",
+      "domain": "constrain",
+      "group": "custom",
+      "level": "standard",
+      "title": "用 model_validator 校验日期区间与密码确认",
+      "goal": "跨多个字段的规则（end > start、两次密码一致），并用 before 模式兼容别名字段。",
+      "result": {
+        "summary": "非法区间/不一致密码被拒绝；合法预订可计算 nights。",
+        "sample": "入住晚数: 4\nBooking 失败: Value error, end 必须晚于 start\nRegister OK: s3cret\nRegister 失败: Value error, 两次密码不一致"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/model_validator_cross_field.py",
+      "input": "脚本内置预订与注册数据。",
+      "explain": [
+        {
+          "target": "mode='after'",
+          "text": "实例方法，所有字段已校验完成，返回 self。"
+        },
+        {
+          "target": "mode='before'",
+          "text": "类方法，拿到原始 dict，可改写后再返回。"
+        },
+        {
+          "target": "@property",
+          "text": "校验通过后可放派生属性。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更多跨字段规则",
+          "how": "在 after 校验器中追加判断即可。"
+        },
+        {
+          "change": "需要 JSON 输出的派生字段",
+          "how": "改用 computed_field（见相关案例）。"
+        }
+      ],
+      "limits": "after 校验器里抛出的错误 loc 为空（属于整个模型），前端需自行映射到字段。",
+      "refs": [
+        "validators"
+      ],
+      "tags": [
+        "model_validator",
+        "跨字段"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#model-validator-cross-field"
+      },
+      "related": [
+        "field-validator-normalize",
+        "computed-field-serializer"
+      ],
+      "code": "\"\"\"model_validator：做跨字段校验（日期区间、密码确认）。\"\"\"\n\nfrom datetime import date\n\nfrom pydantic import BaseModel, ValidationError, model_validator\n\n\nclass Booking(BaseModel):\n    start: date\n    end: date\n    guests: int = 1\n\n    @model_validator(mode=\"after\")\n    def check_range(self) -> \"Booking\":\n        if self.end <= self.start:\n            raise ValueError(\"end 必须晚于 start\")\n        return self\n\n    @property\n    def nights(self) -> int:\n        return (self.end - self.start).days\n\n\nclass Register(BaseModel):\n    password: str\n    confirm: str\n\n    # mode=\"before\" 处理原始输入（此处允许前端传 password2 作为别名）\n    @model_validator(mode=\"before\")\n    @classmethod\n    def alias_confirm(cls, data):\n        if isinstance(data, dict) and \"password2\" in data and \"confirm\" not in data:\n            data = {**data, \"confirm\": data[\"password2\"]}\n        return data\n\n    @model_validator(mode=\"after\")\n    def passwords_match(self) -> \"Register\":\n        if self.password != self.confirm:\n            raise ValueError(\"两次密码不一致\")\n        return self\n\n\ndef main() -> None:\n    b = Booking(start=\"2026-01-01\", end=\"2026-01-05\")\n    print(\"入住晚数:\", b.nights)\n\n    for payload in (\n        {\"start\": \"2026-02-10\", \"end\": \"2026-02-01\"},\n    ):\n        try:\n            Booking(**payload)\n        except ValidationError as exc:\n            print(\"Booking 失败:\", exc.errors()[0][\"msg\"])\n\n    print(\"Register OK:\", Register.model_validate({\"password\": \"s3cret\", \"password2\": \"s3cret\"}).confirm)\n    try:\n        Register(password=\"a\", confirm=\"b\")\n    except ValidationError as exc:\n        print(\"Register 失败:\", exc.errors()[0][\"msg\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "nested-models-order",
+      "domain": "define-parse",
+      "group": "nested",
+      "level": "basic",
+      "title": "把嵌套订单 JSON 解析为多层强类型对象",
+      "goal": "Order 包含 Address 与 Item 列表，一次解析整棵树，并通过 loc 定位深层错误。",
+      "result": {
+        "summary": "得到可直接调用方法的 Order 对象；错误路径形如 items.0.qty。",
+        "sample": "城市      : Shanghai\n第二项    : sku='B2' qty=3 unit_price=20.0\n订单总额  : 79.0\n错误路径  : address.zip_code -> Field required\n错误路径  : items.0.qty -> Input should be a valid integer, unable to parse string as an integer"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/nested_models_order.py",
+      "input": "脚本内置 JSON 字符串 PAYLOAD 与一份缺字段的 dict。",
+      "explain": [
+        {
+          "target": "address: Address / items: list[Item]",
+          "text": "子模型作为类型注解即自动递归校验。"
+        },
+        {
+          "target": "err['loc']",
+          "text": "元组路径，整数表示列表下标。"
+        },
+        {
+          "target": "Order.total()",
+          "text": "校验后的对象可放业务方法。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更深层嵌套",
+          "how": "继续把字段类型写成其他 BaseModel。"
+        },
+        {
+          "change": "可选子对象",
+          "how": "用 Address | None = None。"
+        }
+      ],
+      "limits": "超大嵌套数据校验开销与深度成正比；循环引用需使用前向引用与 model_rebuild。",
+      "refs": [
+        "models",
+        "fields"
+      ],
+      "tags": [
+        "嵌套",
+        "list",
+        "loc"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#nested-models-order"
+      },
+      "related": [
+        "basic-model-parse-dict-json",
+        "generic-api-response"
+      ],
+      "code": "\"\"\"嵌套模型：把多层 JSON 一次解析为强类型对象，并定位深层错误。\"\"\"\n\nfrom pydantic import BaseModel, ValidationError\n\n\nclass Address(BaseModel):\n    city: str\n    zip_code: str\n\n\nclass Item(BaseModel):\n    sku: str\n    qty: int\n    unit_price: float\n\n\nclass Order(BaseModel):\n    order_id: int\n    customer: str\n    address: Address\n    items: list[Item]\n    meta: dict[str, int] = {}\n\n    def total(self) -> float:\n        return sum(i.qty * i.unit_price for i in self.items)\n\n\nPAYLOAD = \"\"\"\n{\n  \"order_id\": 1001,\n  \"customer\": \"Grace\",\n  \"address\": {\"city\": \"Shanghai\", \"zip_code\": \"200000\"},\n  \"items\": [\n    {\"sku\": \"A1\", \"qty\": 2, \"unit_price\": 9.5},\n    {\"sku\": \"B2\", \"qty\": \"3\", \"unit_price\": 20}\n  ],\n  \"meta\": {\"priority\": 1}\n}\n\"\"\"\n\n\ndef main() -> None:\n    order = Order.model_validate_json(PAYLOAD)\n    print(\"城市      :\", order.address.city)\n    print(\"第二项    :\", order.items[1])  # qty \"3\" -> 3\n    print(\"订单总额  :\", order.total())\n\n    broken = {\n        \"order_id\": 1,\n        \"customer\": \"X\",\n        \"address\": {\"city\": \"SZ\"},  # 缺 zip_code\n        \"items\": [{\"sku\": \"A\", \"qty\": \"many\", \"unit_price\": 1}],\n    }\n    try:\n        Order.model_validate(broken)\n    except ValidationError as exc:\n        for err in exc.errors():\n            # loc 是完整路径，可直接定位到深层字段\n            print(\"错误路径  :\", \".\".join(str(p) for p in err[\"loc\"]), \"->\", err[\"msg\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "settings-from-env",
+      "domain": "behavior",
+      "group": "env",
+      "level": "standard",
+      "title": "用 pydantic-settings 把环境变量解析成类型化配置",
+      "goal": "定义 AppSettings，读取带前缀的环境变量（支持 bool/int/list），并校验端口范围。",
+      "result": {
+        "summary": "字符串环境变量被转为 bool/int/list；非法端口报 less_than_equal。",
+        "sample": "debug=True port=4201 allowed_hosts=['example.com', 'api.example.com']\ninit 覆盖: 9000\n非法端口: less_than_equal"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic pydantic-settings"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic",
+        "pydantic-settings"
+      ],
+      "run": "python examples/settings_from_env.py",
+      "input": "脚本内部通过 os.environ 自行设置环境变量；也支持当前目录 .env 文件。",
+      "explain": [
+        {
+          "target": "BaseSettings",
+          "text": "来自独立包 pydantic-settings，而非 pydantic 本体。"
+        },
+        {
+          "target": "env_prefix",
+          "text": "仅读取 MYAPP_ 开头的变量。"
+        },
+        {
+          "target": "list 字段",
+          "text": "环境变量用 JSON 数组表示。"
+        },
+        {
+          "target": "优先级",
+          "text": "初始化参数 > 环境变量 > .env > 默认值。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "使用 .env",
+          "how": "在项目根目录放 .env，保留 env_file 设置。"
+        },
+        {
+          "change": "嵌套配置",
+          "how": "设置 env_nested_delimiter='__'。"
+        }
+      ],
+      "limits": "需额外安装 pydantic-settings；密钥类字段建议使用 SecretStr。",
+      "refs": [
+        "settings",
+        "pypi-settings"
+      ],
+      "tags": [
+        "BaseSettings",
+        "环境变量",
+        "配置"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。 依赖额外安装 pydantic-settings 2.16.4。",
+        "evidence": "reports/VERIFY.md#settings-from-env"
+      },
+      "related": [
+        "config-dict-strict-forbid"
+      ],
+      "code": "\"\"\"pydantic-settings：把环境变量解析成带类型校验的配置对象。\n\n脚本内部自行设置环境变量，因此无需外部准备即可运行。\n\"\"\"\n\nimport os\n\nfrom pydantic import Field, ValidationError\nfrom pydantic_settings import BaseSettings, SettingsConfigDict\n\n\nclass AppSettings(BaseSettings):\n    # 读取形如 MYAPP_DEBUG 的环境变量；也支持 .env 文件\n    model_config = SettingsConfigDict(env_prefix=\"MYAPP_\", env_file=\".env\", extra=\"ignore\")\n\n    debug: bool = False\n    port: int = Field(default=8000, ge=1, le=65535)\n    allowed_hosts: list[str] = [\"localhost\"]  # 环境变量里用 JSON 数组表示\n\n\ndef main() -> None:\n    os.environ.update(\n        {\n            \"MYAPP_DEBUG\": \"true\",\n            \"MYAPP_PORT\": \"4201\",\n            \"MYAPP_ALLOWED_HOSTS\": '[\"example.com\", \"api.example.com\"]',\n        }\n    )\n    s = AppSettings()\n    print(s)\n    print(\"port 类型:\", type(s.port).__name__)\n\n    # 初始化参数优先级高于环境变量\n    print(\"init 覆盖:\", AppSettings(port=9000).port)\n\n    os.environ[\"MYAPP_PORT\"] = \"99999\"\n    try:\n        AppSettings()\n    except ValidationError as exc:\n        print(\"非法端口:\", exc.errors()[0][\"type\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "type-adapter-no-model",
+      "domain": "define-parse",
+      "group": "adapter",
+      "level": "standard",
+      "title": "用 TypeAdapter 校验 list / dict / TypedDict / dataclass",
+      "goal": "不定义 BaseModel，直接对任意类型标注做校验、JSON 解析、序列化与 schema 导出。",
+      "result": {
+        "summary": "list[int]、dict[str, float]、TypedDict、dataclass 都被校验并转换。",
+        "sample": "list[int]      : [1, 2, 3]\ndict[str,float]: {'a': 1.5, 'b': 2.0}\nTypedDict      : [{'x': 1, 'y': 2}]\ndataclass      : Rect(w=3.0, h=4.0)"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/type_adapter_no_model.py",
+      "input": "脚本内置多种输入。",
+      "explain": [
+        {
+          "target": "TypeAdapter(T)",
+          "text": "为类型 T 构建校验器，建议只创建一次并复用。"
+        },
+        {
+          "target": "validate_python / validate_json",
+          "text": "分别接收 Python 对象与 JSON。"
+        },
+        {
+          "target": "dump_json / json_schema",
+          "text": "同样可用于序列化与 schema。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "校验接口返回的列表",
+          "how": "TypeAdapter(list[MyModel]).validate_json(...)。"
+        }
+      ],
+      "limits": "TypeAdapter 构建有开销，不要在热路径内反复创建。",
+      "refs": [
+        "type-adapter",
+        "types"
+      ],
+      "tags": [
+        "TypeAdapter",
+        "dataclass",
+        "TypedDict"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#type-adapter-no-model"
+      },
+      "related": [
+        "discriminated-union-events",
+        "basic-model-parse-dict-json"
+      ],
+      "code": "\"\"\"TypeAdapter：不定义 BaseModel，直接校验 list / dict / TypedDict / dataclass。\"\"\"\n\nfrom dataclasses import dataclass\nfrom typing import TypedDict\n\nfrom pydantic import TypeAdapter, ValidationError\n\n\nclass Point(TypedDict):\n    x: int\n    y: int\n\n\n@dataclass\nclass Rect:\n    w: float\n    h: float\n\n\ndef main() -> None:\n    ints = TypeAdapter(list[int])\n    print(\"list[int]      :\", ints.validate_python([\"1\", 2, 3.0]))\n    print(\"from json      :\", ints.validate_json(\"[4, 5, 6]\"))\n\n    scores = TypeAdapter(dict[str, float])\n    print(\"dict[str,float]:\", scores.validate_python({\"a\": \"1.5\", \"b\": 2}))\n\n    pts = TypeAdapter(list[Point])\n    print(\"TypedDict      :\", pts.validate_python([{\"x\": 1, \"y\": \"2\"}]))\n\n    rect = TypeAdapter(Rect).validate_python({\"w\": \"3\", \"h\": 4})\n    print(\"dataclass      :\", rect)\n\n    # 序列化与 schema 同样可用\n    print(\"dump_json      :\", ints.dump_json([1, 2]).decode())\n    print(\"json_schema    :\", ints.json_schema())\n\n    try:\n        ints.validate_python([\"x\"])\n    except ValidationError as exc:\n        print(\"错误 loc       :\", exc.errors()[0][\"loc\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "validation-error-handling",
+      "domain": "constrain",
+      "group": "errors",
+      "level": "basic",
+      "title": "把 ValidationError 转成 API 友好的错误结构",
+      "goal": "遍历 errors()，输出 field/code/message/input，并按 error type 映射中文提示。",
+      "result": {
+        "summary": "得到可直接作为 HTTP 400 响应体的 JSON 错误列表；非法 JSON 也被统一为 ValidationError。",
+        "sample": "[{\"field\": \"username\", \"code\": \"string_too_short\", \"message\": \"长度太短\", \"input\": \"ab\"}, ...]\n非法 JSON   : json_invalid"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install pydantic"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic"
+      ],
+      "run": "python examples/validation_error_handling.py",
+      "input": "脚本内置多组非法输入。",
+      "explain": [
+        {
+          "target": "exc.errors()",
+          "text": "list[dict]，含 type/loc/msg/input。"
+        },
+        {
+          "target": "exc.json()",
+          "text": "直接得到 JSON 字符串。"
+        },
+        {
+          "target": "error type",
+          "text": "稳定的机器可读码，适合做 i18n 映射。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "接入 FastAPI/Flask",
+          "how": "在异常处理器中调用 to_api_errors。"
+        },
+        {
+          "change": "隐藏 input",
+          "how": "输出时去掉 input 防止泄露敏感值。"
+        }
+      ],
+      "limits": "错误 input 可能包含敏感数据，对外返回前需评估。",
+      "refs": [
+        "errors",
+        "validation-errors"
+      ],
+      "tags": [
+        "ValidationError",
+        "errors",
+        "i18n"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+        "evidence": "reports/VERIFY.md#validation-error-handling"
+      },
+      "related": [
+        "field-constraints-ge-le-pattern"
+      ],
+      "code": "\"\"\"把 ValidationError 转成对前端/API 友好的错误结构。\"\"\"\n\nimport json\n\nfrom pydantic import BaseModel, Field, ValidationError\n\n\nclass Profile(BaseModel):\n    username: str = Field(min_length=3)\n    age: int = Field(ge=0, le=150)\n    emails: list[str]\n\n\n# 业务侧自定义的中文消息（按 error type 映射）\nMESSAGES = {\n    \"missing\": \"该字段必填\",\n    \"string_too_short\": \"长度太短\",\n    \"int_parsing\": \"必须是整数\",\n    \"less_than_equal\": \"数值过大\",\n    \"list_type\": \"必须是列表\",\n}\n\n\ndef to_api_errors(exc: ValidationError) -> list[dict]:\n    return [\n        {\n            \"field\": \".\".join(str(p) for p in e[\"loc\"]),\n            \"code\": e[\"type\"],\n            \"message\": MESSAGES.get(e[\"type\"], e[\"msg\"]),\n            \"input\": e.get(\"input\"),\n        }\n        for e in exc.errors()\n    ]\n\n\ndef main() -> None:\n    try:\n        Profile.model_validate({\"username\": \"ab\", \"age\": \"abc\", \"emails\": \"a@b.com\"})\n    except ValidationError as exc:\n        print(\"错误数      :\", exc.error_count())\n        print(\"API 错误体  :\")\n        print(json.dumps(to_api_errors(exc), ensure_ascii=False, indent=2))\n        # 也可以直接得到 JSON 字符串（url 字段在 include_url=False 时省略）\n        print(\"原生 JSON   :\", exc.json(include_url=False)[:80], \"...\")\n\n    try:\n        Profile.model_validate({\"username\": \"alice\", \"age\": 200, \"emails\": []})\n    except ValidationError as exc:\n        print(\"单条        :\", to_api_errors(exc)[0][\"message\"])\n\n    # model_validate_json 对非法 JSON 也抛 ValidationError (type=json_invalid)\n    try:\n        Profile.model_validate_json(\"{bad json\")\n    except ValidationError as exc:\n        print(\"非法 JSON   :\", exc.errors()[0][\"type\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 14,
+    "local": 14,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

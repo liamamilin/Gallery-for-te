@@ -1,0 +1,57 @@
+{
+  "id": "workers-multiprocess-note",
+  "domain": "process",
+  "group": "workers",
+  "level": "basic",
+  "title": "理解 workers 多进程仅适合 CLI 入口",
+  "goal": "打印 Config.workers，并说明 Server.run 仍是单进程。",
+  "result": {
+    "summary": "展示 workers 字段与推荐 CLI。",
+    "sample": "workers=1 -> 1\nworkers=4 -> 4\n说明: uvicorn.Server(config).run() 始终在当前进程跑 1 个 worker。\n多进程请用 CLI: uvicorn module:app --workers 4\n或: uvicorn.run('module:app', workers=4) 由父进程再拉起子进程。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install uvicorn starlette"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "uvicorn",
+    "starlette"
+  ],
+  "run": "python examples/workers_multiprocess_note.py",
+  "input": "不真正拉起多进程。",
+  "explain": [
+    {
+      "target": "workers",
+      "text": "父进程监督多个 worker；库内 Server.run 不会 fork。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "真多进程",
+      "how": "命令行加 --workers，并由进程管理器托管。"
+    }
+  ],
+  "limits": "Windows 上多进程支持与 Unix 不同；本案例刻意不 fork。",
+  "refs": [
+    "deployment",
+    "settings"
+  ],
+  "tags": [
+    "workers",
+    "multiprocess"
+  ],
+  "kind": "说明+可运行",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+    "evidence": "reports/VERIFY.md#workers-multiprocess-note"
+  },
+  "related": [
+    "reload-dev-note",
+    "run-asgi-programmatic"
+  ]
+}

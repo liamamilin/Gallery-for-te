@@ -1,0 +1,75 @@
+{
+  "id": "basic-encoding-for-model",
+  "domain": "encoding",
+  "group": "select",
+  "level": "basic",
+  "title": "按模型名选出对应的 encoding，未知模型有兜底",
+  "goal": "给定 gpt-4o / gpt-4 / text-embedding-3-small 等模型名，得到该用的 tiktoken 编码；遇到映射表里没有的模型时给出明确兜底而不是崩溃。",
+  "result": {
+    "summary": "打印一张「模型 → 编码 → 来源」表，并展示 KeyError 的处理。",
+    "sample": "gpt-4o       o200k_base   官方映射\ngpt-4        cl100k_base  官方映射\nclaude-sonnet-4  o200k_base  未知模型，兜底 o200k_base"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/basic_encoding_for_model.py",
+  "input": "脚本内置 10 个模型名（含 OpenAI 模型、嵌入模型和 2 个非 OpenAI/自定义名）。",
+  "explain": [
+    {
+      "target": "tiktoken.encoding_name_for_model(model)",
+      "text": "只返回编码名，不加载 BPE 文件；先精确匹配，再按前缀匹配（如 gpt-4o-mini-2024-07-18 命中 gpt-4o-），都不命中抛 KeyError。"
+    },
+    {
+      "target": "FALLBACK_ENCODING = 'o200k_base'",
+      "text": "本案例对未知模型兜底到较新的 o200k_base；这是工程选择，不是 tiktoken 的行为，非 OpenAI 模型的真实分词器并不是它。"
+    },
+    {
+      "target": "tiktoken.encoding_for_model / get_encoding",
+      "text": "前者按模型名直接返回 Encoding 对象，后者按编码名返回；首次加载会下载 BPE 文件。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的模型清单",
+      "how": "修改 main() 里的 models 列表。"
+    },
+    {
+      "change": "对未知模型改为报错而不是兜底",
+      "how": "在 encoding_name_for 里直接 raise，让调用方显式处理。"
+    }
+  ],
+  "limits": "映射表随 tiktoken 版本更新：新模型发布后需升级 tiktoken 才会被识别（旧版本会走兜底，可能选错编码）。非 OpenAI 模型（Claude、Llama 等）用 tiktoken 计数只能作粗略估计。",
+  "refs": [
+    "tiktoken-model",
+    "tiktoken-public",
+    "tiktoken-readme"
+  ],
+  "tags": [
+    "encoding_for_model",
+    "模型映射",
+    "o200k_base",
+    "cl100k_base",
+    "KeyError",
+    "兜底"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "gpt-4o→o200k_base；gpt-4→cl100k_base；text-embedding-3-small→cl100k_base；gpt-5/o3/gpt-4.1→o200k_base；my-private-model 触发 KeyError 并兜底；「你好，tiktoken！」gpt-4=7 tokens，gpt-4o=6 tokens"
+  },
+  "related": [
+    "compare-encodings-on-text",
+    "basic-count-tokens"
+  ]
+}

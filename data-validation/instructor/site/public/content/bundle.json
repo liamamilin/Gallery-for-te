@@ -1,0 +1,838 @@
+{
+  "generated": true,
+  "title": "Instructor Gallery",
+  "taxonomy": [
+    {
+      "id": "extract",
+      "name": "从文本抽取结构化对象",
+      "description": "把非结构化文本变成已校验的 Pydantic 实例：单对象、嵌套单据、多实体列表、枚举分类。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "single",
+          "单对象抽取"
+        ],
+        [
+          "nested",
+          "嵌套模型与类型"
+        ],
+        [
+          "multi",
+          "多实体列表"
+        ],
+        [
+          "classify",
+          "枚举分类"
+        ]
+      ]
+    },
+    {
+      "id": "validate-retry",
+      "name": "校验失败后自动重试",
+      "description": "Pydantic 校验不过时，instructor 把错误反馈给模型并按 max_retries 再抽一次。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "feedback",
+          "校验反馈与 max_retries"
+        ]
+      ]
+    },
+    {
+      "id": "stream",
+      "name": "流式结构化输出",
+      "description": "不必等完整响应：字段逐步填充（partial），或每解析完一条记录就 yield（iterable）。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "partial",
+          "字段逐步填充"
+        ],
+        [
+          "iterable",
+          "逐条产出记录"
+        ]
+      ]
+    },
+    {
+      "id": "client-setup",
+      "name": "客户端与协议模式",
+      "description": "用 OpenAI 兼容环境变量接任意网关；在 Mode.TOOLS 与 Mode.JSON 之间切换请求形态。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "openai-env",
+          "OpenAI 兼容环境变量"
+        ],
+        [
+          "mode",
+          "TOOLS / JSON 模式"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "instructor": "1.18.0",
+    "openai": "3.68.0",
+    "pydantic": "2.14.4",
+    "httpx": "0.29.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "instructor-home": {
+      "title": "Instructor 官方文档首页",
+      "url": "https://python.useinstructor.com/"
+    },
+    "instructor-quickstart": {
+      "title": "Python quickstart：安装、抽取、校验、流式",
+      "url": "https://python.useinstructor.com/getting-started/"
+    },
+    "instructor-retrying": {
+      "title": "Retry Logic with Tenacity / max_retries",
+      "url": "https://python.useinstructor.com/concepts/retrying/"
+    },
+    "instructor-partial": {
+      "title": "Streaming Partial Responses（create_partial）",
+      "url": "https://python.useinstructor.com/concepts/partial/"
+    },
+    "instructor-iterable": {
+      "title": "Stream records with create_iterable",
+      "url": "https://python.useinstructor.com/concepts/iterable/"
+    },
+    "instructor-lists": {
+      "title": "Extract lists（List / Iterable）",
+      "url": "https://python.useinstructor.com/concepts/lists/"
+    },
+    "instructor-openai": {
+      "title": "OpenAI integration 与 Modes",
+      "url": "https://python.useinstructor.com/integrations/openai/"
+    },
+    "instructor-github": {
+      "title": "instructor-ai/instructor（GitHub）",
+      "url": "https://github.com/instructor-ai/instructor"
+    },
+    "instructor-pypi": {
+      "title": "instructor on PyPI",
+      "url": "https://pypi.org/project/instructor/"
+    }
+  },
+  "cases": [
+    {
+      "id": "enum-classify-ticket",
+      "domain": "extract",
+      "group": "classify",
+      "level": "basic",
+      "title": "工单枚举分类：TicketCategory + 置信度 + 理由",
+      "goal": "把客服工单文本约束到固定枚举（billing/technical/account/other），并附带 confidence 与中文 rationale，便于路由。",
+      "result": {
+        "summary": "category=TicketCategory.billing，confidence=0.86；schema 中出现枚举取值。",
+        "sample": "{\n  \"category\": \"billing\",\n  \"confidence\": 0.86,\n  \"rationale\": \"涉及扣款与会员开通状态，属于计费/支付问题。\"\n}\ncategory 类型: TicketCategory → TicketCategory.billing\nOK: 工单被约束到 TicketCategory 枚举，输出可直接用于路由"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选；未设置则走 Mock）",
+          "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/enum_classify_ticket.py",
+      "input": "脚本内置扣款/会员未开通的中文工单。",
+      "explain": [
+        {
+          "target": "class TicketCategory(str, Enum)",
+          "text": "str Enum 进入 JSON Schema 的 enum 列表，模型只能选给定值；下游可直接 switch/match。"
+        },
+        {
+          "target": "confidence: float = Field(ge=0, le=1)",
+          "text": "数值约束仍由 Pydantic 校验；不合格会触发 instructor 重试（若设置了 max_retries）。"
+        },
+        {
+          "target": "system 提示",
+          "text": "明确「不要发明新类别」，降低枚举外输出；最终仍以 schema/校验兜底。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加紧急程度",
+          "how": "再加 Priority(str, Enum) 字段，或拆成两次 create。"
+        },
+        {
+          "change": "多标签",
+          "how": "category: List[TicketCategory] 并加 max_length；或改用多标签独立布尔字段。"
+        }
+      ],
+      "limits": "枚举过粗会导致 other 过多；过细则模型不稳。置信度是模型自报，不能当作校准概率。",
+      "refs": [
+        "instructor-quickstart",
+        "instructor-openai"
+      ],
+      "tags": [
+        "Enum",
+        "分类",
+        "工单",
+        "TicketCategory",
+        "路由"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 Mock 下得到 billing 枚举实例；schema 含枚举值。分类语义未在真实 LLM 上验证。",
+        "evidence": "reports/logs/enum_classify_ticket.log"
+      },
+      "related": [
+        "extract-nested-invoice",
+        "validation-retry-feedback"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"枚举分类：把用户工单文本映射到固定 TicketCategory，并附带置信度与理由。\n\n运行：python examples/enum_classify_ticket.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nfrom enum import Enum\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field\n\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not os.getenv(\"OPENAI_API_KEY\")\nCALLS: list[dict] = []\n\nTEXT = \"昨天付了会员费，银行卡扣了钱，但是账号还是显示未开通，请尽快处理退款或开通。\"\nMOCK_REPLIES = [\n    {\n        \"category\": \"billing\",\n        \"confidence\": 0.86,\n        \"rationale\": \"涉及扣款与会员开通状态，属于计费/支付问题。\",\n    }\n]\n\n\nclass TicketCategory(str, Enum):\n    billing = \"billing\"\n    technical = \"technical\"\n    account = \"account\"\n    other = \"other\"\n\n\nclass TicketLabel(BaseModel):\n    category: TicketCategory = Field(description=\"工单类别，必须是枚举之一\")\n    confidence: float = Field(ge=0, le=1, description=\"0~1 置信度\")\n    rationale: str = Field(description=\"一句话中文理由，引用原文线索\")\n\n\ndef make_client() -> instructor.Instructor:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n        raw = OpenAI(\n            api_key=\"mock\",\n            base_url=\"http://mock.local/v1\",\n            http_client=_mock_http_client(MOCK_REPLIES, CALLS),\n        )\n    else:\n        raw = OpenAI(\n            api_key=os.environ[\"OPENAI_API_KEY\"],\n            base_url=os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\") or None,\n        )\n    return instructor.from_openai(raw)\n\n\ndef main() -> None:\n    client = make_client()\n    label = client.chat.completions.create(\n        model=MODEL,\n        response_model=TicketLabel,\n        messages=[\n            {\n                \"role\": \"system\",\n                \"content\": \"你是客服分流助手。只在给定枚举中选择类别，不要发明新类别。\",\n            },\n            {\"role\": \"user\", \"content\": f\"分类以下工单：\\n{TEXT}\"},\n        ],\n    )\n    print(label.model_dump_json(indent=2))\n    print(\"category 类型:\", type(label.category).__name__, \"→\", label.category)\n\n    if USE_MOCK:\n        schema = CALLS[0][\"tools\"][0][\"function\"][\"parameters\"]\n        # Enum 会出现在 $defs 或属性 enum 列表中\n        dumped = json.dumps(schema)\n        assert \"billing\" in dumped and \"technical\" in dumped\n        assert label.category is TicketCategory.billing\n        assert 0 <= label.confidence <= 1\n        print(\"OK: 工单被约束到 TicketCategory 枚举，输出可直接用于路由\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i : i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\n                    \"role\": \"assistant\",\n                    \"tool_calls\": [\n                        {\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}\n                    ],\n                }\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}],\n                }\n                for d in deltas\n            ]\n            chunks.append(\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}],\n                }\n            )\n            return _sse(chunks)\n        if tools:\n            msg = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": [\n                    {\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}\n                ],\n            }\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(\n            200,\n            json={\n                \"id\": \"mock-1\",\n                \"object\": \"chat.completion\",\n                \"created\": 0,\n                \"model\": \"mock\",\n                \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n                \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18},\n            },\n        )\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    },
+    {
+      "id": "extract-basic-user-info",
+      "domain": "extract",
+      "group": "single",
+      "level": "basic",
+      "title": "从一句自我介绍抽取 UserInfo（姓名/年龄/城市）",
+      "goal": "用 instructor.from_openai + response_model=UserInfo，把一句中文自我介绍变成已校验的 Pydantic 实例，而不是手写 JSON 解析。",
+      "result": {
+        "summary": "返回 UserInfo(name='李雷', age=28, city='杭州')；请求里注入名为 UserInfo 的 tool，必填字段为 age、name。",
+        "sample": "[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\n类型: UserInfo\n{\n  \"name\": \"李雷\",\n  \"age\": 28,\n  \"city\": \"杭州\"\n}\n发给模型的 tool 名: UserInfo | 必填字段: ['age', 'name']\nOK: instructor 把 UserInfo 的 JSON Schema 注入为 tool，并把返回解析成 Pydantic 对象"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选；未设置则走 Mock）",
+          "OPENAI_API_BASE 或 OPENAI_BASE_URL（可选）",
+          "OPENAI_MODEL（可选，默认 gpt-4o-mini）"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/extract_basic_user_info.py",
+      "input": "脚本内置文本：「我叫李雷，今年 28 岁，目前住在杭州。」",
+      "explain": [
+        {
+          "target": "instructor.from_openai(OpenAI(...))",
+          "text": "给 OpenAI 客户端包一层；之后 chat.completions.create 多出 response_model / max_retries 等参数。"
+        },
+        {
+          "target": "response_model=UserInfo",
+          "text": "返回值直接是 UserInfo 实例。默认 Mode.TOOLS 会把模型 JSON Schema 写成 function/tool，强制模型按 schema 填参。"
+        },
+        {
+          "target": "Optional[city]",
+          "text": "文本没提到城市时应为 null；Field(description=...) 会进入 schema，帮助模型理解字段语义。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加邮箱字段",
+          "how": "在 UserInfo 加 email: Optional[str] = None，并改提示词与（Mock 时）MOCK_REPLIES。"
+        },
+        {
+          "change": "换成自己的网关",
+          "how": "export OPENAI_API_KEY=... OPENAI_API_BASE=https://your-gateway/v1 OPENAI_MODEL=..."
+        }
+      ],
+      "limits": "无 API Key 时只有 Mock：能验证 schema 注入与解析，不能证明真实 LLM 抽取质量。",
+      "refs": [
+        "instructor-quickstart",
+        "instructor-openai",
+        "instructor-home"
+      ],
+      "tags": [
+        "from_openai",
+        "response_model",
+        "UserInfo",
+        "基础抽取",
+        "TOOLS"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 无 OPENAI_API_KEY；MockTransport 下 instructor 1.18.0 管线实跑通过（exit 0）。未做真实 LLM 验证。",
+        "evidence": "reports/logs/extract_basic_user_info.log：类型 UserInfo，字段 李雷/28/杭州，tool 名 UserInfo"
+      },
+      "related": [
+        "extract-nested-invoice",
+        "openai-compatible-env",
+        "validation-retry-feedback"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"最小 instructor 案例：从一句中文自我介绍里抽取 UserInfo。\n\n运行：python examples/extract_basic_user_info.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nfrom typing import Optional\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field\n\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not os.getenv(\"OPENAI_API_KEY\")\nCALLS: list[dict] = []  # Mock 模式下记录 instructor 实际发出的请求体\n\nTEXT = \"我叫李雷，今年 28 岁，目前住在杭州。\"\nMOCK_REPLIES = [{\"name\": \"李雷\", \"age\": 28, \"city\": \"杭州\"}]\n\n\nclass UserInfo(BaseModel):\n    \"\"\"从文本中抽取的用户信息。\"\"\"\n\n    name: str = Field(description=\"姓名\")\n    age: int = Field(description=\"年龄，整数\")\n    city: Optional[str] = Field(default=None, description=\"所在城市；文本没提到就返回 null\")\n\n\ndef make_client() -> instructor.Instructor:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n        raw = OpenAI(api_key=\"mock\", base_url=\"http://mock.local/v1\",\n                     http_client=_mock_http_client(MOCK_REPLIES, CALLS))\n    else:\n        raw = OpenAI(api_key=os.environ[\"OPENAI_API_KEY\"],\n                     base_url=os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\") or None)\n    # from_openai 给 OpenAI 客户端包一层：create(...) 多出 response_model / max_retries 等参数\n    return instructor.from_openai(raw)\n\n\ndef main() -> None:\n    client = make_client()\n    user = client.chat.completions.create(\n        model=MODEL,\n        response_model=UserInfo,  # 返回值直接是 UserInfo 实例，不是 JSON 字符串\n        messages=[{\"role\": \"user\", \"content\": f\"请抽取用户信息：{TEXT}\"}],\n    )\n    print(\"类型:\", type(user).__name__)\n    print(user.model_dump_json(indent=2))\n\n    if USE_MOCK:  # 仅 Mock 下做确定性断言\n        tool = CALLS[0][\"tools\"][0][\"function\"]\n        print(\"发给模型的 tool 名:\", tool[\"name\"], \"| 必填字段:\", sorted(tool[\"parameters\"][\"required\"]))\n        assert user.model_dump() == {\"name\": \"李雷\", \"age\": 28, \"city\": \"杭州\"}\n        assert tool[\"name\"] == \"UserInfo\" and CALLS[0][\"tool_choice\"][\"function\"][\"name\"] == \"UserInfo\"\n        print(\"OK: instructor 把 UserInfo 的 JSON Schema 注入为 tool，并把返回解析成 Pydantic 对象\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i:i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\"role\": \"assistant\", \"tool_calls\": [{\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}]}\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [{\"id\": \"c\", \"object\": \"chat.completion.chunk\", \"created\": 0, \"model\": \"mock\",\n                       \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}]} for d in deltas]\n            chunks.append({\"id\": \"c\", \"object\": \"chat.completion.chunk\", \"created\": 0, \"model\": \"mock\",\n                           \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}]})\n            return _sse(chunks)\n        if tools:\n            msg = {\"role\": \"assistant\", \"content\": None,\n                   \"tool_calls\": [{\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}]}\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(200, json={\n            \"id\": \"mock-1\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"mock\",\n            \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n            \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18}})\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    },
+    {
+      "id": "extract-list-contacts",
+      "domain": "extract",
+      "group": "multi",
+      "level": "basic",
+      "title": "一段纪要抽出多个联系人：List[Contact] 与包装模型",
+      "goal": "演示两种多实体写法：response_model=List[Contact]（instructor 自动包一层），以及自定义 Directory(contacts=[...])；并确认「无人」时得到空列表。",
+      "result": {
+        "summary": "两种写法都得到王芳/陈伟/刘洋；空文本返回 []；List 写法的 tool 名为 IterableContact。",
+        "sample": "[List[Contact]] 共 3 人: ['王芳', '陈伟', '刘洋']\n[Directory]     共 3 人: ['王芳', '陈伟', '刘洋']\n[无联系人文本] 结果: []\n三次请求的 tool 名: ['IterableContact', 'Directory', 'IterableContact']\nOK: List[Contact] 与包装模型都能抽全；空列表不报错"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选；未设置则走 Mock）",
+          "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/extract_list_contacts.py",
+      "input": "脚本内置会议纪要参会人段落；另有一段「今天天气不错」测空列表。",
+      "explain": [
+        {
+          "target": "List[Contact]",
+          "text": "instructor 内部会包成带 tasks 字段的可迭代 schema（tool 名常为 IterableContact）；调用方拿到的仍是 list[Contact]。"
+        },
+        {
+          "target": "Directory 包装模型",
+          "text": "自己定义 contacts: List[Contact] 时，字段名由你决定，还可以并行带上会议主题等额外字段。"
+        },
+        {
+          "target": "空列表",
+          "text": "合法业务结果；不要把「抽不到」当成异常，除非你用 min_length 强制至少一人。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只要有邮箱的人",
+          "how": "抽完后用 [c for c in people if c.email]，或在模型加 field_validator。"
+        },
+        {
+          "change": "改成流式逐条产出",
+          "how": "见 stream-iterable-users：用 create_iterable 而不是一次返回整表。"
+        }
+      ],
+      "limits": "List 写法的内部包装字段名（tasks）是实现细节；若要稳定 schema 字段名，优先自定义包装模型。",
+      "refs": [
+        "instructor-lists",
+        "instructor-quickstart"
+      ],
+      "tags": [
+        "List",
+        "多实体",
+        "Directory",
+        "空列表",
+        "IterableContact"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 Mock 下三种调用均通过；tool 名 IterableContact / Directory / IterableContact。无真实 LLM。",
+        "evidence": "reports/logs/extract_list_contacts.log"
+      },
+      "related": [
+        "stream-iterable-users",
+        "extract-basic-user-info",
+        "extract-nested-invoice"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"列表提取：同一段文字里有多个人，用 List[Contact] 或「包装模型」一次抽全。\n\n运行：python examples/extract_list_contacts.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nfrom typing import List, Optional\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field\n\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not os.getenv(\"OPENAI_API_KEY\")\nCALLS: list[dict] = []\n\nTEXT = \"\"\"会议纪要参会人：产品经理王芳（wangfang@example.com，电话 13800001111）；\n后端工程师陈伟（chenwei@example.com）；设计师刘洋，联系方式暂缺。\"\"\"\n\n_PEOPLE = [\n    {\"name\": \"王芳\", \"role\": \"产品经理\", \"email\": \"wangfang@example.com\", \"phone\": \"13800001111\"},\n    {\"name\": \"陈伟\", \"role\": \"后端工程师\", \"email\": \"chenwei@example.com\", \"phone\": None},\n    {\"name\": \"刘洋\", \"role\": \"设计师\", \"email\": None, \"phone\": None},\n]\n# 注意：response_model=List[X] 时 instructor 内部会包成 {\"tasks\": [...]}，所以第 1、3 条 Mock 回复是这个形状\nMOCK_REPLIES = [{\"tasks\": _PEOPLE}, {\"contacts\": _PEOPLE}, {\"tasks\": []}]\n\n\nclass Contact(BaseModel):\n    name: str\n    role: Optional[str] = Field(default=None, description=\"职位/角色\")\n    email: Optional[str] = None\n    phone: Optional[str] = Field(default=None, description=\"手机号；文本没写就 null，不要编造\")\n\n\nclass Directory(BaseModel):\n    \"\"\"写法二：自己定义包装模型，可以同时带上额外字段。\"\"\"\n\n    contacts: List[Contact] = Field(description=\"文本中出现的全部联系人\")\n\n\ndef make_client() -> instructor.Instructor:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n        raw = OpenAI(api_key=\"mock\", base_url=\"http://mock.local/v1\",\n                     http_client=_mock_http_client(MOCK_REPLIES, CALLS))\n    else:\n        raw = OpenAI(api_key=os.environ[\"OPENAI_API_KEY\"],\n                     base_url=os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\") or None)\n    return instructor.from_openai(raw)\n\n\ndef main() -> None:\n    client = make_client()\n    msgs = [{\"role\": \"user\", \"content\": f\"抽取文中所有联系人：\\n{TEXT}\"}]\n\n    # 写法一：直接 List[Contact]\n    people = client.chat.completions.create(model=MODEL, response_model=List[Contact], messages=msgs)\n    print(f\"[List[Contact]] 共 {len(people)} 人:\", [p.name for p in people])\n\n    # 写法二：包装模型 Directory\n    directory = client.chat.completions.create(model=MODEL, response_model=Directory, messages=msgs)\n    print(f\"[Directory]     共 {len(directory.contacts)} 人:\", [c.name for c in directory.contacts])\n\n    # 空列表是合法结果：文本里没人时不应报错\n    nobody = client.chat.completions.create(\n        model=MODEL, response_model=List[Contact],\n        messages=[{\"role\": \"user\", \"content\": \"抽取联系人：今天天气不错。\"}],\n    )\n    print(\"[无联系人文本] 结果:\", nobody)\n\n    if USE_MOCK:\n        assert [p.name for p in people] == [\"王芳\", \"陈伟\", \"刘洋\"]\n        assert directory.contacts[2].phone is None and nobody == []\n        names = [c[\"tools\"][0][\"function\"][\"name\"] for c in CALLS]\n        print(\"三次请求的 tool 名:\", names)\n        assert names == [\"IterableContact\", \"Directory\", \"IterableContact\"]\n        print(\"OK: List[Contact] 与包装模型都能抽全；空列表不报错\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i:i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\"role\": \"assistant\", \"tool_calls\": [{\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}]}\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [{\"id\": \"c\", \"object\": \"chat.completion.chunk\", \"created\": 0, \"model\": \"mock\",\n                       \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}]} for d in deltas]\n            chunks.append({\"id\": \"c\", \"object\": \"chat.completion.chunk\", \"created\": 0, \"model\": \"mock\",\n                           \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}]})\n            return _sse(chunks)\n        if tools:\n            msg = {\"role\": \"assistant\", \"content\": None,\n                   \"tool_calls\": [{\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}]}\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(200, json={\n            \"id\": \"mock-1\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"mock\",\n            \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n            \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18}})\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    },
+    {
+      "id": "extract-nested-invoice",
+      "domain": "extract",
+      "group": "nested",
+      "level": "standard",
+      "title": "嵌套发票抽取：Address / Buyer / LineItem + Enum + date",
+      "goal": "用多层 Pydantic 模型抽取一张发票；日期与币种变成 date / Enum；金额合计在 Python 里算，不交给 LLM。",
+      "result": {
+        "summary": "Invoice 含 buyer.address、2 行明细；issue_date=date(2026,3,15)，currency=CNY；本地合计 2397.50。",
+        "sample": "类型检查: issue_date=date, currency=<Currency.CNY: 'CNY'>\n本地计算合计: 2397.50 CNY\nschema 顶层 $defs: ['Address', 'Buyer', 'Currency', 'LineItem']\nOK: 嵌套模型被展开进 JSON Schema，字符串被解析成 date / Enum"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选；未设置则走 Mock）",
+          "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/extract_nested_invoice.py",
+      "input": "脚本内置中文发票段落（发票号、日期、购买方地址、两行明细、备注）。",
+      "explain": [
+        {
+          "target": "嵌套 BaseModel",
+          "text": "Address → Buyer → Invoice；LineItem 列表在 items。instructor 把子模型放进 JSON Schema 的 $defs。"
+        },
+        {
+          "target": "datetime.date / Enum",
+          "text": "模型返回 ISO 日期字符串与币种代码后，Pydantic 解析成 date 与 Currency 枚举，便于下游类型安全使用。"
+        },
+        {
+          "target": "Invoice.total",
+          "text": "@property 在本地计算 quantity*unit_price；不要让 LLM 做加法，避免算术幻觉。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加税额字段",
+          "how": "在 Invoice 加 tax_rate: float，再用 property 算含税合计。"
+        },
+        {
+          "change": "允许多币种混开",
+          "how": "把 currency 下沉到 LineItem；Invoice 级改为 Optional 或校验一致币种。"
+        }
+      ],
+      "limits": "嵌套越深，模型越容易漏字段；建议保留 max_retries。Mock 不能代表真实抽取正确率。",
+      "refs": [
+        "instructor-quickstart",
+        "instructor-openai"
+      ],
+      "tags": [
+        "嵌套模型",
+        "Enum",
+        "date",
+        "发票",
+        "max_retries"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 Mock 下实跑通过；合计 2397.50；schema $defs 含 Address/Buyer/Currency/LineItem。无真实 LLM。",
+        "evidence": "reports/logs/extract_nested_invoice.log"
+      },
+      "related": [
+        "extract-basic-user-info",
+        "extract-list-contacts",
+        "enum-classify-ticket"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"嵌套 Pydantic 模型 + Enum + 日期：把一段发票文字抽成结构化 Invoice。\n\n运行：python examples/extract_nested_invoice.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\"\"\"\nfrom __future__ import annotations\n\nimport datetime\nimport json\nimport os\nfrom enum import Enum\nfrom typing import List, Optional\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field\n\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not os.getenv(\"OPENAI_API_KEY\")\nCALLS: list[dict] = []\n\nTEXT = \"\"\"发票号 INV-2026-0042，开票日期 2026-03-15，币种人民币。\n购买方：杭州星河科技有限公司，地址：浙江省杭州市余杭区文一西路 998 号（邮编 311121）。\n明细：\n1. 机械键盘 x 2，单价 399 元\n2. 27 寸显示器 x 1，单价 1599.5 元\n备注：请在 30 日内付款。\"\"\"\n\nMOCK_REPLIES = [{\n    \"invoice_no\": \"INV-2026-0042\",\n    \"issue_date\": \"2026-03-15\",\n    \"currency\": \"CNY\",\n    \"buyer\": {\"company\": \"杭州星河科技有限公司\",\n              \"address\": {\"province\": \"浙江省\", \"city\": \"杭州市\", \"street\": \"余杭区文一西路 998 号\", \"postcode\": \"311121\"}},\n    \"items\": [{\"name\": \"机械键盘\", \"quantity\": 2, \"unit_price\": 399.0},\n              {\"name\": \"27 寸显示器\", \"quantity\": 1, \"unit_price\": 1599.5}],\n    \"note\": \"请在 30 日内付款\",\n}]\n\n\nclass Currency(str, Enum):\n    CNY = \"CNY\"\n    USD = \"USD\"\n    EUR = \"EUR\"\n\n\nclass Address(BaseModel):\n    province: Optional[str] = Field(default=None, description=\"省/直辖市\")\n    city: Optional[str] = Field(default=None, description=\"市\")\n    street: Optional[str] = Field(default=None, description=\"区县及街道门牌\")\n    postcode: Optional[str] = Field(default=None, description=\"邮编；没有则为 null\")\n\n\nclass Buyer(BaseModel):\n    company: str = Field(description=\"购买方公司全称\")\n    address: Address\n\n\nclass LineItem(BaseModel):\n    name: str\n    quantity: int = Field(ge=1)\n    unit_price: float = Field(ge=0, description=\"单价，数字，不含币种符号\")\n\n\nclass Invoice(BaseModel):\n    invoice_no: str\n    issue_date: datetime.date = Field(description=\"ISO 日期 YYYY-MM-DD\")\n    currency: Currency = Field(description=\"币种代码；人民币=CNY\")\n    buyer: Buyer\n    items: List[LineItem] = Field(description=\"全部明细行，保持原文顺序\")\n    note: Optional[str] = None\n\n    @property\n    def total(self) -> float:  # 业务计算放在 Python 里，不要让 LLM 做算术\n        return sum(i.quantity * i.unit_price for i in self.items)\n\n\ndef make_client() -> instructor.Instructor:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n        raw = OpenAI(api_key=\"mock\", base_url=\"http://mock.local/v1\",\n                     http_client=_mock_http_client(MOCK_REPLIES, CALLS))\n    else:\n        raw = OpenAI(api_key=os.environ[\"OPENAI_API_KEY\"],\n                     base_url=os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\") or None)\n    return instructor.from_openai(raw)\n\n\ndef main() -> None:\n    client = make_client()\n    inv = client.chat.completions.create(\n        model=MODEL,\n        response_model=Invoice,\n        max_retries=2,  # 嵌套结构更容易出格式错误，留两次自动重试\n        messages=[{\"role\": \"user\", \"content\": f\"抽取这张发票的结构化信息：\\n{TEXT}\"}],\n    )\n    print(inv.model_dump_json(indent=2))\n    print(f\"类型检查: issue_date={type(inv.issue_date).__name__}, currency={inv.currency!r}\")\n    print(f\"本地计算合计: {inv.total:.2f} {inv.currency.value}\")\n\n    if USE_MOCK:\n        schema = CALLS[0][\"tools\"][0][\"function\"][\"parameters\"]\n        print(\"schema 顶层 $defs:\", sorted(schema[\"$defs\"]))\n        assert {\"Address\", \"Buyer\", \"Currency\", \"LineItem\"} <= set(schema[\"$defs\"])\n        assert inv.issue_date == datetime.date(2026, 3, 15) and inv.currency is Currency.CNY\n        assert inv.buyer.address.city == \"杭州市\" and len(inv.items) == 2\n        assert abs(inv.total - 2397.5) < 1e-6\n        print(\"OK: 嵌套模型被展开进 JSON Schema，字符串被解析成 date / Enum\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i:i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\"role\": \"assistant\", \"tool_calls\": [{\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}]}\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [{\"id\": \"c\", \"object\": \"chat.completion.chunk\", \"created\": 0, \"model\": \"mock\",\n                       \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}]} for d in deltas]\n            chunks.append({\"id\": \"c\", \"object\": \"chat.completion.chunk\", \"created\": 0, \"model\": \"mock\",\n                           \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}]})\n            return _sse(chunks)\n        if tools:\n            msg = {\"role\": \"assistant\", \"content\": None,\n                   \"tool_calls\": [{\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}]}\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(200, json={\n            \"id\": \"mock-1\", \"object\": \"chat.completion\", \"created\": 0, \"model\": \"mock\",\n            \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n            \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18}})\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    },
+    {
+      "id": "mode-json-vs-tools",
+      "domain": "client-setup",
+      "group": "mode",
+      "level": "standard",
+      "title": "同一 Book 模型：Mode.TOOLS vs Mode.JSON 请求形态对比",
+      "goal": "证明业务结果可以相同，但线路不同——TOOLS 走 function calling，JSON 走 response_format=json_object。",
+      "result": {
+        "summary": "两种 Mode 都得到同一本书；TOOLS 请求含 tools/tool_choice；JSON 请求含 response_format 且不含 tools。",
+        "sample": "[TOOLS]  {'title': '深入理解计算机系统', 'author': 'Randal E. Bryant', 'year': 2016}\n[JSON]   {'title': '深入理解计算机系统', 'author': 'Randal E. Bryant', 'year': 2016}\nTOOLS 请求含 tools: True | tool_choice: {'type': 'function', 'function': {'name': 'Book'}}\nJSON  请求 response_format: {'type': 'json_object'} | 含 tools: False\nOK: 两种 Mode 得到同一 Book；TOOLS 走 function calling，JSON 走 response_format=json_object"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选；未设置则走 Mock）",
+          "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/mode_json_vs_tools.py",
+      "input": "脚本内置中文书籍描述；分别用 Mode.TOOLS 与 Mode.JSON 各抽一次。",
+      "explain": [
+        {
+          "target": "instructor.from_openai(..., mode=Mode.TOOLS)",
+          "text": "默认模式。把 response_model 编成 tools[].function，并用 tool_choice 钉死函数名。"
+        },
+        {
+          "target": "Mode.JSON",
+          "text": "要求模型输出 JSON 对象（response_format=json_object）；适合不支持 tools 或 tools 不稳定的兼容网关。"
+        },
+        {
+          "target": "model_dump() 比较",
+          "text": "instructor 会在实例上挂 _raw_response 等字段，直接 == 可能失败；比较业务字段用 model_dump()。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "试 JSON_SCHEMA",
+          "how": "mode=instructor.Mode.JSON_SCHEMA（需模型/网关支持 structured outputs）。"
+        },
+        {
+          "change": "只保留一种 Mode",
+          "how": "生产中选定网关能力最稳的一种；本案例仅用于对照请求形态。"
+        }
+      ],
+      "limits": "部分本地模型对 tools 支持差、对 json_object 更稳，或相反。切换 Mode 后应重跑校验与流式案例。",
+      "refs": [
+        "instructor-openai",
+        "instructor-github"
+      ],
+      "tags": [
+        "Mode.TOOLS",
+        "Mode.JSON",
+        "response_format",
+        "tool_choice",
+        "协议"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 Mock 下对照两种请求形态并通过 model_dump 断言。无真实 LLM。",
+        "evidence": "reports/logs/mode_json_vs_tools.log"
+      },
+      "related": [
+        "openai-compatible-env",
+        "extract-basic-user-info"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"同一 Pydantic 模型，对比 Mode.TOOLS（默认）与 Mode.JSON 的请求形态。\n\n运行：python examples/mode_json_vs_tools.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field\n\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not os.getenv(\"OPENAI_API_KEY\")\nCALLS_TOOLS: list[dict] = []\nCALLS_JSON: list[dict] = []\n\nTEXT = \"书名《深入理解计算机系统》，作者 Randal E. Bryant，年份 2016。\"\nPAYLOAD = {\"title\": \"深入理解计算机系统\", \"author\": \"Randal E. Bryant\", \"year\": 2016}\n\n\nclass Book(BaseModel):\n    title: str = Field(description=\"书名\")\n    author: str = Field(description=\"作者\")\n    year: int = Field(description=\"出版年份\")\n\n\ndef make_client(mode: instructor.Mode, record: list) -> instructor.Instructor:\n    if USE_MOCK:\n        raw = OpenAI(\n            api_key=\"mock\",\n            base_url=\"http://mock.local/v1\",\n            http_client=_mock_http_client([PAYLOAD], record),\n        )\n    else:\n        raw = OpenAI(\n            api_key=os.environ[\"OPENAI_API_KEY\"],\n            base_url=os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\") or None,\n        )\n    return instructor.from_openai(raw, mode=mode)\n\n\ndef main() -> None:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n\n    msgs = [{\"role\": \"user\", \"content\": f\"抽取图书信息：{TEXT}\"}]\n\n    tools_client = make_client(instructor.Mode.TOOLS, CALLS_TOOLS)\n    book_tools = tools_client.chat.completions.create(\n        model=MODEL, response_model=Book, messages=msgs\n    )\n\n    json_client = make_client(instructor.Mode.JSON, CALLS_JSON)\n    book_json = json_client.chat.completions.create(\n        model=MODEL, response_model=Book, messages=msgs\n    )\n\n    print(\"[TOOLS] \", book_tools.model_dump())\n    print(\"[JSON]  \", book_json.model_dump())\n\n    if USE_MOCK:\n        t, j = CALLS_TOOLS[0], CALLS_JSON[0]\n        print(\"TOOLS 请求含 tools:\", bool(t.get(\"tools\")), \"| tool_choice:\", t.get(\"tool_choice\"))\n        print(\"JSON  请求 response_format:\", j.get(\"response_format\"), \"| 含 tools:\", \"tools\" in j)\n        # instructor 会在实例上挂 _raw_response 等私有字段，用 model_dump 比业务字段\n        assert book_tools.model_dump() == book_json.model_dump() == PAYLOAD\n        assert t.get(\"tools\") and j.get(\"response_format\", {}).get(\"type\") == \"json_object\"\n        assert \"tools\" not in j\n        print(\"OK: 两种 Mode 得到同一 Book；TOOLS 走 function calling，JSON 走 response_format=json_object\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i : i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\n                    \"role\": \"assistant\",\n                    \"tool_calls\": [\n                        {\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}\n                    ],\n                }\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}],\n                }\n                for d in deltas\n            ]\n            chunks.append(\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}],\n                }\n            )\n            return _sse(chunks)\n        if tools:\n            msg = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": [\n                    {\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}\n                ],\n            }\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(\n            200,\n            json={\n                \"id\": \"mock-1\",\n                \"object\": \"chat.completion\",\n                \"created\": 0,\n                \"model\": \"mock\",\n                \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n                \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18},\n            },\n        )\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    },
+    {
+      "id": "openai-compatible-env",
+      "domain": "client-setup",
+      "group": "openai-env",
+      "level": "basic",
+      "title": "用 OPENAI_API_KEY / BASE / MODEL 接任意 OpenAI 兼容网关",
+      "goal": "按环境变量约定组装 OpenAI(...) 再 from_openai；无 Key 时明确降级 Mock，有 Key 时指向兼容 Chat Completions 端点。",
+      "result": {
+        "summary": "打印三件套探测结果；抽出 Contact(韩梅梅, han@example.com)；请求 model 字段等于 OPENAI_MODEL（默认 gpt-4o-mini）。",
+        "sample": "环境探测:\n  OPENAI_API_KEY  : 未设置 → Mock\n  OPENAI_API_BASE : (默认官方/SDK 内置)\n  OPENAI_MODEL    : gpt-4o-mini\n结果: {'name': '韩梅梅', 'email': 'han@example.com'}\n实际请求 model 字段: gpt-4o-mini\nOK: 客户端按环境变量组装；无 Key 时降级 Mock，有 Key 时指向兼容网关"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY：真实模式必填",
+          "OPENAI_API_BASE 或 OPENAI_BASE_URL：兼容网关根路径，如 https://api.openai.com/v1",
+          "OPENAI_MODEL：模型名，默认 gpt-4o-mini"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/openai_compatible_env.py",
+      "input": "脚本内置联系人短句；网关与模型完全由环境变量决定。",
+      "explain": [
+        {
+          "target": "OPENAI_API_BASE / OPENAI_BASE_URL",
+          "text": "二者任一即可；传入 OpenAI(base_url=...)。为 None 时 SDK 使用默认官方地址。"
+        },
+        {
+          "target": "OPENAI_MODEL",
+          "text": "只是 create(model=...) 的字符串；兼容网关常要求自己的模型 id（如本地部署名）。"
+        },
+        {
+          "target": "USE_MOCK = not API_KEY",
+          "text": "本 Gallery 的统一约定：没 Key 不假装连外网，改走 MockTransport，并在输出标明。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "接本地 vLLM / 代理",
+          "how": "export OPENAI_API_BASE=http://127.0.0.1:8000/v1 OPENAI_API_KEY=dummy OPENAI_MODEL=your-model"
+        },
+        {
+          "change": "改用 from_provider",
+          "how": "新版文档推荐 instructor.from_provider(\"openai/...\")；接自定义 base_url 时 from_openai 更直观。"
+        }
+      ],
+      "limits": "「兼容」只保证 Chat Completions 形态接近；tool calling / json_object / 流式细节因网关而异，需实测。",
+      "refs": [
+        "instructor-openai",
+        "instructor-quickstart",
+        "instructor-home"
+      ],
+      "tags": [
+        "OPENAI_API_KEY",
+        "OPENAI_API_BASE",
+        "OPENAI_MODEL",
+        "兼容网关",
+        "环境变量"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 无 API Key，验证了环境探测与 Mock 组装路径；未连接真实外部网关。",
+        "evidence": "reports/logs/openai_compatible_env.log"
+      },
+      "related": [
+        "extract-basic-user-info",
+        "mode-json-vs-tools"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"OpenAI 兼容环境变量：OPENAI_API_KEY / OPENAI_API_BASE(或 BASE_URL) / OPENAI_MODEL。\n\n运行：python examples/openai_compatible_env.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\n任意兼容 Chat Completions 的网关（官方 OpenAI、Azure 兼容代理、本地 vLLM/Ollama 代理等）\n只要接受同样的环境变量约定，本案例即可直接复用。\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nfrom typing import Optional\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field\n\n# 三件套：密钥必填（真实模式）；网关与模型可覆盖默认值\nAPI_KEY = os.getenv(\"OPENAI_API_KEY\")\nAPI_BASE = os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\")\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not API_KEY\nCALLS: list[dict] = []\n\nTEXT = \"联系人：韩梅梅，邮箱 han@example.com\"\nMOCK_REPLIES = [{\"name\": \"韩梅梅\", \"email\": \"han@example.com\"}]\n\n\nclass Contact(BaseModel):\n    name: str = Field(description=\"姓名\")\n    email: Optional[str] = Field(default=None, description=\"邮箱\")\n\n\ndef describe_env() -> None:\n    print(\"环境探测:\")\n    print(f\"  OPENAI_API_KEY  : {'已设置' if API_KEY else '未设置 → Mock'}\")\n    print(f\"  OPENAI_API_BASE : {API_BASE or '(默认官方/SDK 内置)'}\")\n    print(f\"  OPENAI_MODEL    : {MODEL}\")\n\n\ndef make_client() -> instructor.Instructor:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n        raw = OpenAI(\n            api_key=\"mock\",\n            base_url=\"http://mock.local/v1\",\n            http_client=_mock_http_client(MOCK_REPLIES, CALLS),\n        )\n    else:\n        # base_url=None 时 openai SDK 走默认 api.openai.com\n        raw = OpenAI(api_key=API_KEY, base_url=API_BASE or None)\n    return instructor.from_openai(raw)\n\n\ndef main() -> None:\n    describe_env()\n    client = make_client()\n    contact = client.chat.completions.create(\n        model=MODEL,\n        response_model=Contact,\n        messages=[{\"role\": \"user\", \"content\": f\"抽取联系人：{TEXT}\"}],\n    )\n    print(\"结果:\", contact.model_dump())\n    print(\"实际请求 model 字段:\", CALLS[0][\"model\"] if USE_MOCK else MODEL)\n\n    if USE_MOCK:\n        assert contact.name == \"韩梅梅\" and contact.email == \"han@example.com\"\n        assert CALLS[0][\"model\"] == MODEL\n        print(\"OK: 客户端按环境变量组装；无 Key 时降级 Mock，有 Key 时指向兼容网关\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i : i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\n                    \"role\": \"assistant\",\n                    \"tool_calls\": [\n                        {\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}\n                    ],\n                }\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}],\n                }\n                for d in deltas\n            ]\n            chunks.append(\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}],\n                }\n            )\n            return _sse(chunks)\n        if tools:\n            msg = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": [\n                    {\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}\n                ],\n            }\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(\n            200,\n            json={\n                \"id\": \"mock-1\",\n                \"object\": \"chat.completion\",\n                \"created\": 0,\n                \"model\": \"mock\",\n                \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n                \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18},\n            },\n        )\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    },
+    {
+      "id": "stream-iterable-users",
+      "domain": "stream",
+      "group": "iterable",
+      "level": "standard",
+      "title": "create_iterable：每解析完一个人就 yield 一条 User",
+      "goal": "一次流式响应里抽出多个人，用 create_iterable 在整表完成前就开始处理已完成的记录。",
+      "result": {
+        "summary": "依次 yield 王安/陈丽/赵强；请求 stream=True；最终共 3 人。",
+        "sample": "yield: {'name': '王安', 'age': 30}\nyield: {'name': '陈丽', 'age': 27}\nyield: {'name': '赵强', 'age': 35}\n共 3 人: ['王安', '陈丽', '赵强']\nOK: create_iterable 在单次流式响应中逐条产出已校验的 User"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选；未设置则走 Mock）",
+          "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/stream_iterable_users.py",
+      "input": "脚本内置：「会上有三人：王安 30 岁、陈丽 27 岁、赵强 35 岁。」",
+      "explain": [
+        {
+          "target": "create_iterable(response_model=User)",
+          "text": "传入「单条」模型类型；instructor 负责流式拆出多条并逐个校验后 yield。"
+        },
+        {
+          "target": "与 List[User] 的差别",
+          "text": "List/包装模型适合一次拿齐；iterable 适合边收边处理（写库、推送、提前展示）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "提前结束",
+          "how": "在 for 循环里凑够 N 条就 break；注意仍应关闭底层流（或耗尽）以免挂起连接。"
+        },
+        {
+          "change": "异构记录",
+          "how": "response_model 可用 Union[A, B]（需 mode/provider 支持 anyOf）；见官方 iterable 文档。"
+        }
+      ],
+      "limits": "流在半条记录处断开会抛 IncompleteOutputException；已 yield 的前几条通常仍可用。",
+      "refs": [
+        "instructor-iterable",
+        "instructor-lists"
+      ],
+      "tags": [
+        "create_iterable",
+        "stream",
+        "逐条",
+        "多实体"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 Mock 下流式逐条产出 3 人，exit 0。无真实 LLM。",
+        "evidence": "reports/logs/stream_iterable_users.log"
+      },
+      "related": [
+        "extract-list-contacts",
+        "stream-partial-user"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"流式逐条产出：create_iterable 每解析完一条 User 就 yield，不必等整表。\n\n运行：python examples/stream_iterable_users.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field\n\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not os.getenv(\"OPENAI_API_KEY\")\nCALLS: list[dict] = []\n\nTEXT = \"会上有三人：王安 30 岁、陈丽 27 岁、赵强 35 岁。\"\nMOCK_REPLIES = [\n    [\n        {\"name\": \"王安\", \"age\": 30},\n        {\"name\": \"陈丽\", \"age\": 27},\n        {\"name\": \"赵强\", \"age\": 35},\n    ]\n]\n\n\nclass User(BaseModel):\n    name: str = Field(description=\"姓名\")\n    age: int = Field(description=\"年龄\")\n\n\ndef make_client() -> instructor.Instructor:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n        raw = OpenAI(\n            api_key=\"mock\",\n            base_url=\"http://mock.local/v1\",\n            http_client=_mock_http_client(MOCK_REPLIES, CALLS),\n        )\n    else:\n        raw = OpenAI(\n            api_key=os.environ[\"OPENAI_API_KEY\"],\n            base_url=os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\") or None,\n        )\n    return instructor.from_openai(raw)\n\n\ndef main() -> None:\n    client = make_client()\n    users = []\n    for user in client.create_iterable(\n        model=MODEL,\n        response_model=User,\n        messages=[{\"role\": \"user\", \"content\": f\"抽取所有人：{TEXT}\"}],\n    ):\n        users.append(user)\n        print(\"yield:\", user.model_dump())\n\n    print(f\"共 {len(users)} 人:\", [u.name for u in users])\n\n    if USE_MOCK:\n        assert CALLS[0].get(\"stream\") is True\n        assert [u.model_dump() for u in users] == [\n            {\"name\": \"王安\", \"age\": 30},\n            {\"name\": \"陈丽\", \"age\": 27},\n            {\"name\": \"赵强\", \"age\": 35},\n        ]\n        print(\"OK: create_iterable 在单次流式响应中逐条产出已校验的 User\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i : i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\n                    \"role\": \"assistant\",\n                    \"tool_calls\": [\n                        {\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}\n                    ],\n                }\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}],\n                }\n                for d in deltas\n            ]\n            chunks.append(\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}],\n                }\n            )\n            return _sse(chunks)\n        if tools:\n            msg = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": [\n                    {\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}\n                ],\n            }\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(\n            200,\n            json={\n                \"id\": \"mock-1\",\n                \"object\": \"chat.completion\",\n                \"created\": 0,\n                \"model\": \"mock\",\n                \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n                \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18},\n            },\n        )\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    },
+    {
+      "id": "stream-partial-user",
+      "domain": "stream",
+      "group": "partial",
+      "level": "standard",
+      "title": "create_partial：字段从 None 逐步填满的中间快照",
+      "goal": "对流式 JSON 使用 client.create_partial，在完整对象到达前就把已解析字段渲染到 UI。",
+      "result": {
+        "summary": "多个 snapshot；早期 city 仍为 None，最终 name/age/city 齐全；请求 stream=True。",
+        "sample": "snapshot: {'name': '李雷', 'age': 28, 'city': None}\nsnapshot: {'name': '李雷', 'age': 28, 'city': None}\nsnapshot: {'name': '李雷', 'age': 28, 'city': '杭州'}\n最终: {'name': '李雷', 'age': 28, 'city': '杭州'}\nOK: create_partial 在完整 JSON 到达前就给出可用中间对象"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选；未设置则走 Mock）",
+          "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/stream_partial_user.py",
+      "input": "脚本内置：「李雷，28 岁，住在杭州。」",
+      "explain": [
+        {
+          "target": "create_partial",
+          "text": "内部打开 stream=True，并对模型做 Partial 化（未到达字段可为 None），每次 yield 当前快照。"
+        },
+        {
+          "target": "最后一次 yield",
+          "text": "通常代表完整对象；UI 可只展示非 None 字段，或等最后一次再提交业务逻辑。"
+        },
+        {
+          "target": "校验器限制",
+          "text": "流式中间态往往无法跑完整 field_validator；严格校验应在流结束后对最终对象再做一次。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "接到前端进度条",
+          "how": "每收到 snapshot 就推送 WebSocket / SSE；按非 None 字段数算进度。"
+        },
+        {
+          "change": "只要最终值",
+          "how": "final = None\nfor partial in client.create_partial(...):\n    final = partial"
+        }
+      ],
+      "limits": "并非所有 provider/mode 都支持 partial 流式；网关若缓冲整段响应，中间快照会退化成一次。",
+      "refs": [
+        "instructor-partial",
+        "instructor-quickstart"
+      ],
+      "tags": [
+        "create_partial",
+        "stream",
+        "流式",
+        "Partial",
+        "UI"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 Mock SSE 分片下产生多个 snapshot，最终字段齐全。无真实 LLM 流式。",
+        "evidence": "reports/logs/stream_partial_user.log"
+      },
+      "related": [
+        "stream-iterable-users",
+        "extract-basic-user-info"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"流式字段填充：create_partial 在 JSON 还没拼完时就 yield 中间快照（缺字段为 None）。\n\n运行：python examples/stream_partial_user.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nfrom typing import Optional\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field\n\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not os.getenv(\"OPENAI_API_KEY\")\nCALLS: list[dict] = []\n\nTEXT = \"李雷，28 岁，住在杭州。\"\nMOCK_REPLIES = [{\"name\": \"李雷\", \"age\": 28, \"city\": \"杭州\"}]\n\n\nclass UserInfo(BaseModel):\n    name: Optional[str] = Field(default=None, description=\"姓名\")\n    age: Optional[int] = Field(default=None, description=\"年龄\")\n    city: Optional[str] = Field(default=None, description=\"城市\")\n\n\ndef make_client() -> instructor.Instructor:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n        raw = OpenAI(\n            api_key=\"mock\",\n            base_url=\"http://mock.local/v1\",\n            http_client=_mock_http_client(MOCK_REPLIES, CALLS),\n        )\n    else:\n        raw = OpenAI(\n            api_key=os.environ[\"OPENAI_API_KEY\"],\n            base_url=os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\") or None,\n        )\n    return instructor.from_openai(raw)\n\n\ndef main() -> None:\n    client = make_client()\n    snapshots = []\n    # create_partial：内部 stream=True，每收到更多 JSON 就 yield 一次当前可解析快照\n    for partial in client.create_partial(\n        model=MODEL,\n        response_model=UserInfo,\n        messages=[{\"role\": \"user\", \"content\": f\"抽取用户：{TEXT}\"}],\n    ):\n        snapshots.append(partial.model_dump())\n        print(\"snapshot:\", partial.model_dump())\n\n    final = snapshots[-1]\n    print(\"最终:\", final)\n\n    if USE_MOCK:\n        assert CALLS[0].get(\"stream\") is True\n        assert len(snapshots) >= 2, \"流式应产生多个中间快照\"\n        assert final == {\"name\": \"李雷\", \"age\": 28, \"city\": \"杭州\"}\n        # 早期快照至少有一个字段仍是 None（chunk 切分导致）\n        assert any(any(v is None for v in s.values()) for s in snapshots[:-1])\n        print(\"OK: create_partial 在完整 JSON 到达前就给出可用中间对象\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i : i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\n                    \"role\": \"assistant\",\n                    \"tool_calls\": [\n                        {\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}\n                    ],\n                }\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}],\n                }\n                for d in deltas\n            ]\n            chunks.append(\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}],\n                }\n            )\n            return _sse(chunks)\n        if tools:\n            msg = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": [\n                    {\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}\n                ],\n            }\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(\n            200,\n            json={\n                \"id\": \"mock-1\",\n                \"object\": \"chat.completion\",\n                \"created\": 0,\n                \"model\": \"mock\",\n                \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n                \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18},\n            },\n        )\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    },
+    {
+      "id": "validation-retry-feedback",
+      "domain": "validate-retry",
+      "group": "feedback",
+      "level": "standard",
+      "title": "校验失败自动重试：缺姓氏 → 反馈 ValidationError → 第二次成功",
+      "goal": "用 Field 约束与 field_validator 卡住不合格输出；max_retries=2 时 instructor 把错误塞回 messages 再抽一次。",
+      "result": {
+        "summary": "Mock 下第 1 次返回 name=Tom（失败），第 2 次 Tom Smith（成功）；共 2 次 HTTP；反馈消息含 Name must include first and last name。",
+        "sample": "结果: {'name': 'Tom Smith', 'age': 25}\nHTTP 调用次数: 2\nOK: 第 1 次校验失败后，instructor 把错误反馈给模型并成功重试"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install instructor openai pydantic"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选；未设置则走 Mock）",
+          "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+        ],
+        "files": []
+      },
+      "packages": [
+        "instructor",
+        "openai",
+        "pydantic"
+      ],
+      "run": "python examples/validation_retry_feedback.py",
+      "input": "脚本内置英文句：Extract: Tom is 25 years old。Mock 故意先回 Tom 再回 Tom Smith。",
+      "explain": [
+        {
+          "target": "field_validator('name')",
+          "text": "要求姓名含空格；失败时 raise ValueError，错误文案会进入 reask 消息。"
+        },
+        {
+          "target": "max_retries=2",
+          "text": "这是 instructor 的校验重试次数（首次 + 最多 2 次再试），与 OpenAI(max_retries=...) 的传输层重试不是同一件事。"
+        },
+        {
+          "target": "messages 变长",
+          "text": "重试请求会追加上一轮 assistant 输出与校验错误，让模型对着错误改。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "收紧年龄范围",
+          "how": "改 Field(gt=0, lt=120) 或加自定义校验；同步调整 Mock 回复以演示失败路径。"
+        },
+        {
+          "change": "用 Tenacity 精细控制",
+          "how": "把 max_retries 换成 tenacity.Retrying(...); 见官方 retrying 文档。"
+        }
+      ],
+      "limits": "重试会成倍消耗 token。校验错误若语义含糊，模型可能反复撞墙；错误信息应具体可操作。",
+      "refs": [
+        "instructor-retrying",
+        "instructor-quickstart"
+      ],
+      "tags": [
+        "max_retries",
+        "field_validator",
+        "ValidationError",
+        "reask",
+        "重试"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "partial",
+        "note": "2026-12-14 Mock 脚本化「先错后对」，验证 reask 链路与 2 次调用；非真实 LLM 自我纠正。",
+        "evidence": "reports/logs/validation_retry_feedback.log：HTTP 调用次数 2，最终 Tom Smith"
+      },
+      "related": [
+        "extract-basic-user-info",
+        "enum-classify-ticket"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"校验失败自动重试：第一次缺姓氏 → instructor 把 ValidationError 塞回 messages → 第二次成功。\n\n运行：python examples/validation_retry_feedback.py\n- 设置 OPENAI_API_KEY（可选 OPENAI_API_BASE / OPENAI_MODEL）→ 调真实 OpenAI 兼容服务\n- 不设置 → 自动进入离线 Mock 模式（见文件底部说明），无需网络\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\n\nimport instructor\nfrom openai import OpenAI\nfrom pydantic import BaseModel, Field, field_validator\n\nMODEL = os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\nUSE_MOCK = not os.getenv(\"OPENAI_API_KEY\")\nCALLS: list[dict] = []\n\nTEXT = \"Extract: Tom is 25 years old.\"\n# 第 1 次故意不合格（缺空格），第 2 次合格 —— 模拟「模型先错后对」\nMOCK_REPLIES = [\n    {\"name\": \"Tom\", \"age\": 25},\n    {\"name\": \"Tom Smith\", \"age\": 25},\n]\n\n\nclass Person(BaseModel):\n    name: str = Field(description=\"Full name with a space between first and last\")\n    age: int = Field(gt=0, lt=120, description=\"Age in years\")\n\n    @field_validator(\"name\")\n    @classmethod\n    def name_must_have_space(cls, v: str) -> str:\n        if \" \" not in v.strip():\n            raise ValueError(\"Name must include first and last name\")\n        return v\n\n\ndef make_client() -> instructor.Instructor:\n    if USE_MOCK:\n        print(\"[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\")\n        raw = OpenAI(\n            api_key=\"mock\",\n            base_url=\"http://mock.local/v1\",\n            http_client=_mock_http_client(MOCK_REPLIES, CALLS),\n        )\n    else:\n        raw = OpenAI(\n            api_key=os.environ[\"OPENAI_API_KEY\"],\n            base_url=os.getenv(\"OPENAI_API_BASE\") or os.getenv(\"OPENAI_BASE_URL\") or None,\n        )\n    return instructor.from_openai(raw)\n\n\ndef main() -> None:\n    client = make_client()\n    person = client.chat.completions.create(\n        model=MODEL,\n        response_model=Person,\n        max_retries=2,  # 首次 + 最多 2 次校验重试\n        messages=[{\"role\": \"user\", \"content\": TEXT}],\n    )\n    print(\"结果:\", person.model_dump())\n    print(\"HTTP 调用次数:\", len(CALLS) if USE_MOCK else \"(真实服务未统计)\")\n\n    if USE_MOCK:\n        assert len(CALLS) == 2, \"应先失败再成功，正好 2 次请求\"\n        assert person.name == \"Tom Smith\" and person.age == 25\n        # 第 2 次 messages 会追加 assistant tool_call + 带 ValidationError 的反馈\n        assert len(CALLS[1][\"messages\"]) > len(CALLS[0][\"messages\"])\n        joined = json.dumps(CALLS[1][\"messages\"], ensure_ascii=False)\n        assert \"Name must include first and last name\" in joined\n        print(\"OK: 第 1 次校验失败后，instructor 把错误反馈给模型并成功重试\")\n\n\n# ════════════════════════════════════════════════════════════════════\n# 离线 Mock：仅在没有 OPENAI_API_KEY 时使用。\n# 它是一个「按脚本回复」的 OpenAI 兼容假服务（httpx.MockTransport），\n# instructor 仍然真实执行 schema 注入 → 响应解析 → Pydantic 校验 → 重试；\n# 只有「模型的回答」是预先写好的。它不能证明真实 LLM 的抽取质量。\n# ════════════════════════════════════════════════════════════════════\ndef _mock_http_client(replies, record, *, is_async=False):\n    import httpx\n\n    queue = [] if callable(replies) else list(replies)\n\n    def _sse(chunks):\n        body = \"\".join(f\"data: {json.dumps(c)}\\n\\n\" for c in chunks) + \"data: [DONE]\\n\\n\"\n        return httpx.Response(200, headers={\"content-type\": \"text/event-stream\"}, content=body.encode())\n\n    def handler(request):\n        body = json.loads(request.content)\n        record.append(body)\n        reply = replies(body) if callable(replies) else queue.pop(0)\n        text = reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)\n        tools = body.get(\"tools\")\n        name = tools[0][\"function\"][\"name\"] if tools else None\n        if body.get(\"stream\"):\n            pieces = [text[i : i + 8] for i in range(0, len(text), 8)]\n            if tools:\n                head = {\n                    \"role\": \"assistant\",\n                    \"tool_calls\": [\n                        {\"index\": 0, \"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": \"\"}}\n                    ],\n                }\n                deltas = [head] + [{\"tool_calls\": [{\"index\": 0, \"function\": {\"arguments\": p}}]} for p in pieces]\n                last = \"tool_calls\"\n            else:\n                deltas = [{\"role\": \"assistant\", \"content\": \"\"}] + [{\"content\": p} for p in pieces]\n                last = \"stop\"\n            chunks = [\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": d, \"finish_reason\": None}],\n                }\n                for d in deltas\n            ]\n            chunks.append(\n                {\n                    \"id\": \"c\",\n                    \"object\": \"chat.completion.chunk\",\n                    \"created\": 0,\n                    \"model\": \"mock\",\n                    \"choices\": [{\"index\": 0, \"delta\": {}, \"finish_reason\": last}],\n                }\n            )\n            return _sse(chunks)\n        if tools:\n            msg = {\n                \"role\": \"assistant\",\n                \"content\": None,\n                \"tool_calls\": [\n                    {\"id\": \"call_1\", \"type\": \"function\", \"function\": {\"name\": name, \"arguments\": text}}\n                ],\n            }\n            finish = \"tool_calls\"\n        else:\n            msg, finish = {\"role\": \"assistant\", \"content\": text}, \"stop\"\n        return httpx.Response(\n            200,\n            json={\n                \"id\": \"mock-1\",\n                \"object\": \"chat.completion\",\n                \"created\": 0,\n                \"model\": \"mock\",\n                \"choices\": [{\"index\": 0, \"message\": msg, \"finish_reason\": finish}],\n                \"usage\": {\"prompt_tokens\": 11, \"completion_tokens\": 7, \"total_tokens\": 18},\n            },\n        )\n\n    transport = httpx.MockTransport(handler)\n    return httpx.AsyncClient(transport=transport) if is_async else httpx.Client(transport=transport)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "partial"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 4,
+    "mock": 0,
+    "partial": 9
+  }
+}

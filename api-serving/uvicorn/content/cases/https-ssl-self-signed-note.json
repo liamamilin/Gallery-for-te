@@ -1,0 +1,59 @@
+{
+  "id": "https-ssl-self-signed-note",
+  "domain": "ops",
+  "group": "tls",
+  "level": "advanced",
+  "title": "配置自签证书字段并短跑 HTTPS",
+  "goal": "openssl 生成临时证书，Config 填 ssl_*，httpx verify=False 访问。",
+  "result": {
+    "summary": "HTTPS 200；提醒自签不可用于生产。",
+    "sample": "ssl_keyfile : key.pem\nssl_certfile: cert.pem\nhttps status: 200 {'tls': True}\nnote: 自签仅适合本地/实验；浏览器与默认 httpx 都会报警。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install uvicorn httpx starlette"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "uvicorn",
+    "starlette",
+    "httpx"
+  ],
+  "run": "python examples/https_ssl_self_signed_note.py",
+  "input": "需要本机 openssl；临时目录证书。",
+  "explain": [
+    {
+      "target": "ssl_keyfile/ssl_certfile",
+      "text": "Config 传入 PEM 路径启用 TLS。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "正式证书",
+      "how": "换成 Let's Encrypt 等路径，并保持 verify=True。"
+    }
+  ],
+  "limits": "依赖 openssl CLI；verify=False 仅演示。",
+  "refs": [
+    "settings",
+    "deployment"
+  ],
+  "tags": [
+    "HTTPS",
+    "TLS",
+    "自签"
+  ],
+  "kind": "说明+可运行",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+    "evidence": "reports/VERIFY.md#https-ssl-self-signed-note"
+  },
+  "related": [
+    "custom-logging-config",
+    "run-asgi-programmatic"
+  ]
+}

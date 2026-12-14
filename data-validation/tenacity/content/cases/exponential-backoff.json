@@ -1,0 +1,66 @@
+{
+  "id": "exponential-backoff",
+  "domain": "stop-wait",
+  "group": "backoff",
+  "level": "basic",
+  "title": "指数退避：用注入的 sleep 精确看到每次等待多久",
+  "goal": "用 wait_exponential(multiplier, max) 实现 0.5s、1s、2s、封顶 3s 的退避，并通过 sleep= 注入记录而不真睡。",
+  "result": {
+    "summary": "函数前 5 次超时，第 6 次成功；记录到的等待序列为 [0.5, 1.0, 2.0, 3.0, 3.0]，后两次被 max=3 截断。",
+    "sample": "第 6 次成功\n各次重试前的等待秒数: [0.5, 1.0, 2.0, 3.0, 3.0]\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/exponential_backoff.py",
+  "input": "无；超时由计数器触发。",
+  "explain": [
+    {
+      "target": "wait_exponential(multiplier=0.5, max=3)",
+      "text": "第 n 次失败后的等待为 multiplier * 2**(n-1)，再被 [min, max] 夹住：0.5、1、2、4→3、8→3。"
+    },
+    {
+      "target": "sleep=fake_sleep",
+      "text": "tenacity 允许替换 sleep 函数。测试或演示时只记录不睡眠，既快又能断言等待序列；官方 API 文档也说明默认 sleep 可被 mock。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "加最小等待",
+      "how": "wait_exponential(multiplier=1, min=4, max=10) 与官方文档示例一致：从 4 秒起步，封顶 10 秒。"
+    },
+    {
+      "change": "防惊群",
+      "how": "换成 wait_random_exponential(multiplier=1, max=60)，见 LLM 限流案例。"
+    }
+  ],
+  "limits": "纯指数退避无随机性，大量客户端同步重试可能冲击服务端；多客户端场景建议加 jitter。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-api",
+    "aws-jitter"
+  ],
+  "tags": [
+    "wait_exponential",
+    "退避",
+    "sleep 注入"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑通过，等待序列断言为 [0.5,1.0,2.0,3.0,3.0]。"
+  },
+  "related": [
+    "fixed-attempts-basic",
+    "stop-wait-combo",
+    "llm-rate-limit-mock"
+  ]
+}

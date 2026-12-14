@@ -1,0 +1,68 @@
+{
+  "id": "command-route-update",
+  "domain": "workflows",
+  "group": "branch",
+  "level": "standard",
+  "title": "分类节点用 Command 同时写标签并跳转处理节点",
+  "goal": "在 classify 一次 return Command(update=..., goto=...)，既写入 label 又路由到 urgent/normal 处理节点；不使用 add_conditional_edges。",
+  "result": {
+    "summary": "两路输入分别得到带 label 前缀的处理结果。",
+    "sample": "urgent|P0|已加急\\nnormal|P2|已入队"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/command_route_update.py",
+  "input": "两路固定文本：含「紧急」与普通改址；无交互。",
+  "explain": [
+    {
+      "target": "Command(update, goto)",
+      "text": "节点返回 Command 可在同一步更新 state 通道并指定下一节点；用 Command[Literal[...]] 注解目标集合。"
+    },
+    {
+      "target": "勿混用边",
+      "text": "classify 只靠 Command.goto；同一节点不要再挂静态/条件边，否则可能双路径执行。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加第三档优先级",
+      "how": "Literal 扩为 handle_low；classify 再写一条 goto 分支。"
+    },
+    {
+      "change": "改回条件边",
+      "how": "若只要路由不要同节点写状态，可用 add_conditional_edges（见 intent-conditional-router）。"
+    }
+  ],
+  "limits": "演示关键字分流；生产可换分类模型。Command 用于 resume 见 human-approve-action，本例只演示 update+goto。",
+  "refs": [
+    "langgraph",
+    "graph-api",
+    "send-command",
+    "workflows-agents"
+  ],
+  "tags": [
+    "Command",
+    "路由",
+    "goto",
+    "update",
+    "StateGraph"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "无模型；Command(update, goto) 通过"
+  },
+  "related": [
+    "intent-conditional-router",
+    "human-approve-action"
+  ]
+}

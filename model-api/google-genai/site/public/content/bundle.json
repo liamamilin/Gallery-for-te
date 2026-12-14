@@ -1,0 +1,552 @@
+{
+  "generated": true,
+  "title": "Google GenAI Gallery",
+  "taxonomy": [
+    {
+      "id": "generate",
+      "name": "文本生成",
+      "description": "models.generate_content / 流式。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础"
+        ],
+        [
+          "stream",
+          "流式"
+        ],
+        [
+          "system",
+          "系统指令"
+        ]
+      ]
+    },
+    {
+      "id": "config",
+      "name": "配置与结构化",
+      "description": "GenerateContentConfig、JSON MIME。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "config",
+          "Config"
+        ],
+        [
+          "json",
+          "JSON MIME"
+        ]
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "工具",
+      "description": "function calling。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "function",
+          "Function call"
+        ]
+      ]
+    },
+    {
+      "id": "multimodal",
+      "name": "多模态",
+      "description": "本地图片字节。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "image",
+          "图像"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "Client 与 API Key 模式。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "client",
+          "客户端"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "google-genai": "pip",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "genai-docs": {
+      "title": "Google GenAI Docs",
+      "url": "https://googleapis.github.io/python-genai/"
+    },
+    "genai-guide": {
+      "title": "Gemini API",
+      "url": "https://ai.google.dev/gemini-api/docs"
+    },
+    "genai-github": {
+      "title": "python-genai",
+      "url": "https://github.com/googleapis/python-genai"
+    }
+  },
+  "cases": [
+    {
+      "id": "client-env-resolve",
+      "domain": "common",
+      "group": "client",
+      "level": "basic",
+      "title": "解析 google-genai 客户端模式",
+      "goal": "GEMINI_API_KEY/GOOGLE_API_KEY → external。",
+      "result": {
+        "summary": "打印 mode。",
+        "sample": "mode=mock"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "google-genai"
+      ],
+      "run": "python examples/client_env_resolve.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "genai.Client",
+          "text": "新官方 SDK 入口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制 mock",
+          "how": "GOOGLE_GENAI_FORCE_MOCK=1"
+        }
+      ],
+      "limits": "本机默认无密钥。",
+      "refs": [
+        "genai-docs"
+      ],
+      "tags": [
+        "client"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/client_env_resolve.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, resolve_mode, model_name\n\ndef main():\n    client, mode = make_client()\n    print(\"mode=\", mode)\n    print(\"model=\", model_name())\n    print(\"client=\", type(client).__name__)\n    assert mode == resolve_mode()\n    print(\"OK: google-genai 客户端模式\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "function-call-weather",
+      "domain": "tools",
+      "group": "function",
+      "level": "basic",
+      "title": "Function calling 查天气",
+      "goal": "声明 get_weather。",
+      "result": {
+        "summary": "mock 返回 function_call。",
+        "sample": "name=get_weather"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "google-genai"
+      ],
+      "run": "python examples/function_call_weather.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "Tool/FunctionDeclaration",
+          "text": "工具声明。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多函数",
+          "how": "追加 declaration"
+        }
+      ],
+      "limits": "真实模型可能直接答。",
+      "refs": [
+        "genai-guide"
+      ],
+      "tags": [
+        "tools"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/function_call_weather.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model_name\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        class Tool: pass\n        class C:\n            tools = [Tool()]\n        resp = client.models.generate_content(model=model_name(), contents=\"杭州天气\", config=C())\n        part = resp.candidates[0].content.parts[0]\n        print(\"function_call=\", part.function_call.name, part.function_call.args)\n        assert part.function_call.name == \"get_weather\"\n        print(\"OK: function call (mock)\")\n        return\n    from google.genai import types\n    weather = types.FunctionDeclaration(\n        name=\"get_weather\",\n        description=\"查询天气\",\n        parameters={\n            \"type\": \"object\",\n            \"properties\": {\"city\": {\"type\": \"string\"}},\n            \"required\": [\"city\"],\n        },\n    )\n    cfg = types.GenerateContentConfig(tools=[types.Tool(function_declarations=[weather])])\n    resp = client.models.generate_content(model=model_name(), contents=\"杭州天气怎么样？\", config=cfg)\n    print(\"resp=\", resp)\n    print(\"OK: function call\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "generate-content-basic",
+      "domain": "generate",
+      "group": "basic",
+      "level": "basic",
+      "title": "generate_content 基础生成",
+      "goal": "一句中文问候。",
+      "result": {
+        "summary": "text 非空。",
+        "sample": "text=mock-ok"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "google-genai"
+      ],
+      "run": "python examples/generate_content_basic.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "models.generate_content",
+          "text": "主生成 API。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模型",
+          "how": "GOOGLE_GENAI_MODEL"
+        }
+      ],
+      "limits": "模型名随产品线变化。",
+      "refs": [
+        "genai-guide"
+      ],
+      "tags": [
+        "generate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/generate_content_basic.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model_name\n\ndef main():\n    client, mode = make_client()\n    resp = client.models.generate_content(model=model_name(), contents=\"用中文两个字打招呼\")\n    text = getattr(resp, \"text\", None) or \"\"\n    print(\"mode=\", mode)\n    print(\"text=\", text)\n    assert str(text).strip()\n    print(\"OK: generate_content\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "generate-content-stream",
+      "domain": "generate",
+      "group": "stream",
+      "level": "basic",
+      "title": "generate_content_stream 流式",
+      "goal": "拼接 chunk.text。",
+      "result": {
+        "summary": "stream 非空。",
+        "sample": "mock-ok"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "google-genai"
+      ],
+      "run": "python examples/generate_content_stream.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "generate_content_stream",
+          "text": "迭代响应块。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "打印增量",
+          "how": "边迭代边 print"
+        }
+      ],
+      "limits": "部分字段可能在最终块才齐。",
+      "refs": [
+        "genai-docs"
+      ],
+      "tags": [
+        "stream"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/generate_content_stream.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model_name\n\ndef main():\n    client, mode = make_client()\n    chunks = []\n    for ev in client.models.generate_content_stream(model=model_name(), contents=\"说嗨\"):\n        t = getattr(ev, \"text\", None) or \"\"\n        if t:\n            chunks.append(t)\n    joined = \"\".join(chunks)\n    print(\"mode=\", mode)\n    print(\"stream=\", joined)\n    assert joined.strip()\n    print(\"OK: generate_content_stream\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "image-bytes-describe",
+      "domain": "multimodal",
+      "group": "image",
+      "level": "basic",
+      "title": "图片字节多模态描述",
+      "goal": "1×1 PNG Part.from_bytes。",
+      "result": {
+        "summary": "返回文本。",
+        "sample": "text=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "google-genai"
+      ],
+      "run": "python examples/image_bytes_describe.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "Part.from_bytes",
+          "text": "本地字节入模。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "jpeg",
+          "how": "mime_type=image/jpeg"
+        }
+      ],
+      "limits": "mock 走纯文本路径。",
+      "refs": [
+        "genai-guide"
+      ],
+      "tags": [
+        "vision"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/image_bytes_describe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport base64\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model_name\n\ndef main():\n    png = base64.b64decode(\n        \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\"\n    )\n    client, mode = make_client()\n    if mode == \"mock\":\n        resp = client.models.generate_content(model=model_name(), contents=\"describe image\")\n        print(\"text=\", resp.text)\n        print(\"OK: image describe (mock 文本路径)\")\n        return\n    from google.genai import types\n    parts = [\n        types.Part.from_bytes(data=png, mime_type=\"image/png\"),\n        \"用一个词描述图片\",\n    ]\n    resp = client.models.generate_content(model=model_name(), contents=parts)\n    print(\"text=\", resp.text)\n    print(\"OK: image bytes\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "json-mime-response",
+      "domain": "config",
+      "group": "json",
+      "level": "basic",
+      "title": "response_mime_type=json",
+      "goal": "要求 application/json。",
+      "result": {
+        "summary": "可 json.loads。",
+        "sample": "{\"city\":\"杭州\"}"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "google-genai"
+      ],
+      "run": "python examples/json_mime_response.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "response_mime_type",
+          "text": "服务端约束 MIME。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "schema",
+          "how": "response_schema=..."
+        }
+      ],
+      "limits": "需模型支持。",
+      "refs": [
+        "genai-docs"
+      ],
+      "tags": [
+        "json"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/json_mime_response.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport json\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model_name\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        class C:\n            response_mime_type = \"application/json\"\n        resp = client.models.generate_content(model=model_name(), contents=\"city json\", config=C())\n        obj = json.loads(resp.text)\n        print(\"parsed=\", obj)\n        assert \"city\" in obj\n        print(\"OK: JSON mime (mock)\")\n        return\n    from google.genai import types\n    cfg = types.GenerateContentConfig(response_mime_type=\"application/json\")\n    resp = client.models.generate_content(\n        model=model_name(),\n        contents='返回 JSON：{\"city\": string, \"temp\": number}，城市杭州',\n        config=cfg,\n    )\n    print(\"text=\", resp.text)\n    print(\"parsed=\", json.loads(resp.text))\n    print(\"OK: JSON mime\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "system-instruction-config",
+      "domain": "generate",
+      "group": "system",
+      "level": "basic",
+      "title": "system_instruction 配置",
+      "goal": "GenerateContentConfig.system_instruction。",
+      "result": {
+        "summary": "返回文本。",
+        "sample": "text=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "google-genai"
+      ],
+      "run": "python examples/system_instruction_config.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "system_instruction",
+          "text": "角色/风格约束。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "长指令",
+          "how": "多段文本"
+        }
+      ],
+      "limits": "mock 不验证遵从。",
+      "refs": [
+        "genai-guide"
+      ],
+      "tags": [
+        "system"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/system_instruction_config.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model_name, resolve_mode\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        resp = client.models.generate_content(model=model_name(), contents=\"你好\")\n        print(\"text=\", resp.text)\n        print(\"OK: system_instruction (mock 无真实遵从校验)\")\n        return\n    from google.genai import types\n    cfg = types.GenerateContentConfig(system_instruction=\"只回答一个汉字。\")\n    resp = client.models.generate_content(model=model_name(), contents=\"你好吗\", config=cfg)\n    print(\"text=\", resp.text)\n    print(\"OK: system_instruction\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "temperature-config",
+      "domain": "config",
+      "group": "config",
+      "level": "basic",
+      "title": "temperature / max_output_tokens",
+      "goal": "GenerateContentConfig 采样参数。",
+      "result": {
+        "summary": "返回文本。",
+        "sample": "temperature=0.2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "google-genai"
+      ],
+      "run": "python examples/temperature_config.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "GenerateContentConfig",
+          "text": "生成配置对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "top_p",
+          "how": "cfg.top_p=0.9"
+        }
+      ],
+      "limits": "参数范围依模型。",
+      "refs": [
+        "genai-docs"
+      ],
+      "tags": [
+        "config"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/temperature_config.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model_name\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        class C:\n            temperature = 0.2\n            max_output_tokens = 32\n        resp = client.models.generate_content(model=model_name(), contents=\"hi\", config=C())\n        print(\"text=\", resp.text)\n        print(\"OK: temperature config (mock)\")\n        return\n    from google.genai import types\n    cfg = types.GenerateContentConfig(temperature=0.2, max_output_tokens=32)\n    resp = client.models.generate_content(model=model_name(), contents=\"用一个词说你好\", config=cfg)\n    print(\"text=\", resp.text)\n    print(\"OK: temperature config\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 8,
+    "partial": 0
+  }
+}

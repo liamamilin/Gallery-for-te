@@ -1,0 +1,72 @@
+{
+  "id": "tool-weather-agent",
+  "domain": "tools",
+  "group": "single",
+  "level": "basic",
+  "title": "用 @agent.tool 查城市天气并汇报",
+  "goal": "把固定天气字典包装成工具，让模型决定调用 get_weather 后再用中文回答。",
+  "result": {
+    "summary": "终端打印包含深圳天气信息的中文句子（或 TestModel 工具摘要）。",
+    "sample": "深圳今天小雨，24°C，南风 2 级。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -U pydantic-ai"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "pydantic-ai"
+  ],
+  "run": "python examples/tool_weather_agent.py",
+  "input": "固定：「深圳今天天气怎么样？」；演示库含北京/上海/深圳。",
+  "explain": [
+    {
+      "target": "@agent.tool",
+      "text": "函数签名与 docstring 成为工具 schema；首参 RunContext 注入运行上下文。"
+    },
+    {
+      "target": "get_weather",
+      "text": "纯本地字典查询，不访问外网；便于复现。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成真实天气 API",
+      "how": "在 get_weather 内发 HTTP 请求，并在 limits 注明密钥与限流。"
+    },
+    {
+      "change": "增加城市",
+      "how": "扩展 WEATHER 字典键值。"
+    }
+  ],
+  "limits": "演示数据固定；小模型可能漏调工具。TestModel 会调用工具但输出为摘要 JSON，不保证自然语言。",
+  "refs": [
+    "tools",
+    "agents",
+    "ollama"
+  ],
+  "tags": [
+    "tool",
+    "天气",
+    "RunContext"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 Ollama 9b 调用 get_weather 后正确汇报深圳天气；TestModel 仅验证工具链路（参数为 schema 占位）",
+    "evidence": "research/VERIFY.md#tool-weather-agent"
+  },
+  "related": [
+    "multi-tool-agent",
+    "deps-context-user"
+  ]
+}

@@ -1,0 +1,556 @@
+{
+  "generated": true,
+  "title": "Ray Gallery",
+  "taxonomy": [
+    {
+      "id": "tasks",
+      "name": "远程任务",
+      "description": "ray.remote 函数并行执行。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础 task"
+        ],
+        [
+          "map",
+          "并行 map"
+        ]
+      ]
+    },
+    {
+      "id": "actors",
+      "name": "Actor",
+      "description": "有状态 Actor 计数与调用。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "state",
+          "有状态 Actor"
+        ]
+      ]
+    },
+    {
+      "id": "objects",
+      "name": "对象存储",
+      "description": "put/get 与 wait。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "put",
+          "put/get"
+        ],
+        [
+          "wait",
+          "wait"
+        ]
+      ]
+    },
+    {
+      "id": "control",
+      "name": "控制",
+      "description": "取消、资源提示。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "cancel",
+          "取消"
+        ],
+        [
+          "resources",
+          "资源"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "ray.init 本地模式。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "init",
+          "初始化"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "ray": "2.60.1",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "ray-docs": {
+      "title": "Ray Docs",
+      "url": "https://docs.ray.io/"
+    },
+    "ray-tasks": {
+      "title": "Tasks",
+      "url": "https://docs.ray.io/en/latest/ray-core/tasks.html"
+    },
+    "ray-actors": {
+      "title": "Actors",
+      "url": "https://docs.ray.io/en/latest/ray-core/actors.html"
+    },
+    "ray-objects": {
+      "title": "Objects",
+      "url": "https://docs.ray.io/en/latest/ray-core/objects.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "actor-counter",
+      "domain": "actors",
+      "group": "state",
+      "level": "basic",
+      "title": "有状态 Actor 计数器",
+      "goal": "Counter Actor inc/value。",
+      "result": {
+        "summary": "最终 value=5。",
+        "sample": "value=5"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ray"
+      ],
+      "run": "python examples/actor_counter.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "@ray.remote class",
+          "text": "Actor 保持状态。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多 actor",
+          "how": "创建多个 Counter"
+        }
+      ],
+      "limits": "方法调用也是 .remote()。",
+      "refs": [
+        "ray-actors"
+      ],
+      "tags": [
+        "actor"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/actor_counter.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import ensure_ray\nimport ray\n\n@ray.remote\nclass Counter:\n    def __init__(self):\n        self.n = 0\n    def inc(self, k=1):\n        self.n += k\n        return self.n\n    def value(self):\n        return self.n\n\ndef main():\n    ensure_ray()\n    c = Counter.remote()\n    ray.get(c.inc.remote(3))\n    ray.get(c.inc.remote(2))\n    v = ray.get(c.value.remote())\n    print(\"value=\", v)\n    assert v == 5\n    print(\"OK: Actor counter\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cancel-pending-task",
+      "domain": "control",
+      "group": "cancel",
+      "level": "basic",
+      "title": "取消未完成任务",
+      "goal": "force cancel 长 sleep task。",
+      "result": {
+        "summary": "get 抛错。",
+        "sample": "TaskCancelledError 或类似"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ray"
+      ],
+      "run": "python examples/cancel_pending_task.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ray.cancel",
+          "text": "force=True 更强杀。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "非 force",
+          "how": "cancel(ref)"
+        }
+      ],
+      "limits": "已完成 task 取消无意义。",
+      "refs": [
+        "ray-tasks"
+      ],
+      "tags": [
+        "cancel"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/cancel_pending_task.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport time\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import ensure_ray\nimport ray\n\n@ray.remote\ndef sleepy():\n    time.sleep(10)\n    return \"done\"\n\ndef main():\n    ensure_ray()\n    ref = sleepy.remote()\n    ok = ray.cancel(ref, force=True)\n    print(\"cancel_returned=\", ok)\n    try:\n        ray.get(ref, timeout=2)\n        print(\"UNEXPECTED: got value\")\n        raise SystemExit(1)\n    except Exception as e:\n        print(\"expected_error=\", type(e).__name__)\n    print(\"OK: cancel pending task\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "object-put-get",
+      "domain": "objects",
+      "group": "put",
+      "level": "basic",
+      "title": "ray.put / ray.get 对象",
+      "goal": "字典放入 object store。",
+      "result": {
+        "summary": "读回中文字段。",
+        "sample": "got.msg=你好"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ray"
+      ],
+      "run": "python examples/object_put_get.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ray.put",
+          "text": "大对象共享避免反复序列化。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "numpy",
+          "how": "put ndarray"
+        }
+      ],
+      "limits": "小对象收益有限。",
+      "refs": [
+        "ray-objects"
+      ],
+      "tags": [
+        "object"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/object_put_get.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import ensure_ray\nimport ray\n\ndef main():\n    ensure_ray()\n    payload = {\"msg\": \"你好\", \"n\": 42}\n    ref = ray.put(payload)\n    got = ray.get(ref)\n    print(\"got=\", got)\n    assert got[\"msg\"] == \"你好\"\n    print(\"OK: ray.put / ray.get\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parallel-map-tasks",
+      "domain": "tasks",
+      "group": "map",
+      "level": "basic",
+      "title": "一批 remote 并行 map",
+      "goal": "8 个 heavy.remote 一次 get。",
+      "result": {
+        "summary": "得到 1..8。",
+        "sample": "out=[1..8]"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ray"
+      ],
+      "run": "python examples/parallel_map_tasks.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ray.get(list)",
+          "text": "批量等待。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "规模",
+          "how": "增大 range"
+        }
+      ],
+      "limits": "受 num_cpus 限制并发。",
+      "refs": [
+        "ray-tasks"
+      ],
+      "tags": [
+        "map"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/parallel_map_tasks.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import ensure_ray\nimport ray\n\n@ray.remote\ndef heavy(x: int) -> int:\n    return x + 1\n\ndef main():\n    ensure_ray()\n    refs = [heavy.remote(i) for i in range(8)]\n    out = ray.get(refs)\n    print(\"out=\", out)\n    assert out == list(range(1, 9))\n    print(\"OK: parallel map tasks\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ray-init-local",
+      "domain": "common",
+      "group": "init",
+      "level": "basic",
+      "title": "ray.init 本地启动",
+      "goal": "num_cpus=2、关闭 dashboard。",
+      "result": {
+        "summary": "is_initialized True。",
+        "sample": "initialized=True"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ray"
+      ],
+      "run": "python examples/ray_init_local.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ray.init",
+          "text": "进程内本地集群。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "地址",
+          "how": "ray.init(address='auto') 连已有集群"
+        }
+      ],
+      "limits": "首次导入较慢。",
+      "refs": [
+        "ray-docs"
+      ],
+      "tags": [
+        "init"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/ray_init_local.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import ensure_ray\nimport ray\n\ndef main():\n    ensure_ray()\n    print(\"initialized=\", ray.is_initialized())\n    print(\"nodes=\", len(ray.nodes()))\n    assert ray.is_initialized()\n    print(\"OK: ray.init 本地集群\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "remote-task-square",
+      "domain": "tasks",
+      "group": "basic",
+      "level": "basic",
+      "title": "remote 任务计算平方",
+      "goal": "square.remote(7) → ray.get。",
+      "result": {
+        "summary": "结果 49。",
+        "sample": "square(7)=49"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ray"
+      ],
+      "run": "python examples/remote_task_square.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "@ray.remote",
+          "text": "函数变成分布式 task。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "参数",
+          "how": "换输入"
+        }
+      ],
+      "limits": "返回值需可序列化。",
+      "refs": [
+        "ray-tasks"
+      ],
+      "tags": [
+        "task"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/remote_task_square.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import ensure_ray\nimport ray\n\n@ray.remote\ndef square(x: int) -> int:\n    return x * x\n\ndef main():\n    ensure_ray()\n    ref = square.remote(7)\n    val = ray.get(ref)\n    print(\"square(7)=\", val)\n    assert val == 49\n    print(\"OK: remote task\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "task-num-cpus-hint",
+      "domain": "control",
+      "group": "resources",
+      "level": "basic",
+      "title": "task 声明 num_cpus",
+      "goal": "num_cpus=0.5 的 light 任务。",
+      "result": {
+        "summary": "四个结果正确。",
+        "sample": "vals=[0,2,4,6]"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ray"
+      ],
+      "run": "python examples/task_num_cpus_hint.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "num_cpus=",
+          "text": "调度器用分数 CPU。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "GPU",
+          "how": "num_gpus=1（需硬件）"
+        }
+      ],
+      "limits": "超额声明会排队。",
+      "refs": [
+        "ray-tasks"
+      ],
+      "tags": [
+        "resources"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/task_num_cpus_hint.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import ensure_ray\nimport ray\n\n@ray.remote(num_cpus=0.5)\ndef light(x):\n    return x * 2\n\ndef main():\n    ensure_ray()\n    vals = ray.get([light.remote(i) for i in range(4)])\n    print(\"vals=\", vals)\n    assert vals == [0, 2, 4, 6]\n    print(\"OK: num_cpus 资源提示\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "wait-first-ready",
+      "domain": "objects",
+      "group": "wait",
+      "level": "basic",
+      "title": "ray.wait 取最先完成",
+      "goal": "快/慢两个 task，wait num_returns=1。",
+      "result": {
+        "summary": "ready 为 fast。",
+        "sample": "ready=['fast']"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ray"
+      ],
+      "run": "python examples/wait_first_ready.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ray.wait",
+          "text": "不要阻塞等全部完成。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "timeout",
+          "how": "调 timeout"
+        }
+      ],
+      "limits": "剩余 pending 仍需 get 或 cancel。",
+      "refs": [
+        "ray-objects"
+      ],
+      "tags": [
+        "wait"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/wait_first_ready.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport time\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import ensure_ray\nimport ray\n\n@ray.remote\ndef slow(x, delay):\n    time.sleep(delay)\n    return x\n\ndef main():\n    ensure_ray()\n    refs = [slow.remote(\"fast\", 0.05), slow.remote(\"slow\", 0.5)]\n    ready, pending = ray.wait(refs, num_returns=1, timeout=2.0)\n    print(\"ready=\", ray.get(ready), \"pending_count=\", len(pending))\n    assert ray.get(ready)[0] == \"fast\"\n    ray.get(pending)\n    print(\"OK: ray.wait 先取就绪\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

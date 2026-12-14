@@ -1,0 +1,821 @@
+{
+  "generated": true,
+  "title": "DSPy Gallery",
+  "taxonomy": [
+    {
+      "id": "signatures",
+      "name": "Signature 与预测",
+      "description": "用 Signature 声明输入输出，再用 Predict 完成最小问答与多字段抽取。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "最小 Predict"
+        ],
+        [
+          "fields",
+          "多字段 Signature"
+        ]
+      ]
+    },
+    {
+      "id": "modules",
+      "name": "Module 组合",
+      "description": "把多个 Predict / 自定义子模块串成可调用的 dspy.Module 程序。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "compose",
+          "管道与组合"
+        ]
+      ]
+    },
+    {
+      "id": "reasoning",
+      "name": "推理与工具 Agent",
+      "description": "ChainOfThought 逐步推理、ReAct 调工具，以及 Refine / BestOfN 约束输出。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "cot",
+          "思维链"
+        ],
+        [
+          "react",
+          "ReAct 与工具"
+        ],
+        [
+          "refine",
+          "约束与重试"
+        ]
+      ]
+    },
+    {
+      "id": "optimize",
+      "name": "提示优化",
+      "description": "用 BootstrapFewShot 等 teleprompter，从少量标注样本编译出更好的 demos。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "bootstrap",
+          "小样本 Bootstrap"
+        ]
+      ]
+    },
+    {
+      "id": "rag",
+      "name": "检索增强问答",
+      "description": "先检索文档片段，再基于上下文生成可核对答案（可用本地假检索器）。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "检索后生成"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "跨案例复用的 LM 接入、本地 Ollama OpenAI 兼容配置。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "models",
+          "模型接入"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "dspy": "3.5.0",
+    "python": ">=3.12"
+  },
+  "refs": {
+    "dspy-home": {
+      "title": "DSPy 官方文档首页",
+      "url": "https://dspy.ai/current/"
+    },
+    "cheatsheet": {
+      "title": "DSPy Cheatsheet",
+      "url": "https://dspy.ai/current/cheatsheet/"
+    },
+    "predict": {
+      "title": "dspy.Predict",
+      "url": "https://dspy.ai/current/api/modules/Predict/"
+    },
+    "modules": {
+      "title": "DSPy Modules 编程指南",
+      "url": "https://dspy.ai/current/learn/programming/modules/"
+    },
+    "signatures": {
+      "title": "Signatures",
+      "url": "https://dspy.ai/current/learn/programming/signatures/"
+    },
+    "react": {
+      "title": "dspy.ReAct",
+      "url": "https://dspy.ai/current/api/modules/ReAct/"
+    },
+    "bootstrap-fewshot": {
+      "title": "BootstrapFewShot 家族",
+      "url": "https://dspy.ai/current/diving-deeper/bootstrap-fewshot-family/"
+    },
+    "optimizers": {
+      "title": "Optimizers 概览",
+      "url": "https://dspy.ai/current/learn/optimization/optimizers/"
+    },
+    "lm": {
+      "title": "Language Models / dspy.LM",
+      "url": "https://dspy.ai/current/learn/programming/language_models/"
+    },
+    "refine": {
+      "title": "Refine / BestOfN（替代 Assert/Suggest）",
+      "url": "https://dspy.ai/current/cheatsheet/"
+    }
+  },
+  "cases": [
+    {
+      "id": "bootstrap-fewshot-optimize",
+      "domain": "optimize",
+      "group": "bootstrap",
+      "level": "advanced",
+      "title": "用 BootstrapFewShot 从小样本编译情感分类 demos",
+      "goal": "准备 4 条标注 Example，用 metric 过滤成功轨迹，compile 后再测一条新评论。",
+      "result": {
+        "summary": "打印测试评论的 sentiment，以及各 Predict 上的 demos 数量。",
+        "sample": "review: 屏幕清晰…\nsentiment: 正面\npredictor=... demos=2"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/bootstrap_fewshot_optimize.py",
+      "input": "内置 4 条 trainset + 1 条测试评论。",
+      "explain": [
+        {
+          "target": "BootstrapFewShot.compile",
+          "text": "teacher 跑训练集，metric 为真的轨迹写入 demos；可限制 max_bootstrapped_demos。"
+        },
+        {
+          "target": "dspy.Example.with_inputs",
+          "text": "必须声明哪些键是输入，否则优化器无法正确喂给程序。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换任务",
+          "how": "改 Signature、trainset 标签与 metric；保持 Example.with_inputs 一致。"
+        },
+        {
+          "change": "更强优化",
+          "how": "尝试 MIPROv2 / SIMBA（更慢、更多 LM 调用）。"
+        }
+      ],
+      "limits": "本地小模型上 bootstrap 可能较慢或不稳定；失败时标 partial，代码仍完整可跑。",
+      "refs": [
+        "bootstrap-fewshot",
+        "optimizers",
+        "cheatsheet"
+      ],
+      "tags": [
+        "BootstrapFewShot",
+        "优化",
+        "few-shot"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Bootstrap 2 traces；测试 sentiment=正面 demos=4",
+        "evidence": "research/VERIFY.md#bootstrap-fewshot-optimize"
+      },
+      "related": [
+        "module-pipeline",
+        "first-predict-qa"
+      ],
+      "code": "\"\"\"BootstrapFewShot：小样本编译 demos 提升情感分类。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\nfrom dspy.teleprompt import BootstrapFewShot\n\nfrom _gallery_runtime import configure_lm\n\nconfigure_lm(temperature=0.7, max_tokens=512)\n\n\nclass Sentiment(dspy.Signature):\n    \"\"\"判断中文短评情感。\"\"\"\n\n    review: str = dspy.InputField()\n    sentiment: str = dspy.OutputField(desc=\"只能是 正面 或 负面\")\n\n\ndef metric(example, pred, trace=None) -> bool:\n    gold = str(example.sentiment).strip()\n    got = str(pred.sentiment).strip()\n    return gold in got or got in gold\n\n\ntrainset = [\n    dspy.Example(review=\"物流很快，包装完好，非常满意。\", sentiment=\"正面\").with_inputs(\"review\"),\n    dspy.Example(review=\"质量太差，用一天就坏了。\", sentiment=\"负面\").with_inputs(\"review\"),\n    dspy.Example(review=\"客服态度很好，问题解决迅速。\", sentiment=\"正面\").with_inputs(\"review\"),\n    dspy.Example(review=\"发错颜色，退换很麻烦。\", sentiment=\"负面\").with_inputs(\"review\"),\n]\n\nprogram = dspy.Predict(Sentiment)\nteleprompter = BootstrapFewShot(\n    metric=metric,\n    max_bootstrapped_demos=2,\n    max_labeled_demos=4,\n    max_rounds=1,\n    max_errors=10,\n)\ncompiled = teleprompter.compile(student=program, trainset=trainset)\n\ntest_review = \"屏幕清晰，续航也不错，推荐购买。\"\npred = compiled(review=test_review)\nprint(\"train_size:\", len(trainset))\nprint(\"review:\", test_review)\nprint(\"sentiment:\", pred.sentiment)\ndemos = getattr(compiled, \"demos\", None)\nif demos is not None:\n    print(\"demos:\", len(demos))\nelse:\n    # demos 挂在内部 Predict 上\n    for name, pred_mod in compiled.named_predictors():\n        print(f\"predictor={name} demos={len(getattr(pred_mod, 'demos', []) or [])}\")\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "chain-of-thought-math",
+      "domain": "reasoning",
+      "group": "cot",
+      "level": "basic",
+      "title": "用 ChainOfThought 逐步解算术折扣题",
+      "goal": "在 Predict 之上换成 ChainOfThought，先输出 reasoning 再给出最终数字答案。",
+      "result": {
+        "summary": "打印推理过程与最终应付金额。",
+        "sample": "reasoning: 先打八折…再减5…\nanswer: 33.4"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/chain_of_thought_math.py",
+      "input": "固定题：「商店原价 48 元，打八折后再减 5 元，应付多少元？」",
+      "explain": [
+        {
+          "target": "dspy.ChainOfThought",
+          "text": "在 Signature 输出前自动注入 reasoning 字段，引导逐步思考。"
+        },
+        {
+          "target": "pred.reasoning / pred.answer",
+          "text": "调用后可读中间推理与最终答案；数值格式因模型而异。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换题型",
+          "how": "改 MathQA 的 docstring 与 question 字符串，例如单位换算或比例题。"
+        },
+        {
+          "change": "要求只输出整数",
+          "how": "收紧 OutputField desc，或外套 Refine/BestOfN 用 reward 约束。"
+        }
+      ],
+      "limits": "本地小模型偶发算术误差；生产应用应对答案做解析校验。",
+      "refs": [
+        "modules",
+        "cheatsheet",
+        "predict"
+      ],
+      "tags": [
+        "ChainOfThought",
+        "推理",
+        "数学"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 reasoning+answer=33.4",
+        "evidence": "research/VERIFY.md#chain-of-thought-math"
+      },
+      "related": [
+        "first-predict-qa",
+        "refine-constrained-output"
+      ],
+      "code": "\"\"\"ChainOfThought：逐步推理后再给数学答案。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\n\nfrom _gallery_runtime import configure_lm\n\nconfigure_lm()\n\n\nclass MathQA(dspy.Signature):\n    \"\"\"解答小学算术题，答案只给最终数字。\"\"\"\n\n    question: str = dspy.InputField()\n    answer: str = dspy.OutputField(desc=\"最终数字，不要单位外的长句\")\n\n\nsolver = dspy.ChainOfThought(MathQA)\nquestion = \"商店原价 48 元，打八折后再减 5 元，应付多少元？\"\npred = solver(question=question)\nprint(\"question:\", question)\nprint(\"reasoning:\", getattr(pred, \"reasoning\", \"\"))\nprint(\"answer:\", pred.answer)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "configure-ollama-lm",
+      "domain": "common",
+      "group": "models",
+      "level": "basic",
+      "title": "配置 Ollama OpenAI 兼容的 dspy.LM",
+      "goal": "展示 api_base/api_key/model 约定，并用一次 Predict 冒烟确认通道可用。",
+      "result": {
+        "summary": "打印实际 model 与冒烟 reply。",
+        "sample": "model: qwen3.5:9b-mlx\nlm_model: openai/qwen3.5:9b-mlx\nreply: 就绪"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx（失败可改 qwen3.5:2b）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/configure_ollama_lm.py",
+      "input": "固定 prompt：「只回复两个字：就绪」",
+      "explain": [
+        {
+          "target": "dspy.LM",
+          "text": "模型名写成 openai/<ollama-tag>，并传 api_base 指向 Ollama /v1。"
+        },
+        {
+          "target": "dspy.configure(lm=...)",
+          "text": "设置全局默认 LM；后续 Predict/Module 自动使用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "回退小模型",
+          "how": "export DSPY_MODEL=qwen3.5:2b 后重跑。"
+        },
+        {
+          "change": "云端 OpenAI",
+          "how": "改 api_base/api_key，模型写 openai/gpt-4o-mini。"
+        }
+      ],
+      "limits": "需本机 Ollama 监听 11434 且已拉取模型；与 litellm 路由细节以安装版 DSPy 为准。",
+      "refs": [
+        "lm",
+        "dspy-home"
+      ],
+      "tags": [
+        "LM",
+        "Ollama",
+        "配置"
+      ],
+      "kind": "通用操作",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama qwen3.5:9b-mlx 冒烟 reply=就绪",
+        "evidence": "research/VERIFY.md#configure-ollama-lm"
+      },
+      "related": [
+        "first-predict-qa",
+        "retrieve-then-answer"
+      ],
+      "code": "\"\"\"配置 Ollama OpenAI 兼容端点上的 dspy.LM 并做一次冒烟调用。\"\"\"\n\nfrom __future__ import annotations\n\nimport os\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\n\nfrom _gallery_runtime import DEFAULT_BASE, DEFAULT_MODEL, FALLBACK_MODEL, configure_lm\n\nmodel = os.environ.get(\"DSPY_MODEL\") or DEFAULT_MODEL\nprint(\"api_base:\", os.environ.get(\"OPENAI_API_BASE\", DEFAULT_BASE))\nprint(\"model:\", model)\nprint(\"fallback_hint:\", FALLBACK_MODEL)\n\nlm = configure_lm(model=model, temperature=0.0, max_tokens=64)\nprint(\"lm_model:\", lm.model)\n\nsmoke = dspy.Predict(\"prompt -> reply\")\nout = smoke(prompt=\"只回复两个字：就绪\")\nprint(\"reply:\", out.reply)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "custom-signature-fields",
+      "domain": "signatures",
+      "group": "fields",
+      "level": "standard",
+      "title": "从工单原文抽出多字段结构化结果",
+      "goal": "一个 Signature 声明 category/urgency/summary 多个 OutputField，一次 Predict 填齐。",
+      "result": {
+        "summary": "打印类别、紧急度与一句话摘要。",
+        "sample": "category: 退款\nurgency: 高\nsummary: 订单延误两周，客户要求退款。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/custom_signature_fields.py",
+      "input": "固定工单文本（订单延误求退款）。",
+      "explain": [
+        {
+          "target": "多 OutputField",
+          "text": "每个字段独立 desc，模型按字段名填值；适合轻量信息抽取。"
+        },
+        {
+          "target": "dspy.Predict(TicketExtract)",
+          "text": "类形式 Signature 比字符串签名更易维护多字段任务。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加字段",
+          "how": "在 Signature 中新增如 order_id: str = dspy.OutputField(...)。"
+        },
+        {
+          "change": "限制枚举",
+          "how": "在 desc 写死允许值，或后处理校验；也可用 Refine 奖励合法枚举。"
+        }
+      ],
+      "limits": "字段约束靠提示，不是严格 schema 校验；关键路径需自写校验。",
+      "refs": [
+        "signatures",
+        "cheatsheet"
+      ],
+      "tags": [
+        "Signature",
+        "多字段",
+        "抽取"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 category=退款 urgency=高",
+        "evidence": "research/VERIFY.md#custom-signature-fields"
+      },
+      "related": [
+        "first-predict-qa",
+        "module-pipeline"
+      ],
+      "code": "\"\"\"多字段 Signature：从短文本抽出结构化字段。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\n\nfrom _gallery_runtime import configure_lm\n\nconfigure_lm()\n\n\nclass TicketExtract(dspy.Signature):\n    \"\"\"从客服工单原文抽出结构化字段。\"\"\"\n\n    text: str = dspy.InputField(desc=\"工单原文\")\n    category: str = dspy.OutputField(desc=\"类别：退款/物流/账号/其他\")\n    urgency: str = dspy.OutputField(desc=\"紧急度：低/中/高\")\n    summary: str = dspy.OutputField(desc=\"一句话中文摘要\")\n\n\nextract = dspy.Predict(TicketExtract)\ntext = \"订单 #8821 已两周未发货，客户要求尽快退款，情绪激动。\"\npred = extract(text=text)\nprint(\"text:\", text)\nprint(\"category:\", pred.category)\nprint(\"urgency:\", pred.urgency)\nprint(\"summary:\", pred.summary)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "first-predict-qa",
+      "domain": "signatures",
+      "group": "basic",
+      "level": "basic",
+      "title": "用 Signature+Predict 完成最短事实问答",
+      "goal": "声明 question→answer 字段，调用 dspy.Predict 得到一句可打印的中文事实答案。",
+      "result": {
+        "summary": "终端打印问题与模型给出的答案字段。",
+        "sample": "question: 巴黎是哪个国家的首都？\nanswer: 巴黎是法国的首都。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx（可选，默认即此）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/first_predict_qa.py",
+      "input": "固定问题：「巴黎是哪个国家的首都？」",
+      "explain": [
+        {
+          "target": "BasicQA(dspy.Signature)",
+          "text": "用类型注解声明 InputField/OutputField；文档字符串会进入提示指令。"
+        },
+        {
+          "target": "dspy.Predict",
+          "text": "最基础模块：按 Signature 映射输入到输出，不额外插入 reasoning 字段。"
+        },
+        {
+          "target": "configure_lm",
+          "text": "通过 dspy.LM('openai/<model>', api_base=..., api_key='ollama') 接入本地 Ollama。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成自己的问题模板",
+          "how": "改 Signature 字段名或 docstring，再改 qa(question=...) 的字符串。"
+        },
+        {
+          "change": "换模型",
+          "how": "设置 DSPY_MODEL=qwen3.5:2b 或云端 openai/gpt-4o-mini（需有效 Key）。"
+        }
+      ],
+      "limits": "需要 Ollama 已拉取对应聊天模型；Predict 不做逐步推理，难题可换 ChainOfThought。",
+      "refs": [
+        "signatures",
+        "predict",
+        "lm"
+      ],
+      "tags": [
+        "Signature",
+        "Predict",
+        "入门",
+        "QA"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 答案含「法国」",
+        "evidence": "research/VERIFY.md#first-predict-qa"
+      },
+      "related": [
+        "chain-of-thought-math",
+        "configure-ollama-lm"
+      ],
+      "code": "\"\"\"最小 Signature + Predict：短事实问答。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\n\nfrom _gallery_runtime import configure_lm\n\nconfigure_lm()\n\n\nclass BasicQA(dspy.Signature):\n    \"\"\"用简短事实回答问题。\"\"\"\n\n    question: str = dspy.InputField()\n    answer: str = dspy.OutputField(desc=\"一两句中文事实答案\")\n\n\nqa = dspy.Predict(BasicQA)\nresult = qa(question=\"巴黎是哪个国家的首都？\")\nprint(\"question:\", \"巴黎是哪个国家的首都？\")\nprint(\"answer:\", result.answer)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "module-pipeline",
+      "domain": "modules",
+      "group": "compose",
+      "level": "standard",
+      "title": "自定义 Module 串联意图分类与回复草拟",
+      "goal": "继承 dspy.Module，在 forward 里先 Predict 意图再 Predict 回复，一次调用得到两段结果。",
+      "result": {
+        "summary": "打印 intent 与客服 reply。",
+        "sample": "intent: shipping\nreply: 您好，我们已帮您登记查物流…"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/module_pipeline.py",
+      "input": "固定用户消息（查物流）。",
+      "explain": [
+        {
+          "target": "SupportPipeline(dspy.Module)",
+          "text": "在 __init__ 注册子模块，forward 里顺序调用并组装 dspy.Prediction。"
+        },
+        {
+          "target": "组合可优化",
+          "text": "整条管道可交给 BootstrapFewShot 等优化器编译，demos 写入各 Predict。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加第三步",
+          "how": "例如再加语气润色 Predict，在 forward 末尾调用。"
+        },
+        {
+          "change": "分支",
+          "how": "按 intent 选择不同 Signature/提示，而不是单一 DraftReply。"
+        }
+      ],
+      "limits": "两段各一次 LM 调用，延迟与费用叠加；错误会沿管道传播。",
+      "refs": [
+        "modules",
+        "dspy-home"
+      ],
+      "tags": [
+        "Module",
+        "管道",
+        "组合"
+      ],
+      "kind": "组合模式",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 intent=shipping 并生成中文回复",
+        "evidence": "research/VERIFY.md#module-pipeline"
+      },
+      "related": [
+        "custom-signature-fields",
+        "bootstrap-fewshot-optimize"
+      ],
+      "code": "\"\"\"自定义 dspy.Module：先分类再生成回复的两段管道。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\n\nfrom _gallery_runtime import configure_lm\n\nconfigure_lm()\n\n\nclass ClassifyIntent(dspy.Signature):\n    \"\"\"判断用户意图类别。\"\"\"\n\n    message: str = dspy.InputField()\n    intent: str = dspy.OutputField(desc=\"greeting / refund / shipping / other\")\n\n\nclass DraftReply(dspy.Signature):\n    \"\"\"按意图草拟客服回复。\"\"\"\n\n    message: str = dspy.InputField()\n    intent: str = dspy.InputField()\n    reply: str = dspy.OutputField(desc=\"两三句中文客服回复\")\n\n\nclass SupportPipeline(dspy.Module):\n    def __init__(self):\n        super().__init__()\n        self.classify = dspy.Predict(ClassifyIntent)\n        self.draft = dspy.Predict(DraftReply)\n\n    def forward(self, message: str):\n        intent_pred = self.classify(message=message)\n        reply_pred = self.draft(message=message, intent=intent_pred.intent)\n        return dspy.Prediction(intent=intent_pred.intent, reply=reply_pred.reply)\n\n\npipeline = SupportPipeline()\nmessage = \"你好，我上周买的耳机还没发货，能帮我查一下物流吗？\"\nout = pipeline(message=message)\nprint(\"message:\", message)\nprint(\"intent:\", out.intent)\nprint(\"reply:\", out.reply)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "react-tool-agent",
+      "domain": "reasoning",
+      "group": "react",
+      "level": "standard",
+      "title": "用 ReAct 调用库存工具回答有无货",
+      "goal": "把 lookup_stock 函数交给 dspy.ReAct，让模型在循环中查表后给出中文答案。",
+      "result": {
+        "summary": "打印是否有货及件数；工具数据来自进程内字典。",
+        "sample": "question: 机械键盘还有货吗？还剩几件？\nanswer: 机械键盘还有货，库存 3 件。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/react_tool_agent.py",
+      "input": "固定问：「机械键盘还有货吗？还剩几件？」；库存表内置。",
+      "explain": [
+        {
+          "target": "dspy.ReAct",
+          "text": "按 Signature 目标在 max_iters 内选择工具；工具用普通 Python 函数即可。"
+        },
+        {
+          "target": "lookup_stock",
+          "text": "函数 docstring 会进入工具描述；返回字符串供下一轮推理。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换真实库存 API",
+          "how": "改 lookup_stock 内部为 HTTP/DB 查询，保持签名与返回字符串。"
+        },
+        {
+          "change": "多工具",
+          "how": "把更多函数放进 tools=[...] 列表。"
+        }
+      ],
+      "limits": "依赖模型可靠发出工具调用；小模型可能多轮空转，可调低 max_iters 并加强问题约束。",
+      "refs": [
+        "react",
+        "cheatsheet",
+        "modules"
+      ],
+      "tags": [
+        "ReAct",
+        "Tool",
+        "Agent"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 工具查库存后答还剩3件",
+        "evidence": "research/VERIFY.md#react-tool-agent"
+      },
+      "related": [
+        "module-pipeline",
+        "retrieve-then-answer"
+      ],
+      "code": "\"\"\"ReAct + 本地工具：查库存后回答。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\n\nfrom _gallery_runtime import configure_lm\n\nconfigure_lm(max_tokens=1500)\n\nINVENTORY = {\n    \"笔记本支架\": 12,\n    \"机械键盘\": 3,\n    \"无线鼠标\": 0,\n}\n\n\ndef lookup_stock(item_name: str) -> str:\n    \"\"\"查询商品当前库存数量。item_name 为商品中文名。\"\"\"\n    qty = INVENTORY.get(item_name.strip())\n    if qty is None:\n        return f\"未找到商品「{item_name}」\"\n    return f\"{item_name} 库存 {qty} 件\"\n\n\nclass StockQA(dspy.Signature):\n    \"\"\"根据工具查询结果，用中文回答库存问题。\"\"\"\n\n    question: str = dspy.InputField()\n    answer: str = dspy.OutputField(desc=\"简洁中文答案\")\n\n\nagent = dspy.ReAct(StockQA, tools=[lookup_stock], max_iters=5)\nquestion = \"机械键盘还有货吗？还剩几件？\"\npred = agent(question=question)\nprint(\"question:\", question)\nprint(\"answer:\", pred.answer)\nif hasattr(pred, \"trajectory\"):\n    print(\"trajectory_keys:\", list(pred.trajectory.keys()) if isinstance(pred.trajectory, dict) else type(pred.trajectory))\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "refine-constrained-output",
+      "domain": "reasoning",
+      "group": "refine",
+      "level": "standard",
+      "title": "用 Refine 约束首都问答为短国家名",
+      "goal": "DSPy 3.x 已移除 Assert/Suggest；用 Refine + reward_fn 最多重试 N 次直到短答案达标。",
+      "result": {
+        "summary": "打印短答案及 reward 分数。",
+        "sample": "question: 东京是哪个国家的首都？\nanswer: 日本\nreward: 1.0"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/refine_constrained_output.py",
+      "input": "固定问：「东京是哪个国家的首都？」",
+      "explain": [
+        {
+          "target": "dspy.Refine",
+          "text": "按 reward_fn 与 threshold 评估；未达标则带反馈重试，最多 N 次。"
+        },
+        {
+          "target": "Assert/Suggest",
+          "text": "自 2.6 起由 Refine/BestOfN 替代；本库实测 3.5.0 无 dspy.Assert。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改约束",
+          "how": "重写 reward_fn，例如必须含「市」或以数字结尾。"
+        },
+        {
+          "change": "只要选优不要反馈",
+          "how": "改用 dspy.BestOfN，同样传 N/reward_fn/threshold。"
+        }
+      ],
+      "limits": "最多 N 次 LM 调用；reward 设计不当会导致一直失败或过宽通过。",
+      "refs": [
+        "refine",
+        "cheatsheet"
+      ],
+      "tags": [
+        "Refine",
+        "BestOfN",
+        "约束",
+        "Assert替代"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 answer=日本 reward=1.0",
+        "evidence": "research/VERIFY.md#refine-constrained-output"
+      },
+      "related": [
+        "chain-of-thought-math",
+        "first-predict-qa"
+      ],
+      "code": "\"\"\"Refine：用 reward_fn 约束答案必须是单个汉字国家名（替代已移除的 Assert）。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\n\nfrom _gallery_runtime import configure_lm\n\nconfigure_lm(temperature=0.8, max_tokens=256)\n\n\nclass CapitalQA(dspy.Signature):\n    \"\"\"回答首都所属国家，答案尽量短。\"\"\"\n\n    question: str = dspy.InputField()\n    answer: str = dspy.OutputField(desc=\"国家名，尽量短\")\n\n\ndef short_country_reward(args, pred) -> float:\n    text = str(pred.answer).strip().replace(\"。\", \"\")\n    # 奖励：不含空格、长度较短、看起来像国家名\n    if \" \" in text or \"\\n\" in text:\n        return 0.0\n    if 1 <= len(text) <= 6:\n        return 1.0\n    if len(text) <= 12:\n        return 0.5\n    return 0.0\n\n\nbase = dspy.Predict(CapitalQA)\nrefined = dspy.Refine(module=base, N=3, reward_fn=short_country_reward, threshold=1.0)\nquestion = \"东京是哪个国家的首都？\"\npred = refined(question=question)\nprint(\"question:\", question)\nprint(\"answer:\", pred.answer)\nprint(\"reward:\", short_country_reward({}, pred))\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "retrieve-then-answer",
+      "domain": "rag",
+      "group": "basic",
+      "level": "standard",
+      "title": "假检索文档后基于上下文回答",
+      "goal": "用关键词假检索器取 top-k 片段，再 ChainOfThought 根据 context 回答 Ollama 接入问题。",
+      "result": {
+        "summary": "打印召回 passages 与最终 answer。",
+        "sample": "passages: …接 Ollama…\nanswer: 使用 dspy.LM('openai/<model>', api_base=..., api_key='ollama')…"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install dspy"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "DSPY_MODEL=qwen3.5:9b-mlx"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "dspy"
+      ],
+      "run": "python examples/retrieve_then_answer.py",
+      "input": "固定问：「怎样用 DSPy 接本地 Ollama？」；文档列表内置。",
+      "explain": [
+        {
+          "target": "fake_retrieve",
+          "text": "演示用重叠打分，不依赖 ColBERT/向量库；生产可换成真实 RM。"
+        },
+        {
+          "target": "FakeRAG(dspy.Module)",
+          "text": "forward 先检索再 generate；context 拼进 AnswerFromContext。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换语料",
+          "how": "编辑 DOCS 列表或改为读 fixtures/ 下的文本文件。"
+        },
+        {
+          "change": "接真实检索",
+          "how": "用嵌入模型 + 向量库替换 fake_retrieve，保持返回 list[str]。"
+        }
+      ],
+      "limits": "假检索不是语义检索；无关问题可能召回噪声。生成仍依赖本地 LM。",
+      "refs": [
+        "modules",
+        "cheatsheet",
+        "dspy-home"
+      ],
+      "tags": [
+        "RAG",
+        "Retrieve",
+        "假检索"
+      ],
+      "kind": "组合模式",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 假检索命中 Ollama 文档 + 生成答案",
+        "evidence": "research/VERIFY.md#retrieve-then-answer"
+      },
+      "related": [
+        "react-tool-agent",
+        "configure-ollama-lm"
+      ],
+      "code": "\"\"\"假文档检索 + 生成：不依赖外部向量库。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nimport dspy\n\nfrom _gallery_runtime import configure_lm\n\nconfigure_lm()\n\nDOCS = [\n    \"DSPy 用 Signature 声明输入输出字段，再用 Module 组合预测逻辑。\",\n    \"BootstrapFewShot 会根据 metric 筛出成功轨迹，写入 predictor.demos。\",\n    \"本机可用 dspy.LM('openai/<model>', api_base='http://127.0.0.1:11434/v1', api_key='ollama') 接 Ollama。\",\n    \"ReAct 模块在循环中选择工具，直到产出 Signature 规定的答案字段。\",\n]\n\n\ndef fake_retrieve(query: str, k: int = 2) -> list[str]:\n    \"\"\"按关键词重叠做极简检索，演示用。\"\"\"\n    q = set(query.lower())\n    scored = []\n    for doc in DOCS:\n        overlap = len(q & set(doc.lower()))\n        scored.append((overlap, doc))\n    scored.sort(key=lambda x: x[0], reverse=True)\n    return [d for _, d in scored[:k]]\n\n\nclass AnswerFromContext(dspy.Signature):\n    \"\"\"只根据给定上下文回答；上下文没有的信息要明确说不知道。\"\"\"\n\n    context: str = dspy.InputField()\n    question: str = dspy.InputField()\n    answer: str = dspy.OutputField(desc=\"中文答案\")\n\n\nclass FakeRAG(dspy.Module):\n    def __init__(self, k: int = 2):\n        super().__init__()\n        self.k = k\n        self.generate = dspy.ChainOfThought(AnswerFromContext)\n\n    def forward(self, question: str):\n        passages = fake_retrieve(question, k=self.k)\n        context = \"\\n\".join(f\"- {p}\" for p in passages)\n        pred = self.generate(context=context, question=question)\n        return dspy.Prediction(context=context, answer=pred.answer, passages=passages)\n\n\nrag = FakeRAG(k=2)\nquestion = \"怎样用 DSPy 接本地 Ollama？\"\nout = rag(question=question)\nprint(\"question:\", question)\nprint(\"passages:\")\nfor i, p in enumerate(out.passages, 1):\n    print(f\"  {i}. {p}\")\nprint(\"answer:\", out.answer)\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 3,
+    "mock": 0,
+    "partial": 0
+  }
+}

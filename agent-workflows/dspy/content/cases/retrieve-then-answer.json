@@ -1,0 +1,72 @@
+{
+  "id": "retrieve-then-answer",
+  "domain": "rag",
+  "group": "basic",
+  "level": "standard",
+  "title": "假检索文档后基于上下文回答",
+  "goal": "用关键词假检索器取 top-k 片段，再 ChainOfThought 根据 context 回答 Ollama 接入问题。",
+  "result": {
+    "summary": "打印召回 passages 与最终 answer。",
+    "sample": "passages: …接 Ollama…\nanswer: 使用 dspy.LM('openai/<model>', api_base=..., api_key='ollama')…"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install dspy"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "DSPY_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "dspy"
+  ],
+  "run": "python examples/retrieve_then_answer.py",
+  "input": "固定问：「怎样用 DSPy 接本地 Ollama？」；文档列表内置。",
+  "explain": [
+    {
+      "target": "fake_retrieve",
+      "text": "演示用重叠打分，不依赖 ColBERT/向量库；生产可换成真实 RM。"
+    },
+    {
+      "target": "FakeRAG(dspy.Module)",
+      "text": "forward 先检索再 generate；context 拼进 AnswerFromContext。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换语料",
+      "how": "编辑 DOCS 列表或改为读 fixtures/ 下的文本文件。"
+    },
+    {
+      "change": "接真实检索",
+      "how": "用嵌入模型 + 向量库替换 fake_retrieve，保持返回 list[str]。"
+    }
+  ],
+  "limits": "假检索不是语义检索；无关问题可能召回噪声。生成仍依赖本地 LM。",
+  "refs": [
+    "modules",
+    "cheatsheet",
+    "dspy-home"
+  ],
+  "tags": [
+    "RAG",
+    "Retrieve",
+    "假检索"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 假检索命中 Ollama 文档 + 生成答案",
+    "evidence": "research/VERIFY.md#retrieve-then-answer"
+  },
+  "related": [
+    "react-tool-agent",
+    "configure-ollama-lm"
+  ]
+}

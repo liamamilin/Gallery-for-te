@@ -1,0 +1,71 @@
+{
+  "id": "custom-signature-fields",
+  "domain": "signatures",
+  "group": "fields",
+  "level": "standard",
+  "title": "从工单原文抽出多字段结构化结果",
+  "goal": "一个 Signature 声明 category/urgency/summary 多个 OutputField，一次 Predict 填齐。",
+  "result": {
+    "summary": "打印类别、紧急度与一句话摘要。",
+    "sample": "category: 退款\nurgency: 高\nsummary: 订单延误两周，客户要求退款。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install dspy"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "DSPY_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "dspy"
+  ],
+  "run": "python examples/custom_signature_fields.py",
+  "input": "固定工单文本（订单延误求退款）。",
+  "explain": [
+    {
+      "target": "多 OutputField",
+      "text": "每个字段独立 desc，模型按字段名填值；适合轻量信息抽取。"
+    },
+    {
+      "target": "dspy.Predict(TicketExtract)",
+      "text": "类形式 Signature 比字符串签名更易维护多字段任务。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加字段",
+      "how": "在 Signature 中新增如 order_id: str = dspy.OutputField(...)。"
+    },
+    {
+      "change": "限制枚举",
+      "how": "在 desc 写死允许值，或后处理校验；也可用 Refine 奖励合法枚举。"
+    }
+  ],
+  "limits": "字段约束靠提示，不是严格 schema 校验；关键路径需自写校验。",
+  "refs": [
+    "signatures",
+    "cheatsheet"
+  ],
+  "tags": [
+    "Signature",
+    "多字段",
+    "抽取"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 category=退款 urgency=高",
+    "evidence": "research/VERIFY.md#custom-signature-fields"
+  },
+  "related": [
+    "first-predict-qa",
+    "module-pipeline"
+  ]
+}

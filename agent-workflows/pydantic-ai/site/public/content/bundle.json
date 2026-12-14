@@ -1,0 +1,883 @@
+{
+  "generated": true,
+  "title": "PydanticAI Gallery",
+  "taxonomy": [
+    {
+      "id": "agents",
+      "name": "基础 Agent",
+      "description": "从零创建 Agent，配置指令与运行入口，完成最小可观察问答。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "最小 Agent"
+        ],
+        [
+          "prompts",
+          "动态提示词"
+        ]
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "工具调用",
+      "description": "用 @agent.tool 把确定性函数暴露给模型，完成查天气、多工具协作等任务。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "single",
+          "单工具"
+        ],
+        [
+          "multi",
+          "多工具"
+        ]
+      ]
+    },
+    {
+      "id": "structured",
+      "name": "结构化输出",
+      "description": "用 Pydantic 模型作为 output_type，让 Agent 返回校验后的结构化结果。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "extract",
+          "字段提取"
+        ]
+      ]
+    },
+    {
+      "id": "deps",
+      "name": "依赖注入",
+      "description": "通过 deps_type 与 RunContext 注入用户、服务等运行时依赖。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "context",
+          "RunContext 注入"
+        ]
+      ]
+    },
+    {
+      "id": "streaming",
+      "name": "流式输出",
+      "description": "用 run_stream / stream_text 边生成边收集文本块。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "text",
+          "文本流"
+        ]
+      ]
+    },
+    {
+      "id": "multi",
+      "name": "多 Agent",
+      "description": "父 Agent 通过工具委派子 Agent，或在应用层做 hand-off。",
+      "color": "lime",
+      "kind": "outcome",
+      "groups": [
+        [
+          "delegation",
+          "工具委派"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "模型接入、本地 Ollama、TestModel 确定性验证与容错配置。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "models",
+          "模型接入与容错"
+        ],
+        [
+          "testing",
+          "TestModel 本地验证"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pydantic-ai": "2.81.0",
+    "pydantic": "2.14.4",
+    "python": ">=3.12"
+  },
+  "refs": {
+    "agents": {
+      "title": "Pydantic AI Agents",
+      "url": "https://ai.pydantic.dev/agents/"
+    },
+    "tools": {
+      "title": "Function Tools",
+      "url": "https://ai.pydantic.dev/tools/"
+    },
+    "dependencies": {
+      "title": "Dependencies & RunContext",
+      "url": "https://ai.pydantic.dev/dependencies/"
+    },
+    "output": {
+      "title": "Structured Output",
+      "url": "https://ai.pydantic.dev/output/"
+    },
+    "ollama": {
+      "title": "Ollama Model",
+      "url": "https://ai.pydantic.dev/models/ollama/"
+    },
+    "openai": {
+      "title": "OpenAI / OpenAI-compatible Models",
+      "url": "https://ai.pydantic.dev/models/openai/"
+    },
+    "testing": {
+      "title": "Unit testing (TestModel / FunctionModel)",
+      "url": "https://ai.pydantic.dev/testing/"
+    },
+    "multi-agent": {
+      "title": "Multi-agent Applications",
+      "url": "https://ai.pydantic.dev/multi-agent-applications/"
+    },
+    "models-overview": {
+      "title": "Models Overview",
+      "url": "https://ai.pydantic.dev/models/overview/"
+    },
+    "quickstart": {
+      "title": "Pydantic AI Overview",
+      "url": "https://ai.pydantic.dev/"
+    }
+  },
+  "cases": [
+    {
+      "id": "agent-to-agent-handoff",
+      "domain": "multi",
+      "group": "delegation",
+      "level": "advanced",
+      "title": "父 Agent 经工具委派子 Agent 生成笑话",
+      "goal": "在父 Agent 工具内 await 子 Agent.run，实现 agent delegation 并回传候选列表。",
+      "result": {
+        "summary": "打印父 Agent 最终挑选的一条中文笑话。",
+        "sample": "为什么程序员喜欢黑暗？因为光会吸引 bug。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）",
+          "GALLERY_USE_TEST_MODEL=1（可选；子 Agent 候选改为本地列表）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/agent_to_agent_handoff.py",
+      "input": "固定：「讲个笑话。」；UsageLimits(request_limit=8)。",
+      "explain": [
+        {
+          "target": "joke_factory tool",
+          "text": "必须是 async def，内部 await 子 Agent；不可在工具内调用 run_sync。"
+        },
+        {
+          "target": "usage=ctx.usage",
+          "text": "把父 run 的 usage 传入子 run，便于累计配额。"
+        },
+        {
+          "target": "子 Agent 纯文本",
+          "text": "本地模型对 output_type=list[str] 常校验失败；本例子 Agent 输出纯文本，工具内按行拆成 list。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成业务子 Agent",
+          "how": "子 Agent 改为检索/抽取专用 output_type，父 Agent 负责汇总。"
+        }
+      ],
+      "limits": "双模型调用成本更高；小模型委派不稳定。TestModel 路径用本地候选列表代替子 Agent。",
+      "refs": [
+        "multi-agent",
+        "agents",
+        "tools"
+      ],
+      "tags": [
+        "multi-agent",
+        "delegation",
+        "handoff"
+      ],
+      "kind": "组合模式",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 9b 父 Agent 委派子 Agent 后返回一条笑话；子 Agent 用纯文本避免 list[str] 校验失败",
+        "evidence": "research/VERIFY.md#agent-to-agent-handoff"
+      },
+      "related": [
+        "multi-tool-agent",
+        "testmodel-local-smoke"
+      ],
+      "code": "\"\"\"多 Agent 委派：父 Agent 通过工具调用子 Agent 生成候选，再挑选一条。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic_ai import Agent, RunContext, UsageLimits\n\nfrom _gallery_runtime import resolve_model, use_test_model\n\nmodel = resolve_model(test_text=\"为什么程序员喜欢黑暗？因为光会吸引 bug。\")\n\n# 子 Agent 用纯文本更稳（本地小模型对 list[str] 结构化输出常失败）\njoke_generation_agent = Agent(\n    model,\n    name=\"joke_generation_agent\",\n    instructions=\"只输出中文冷笑话正文，每行一条，不要编号，不要解释。\",\n)\n\njoke_selection_agent = Agent(\n    model,\n    name=\"joke_selection_agent\",\n    instructions=(\n        \"使用 joke_factory 生成若干笑话，然后只返回你认为最好的一条中文笑话，\"\n        \"不要解释挑选理由。\"\n    ),\n)\n\n\n@joke_selection_agent.tool\nasync def joke_factory(ctx: RunContext[None], count: int = 3) -> list[str]:\n    \"\"\"调用子 Agent 生成 count 条笑话候选。\"\"\"\n    n = max(1, min(count, 5))\n    if use_test_model():\n        return [f\"候选笑话 {i + 1}：键盘进水了，因为它哭了。\" for i in range(n)]\n    r = await joke_generation_agent.run(\n        f\"请生成 {n} 条中文冷笑话，每行一条。\",\n        usage=ctx.usage,\n    )\n    lines = [ln.strip(\"-•* \\t\") for ln in str(r.output).splitlines() if ln.strip()]\n    return lines[:n] or [str(r.output).strip()]\n\n\nresult = joke_selection_agent.run_sync(\n    \"讲个笑话。\",\n    usage_limits=UsageLimits(request_limit=8),\n)\nprint(result.output)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "deps-context-user",
+      "domain": "deps",
+      "group": "context",
+      "level": "basic",
+      "title": "通过 deps 注入用户资料并回答身份",
+      "goal": "用 deps_type=UserDeps 与 RunContext 在工具内读取当前用户，避免把密钥写进 prompt。",
+      "result": {
+        "summary": "终端打印含用户名与套餐的中文确认句。",
+        "sample": "你好，米林。你的套餐是 Pro，用户 ID 为 u-42。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/deps_context_user.py",
+      "input": "deps=UserDeps(u-42, 米林, Pro)；用户问「我是谁？套餐是什么？」",
+      "explain": [
+        {
+          "target": "deps_type=UserDeps",
+          "text": "声明依赖类型；run_sync(..., deps=...) 注入实例。"
+        },
+        {
+          "target": "ctx.deps",
+          "text": "工具内通过 RunContext[UserDeps] 读取依赖，适合接 DB/HTTP 客户端。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成数据库查询",
+          "how": "把 UserDeps 改成持有连接的服务类，在 lookup_profile 内查询。"
+        }
+      ],
+      "limits": "演示依赖为内存 dataclass；生产需自行处理鉴权与隐私。",
+      "refs": [
+        "dependencies",
+        "tools",
+        "agents"
+      ],
+      "tags": [
+        "deps",
+        "RunContext",
+        "依赖注入"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 9b 经 lookup_profile 正确提到米林与 Pro",
+        "evidence": "research/VERIFY.md#deps-context-user"
+      },
+      "related": [
+        "tool-weather-agent",
+        "system-prompt-dynamic"
+      ],
+      "code": "\"\"\"依赖注入：deps_type + RunContext 读取当前用户资料。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom dataclasses import dataclass\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic_ai import Agent, RunContext\n\nfrom _gallery_runtime import resolve_model\n\n\n@dataclass\nclass UserDeps:\n    user_id: str\n    display_name: str\n    plan: str\n\n\nagent = Agent(\n    resolve_model(test_text=\"你好，米林。你的套餐是 Pro，用户 ID 为 u-42。\"),\n    deps_type=UserDeps,\n    instructions=\"根据工具返回的用户资料，用中文友好地确认身份与套餐，不要编造字段。\",\n)\n\n\n@agent.tool\ndef lookup_profile(ctx: RunContext[UserDeps]) -> str:\n    \"\"\"返回当前登录用户的资料摘要。\"\"\"\n    u = ctx.deps\n    return f\"user_id={u.user_id}; name={u.display_name}; plan={u.plan}\"\n\n\ndeps = UserDeps(user_id=\"u-42\", display_name=\"米林\", plan=\"Pro\")\nresult = agent.run_sync(\"我是谁？套餐是什么？\", deps=deps)\nprint(result.output)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "first-agent-hello",
+      "domain": "agents",
+      "group": "basic",
+      "level": "basic",
+      "title": "跑通最小中文问候 Agent",
+      "goal": "不挂工具，用 Agent + instructions + run_sync 得到一句可观察的中文问候。",
+      "result": {
+        "summary": "终端打印 Agent 最终文本输出（中文打招呼）。",
+        "sample": "你好！我是友好的中文助手，可以帮你问答、查资料或调用工具。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）（或 qwen3.5:9b-mlx）",
+          "GALLERY_USE_TEST_MODEL=1（可选，确定性本地）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/first_agent_hello.py",
+      "input": "固定用户消息：「你好，请打个招呼。」",
+      "explain": [
+        {
+          "target": "Agent(...)",
+          "text": "用模型与 instructions 组装 Agent；无 tools 时直接文本对话。"
+        },
+        {
+          "target": "resolve_model",
+          "text": "默认连本机 Ollama；GALLERY_USE_TEST_MODEL=1 时改用 TestModel。"
+        },
+        {
+          "target": "agent.run_sync",
+          "text": "同步运行；result.output 即为最终字符串结果。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成更大本地模型",
+          "how": "export OPENAI_MODEL=qwen3.5:9b-mlx 后重跑。"
+        },
+        {
+          "change": "改问候风格",
+          "how": "编辑 instructions 与用户 prompt。"
+        }
+      ],
+      "limits": "无工具，无法查外部事实。本地需 Ollama 已拉取对应模型，或开启 TestModel。",
+      "refs": [
+        "agents",
+        "ollama",
+        "quickstart"
+      ],
+      "tags": [
+        "Agent",
+        "run_sync",
+        "入门",
+        "Ollama"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama qwen3.5:9b-mlx 实跑通过；TestModel 路径也可本地跑通",
+        "evidence": "research/VERIFY.md#first-agent-hello"
+      },
+      "related": [
+        "tool-weather-agent",
+        "system-prompt-dynamic"
+      ],
+      "code": "\"\"\"最小 Agent：无工具问候问答。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic_ai import Agent\n\nfrom _gallery_runtime import resolve_model\n\nagent = Agent(\n    resolve_model(test_text=\"你好！我是 PydanticAI 助手，可以帮你做问答与工具调用。\"),\n    instructions=\"你是友好的中文助手。用一两句完整中文打招呼，并简短介绍自己能帮忙什么。\",\n)\n\nresult = agent.run_sync(\"你好，请打个招呼。\")\nprint(result.output)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "model-ollama-openai-compat",
+      "domain": "common",
+      "group": "models",
+      "level": "basic",
+      "title": "用 OpenAIChatModel 接本地 Ollama 兼容端点",
+      "goal": "显式构造 OpenAIProvider(base_url=...) + OpenAIChatModel，验证 OpenAI 兼容通路。",
+      "result": {
+        "summary": "打印一句连通确认，以及当前模型名与 base URL。",
+        "sample": "已连通本地模型。\nmodel: qwen3.5:2b\nbase: http://127.0.0.1:11434/v1"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/model_ollama_openai_compat.py",
+      "input": "固定用户消息：「ping」。",
+      "explain": [
+        {
+          "target": "OpenAIChatModel",
+          "text": "走 Chat Completions；适合 Ollama /v1/chat/completions。"
+        },
+        {
+          "target": "OpenAIProvider(base_url=...)",
+          "text": "把请求指到本机 Ollama；也可用官方 OllamaModel/OllamaProvider。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成云端 OpenAI",
+          "how": "去掉自定义 base_url，设置真实 OPENAI_API_KEY 与模型名。"
+        }
+      ],
+      "limits": "兼容端点行为因服务而异；结构化/工具能力取决于具体模型。",
+      "refs": [
+        "openai",
+        "ollama",
+        "models-overview"
+      ],
+      "tags": [
+        "Ollama",
+        "OpenAI兼容",
+        "OpenAIChatModel"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 OpenAIChatModel+OpenAIProvider(base_url=Ollama) 实跑通过",
+        "evidence": "research/VERIFY.md#model-ollama-openai-compat"
+      },
+      "related": [
+        "first-agent-hello",
+        "testmodel-local-smoke"
+      ],
+      "code": "\"\"\"模型接入：显式 OllamaProvider + OpenAIChatModel（OpenAI 兼容端点）。\"\"\"\n\nfrom __future__ import annotations\n\nimport os\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic_ai import Agent\nfrom pydantic_ai.models.openai import OpenAIChatModel\nfrom pydantic_ai.providers.openai import OpenAIProvider\n\nfrom _gallery_runtime import apply_ollama_env, model_name, use_test_model\n\napply_ollama_env()\n\nif use_test_model():\n    from pydantic_ai.models.test import TestModel\n\n    model = TestModel(custom_output_text=\"OpenAI 兼容通路配置正确（TestModel）。\")\nelse:\n    base = os.environ.get(\"OPENAI_API_BASE\") or \"http://127.0.0.1:11434/v1\"\n    api_key = os.environ.get(\"OPENAI_API_KEY\") or \"ollama\"\n    # Ollama 提供 /v1/chat/completions；用 OpenAIChatModel + OpenAIProvider(base_url=...)\n    model = OpenAIChatModel(\n        model_name(),\n        provider=OpenAIProvider(base_url=base, api_key=api_key),\n    )\n\nagent = Agent(model, instructions=\"用一句中文确认你已连通本地模型。\")\nresult = agent.run_sync(\"ping\")\nprint(result.output)\nprint(\"model:\", model_name())\nprint(\"base:\", os.environ.get(\"OPENAI_API_BASE\"))\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "multi-tool-agent",
+      "domain": "tools",
+      "group": "multi",
+      "level": "standard",
+      "title": "串联订单查询与运费估算两个工具",
+      "goal": "注册 get_order 与 estimate_shipping，让模型按需组合调用后汇总。",
+      "result": {
+        "summary": "打印含 ORD-1001 状态与估算运费的中文摘要。",
+        "sample": "订单 ORD-1001 已发货，收货地杭州，估算运费约 8.50 元。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/multi_tool_agent.py",
+      "input": "固定：「查一下 ORD-1001，并估算运费。」",
+      "explain": [
+        {
+          "target": "多 @agent.tool",
+          "text": "同一 Agent 可注册多个工具；模型决定调用顺序与参数。"
+        },
+        {
+          "target": "estimate_shipping",
+          "text": "演示运费公式，便于对照工具返回值。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加退货工具",
+          "how": "再加 @agent.tool 并更新 instructions 说明何时调用。"
+        }
+      ],
+      "limits": "小模型可能只调一个工具；可用更大模型或 UsageLimits 约束循环。",
+      "refs": [
+        "tools",
+        "agents",
+        "ollama"
+      ],
+      "tags": [
+        "multi-tool",
+        "订单",
+        "运费"
+      ],
+      "kind": "组合模式",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 9b 串联 get_order + estimate_shipping，运费 8.50",
+        "evidence": "research/VERIFY.md#multi-tool-agent"
+      },
+      "related": [
+        "tool-weather-agent",
+        "agent-to-agent-handoff"
+      ],
+      "code": "\"\"\"多工具 Agent：订单查询 + 运费估算。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic_ai import Agent, RunContext\n\nfrom _gallery_runtime import resolve_model\n\nORDERS = {\n    \"ORD-1001\": {\"status\": \"已发货\", \"city\": \"杭州\", \"weight_kg\": 1.2},\n    \"ORD-1002\": {\"status\": \"备货中\", \"city\": \"成都\", \"weight_kg\": 0.4},\n}\n\nSHIP_RATES = {\"杭州\": 8.0, \"成都\": 12.0, \"默认\": 15.0}\n\nagent = Agent(\n    resolve_model(),\n    instructions=(\n        \"你是电商助手。先用 get_order 查订单，必要时再用 estimate_shipping 估运费；\"\n        \"最后用中文汇总状态与运费。\"\n    ),\n)\n\n\n@agent.tool\ndef get_order(ctx: RunContext[None], order_id: str) -> str:\n    \"\"\"按订单号查询状态与收货城市、重量。\"\"\"\n    row = ORDERS.get(order_id)\n    if not row:\n        return f\"未找到订单 {order_id}\"\n    return f\"order_id={order_id}; status={row['status']}; city={row['city']}; weight_kg={row['weight_kg']}\"\n\n\n@agent.tool\ndef estimate_shipping(ctx: RunContext[None], city: str, weight_kg: float) -> str:\n    \"\"\"按城市与重量估算运费（演示公式）。\"\"\"\n    base = SHIP_RATES.get(city, SHIP_RATES[\"默认\"])\n    fee = base + max(0.0, weight_kg - 1.0) * 2.5\n    return f\"city={city}; fee_cny={fee:.2f}\"\n\n\nresult = agent.run_sync(\"查一下 ORD-1001，并估算运费。\")\nprint(result.output)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stream-text-chunks",
+      "domain": "streaming",
+      "group": "text",
+      "level": "basic",
+      "title": "流式收集模型文本块并拼接",
+      "goal": "用 run_stream_sync 与 stream_text(delta=True) 边收边打印，并统计块数。",
+      "result": {
+        "summary": "先流式打印正文，再打印 chunks 数量与拼接结果。",
+        "sample": "Python 适合做 AI 编排，因为生态成熟、类型提示友好。\n---\nchunks=3 total_chars=28"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/stream_text_chunks.py",
+      "input": "固定问题：Python 为什么适合做 AI 编排？",
+      "explain": [
+        {
+          "target": "run_stream_sync",
+          "text": "同步流式上下文管理器；适合脚本演示。"
+        },
+        {
+          "target": "stream_text(delta=True)",
+          "text": "迭代增量文本块；拼起来应等于最终回答。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "异步 Web 推送",
+          "how": "改用 async run_stream，在 handler 里写 SSE/WebSocket。"
+        }
+      ],
+      "limits": "若模型先走工具再出最终文本，stream_text 行为以官方 streaming 说明为准。",
+      "refs": [
+        "agents",
+        "ollama"
+      ],
+      "tags": [
+        "streaming",
+        "stream_text",
+        "run_stream_sync"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 9b stream_text 收集 14 块并拼接完整",
+        "evidence": "research/VERIFY.md#stream-text-chunks"
+      },
+      "related": [
+        "first-agent-hello",
+        "model-ollama-openai-compat"
+      ],
+      "code": "\"\"\"流式输出：run_stream_sync + stream_text 收集文本块。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic_ai import Agent\n\nfrom _gallery_runtime import resolve_model\n\nagent = Agent(\n    resolve_model(test_text=\"Python 适合做 AI 编排，因为生态成熟、类型提示友好。\"),\n    instructions=\"用两三句中文简短回答，不要列清单。\",\n)\n\nchunks: list[str] = []\nwith agent.run_stream_sync(\"用一句话说明 Python 为什么适合做 AI 编排？\") as response:\n    for text in response.stream_text(delta=True):\n        chunks.append(text)\n        print(text, end=\"\", flush=True)\nprint()\nprint(\"---\")\nprint(f\"chunks={len(chunks)} total_chars={sum(len(c) for c in chunks)}\")\nprint(\"joined:\", \"\".join(chunks))\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "structured-ticket-extract",
+      "domain": "structured",
+      "group": "extract",
+      "level": "basic",
+      "title": "把客服文本抽出为 Pydantic 工单",
+      "goal": "用 output_type=SupportTicket 强制返回校验后的结构化字段。",
+      "result": {
+        "summary": "打印 SupportTicket 的 JSON（category/priority/summary/order_id）。",
+        "sample": "{\n  \"category\": \"technical\",\n  \"priority\": \"high\",\n  \"summary\": \"付款成功但未发货\",\n  \"order_id\": \"ORD-88921\"\n}"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai",
+        "pydantic"
+      ],
+      "run": "python examples/structured_ticket_extract.py",
+      "input": "固定客服文本，含订单号 ORD-88921 与发货投诉。",
+      "explain": [
+        {
+          "target": "output_type=SupportTicket",
+          "text": "Agent 保证 result.output 为 SupportTicket 实例，经 Pydantic 校验。"
+        },
+        {
+          "target": "Literal / Field",
+          "text": "枚举与描述进入 JSON Schema，约束模型填槽。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加字段",
+          "how": "在 SupportTicket 增加属性并更新 instructions。"
+        },
+        {
+          "change": "使用 NativeOutput",
+          "how": "对本机较新 Ollama，可改用 NativeOutput(SupportTicket) 做语法约束解码（见官方 ollama 文档）。"
+        }
+      ],
+      "limits": "小模型字段语义可能不准；TestModel 只保证 schema 形状，不保证业务语义。",
+      "refs": [
+        "output",
+        "agents",
+        "ollama"
+      ],
+      "tags": [
+        "structured",
+        "output_type",
+        "Pydantic",
+        "工单"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 9b 抽出 technical/high/ORD-88921；TestModel 仅保证 schema 形状",
+        "evidence": "research/VERIFY.md#structured-ticket-extract"
+      },
+      "related": [
+        "first-agent-hello",
+        "deps-context-user"
+      ],
+      "code": "\"\"\"结构化输出：从客服文本抽出工单字段（output_type=Pydantic 模型）。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\nfrom typing import Literal\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic import BaseModel, Field\nfrom pydantic_ai import Agent\n\nfrom _gallery_runtime import resolve_model, use_test_model\n\n\nclass SupportTicket(BaseModel):\n    category: Literal[\"billing\", \"technical\", \"account\", \"other\"]\n    priority: Literal[\"low\", \"medium\", \"high\"]\n    summary: str = Field(description=\"一句话中文摘要\")\n    order_id: str | None = Field(default=None, description=\"若提到订单号则抽出\")\n\n\nagent = Agent(\n    resolve_model(),\n    output_type=SupportTicket,\n    instructions=(\n        \"从用户消息提取客服工单字段。category/priority 只能用给定枚举；\"\n        \"summary 用中文；若无订单号则 order_id 为 null。\"\n    ),\n)\n\nTEXT = (\n    \"订单 ORD-88921 付款成功但一直显示未发货，已经等了三天，请尽快处理，影响很大。\"\n)\n\nif use_test_model():\n    # TestModel 会按 schema 生成占位结构化数据；真实 LLM 才有语义正确字段\n    pass\n\nresult = agent.run_sync(TEXT)\nticket = result.output\nprint(ticket.model_dump_json(indent=2, ensure_ascii=False))\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "system-prompt-dynamic",
+      "domain": "agents",
+      "group": "prompts",
+      "level": "standard",
+      "title": "用动态 system_prompt 注入顾客名与 weekday",
+      "goal": "静态 system_prompt + @agent.system_prompt 函数，按 deps 生成运行时提示。",
+      "result": {
+        "summary": "回复中应称呼 deps 给出的名字，并可提到周五。",
+        "sample": "小明，今天是周五，适合收尾本周任务。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/system_prompt_dynamic.py",
+      "input": "deps=\"小明\"；用户：「给我一句鼓励。」",
+      "explain": [
+        {
+          "target": "system_prompt=",
+          "text": "构造时静态系统提示。"
+        },
+        {
+          "target": "@agent.system_prompt",
+          "text": "运行时函数；可读取 RunContext.deps。官方也推荐多数场景改用 instructions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改用 @agent.instructions",
+          "how": "把动态函数迁到 instructions 装饰器，避免历史消息里残留旧 system prompt。"
+        }
+      ],
+      "limits": "动态 system prompt 会进入消息历史；多 Agent 续聊时需理解与 instructions 的差异。",
+      "refs": [
+        "agents",
+        "dependencies"
+      ],
+      "tags": [
+        "system_prompt",
+        "动态提示",
+        "instructions"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 9b 回复称呼小明并提到周五",
+        "evidence": "research/VERIFY.md#system-prompt-dynamic"
+      },
+      "related": [
+        "deps-context-user",
+        "first-agent-hello"
+      ],
+      "code": "\"\"\"动态 system prompt：@agent.system_prompt 读取 deps 注入称呼。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic_ai import Agent, RunContext\n\nfrom _gallery_runtime import resolve_model\n\nagent = Agent(\n    resolve_model(test_text=\"小明，今天是周五，适合收尾本周任务。\"),\n    deps_type=str,\n    system_prompt=\"始终用中文回复，语气轻松。\",\n)\n\n\n@agent.system_prompt\ndef add_customer_name(ctx: RunContext[str]) -> str:\n    return f\"顾客的名字是 {ctx.deps}，回复时请直接称呼对方。\"\n\n\n@agent.system_prompt\ndef add_weekday() -> str:\n    return \"今天是周五，可以在结尾顺带提醒对方轻松收工。\"\n\n\nresult = agent.run_sync(\"给我一句鼓励。\", deps=\"小明\")\nprint(result.output)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "testmodel-local-smoke",
+      "domain": "common",
+      "group": "testing",
+      "level": "basic",
+      "title": "用 TestModel 本地冒烟验证工具链路",
+      "goal": "不发起真实 LLM 请求，用 TestModel + ALLOW_MODEL_REQUESTS=False 验证工具注册与运行闭环。",
+      "result": {
+        "summary": "打印自定义输出文本，并确认 ALLOW_MODEL_REQUESTS=False。",
+        "sample": "output: 工具已调用，结果已汇总。\nALLOW_MODEL_REQUESTS: False"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/testmodel_local_smoke.py",
+      "input": "固定：「请处理 hello」；工具 echo_upper 会把参数转大写。",
+      "explain": [
+        {
+          "target": "TestModel",
+          "text": "确定性模型：默认尝试调用全部工具并按 schema 填参，再返回文本或结构化结果。"
+        },
+        {
+          "target": "ALLOW_MODEL_REQUESTS=False",
+          "text": "全局禁止非测试模型请求，防止误连外网。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "断言工具参数",
+          "how": "配合 capture_run_messages 检查 ToolCallPart（见官方 testing 文档）。"
+        }
+      ],
+      "limits": "TestModel 不评估回答质量；字段值为 schema 占位，不冒充真实 LLM 语义。",
+      "refs": [
+        "testing",
+        "tools"
+      ],
+      "tags": [
+        "TestModel",
+        "本地",
+        "单元测试"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 TestModel + ALLOW_MODEL_REQUESTS=False 本地确定性通过",
+        "evidence": "research/VERIFY.md#testmodel-local-smoke"
+      },
+      "related": [
+        "first-agent-hello",
+        "model-ollama-openai-compat"
+      ],
+      "code": "\"\"\"确定性本地验证：TestModel 跑通工具 + 文本输出，不发起真实 LLM 请求。\"\"\"\n\nfrom __future__ import annotations\n\nfrom pydantic_ai import Agent, RunContext, models\nfrom pydantic_ai.models.test import TestModel\n\nmodels.ALLOW_MODEL_REQUESTS = False\n\nagent = Agent(\n    TestModel(custom_output_text=\"工具已调用，结果已汇总。\"),\n    instructions=\"调用 echo_upper，再用中文确认。\",\n)\n\n\n@agent.tool\ndef echo_upper(ctx: RunContext[None], text: str) -> str:\n    \"\"\"把输入转为大写后返回。\"\"\"\n    return text.upper()\n\n\nresult = agent.run_sync(\"请处理 hello\")\nprint(\"output:\", result.output)\nprint(\"ALLOW_MODEL_REQUESTS:\", models.ALLOW_MODEL_REQUESTS)\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tool-weather-agent",
+      "domain": "tools",
+      "group": "single",
+      "level": "basic",
+      "title": "用 @agent.tool 查城市天气并汇报",
+      "goal": "把固定天气字典包装成工具，让模型决定调用 get_weather 后再用中文回答。",
+      "result": {
+        "summary": "终端打印包含深圳天气信息的中文句子（或 TestModel 工具摘要）。",
+        "sample": "深圳今天小雨，24°C，南风 2 级。"
+      },
+      "setup": {
+        "python": ">=3.12",
+        "install": [
+          "pip install -U pydantic-ai"
+        ],
+        "env": [
+          "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+          "OPENAI_API_KEY=ollama",
+          "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "pydantic-ai"
+      ],
+      "run": "python examples/tool_weather_agent.py",
+      "input": "固定：「深圳今天天气怎么样？」；演示库含北京/上海/深圳。",
+      "explain": [
+        {
+          "target": "@agent.tool",
+          "text": "函数签名与 docstring 成为工具 schema；首参 RunContext 注入运行上下文。"
+        },
+        {
+          "target": "get_weather",
+          "text": "纯本地字典查询，不访问外网；便于复现。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成真实天气 API",
+          "how": "在 get_weather 内发 HTTP 请求，并在 limits 注明密钥与限流。"
+        },
+        {
+          "change": "增加城市",
+          "how": "扩展 WEATHER 字典键值。"
+        }
+      ],
+      "limits": "演示数据固定；小模型可能漏调工具。TestModel 会调用工具但输出为摘要 JSON，不保证自然语言。",
+      "refs": [
+        "tools",
+        "agents",
+        "ollama"
+      ],
+      "tags": [
+        "tool",
+        "天气",
+        "RunContext"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 9b 调用 get_weather 后正确汇报深圳天气；TestModel 仅验证工具链路（参数为 schema 占位）",
+        "evidence": "research/VERIFY.md#tool-weather-agent"
+      },
+      "related": [
+        "multi-tool-agent",
+        "deps-context-user"
+      ],
+      "code": "\"\"\"单工具天气 Agent：@agent.tool 查固定城市天气。\"\"\"\n\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\n\nfrom pydantic_ai import Agent, RunContext\n\nfrom _gallery_runtime import resolve_model\n\nWEATHER = {\n    \"北京\": \"晴，12°C，东北风 2 级\",\n    \"上海\": \"多云，18°C，东南风 3 级\",\n    \"深圳\": \"小雨，24°C，南风 2 级\",\n}\n\nagent = Agent(\n    resolve_model(),\n    instructions=\"你是天气助手。必须调用 get_weather 工具查询，再用中文一句话汇报结果。\",\n)\n\n\n@agent.tool\ndef get_weather(ctx: RunContext[None], city: str) -> str:\n    \"\"\"查询城市当前天气摘要。\n\n    Args:\n        city: 中文城市名，如 北京 / 上海 / 深圳。\n    \"\"\"\n    return WEATHER.get(city, f\"暂无 {city} 的天气数据（演示库仅含：{', '.join(WEATHER)}）\")\n\n\nresult = agent.run_sync(\"深圳今天天气怎么样？\")\nprint(result.output)\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

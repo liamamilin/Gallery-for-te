@@ -1,0 +1,71 @@
+{
+  "id": "define-resource-text",
+  "domain": "resources",
+  "group": "read",
+  "level": "basic",
+  "title": "注册固定 URI 与模板资源并用 Client 读取",
+  "goal": "把只读文档/配置暴露为 MCP Resource，供 Host 注入模型上下文（应用控制，而非模型主动调用）。",
+  "result": {
+    "summary": "列出 resources 与 templates，再读取 doc://readme 与 doc://notes/stdio。",
+    "sample": "resources: ['doc://readme']\ntemplates: ['doc://notes/{topic}']\nreadme: MCP Gallery：本地可跑的 MCP Python SDK 操作案例。\nnotes: 关于「stdio」的笔记：用 @mcp.resource 暴露只读数据。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install mcp==2.3.0"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "mcp"
+  ],
+  "run": "python examples/define_resource_text.py",
+  "input": "读取 URI：doc://readme 与 doc://notes/stdio。",
+  "explain": [
+    {
+      "target": "@mcp.resource",
+      "text": "无参数 URI 进入 list_resources；含 {param} 的进入 list_resource_templates。"
+    },
+    {
+      "target": "read_resource",
+      "text": "传入完整 URI 字符串；对模板需填好参数段。"
+    },
+    {
+      "target": "Client(mcp)",
+      "text": "进程内连接，无需子进程，适合单元测试与本案例。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换 MIME",
+      "how": "@mcp.resource('data://cfg', mime_type='application/json') 并返回 JSON 字符串。"
+    },
+    {
+      "change": "缺失资源",
+      "how": "在 handler 里 raise ResourceNotFoundError，Client 侧会收到协议错误。"
+    }
+  ],
+  "limits": "Resource 约定为只读/无副作用；有副作用的操作应做成 Tool。",
+  "refs": [
+    "servers-resources",
+    "first-steps",
+    "client"
+  ],
+  "tags": [
+    "resource",
+    "URI",
+    "list_resources",
+    "read_resource"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+    "evidence": "research/VERIFY.md#define-resource-text"
+  },
+  "related": [
+    "prompt-template-server",
+    "multi-tool-calculator"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "id": "basic-encode-decode-roundtrip",
+  "domain": "tokens",
+  "group": "roundtrip",
+  "level": "basic",
+  "title": "encode / decode 往返，并理解 token 切在字符中间的解码行为",
+  "goal": "把英文、中文、emoji、代码编码成 token id 再解码还原；了解单个 token 可能只是 UTF-8 字符的一部分，以及 errors 参数的效果。",
+  "result": {
+    "summary": "4 类文本往返一致；👍🏽 被拆成 3 个 token，只解码前 2 个时出现替换符 U+FFFD，strict 模式抛 UnicodeDecodeError。",
+    "sample": "'hello world' -> [24912, 2375] 往返一致 = True\n'👍🏽' -> [82514, 52622, 121]\n只解码前 2 个 token：decode='👍�'，strict 失败 UnicodeDecodeError"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/basic_encode_decode_roundtrip.py",
+  "input": "脚本内置 英文 / 中文 / emoji / 代码 四段文本。",
+  "explain": [
+    {
+      "target": "enc.decode(enc.encode(text)) == text",
+      "text": "tiktoken 的 BPE 在字节层面无损，完整 token 序列总能还原原文。"
+    },
+    {
+      "target": "enc.decode_single_token_bytes(t)",
+      "text": "返回单个 token 的原始字节；emoji 的后两个 token 各自不是合法 UTF-8。"
+    },
+    {
+      "target": "enc.decode(part, errors='replace'|'strict')",
+      "text": "decode 默认 errors='replace'，切断的字符变成 U+FFFD；decode_bytes 总是返回原始字节。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成其它模型的编码",
+      "how": "把 get_encoding('o200k_base') 换为 tiktoken.encoding_for_model('你的模型')。"
+    },
+    {
+      "change": "流式场景逐 token 解码",
+      "how": "累积字节用 decode_bytes，再对完整字符边界做 utf-8 解码，避免 U+FFFD。"
+    }
+  ],
+  "limits": "仅演示 o200k_base 的数值；其它编码下 token 切分与 id 不同。",
+  "refs": [
+    "tiktoken-core",
+    "tiktoken-readme"
+  ],
+  "tags": [
+    "encode",
+    "decode",
+    "往返",
+    "UTF-8",
+    "emoji",
+    "decode_single_token_bytes",
+    "U+FFFD"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "往返一致均为 True；'你好，世界' -> [177519, 979, 28428]；👍🏽 -> [82514, 52622, 121]；前 2 个 token strict 解码抛 UnicodeDecodeError"
+  },
+  "related": [
+    "inspect-token-pieces",
+    "truncate-to-budget"
+  ]
+}

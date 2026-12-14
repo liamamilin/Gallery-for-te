@@ -1,0 +1,727 @@
+{
+  "generated": true,
+  "title": "OpenAI Gallery",
+  "taxonomy": [
+    {
+      "id": "chat",
+      "name": "对话补全",
+      "description": "用 Chat Completions 发多轮消息，拿回助手回复；含流式增量输出。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础补全"
+        ],
+        [
+          "stream",
+          "流式输出"
+        ]
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "工具与结构化",
+      "description": "让模型选择函数工具，或按 JSON Schema 返回可解析结构。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "function",
+          "Function / Tool Calling"
+        ],
+        [
+          "json",
+          "结构化 JSON"
+        ]
+      ]
+    },
+    {
+      "id": "embeddings",
+      "name": "向量嵌入",
+      "description": "把文本变成向量，用于相似度、检索或聚类前置步骤。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "嵌入与相似度"
+        ]
+      ]
+    },
+    {
+      "id": "vision",
+      "name": "视觉理解",
+      "description": "把本地图片以 data URL 送入多模态聊天接口，得到文字描述。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "image",
+          "图像描述"
+        ]
+      ]
+    },
+    {
+      "id": "reliability",
+      "name": "错误与重试",
+      "description": "识别限流/超时类错误，用有限次数退避重试。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "retry",
+          "退避重试"
+        ]
+      ]
+    },
+    {
+      "id": "responses",
+      "name": "Responses API",
+      "description": "使用较新的 responses.create 入口完成一次输入→输出（若网关支持）。",
+      "color": "lime",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础调用"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "客户端环境变量、Base URL 与模型名约定。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "client",
+          "客户端配置"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "openai": ">=1.60 (venv 实测安装)",
+    "httpx": "aligned",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "chat-completions": {
+      "title": "Chat Completions",
+      "url": "https://platform.openai.com/docs/api-reference/chat"
+    },
+    "streaming": {
+      "title": "Streaming",
+      "url": "https://platform.openai.com/docs/guides/streaming-responses"
+    },
+    "function-calling": {
+      "title": "Function calling",
+      "url": "https://platform.openai.com/docs/guides/function-calling"
+    },
+    "structured-outputs": {
+      "title": "Structured Outputs",
+      "url": "https://platform.openai.com/docs/guides/structured-outputs"
+    },
+    "embeddings": {
+      "title": "Embeddings",
+      "url": "https://platform.openai.com/docs/api-reference/embeddings"
+    },
+    "vision": {
+      "title": "Images / Vision",
+      "url": "https://platform.openai.com/docs/guides/images-vision"
+    },
+    "error-codes": {
+      "title": "Error codes",
+      "url": "https://platform.openai.com/docs/guides/error-codes"
+    },
+    "responses-api": {
+      "title": "Responses API",
+      "url": "https://platform.openai.com/docs/api-reference/responses"
+    },
+    "python-sdk": {
+      "title": "OpenAI Python library",
+      "url": "https://github.com/openai/openai-python"
+    },
+    "ollama-openai": {
+      "title": "Ollama OpenAI compatibility",
+      "url": "https://github.com/ollama/ollama/blob/main/docs/openai.md"
+    }
+  },
+  "cases": [
+    {
+      "id": "chat-basic-completion",
+      "domain": "chat",
+      "group": "basic",
+      "level": "basic",
+      "title": "一次 Chat Completions 拿到助手回复",
+      "goal": "用 chat.completions.create 发送单轮用户消息并打印助手文本（兼容思考模型 reasoning 回退）。",
+      "result": {
+        "summary": "非空助手文本与 usage。",
+        "sample": "reply: 向量嵌入把文本映射成可比较的数值向量。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OPENAI_API_KEY 或本机 Ollama",
+          "OPENAI_MODEL"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "openai"
+      ],
+      "run": "python examples/chat_basic_completion.py",
+      "input": "固定提示：用中文一句话解释向量嵌入。",
+      "explain": [
+        {
+          "target": "chat.completions.create",
+          "text": "messages 为 role/content 列表；取 choices[0].message。"
+        },
+        {
+          "target": "message_text",
+          "text": "部分 Ollama 思考模型 content 为空，需回退 reasoning。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加系统提示",
+          "how": "messages 前插入 role=system。"
+        }
+      ],
+      "limits": "思考模型可能把答案放在 reasoning；请加大 max_tokens 或换模型。",
+      "refs": [
+        "chat-completions",
+        "python-sdk"
+      ],
+      "tags": [
+        "chat",
+        "completions"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama /v1；思考模型 content 空时回退 reasoning",
+        "evidence": "reports/logs/chat_basic_completion.log"
+      },
+      "related": [
+        "chat-stream-tokens",
+        "client-env-resolve"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"Chat Completions：发一条用户消息，打印助手回复。\"\"\"\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, chat_model, message_text\n\nPROMPT = \"用中文一句话解释什么是向量嵌入，不超过 40 字。\"\n\ndef main() -> None:\n    client, mode = make_client()\n    model = chat_model()\n    print(f\"[mode={mode}] model={model}\")\n    resp = client.chat.completions.create(\n        model=model,\n        messages=[{\"role\": \"user\", \"content\": PROMPT}],\n        max_tokens=256,\n        temperature=0,\n    )\n    text = message_text(resp.choices[0].message).strip()\n    print(\"reply:\", text[:500])\n    print(\"usage:\", resp.usage)\n    assert text, \"助手文本为空（若接 Ollama 思考模型，请加大 max_tokens 或换非思考模型）\"\n    print(\"OK: chat.completions.create 返回非空文本\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "chat-stream-tokens",
+      "domain": "chat",
+      "group": "stream",
+      "level": "basic",
+      "title": "流式打印 Chat Completions 增量 token",
+      "goal": "stream=True 迭代 chunk.choices[0].delta.content，边打印边汇总。",
+      "result": {
+        "summary": "终端逐步打印 stream，再打印 gathered。",
+        "sample": "stream: ...\ngathered: ..."
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OPENAI_API_KEY 或本机 Ollama"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "openai"
+      ],
+      "run": "python examples/chat_stream_tokens.py",
+      "input": "固定提示：一句关于可观测性的短句。",
+      "explain": [
+        {
+          "target": "stream=True",
+          "text": "返回迭代器；每个 chunk 含 delta 增量。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "同时收 reasoning",
+          "how": "delta 上读取 reasoning 字段（若网关提供）。"
+        }
+      ],
+      "limits": "不同网关 chunk 字段可能不同。",
+      "refs": [
+        "streaming",
+        "chat-completions"
+      ],
+      "tags": [
+        "streaming",
+        "SSE"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 流式",
+        "evidence": "reports/logs/chat_stream_tokens.log"
+      },
+      "related": [
+        "chat-basic-completion"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"流式 Chat Completions：边收 delta.content 边打印，最后汇总。\"\"\"\nfrom __future__ import annotations\n\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, chat_model\n\nPROMPT = \"用中文写一句关于可观测性的短句，不超过 30 字。\"\n\ndef main() -> None:\n    client, mode = make_client()\n    model = chat_model()\n    print(f\"[mode={mode}] model={model}\")\n    stream = client.chat.completions.create(\n        model=model,\n        messages=[{\"role\": \"user\", \"content\": PROMPT}],\n        max_tokens=256,\n        stream=True,\n        temperature=0,\n    )\n    parts: list[str] = []\n    print(\"stream:\", end=\" \", flush=True)\n    for chunk in stream:\n        if not chunk.choices:\n            continue\n        delta = chunk.choices[0].delta\n        piece = delta.content or getattr(delta, \"reasoning\", None) or \"\"\n        if piece:\n            print(piece, end=\"\", flush=True)\n            parts.append(piece)\n    print()\n    gathered = \"\".join(parts).strip()\n    print(\"gathered:\", gathered[:500])\n    assert gathered, \"流式未收到任何文本 delta\"\n    print(\"OK: stream=True 收到增量并汇总\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "client-env-resolve",
+      "domain": "common",
+      "group": "client",
+      "level": "basic",
+      "title": "按环境变量或本机 Ollama 解析 OpenAI 客户端",
+      "goal": "根据 OPENAI_API_KEY/BASE/MODEL 优先接官方或网关；无 Key 时探测本机 Ollama /v1；再否则 Mock。",
+      "result": {
+        "summary": "打印 mode、base_url、model。",
+        "sample": "mode=local\nbase_url=http://127.0.0.1:11434/v1/\nmodel=qwen3.5:2b"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OPENAI_API_KEY（可选）",
+          "OPENAI_API_BASE 或 OPENAI_BASE_URL（可选）",
+          "OPENAI_MODEL（可选）"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "openai"
+      ],
+      "run": "python examples/client_env_resolve.py",
+      "input": "无；读取环境变量与本机 11434。",
+      "explain": [
+        {
+          "target": "make_client",
+          "text": "优先级：FORCE_MOCK → API_KEY(+BASE) → Ollama /v1 → MockTransport。"
+        },
+        {
+          "target": "OPENAI_MODEL",
+          "text": "未设置时本地默认 qwen3.5:2b，官方默认 gpt-4o-mini。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制 Mock",
+          "how": "export OPENAI_FORCE_MOCK=1"
+        }
+      ],
+      "limits": "Mock 只验证 SDK 形状，不代表真实模型质量。",
+      "refs": [
+        "python-sdk",
+        "ollama-openai"
+      ],
+      "tags": [
+        "client",
+        "环境变量",
+        "Ollama"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "mode=local → Ollama /v1",
+        "evidence": "reports/logs/client_env_resolve.log"
+      },
+      "related": [
+        "chat-basic-completion"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"解析 OPENAI_API_KEY / BASE / MODEL，或回退到本机 Ollama OpenAI 兼容端点。\"\"\"\nfrom __future__ import annotations\n\nimport os\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, chat_model, resolve_mode\n\ndef main() -> None:\n    client, mode = make_client()\n    model = chat_model()\n    print(f\"mode={mode}\")\n    print(f\"base_url={client.base_url}\")\n    print(f\"model={model}\")\n    print(f\"OPENAI_API_KEY set={bool(os.getenv('OPENAI_API_KEY'))}\")\n    print(f\"OPENAI_API_BASE={os.getenv('OPENAI_API_BASE') or os.getenv('OPENAI_BASE_URL') or ''}\")\n    assert mode in (\"local\", \"external\", \"mock\")\n    assert str(client.base_url)\n    print(\"OK: 客户端已按环境变量 / Ollama / Mock 优先级解析\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "embeddings-cosine-similarity",
+      "domain": "embeddings",
+      "group": "basic",
+      "level": "basic",
+      "title": "三句文本嵌入并比较余弦相似度",
+      "goal": "embeddings.create 批量嵌入；同义天气句相似度应高于无关数据库句。",
+      "result": {
+        "summary": "打印维度与两组相似度。",
+        "sample": "dims:[768,...] sim同义>sim无关"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "本机 Ollama nomic-embed-text 或 OPENAI_EMBED_MODEL"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "openai"
+      ],
+      "run": "python examples/embeddings_cosine_similarity.py",
+      "input": "三句固定中文。",
+      "explain": [
+        {
+          "target": "embeddings.create",
+          "text": "input 可为字符串列表；data[i].embedding 为向量。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换嵌入模型",
+          "how": "export OPENAI_EMBED_MODEL=bge-m3"
+        }
+      ],
+      "limits": "聊天模型通常不能当嵌入模型用。",
+      "refs": [
+        "embeddings"
+      ],
+      "tags": [
+        "embeddings",
+        "cosine"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "nomic-embed-text dim=768，同义>无关",
+        "evidence": "reports/logs/embeddings_cosine_similarity.log"
+      },
+      "related": [
+        "chat-basic-completion"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"Embeddings：两句中文向量余弦相似度。\"\"\"\nfrom __future__ import annotations\n\nimport math\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, embed_model\n\nTEXTS = [\"今天天气很好，适合出门散步。\", \"外面晴朗温暖，很适合散步。\", \"数据库事务要保证 ACID。\"]\n\ndef cosine(a: list[float], b: list[float]) -> float:\n    dot = sum(x * y for x, y in zip(a, b))\n    na = math.sqrt(sum(x * x for x in a))\n    nb = math.sqrt(sum(y * y for y in b))\n    return dot / (na * nb + 1e-12)\n\ndef main() -> None:\n    client, mode = make_client(for_embeddings=True)\n    model = embed_model()\n    print(f\"[mode={mode}] model={model}\")\n    resp = client.embeddings.create(model=model, input=TEXTS)\n    vectors = [item.embedding for item in resp.data]\n    print(\"dims:\", [len(v) for v in vectors])\n    s01 = cosine(vectors[0], vectors[1])\n    s02 = cosine(vectors[0], vectors[2])\n    print(f\"sim(天气句,同义句)={s01:.4f}\")\n    print(f\"sim(天气句,数据库句)={s02:.4f}\")\n    assert len(vectors[0]) > 8\n    if mode != \"mock\":\n        assert s01 > s02, \"同义句相似度应高于无关句\"\n    print(\"OK: embeddings + 余弦相似度\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "error-retry-backoff",
+      "domain": "reliability",
+      "group": "retry",
+      "level": "standard",
+      "title": "模拟 429 后指数退避重试",
+      "goal": "MockTransport 前两次返回 429，客户端循环退避后第三次成功。",
+      "result": {
+        "summary": "第三次拿到 ok-after-retry。",
+        "sample": "attempt=3 reply=ok-after-retry"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openai",
+        "httpx"
+      ],
+      "run": "python examples/error_retry_backoff.py",
+      "input": "无；内置 Mock 429。",
+      "explain": [
+        {
+          "target": "RateLimitError",
+          "text": "捕获 SDK 异常后 sleep 再重试；生产可接 Retry-After。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改最大次数",
+          "how": "调整 max_retries 与 delay。"
+        }
+      ],
+      "limits": "这是可控 Mock，不是真实 OpenAI 429 流量验证。",
+      "refs": [
+        "error-codes",
+        "python-sdk"
+      ],
+      "tags": [
+        "retry",
+        "429",
+        "backoff"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "故意 Mock 429",
+        "evidence": "reports/logs/error_retry_backoff.log"
+      },
+      "related": [
+        "chat-basic-completion"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"错误重试：模拟 429，按指数退避重试有限次后成功。\"\"\"\nfrom __future__ import annotations\n\nimport time\nfrom openai import OpenAI, RateLimitError, APIStatusError\nimport httpx\n\n\ndef main() -> None:\n    attempts = {\"n\": 0}\n\n    def handler(request: httpx.Request) -> httpx.Response:\n        attempts[\"n\"] += 1\n        if attempts[\"n\"] < 3:\n            return httpx.Response(\n                429,\n                json={\"error\": {\"message\": \"Rate limit\", \"type\": \"rate_limit_error\"}},\n                headers={\"retry-after\": \"0\"},\n            )\n        return httpx.Response(\n            200,\n            json={\n                \"id\": \"chatcmpl-ok\",\n                \"object\": \"chat.completion\",\n                \"choices\": [\n                    {\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"ok-after-retry\"}, \"finish_reason\": \"stop\"}\n                ],\n                \"usage\": {\"prompt_tokens\": 1, \"completion_tokens\": 1, \"total_tokens\": 2},\n            },\n        )\n\n    client = OpenAI(api_key=\"mock\", base_url=\"http://mock.local/v1\", http_client=httpx.Client(transport=httpx.MockTransport(handler)))\n    max_retries = 4\n    delay = 0.05\n    last_err: Exception | None = None\n    for i in range(max_retries):\n        try:\n            resp = client.chat.completions.create(\n                model=\"mock\",\n                messages=[{\"role\": \"user\", \"content\": \"ping\"}],\n                max_tokens=16,\n            )\n            text = resp.choices[0].message.content\n            print(f\"attempt={i+1} http_calls={attempts['n']} reply={text}\")\n            assert text == \"ok-after-retry\"\n            print(\"OK: 429 后退避重试成功\")\n            return\n        except (RateLimitError, APIStatusError) as e:\n            last_err = e\n            print(f\"attempt={i+1} got {type(e).__name__}, sleep {delay:.2f}s\")\n            time.sleep(delay)\n            delay *= 2\n    raise SystemExit(f\"重试耗尽: {last_err}\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "responses-api-basic",
+      "domain": "responses",
+      "group": "basic",
+      "level": "standard",
+      "title": "Responses API 一次 input→output_text",
+      "goal": "调用 client.responses.create；本机 Ollama 无此端点时强制 Mock 演示 SDK 形状。",
+      "result": {
+        "summary": "output_text 非空；若 Mock 会注明。",
+        "sample": "output_text: mock-ok"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "真实 OPENAI_API_KEY 才可云端验证"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "openai"
+      ],
+      "run": "python examples/responses_api_basic.py",
+      "input": "短英文问答提示。",
+      "explain": [
+        {
+          "target": "responses.create",
+          "text": "较新的统一入口；字段为 input / output_text，与 chat.completions 不同。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "接官方云",
+          "how": "export OPENAI_API_KEY=sk-... 并去掉 FORCE_MOCK。"
+        }
+      ],
+      "limits": "Ollama OpenAI 兼容层通常无 /v1/responses；无 Key 时为 Mock，不是云实测。",
+      "refs": [
+        "responses-api",
+        "python-sdk"
+      ],
+      "tags": [
+        "responses",
+        "API"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无官方 Key；Ollama 无 Responses → Mock SDK 形状",
+        "evidence": "reports/logs/responses_api_basic.log"
+      },
+      "related": [
+        "chat-basic-completion"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"Responses API：client.responses.create（官方稳定入口；本机 Ollama 通常不支持）。\"\"\"\nfrom __future__ import annotations\n\nimport os\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, chat_model, resolve_mode\n\ndef main() -> None:\n    mode = resolve_mode()\n    # Ollama OpenAI 兼容层通常没有 /v1/responses → 强制走 Mock 以演示 SDK 形状，避免假成功\n    if mode == \"local\" and not os.getenv(\"OPENAI_API_KEY\"):\n        os.environ[\"OPENAI_FORCE_MOCK\"] = \"1\"\n        mode_note = \"mock-forced (Ollama 无 Responses)\"\n    else:\n        mode_note = mode\n    client, mode = make_client()\n    model = chat_model() if mode != \"mock\" else os.getenv(\"OPENAI_MODEL\", \"gpt-4o-mini\")\n    print(f\"[mode={mode} / {mode_note}] model={model}\")\n    try:\n        resp = client.responses.create(\n            model=model,\n            input=\"用一个英文单词回答：ping 的对义短回复是什么？只输出该单词。\",\n        )\n        text = getattr(resp, \"output_text\", None) or \"\"\n        if not text and getattr(resp, \"output\", None):\n            # 兜底拼接\n            for item in resp.output:\n                for c in getattr(item, \"content\", []) or []:\n                    text += getattr(c, \"text\", \"\") or \"\"\n        print(\"output_text:\", text)\n        assert text\n        print(\"OK: responses.create 返回文本\")\n        if \"mock\" in mode_note or mode == \"mock\":\n            print(\"NOTE: 本机无官方 Responses 端点时用 Mock 验证 SDK 调用形状，非 OpenAI 云实测\")\n    except Exception as e:\n        print(f\"RESPONSES_ERROR: {type(e).__name__}: {e}\")\n        print(\"PARTIAL/UNVERIFIED: 当前端点不支持 Responses API\")\n        raise\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "structured-json-schema",
+      "domain": "tools",
+      "group": "json",
+      "level": "standard",
+      "title": "response_format=json_object 解析结构化天气",
+      "goal": "要求模型只输出 JSON，用 json.loads 得到 city/temp/unit。",
+      "result": {
+        "summary": "解析后的 dict。",
+        "sample": "{\"city\":\"杭州\",\"temp\":26,\"unit\":\"C\"}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OPENAI_API_KEY 或本机 Ollama"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "openai"
+      ],
+      "run": "python examples/structured_json_schema.py",
+      "input": "系统约束 JSON 键；用户提供杭州 26℃。",
+      "explain": [
+        {
+          "target": "response_format",
+          "text": "{\"type\":\"json_object\"} 促使模型输出对象；严格 schema 可用 json_schema（视模型）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换 json_schema",
+          "how": "按官方 Structured Outputs 传入 name/schema/strict。"
+        }
+      ],
+      "limits": "本地思考模型可能夹杂非 JSON，脚本会截取首个花括号块。",
+      "refs": [
+        "structured-outputs",
+        "chat-completions"
+      ],
+      "tags": [
+        "json_object",
+        "结构化"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 Ollama 返回可解析 JSON",
+        "evidence": "reports/logs/structured_json_schema.log"
+      },
+      "related": [
+        "tools-function-calling"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"结构化 JSON：response_format=json_object，解析城市天气对象。\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, chat_model, message_text\n\nSCHEMA_HINT = (\n    \"只输出 JSON 对象，键为 city(string)、temp(number)、unit(string，固定为 C)。\"\n    \"不要输出其它文字。\"\n)\n\ndef main() -> None:\n    client, mode = make_client()\n    model = chat_model()\n    print(f\"[mode={mode}] model={model}\")\n    resp = client.chat.completions.create(\n        model=model,\n        messages=[\n            {\"role\": \"system\", \"content\": SCHEMA_HINT},\n            {\"role\": \"user\", \"content\": \"杭州今天大约 26 摄氏度。\"},\n        ],\n        response_format={\"type\": \"json_object\"},\n        max_tokens=256,\n        temperature=0,\n    )\n    raw = message_text(resp.choices[0].message).strip()\n    # 思考模型可能夹杂非 JSON：截取首个 {...}\n    if \"{\" in raw:\n        raw = raw[raw.index(\"{\") : raw.rindex(\"}\") + 1]\n    print(\"raw:\", raw[:500])\n    data = json.loads(raw)\n    print(\"parsed:\", data)\n    assert \"city\" in data and \"temp\" in data\n    print(\"OK: json_object 可被 json.loads 解析\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tools-function-calling",
+      "domain": "tools",
+      "group": "function",
+      "level": "standard",
+      "title": "Function Calling：查询天气工具两轮补全",
+      "goal": "首轮让模型产出 get_weather tool_call，本地执行后把 tool 结果回填再二次补全。",
+      "result": {
+        "summary": "打印 tool_calls 与最终自然语言答复。",
+        "sample": "tool result: {city:杭州,temp_c:26}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OPENAI_API_KEY 或支持 tools 的本地模型"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "openai"
+      ],
+      "run": "python examples/tools_function_calling.py",
+      "input": "用户问：杭州现在天气怎么样？",
+      "explain": [
+        {
+          "target": "tools",
+          "text": "OpenAI tools 数组，function.name/parameters JSON Schema。"
+        },
+        {
+          "target": "tool role",
+          "text": "第二轮 messages 追加 role=tool + tool_call_id。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制某工具",
+          "how": "tool_choice={\"type\":\"function\",\"function\":{\"name\":\"get_weather\"}}"
+        }
+      ],
+      "limits": "部分本地模型只返回纯文本不产 tool_calls；脚本会打印 PARTIAL 而非假成功。",
+      "refs": [
+        "function-calling",
+        "chat-completions"
+      ],
+      "tags": [
+        "tools",
+        "function calling"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama qwen3.5:2b 返回 tool_calls 并完成两轮",
+        "evidence": "reports/logs/tools_function_calling.log"
+      },
+      "related": [
+        "structured-json-schema"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"Tool / Function Calling：模型选择 get_weather(city)，本地执行后再二次补全。\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, chat_model, message_text\n\nTOOLS = [\n    {\n        \"type\": \"function\",\n        \"function\": {\n            \"name\": \"get_weather\",\n            \"description\": \"查询城市当前天气\",\n            \"parameters\": {\n                \"type\": \"object\",\n                \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"城市名\"}},\n                \"required\": [\"city\"],\n            },\n        },\n    }\n]\n\ndef get_weather(city: str) -> dict:\n    return {\"city\": city, \"temp_c\": 26, \"cond\": \"晴\"}\n\ndef main() -> None:\n    client, mode = make_client()\n    model = chat_model()\n    print(f\"[mode={mode}] model={model}\")\n    messages = [{\"role\": \"user\", \"content\": \"杭州现在天气怎么样？请调用工具查询。\"}]\n    first = client.chat.completions.create(\n        model=model,\n        messages=messages,\n        tools=TOOLS,\n        tool_choice=\"auto\",\n        max_tokens=256,\n        temperature=0,\n    )\n    msg = first.choices[0].message\n    tool_calls = msg.tool_calls or []\n    print(\"tool_calls:\", tool_calls)\n    if not tool_calls:\n        # 部分本地模型不返回 tool_calls：仍断言 SDK 调用成功，记为可观察失败点\n        text = message_text(msg)\n        print(\"no tool_calls; assistant text:\", text[:300])\n        print(\"PARTIAL: 网关未返回 tool_calls（常见于部分本地模型）\")\n        return\n\n    messages.append(msg.model_dump(exclude_none=True))\n    for call in tool_calls:\n        args = json.loads(call.function.arguments or \"{}\")\n        result = get_weather(**args)\n        print(\"tool result:\", result)\n        messages.append(\n            {\n                \"role\": \"tool\",\n                \"tool_call_id\": call.id,\n                \"content\": json.dumps(result, ensure_ascii=False),\n            }\n        )\n    second = client.chat.completions.create(model=model, messages=messages, max_tokens=256, temperature=0)\n    final = message_text(second.choices[0].message)\n    print(\"final:\", final[:500])\n    assert \"杭州\" in final or \"26\" in final or mode == \"mock\"\n    print(\"OK: function calling 两轮补全完成\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "vision-describe-local-image",
+      "domain": "vision",
+      "group": "image",
+      "level": "standard",
+      "title": "本地 PNG data URL 视觉描述",
+      "goal": "读取 fixtures 红块 PNG，以 image_url data URL 调用多模态 chat。",
+      "result": {
+        "summary": "一句中文主色描述，或 PARTIAL 错误信息。",
+        "sample": "reply: 图片主体为红色方块。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OPENAI_VISION_MODEL 或本地 qwen3-vl"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py",
+          "fixtures/red_square.png"
+        ]
+      },
+      "packages": [
+        "openai"
+      ],
+      "run": "python examples/vision_describe_local_image.py",
+      "input": "fixtures/red_square.png（脚本可自动生成）。",
+      "explain": [
+        {
+          "target": "image_url",
+          "text": "content 数组含 text 与 image_url；本地文件需先 base64 data URL。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换图",
+          "how": "替换 fixtures 文件并改 MIME。"
+        }
+      ],
+      "limits": "需视觉模型；失败时诚实打印 PARTIAL。",
+      "refs": [
+        "vision",
+        "chat-completions"
+      ],
+      "tags": [
+        "vision",
+        "data-url"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 qwen3-vl:8b 描述 red_square.png 成功",
+        "evidence": "reports/logs/vision_describe_local_image.log"
+      },
+      "related": [
+        "chat-basic-completion"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"Vision：把本地 PNG 编成 data URL，请多模态模型用一句话描述。\"\"\"\nfrom __future__ import annotations\n\nimport base64\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, message_text, resolve_mode\nimport os\n\nROOT = Path(__file__).resolve().parents[1]\nFIXTURE = ROOT / \"fixtures\" / \"red_square.png\"\n\ndef ensure_fixture() -> Path:\n    if FIXTURE.exists():\n        return FIXTURE\n    FIXTURE.parent.mkdir(parents=True, exist_ok=True)\n    # 最小 8x8 红块 PNG\n    import struct, zlib\n    def chunk(tag: bytes, data: bytes) -> bytes:\n        return struct.pack(\">I\", len(data)) + tag + data + struct.pack(\">I\", zlib.crc32(tag + data) & 0xFFFFFFFF)\n    w = h = 8\n    raw = b\"\".join(b\"\\x00\" + b\"\\xff\\x00\\x00\" * w for _ in range(h))\n    png = b\"\\x89PNG\\r\\n\\x1a\\n\" + chunk(b\"IHDR\", struct.pack(\">IIBBBBB\", w, h, 8, 2, 0, 0, 0))\n    png += chunk(b\"IDAT\", zlib.compress(raw)) + chunk(b\"IEND\", b\"\")\n    FIXTURE.write_bytes(png)\n    return FIXTURE\n\ndef main() -> None:\n    path = ensure_fixture()\n    b64 = base64.b64encode(path.read_bytes()).decode()\n    data_url = f\"data:image/png;base64,{b64}\"\n    client, mode = make_client()\n    model = os.getenv(\"OPENAI_VISION_MODEL\") or os.getenv(\"OPENAI_MODEL\")\n    if not model:\n        model = \"gpt-4o-mini\" if mode == \"external\" else \"qwen3-vl:8b-instruct-q4_K_M\"\n    print(f\"[mode={mode}] model={model} image={path.name}\")\n    try:\n        resp = client.chat.completions.create(\n            model=model,\n            messages=[\n                {\n                    \"role\": \"user\",\n                    \"content\": [\n                        {\"type\": \"text\", \"text\": \"用中文一句话描述这张图的主色，不超过 20 字。\"},\n                        {\"type\": \"image_url\", \"image_url\": {\"url\": data_url}},\n                    ],\n                }\n            ],\n            max_tokens=128,\n        )\n        text = message_text(resp.choices[0].message).strip()\n        print(\"reply:\", text[:400])\n        assert text\n        print(\"OK: vision chat 返回描述\")\n    except Exception as e:\n        print(f\"VISION_ERROR: {type(e).__name__}: {e}\")\n        if mode == \"mock\":\n            raise\n        print(\"PARTIAL: 当前网关/模型未完成视觉调用（保留案例代码与 fixture）\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 7,
+    "external": 0,
+    "unverified": 0,
+    "basic": 4,
+    "mock": 2,
+    "partial": 0
+  }
+}

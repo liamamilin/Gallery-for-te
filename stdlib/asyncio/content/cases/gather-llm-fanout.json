@@ -1,0 +1,58 @@
+{
+  "id": "gather-llm-fanout",
+  "domain": "fanout",
+  "group": "gather",
+  "level": "basic",
+  "title": "gather 并发扇出：5 路模拟 LLM 调用汇总",
+  "goal": "用 asyncio.gather 同时发起多个 mock LLM 调用，一次拿到全部结果，证明比串行更快。",
+  "result": {
+    "summary": "5 个结果全部返回；总耗时显著小于各 delay 之和。",
+    "sample": "并发结果数: 5\\n  {'prompt': 'Q0', ...}\\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 仅标准库，无需 pip 安装第三方包"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [],
+  "run": "python examples/gather_llm_fanout.py",
+  "input": "无外部输入；数据在脚本内构造。",
+  "explain": [
+    {
+      "target": "asyncio.gather",
+      "text": "并发调度多个 awaitable，默认任一异常会取消其余；全部成功则按输入顺序返回列表。"
+    },
+    {
+      "target": "asyncio.run",
+      "text": "脚本入口创建事件循环并运行主协程。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改成 20 路",
+      "how": "把 prompts 列表拉长；注意下游 API 限流，可配合 Semaphore 案例。"
+    }
+  ],
+  "limits": "真实 LLM HTTP 仍可能阻塞；生产中用 httpx.AsyncClient 或把同步 SDK 放进 executor。",
+  "refs": [
+    "py-asyncio",
+    "py-asyncio-task"
+  ],
+  "tags": [
+    "gather",
+    "fan-out",
+    "LLM"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "semaphore-rate-limit",
+    "gather-return-exceptions"
+  ]
+}

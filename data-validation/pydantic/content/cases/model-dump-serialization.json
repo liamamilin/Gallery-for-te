@@ -1,0 +1,73 @@
+{
+  "id": "model-dump-serialization",
+  "domain": "output",
+  "group": "dump",
+  "level": "basic",
+  "title": "控制 model_dump 与 model_dump_json 的输出",
+  "goal": "按别名、排除 None / 敏感字段、只输出部分字段、转 JSON 兼容类型。",
+  "result": {
+    "summary": "同一个模型可输出 python 对象 dict、JSON 兼容 dict 与 JSON 字符串；password_hash 始终被排除。",
+    "sample": "json 模式   : {'user_id': 1, 'name': 'Ada', 'nickname': None, 'created_at': '2026-01-02T03:04:00Z', 'scores': {'math': 99.5}}\n按别名      : {'userId': 1, 'name': 'Ada', 'created_at': datetime.datetime(...), 'scores': {...}}\nexclude_unset: {'name': 'NewName'}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/model_dump_serialization.py",
+  "input": "脚本内置账户数据。",
+  "explain": [
+    {
+      "target": "Field(exclude=True)",
+      "text": "字段永不序列化。"
+    },
+    {
+      "target": "mode='json'",
+      "text": "datetime 等转为 JSON 兼容类型。"
+    },
+    {
+      "target": "by_alias / exclude_none / include",
+      "text": "常用输出开关。"
+    },
+    {
+      "target": "exclude_unset",
+      "text": "只输出显式设置的字段，适合 PATCH。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "输出给前端",
+      "how": "model_dump(mode='json', by_alias=True)。"
+    },
+    {
+      "change": "敏感字段",
+      "how": "用 Field(exclude=True) 或 exclude 参数。"
+    }
+  ],
+  "limits": "model_construct 跳过校验，仅用于受信数据演示。",
+  "refs": [
+    "serialization",
+    "alias"
+  ],
+  "tags": [
+    "model_dump",
+    "序列化",
+    "alias"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#model-dump-serialization"
+  },
+  "related": [
+    "computed-field-serializer",
+    "json-schema-generation"
+  ]
+}

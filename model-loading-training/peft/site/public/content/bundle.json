@@ -1,0 +1,527 @@
+{
+  "generated": true,
+  "title": "PEFT Gallery",
+  "taxonomy": [
+    {
+      "id": "lora",
+      "name": "LoRA 配置与附着",
+      "description": "LoraConfig、get_peft_model、可训参数。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "config",
+          "LoraConfig"
+        ],
+        [
+          "attach",
+          "附着"
+        ],
+        [
+          "params",
+          "可训参数"
+        ],
+        [
+          "targets",
+          "target_modules"
+        ]
+      ]
+    },
+    {
+      "id": "adapt",
+      "name": "适配器生命周期",
+      "description": "保存/加载、禁用、合并。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "save",
+          "保存"
+        ],
+        [
+          "load",
+          "加载"
+        ],
+        [
+          "disable",
+          "禁用"
+        ],
+        [
+          "merge",
+          "合并"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "peft": "0.21.2",
+    "transformers": "5.17.0",
+    "torch": "2.14.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "peft": {
+      "title": "PEFT",
+      "url": "https://huggingface.co/docs/peft"
+    }
+  },
+  "cases": [
+    {
+      "id": "disable-adapter",
+      "domain": "adapt",
+      "group": "disable",
+      "level": "basic",
+      "title": "disable_adapter_layers：临时禁用 LoRA",
+      "goal": "禁用后前向仍可运行（回退基座行为）。",
+      "result": {
+        "summary": "禁用上下文可跑。",
+        "sample": "disabled ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install peft transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "peft",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/disable_adapter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "disable_adapter",
+          "text": "对比有无适配器输出差异时常用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "enable",
+          "how": "退出上下文自动恢复。"
+        }
+      ],
+      "limits": "API 名随版本可能是 disable_adapter()。",
+      "refs": [
+        "peft"
+      ],
+      "tags": [
+        "disable"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "lora-config-attach"
+      ],
+      "code": "\"\"\"禁用适配器。\"\"\"\nimport torch\nfrom peft import LoraConfig, get_peft_model\nfrom transformers import BertConfig, BertModel\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=40, hidden_size=32, num_hidden_layers=1, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16)\n    model = get_peft_model(BertModel(cfg), LoraConfig(r=2, lora_alpha=4, target_modules=[\"query\", \"value\"]))\n    ids = torch.randint(0, 40, (1, 3))\n    with model.disable_adapter():\n        out = model(input_ids=ids)\n    assert out.last_hidden_state.shape[-1] == 32\n    print(\"disabled ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "load-adapter",
+      "domain": "adapt",
+      "group": "load",
+      "level": "basic",
+      "title": "PeftModel.from_pretrained：加载已保存适配器",
+      "goal": "保存后再加载到同结构基座。",
+      "result": {
+        "summary": "加载后仍可前向。",
+        "sample": "loaded ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install peft transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "peft",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/load_adapter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "from_pretrained",
+          "text": "基座 + 适配器目录。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多适配器",
+          "how": "load_adapter / set_adapter。"
+        }
+      ],
+      "limits": "基座结构必须一致。",
+      "refs": [
+        "peft"
+      ],
+      "tags": [
+        "load"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-adapter"
+      ],
+      "code": "\"\"\"加载适配器。\"\"\"\nimport tempfile\nimport torch\nfrom peft import LoraConfig, PeftModel, get_peft_model\nfrom transformers import BertConfig, BertModel\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=40, hidden_size=32, num_hidden_layers=1, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16)\n    with tempfile.TemporaryDirectory() as td:\n        base = BertModel(cfg)\n        model = get_peft_model(base, LoraConfig(r=2, lora_alpha=4, target_modules=[\"query\", \"value\"]))\n        model.save_pretrained(td)\n        loaded = PeftModel.from_pretrained(BertModel(cfg), td)\n        ids = torch.randint(0, 40, (1, 3))\n        out = loaded(input_ids=ids)\n        assert out.last_hidden_state.shape[0] == 1\n    print(\"loaded ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "lora-config-attach",
+      "domain": "lora",
+      "group": "attach",
+      "level": "basic",
+      "title": "LoRA：给小 Bert 附着适配器",
+      "goal": "LoraConfig + get_peft_model，前向成功。",
+      "result": {
+        "summary": "输出 shape 正确。",
+        "sample": "ok forward\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install peft transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "peft",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/lora_config_attach.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "get_peft_model",
+          "text": "按配置注入低秩适配器。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改 r",
+          "how": "LoraConfig(r=4, lora_alpha=8)。"
+        }
+      ],
+      "limits": "target_modules 需匹配结构。",
+      "refs": [
+        "peft"
+      ],
+      "tags": [
+        "LoRA"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "print-trainable-params"
+      ],
+      "code": "\"\"\"LoRA 附着。\"\"\"\nimport torch\nfrom peft import LoraConfig, get_peft_model\nfrom transformers import BertConfig, BertModel\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=60, hidden_size=32, num_hidden_layers=2, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16)\n    base = BertModel(cfg)\n    peft_cfg = LoraConfig(r=2, lora_alpha=4, target_modules=[\"query\", \"value\"], bias=\"none\")\n    model = get_peft_model(base, peft_cfg)\n    ids = torch.randint(0, 60, (1, 4))\n    out = model(input_ids=ids)\n    assert out.last_hidden_state.shape[-1] == 32\n    print(\"ok forward\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "lora-target-modules",
+      "domain": "lora",
+      "group": "targets",
+      "level": "basic",
+      "title": "指定 target_modules：只适配 query",
+      "goal": "仅 target query，检查 peft 层命名含 lora。",
+      "result": {
+        "summary": "存在 lora 参数名。",
+        "sample": "has_lora=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install peft transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "peft",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/lora_target_modules.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "target_modules",
+          "text": "按模块名后缀匹配注入点。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 dense",
+          "how": "target_modules=['query','value','dense']。"
+        }
+      ],
+      "limits": "名字不匹配则无适配器。",
+      "refs": [
+        "peft"
+      ],
+      "tags": [
+        "target_modules"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "lora-config-attach"
+      ],
+      "code": "\"\"\"target_modules。\"\"\"\nfrom peft import LoraConfig, get_peft_model\nfrom transformers import BertConfig, BertModel\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=40, hidden_size=32, num_hidden_layers=1, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16)\n    model = get_peft_model(BertModel(cfg), LoraConfig(r=2, lora_alpha=4, target_modules=[\"query\"]))\n    names = [n for n, _ in model.named_parameters()]\n    has_lora = any(\"lora_\" in n for n in names)\n    print(f\"has_lora={has_lora}\")\n    assert has_lora\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "merge-and-unload",
+      "domain": "adapt",
+      "group": "merge",
+      "level": "basic",
+      "title": "merge_and_unload：把 LoRA 合并回基座",
+      "goal": "合并后得到普通 BertModel 并可前向。",
+      "result": {
+        "summary": "合并成功。",
+        "sample": "merged\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install peft transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "peft",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/merge_and_unload.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "merge_and_unload",
+          "text": "部署时常合并以去掉运行时适配器开销。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "unmerge",
+          "how": "部分版本支持；合并前先保存适配器。"
+        }
+      ],
+      "limits": "合并后难以再分离。",
+      "refs": [
+        "peft"
+      ],
+      "tags": [
+        "merge"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-adapter"
+      ],
+      "code": "\"\"\"merge_and_unload。\"\"\"\nimport torch\nfrom peft import LoraConfig, get_peft_model\nfrom transformers import BertConfig, BertModel\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=40, hidden_size=32, num_hidden_layers=1, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16)\n    model = get_peft_model(BertModel(cfg), LoraConfig(r=2, lora_alpha=4, target_modules=[\"query\", \"value\"]))\n    merged = model.merge_and_unload()\n    ids = torch.randint(0, 40, (1, 3))\n    out = merged(input_ids=ids)\n    assert out.last_hidden_state.shape[-1] == 32\n    print(\"merged\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "peft-model-state-dict",
+      "domain": "lora",
+      "group": "config",
+      "level": "basic",
+      "title": "get_peft_model_state_dict：只导出适配器权重",
+      "goal": "导出 state_dict，键名含 lora。",
+      "result": {
+        "summary": "非空且含 lora。",
+        "sample": "keys>0\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install peft transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "peft",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/peft_model_state_dict.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "get_peft_model_state_dict",
+          "text": "便于自定义保存逻辑。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "set_peft_model_state_dict",
+          "how": "加载回模型。"
+        }
+      ],
+      "limits": "需与配置匹配。",
+      "refs": [
+        "peft"
+      ],
+      "tags": [
+        "state_dict"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-adapter"
+      ],
+      "code": "\"\"\"peft state_dict。\"\"\"\nfrom peft import LoraConfig, get_peft_model\nfrom peft.utils import get_peft_model_state_dict\nfrom transformers import BertConfig, BertModel\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=40, hidden_size=32, num_hidden_layers=1, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16)\n    model = get_peft_model(BertModel(cfg), LoraConfig(r=2, lora_alpha=4, target_modules=[\"query\", \"value\"]))\n    sd = get_peft_model_state_dict(model)\n    print(f\"keys={len(sd)}\")\n    assert len(sd) > 0 and any(\"lora\" in k for k in sd)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "print-trainable-params",
+      "domain": "lora",
+      "group": "params",
+      "level": "basic",
+      "title": "print_trainable_parameters：可训练参数占比",
+      "goal": "附着 LoRA 后打印可训参数，确认远小于全量。",
+      "result": {
+        "summary": "可训参数 < 总参数。",
+        "sample": "trainable < total\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install peft transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "peft",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/print_trainable_params.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "print_trainable_parameters",
+          "text": "快速确认只训适配器。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "bias=all",
+          "how": "LoraConfig(bias='all')。"
+        }
+      ],
+      "limits": "统计方式随 peft 版本略有差异。",
+      "refs": [
+        "peft"
+      ],
+      "tags": [
+        "params"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "lora-config-attach"
+      ],
+      "code": "\"\"\"可训参数统计。\"\"\"\nfrom peft import LoraConfig, get_peft_model\nfrom transformers import BertConfig, BertModel\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=50, hidden_size=32, num_hidden_layers=2, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16)\n    model = get_peft_model(BertModel(cfg), LoraConfig(r=2, lora_alpha=4, target_modules=[\"query\", \"value\"]))\n    trainable, total = 0, 0\n    for _, p in model.named_parameters():\n        n = p.numel()\n        total += n\n        if p.requires_grad:\n            trainable += n\n    model.print_trainable_parameters()\n    print(f\"trainable={trainable} total={total}\")\n    assert 0 < trainable < total\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "save-adapter",
+      "domain": "adapt",
+      "group": "save",
+      "level": "basic",
+      "title": "save_pretrained：只保存 LoRA 适配器",
+      "goal": "保存到临时目录，确认出现 adapter 配置文件。",
+      "result": {
+        "summary": "目录含 adapter_config。",
+        "sample": "saved\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install peft transformers torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "peft",
+        "transformers",
+        "torch"
+      ],
+      "run": "python examples/save_adapter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "save_pretrained",
+          "text": "默认只存适配器权重，体积小。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "safe_serialization",
+          "how": "True 写 safetensors。"
+        }
+      ],
+      "limits": "需另存基座模型。",
+      "refs": [
+        "peft"
+      ],
+      "tags": [
+        "save"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "load-adapter"
+      ],
+      "code": "\"\"\"保存适配器。\"\"\"\nimport tempfile\nfrom pathlib import Path\nfrom peft import LoraConfig, get_peft_model\nfrom transformers import BertConfig, BertModel\n\ndef main() -> None:\n    cfg = BertConfig(vocab_size=40, hidden_size=32, num_hidden_layers=1, num_attention_heads=4,\n                     intermediate_size=64, max_position_embeddings=16)\n    model = get_peft_model(BertModel(cfg), LoraConfig(r=2, lora_alpha=4, target_modules=[\"query\", \"value\"]))\n    with tempfile.TemporaryDirectory() as td:\n        model.save_pretrained(td)\n        files = list(Path(td).iterdir())\n        print([p.name for p in files])\n        assert any(\"adapter_config\" in p.name for p in files)\n    print(\"saved\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

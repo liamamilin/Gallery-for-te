@@ -1,0 +1,76 @@
+{
+  "id": "truncate-to-budget",
+  "domain": "budget",
+  "group": "truncate",
+  "level": "standard",
+  "title": "把文本截断到 token 预算：保留开头 / 结尾 / 两端且不出乱码",
+  "goal": "在字节层面按 token 预算截断文本，避免朴素 decode 在多字节字符中间截断产生 U+FFFD，并支持头尾各半加省略号。",
+  "result": {
+    "summary": "展示朴素截断在预算 2 时出现 U+FFFD，安全截断正常；预算 20 下三种策略均不超预算且无乱码。",
+    "sample": "预算=2：朴素截断 -> 'Token �'；安全截断 -> 'Token '（2 tokens）\n[头尾各半] 预算 20 -> 20 tokens  'Token 预算决定了一……被拆成多个 token。'"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/truncate_to_budget.py",
+  "input": "一段含中英文与 🙂 emoji 的固定文本（73 字符 / 75 tokens）。",
+  "explain": [
+    {
+      "target": "enc.decode_bytes(tokens[:budget]).decode('utf-8', errors='ignore')",
+      "text": "先取原始字节，再丢弃末尾（或开头）不完整的 UTF-8 序列，保证结果是合法文本。"
+    },
+    {
+      "target": "head_tail",
+      "text": "先扣除省略号自身的 token 开销，再把剩余预算分给头尾。"
+    },
+    {
+      "target": "assert n <= budget",
+      "text": "丢弃字节后重新编码，BPE 合并可能略变；脚本对本样例做了断言，其它文本请同样复核。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换预算与文本",
+      "how": "改 budget 与 text；对真实长文本应传入你的内容。"
+    },
+    {
+      "change": "按句子/段落边界截断",
+      "how": "先按段落拆分，再逐段累加 token 直至预算，比纯 token 切片更自然。"
+    }
+  ],
+  "limits": "按 token 切片可能切在单词中间，语义上不一定好看；重新编码计数与切片数有极少数偏差风险（本样例断言通过）。",
+  "refs": [
+    "tiktoken-core",
+    "tiktoken-readme"
+  ],
+  "tags": [
+    "截断",
+    "token 预算",
+    "decode_bytes",
+    "U+FFFD",
+    "UTF-8",
+    "省略号",
+    "上下文窗口"
+  ],
+  "kind": "工程实践",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "预算=2 朴素截断得 'Token �'，安全截断得 'Token '；预算 20：保留开头 20 tokens、保留结尾 19 tokens、头尾各半 20 tokens，均无 U+FFFD"
+  },
+  "related": [
+    "basic-count-tokens",
+    "chunk-text-by-tokens",
+    "basic-encode-decode-roundtrip"
+  ]
+}

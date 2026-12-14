@@ -1,0 +1,561 @@
+{
+  "generated": true,
+  "title": "Anthropic Gallery",
+  "taxonomy": [
+    {
+      "id": "messages",
+      "name": "消息补全",
+      "description": "messages.create / 流式。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础"
+        ],
+        [
+          "stream",
+          "流式"
+        ],
+        [
+          "system",
+          "System"
+        ]
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "工具与结构化",
+      "description": "tool use、JSON 提取。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "tools",
+          "Tool Use"
+        ],
+        [
+          "json",
+          "JSON"
+        ]
+      ]
+    },
+    {
+      "id": "vision",
+      "name": "视觉",
+      "description": "本地图片 base64。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "image",
+          "图像"
+        ]
+      ]
+    },
+    {
+      "id": "reliability",
+      "name": "用量与错误",
+      "description": "usage、错误处理。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "usage",
+          "Usage"
+        ],
+        [
+          "error",
+          "错误"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "客户端与模式解析。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "client",
+          "客户端"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "anthropic": "2.20.0",
+    "httpx/httpx2": "pip",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "anthropic-docs": {
+      "title": "Anthropic Docs",
+      "url": "https://docs.anthropic.com/"
+    },
+    "anthropic-messages": {
+      "title": "Messages",
+      "url": "https://docs.anthropic.com/en/api/messages"
+    },
+    "anthropic-tools": {
+      "title": "Tool use",
+      "url": "https://docs.anthropic.com/en/docs/tool-use"
+    },
+    "anthropic-sdk": {
+      "title": "Python SDK",
+      "url": "https://github.com/anthropics/anthropic-sdk-python"
+    }
+  },
+  "cases": [
+    {
+      "id": "client-env-resolve",
+      "domain": "common",
+      "group": "client",
+      "level": "basic",
+      "title": "解析 Anthropic 客户端模式",
+      "goal": "有 Key→external，否则 mock。",
+      "result": {
+        "summary": "打印 mode。",
+        "sample": "mode=mock"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "anthropic"
+      ],
+      "run": "python examples/client_env_resolve.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "Anthropic()",
+          "text": "官方 SDK 客户端。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制 mock",
+          "how": "ANTHROPIC_FORCE_MOCK=1"
+        }
+      ],
+      "limits": "本机默认无密钥。",
+      "refs": [
+        "anthropic-sdk"
+      ],
+      "tags": [
+        "client"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/client_env_resolve.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, resolve_mode, model\n\ndef main():\n    client, mode = make_client()\n    print(\"mode=\", mode)\n    print(\"model=\", model())\n    print(\"client=\", type(client).__name__)\n    assert mode == resolve_mode()\n    print(\"OK: Anthropic 客户端模式\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "json-in-text-response",
+      "domain": "tools",
+      "group": "json",
+      "level": "basic",
+      "title": "要求模型输出 JSON 文本",
+      "goal": "从回复截取 JSON。",
+      "result": {
+        "summary": "mock 可解析。",
+        "sample": "{\"city\":\"杭州\"}"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "anthropic"
+      ],
+      "run": "python examples/json_in_text_response.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "JSON in text",
+          "text": "Anthropic 常用提示约束。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "tool",
+          "how": "也可用 tool 强制结构"
+        }
+      ],
+      "limits": "生产建议用 tool/structured。",
+      "refs": [
+        "anthropic-messages"
+      ],
+      "tags": [
+        "json"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/json_in_text_response.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport json\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model, text_of\n\ndef main():\n    client, mode = make_client()\n    msg = client.messages.create(\n        model=model(),\n        max_tokens=128,\n        messages=[{\"role\": \"user\", \"content\": \"只输出 JSON：{\\\"city\\\": string, \\\"temp\\\": number}，城市杭州。\"}],\n    )\n    text = text_of(msg)\n    print(\"mode=\", mode)\n    print(\"text=\", text)\n    # mock 保证可解析；external 尽力\n    start = text.find(\"{\")\n    end = text.rfind(\"}\")\n    if start >= 0 and end > start:\n        obj = json.loads(text[start : end + 1])\n        print(\"parsed=\", obj)\n    print(\"OK: JSON text response\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "messages-create-basic",
+      "domain": "messages",
+      "group": "basic",
+      "level": "basic",
+      "title": "messages.create 基础补全",
+      "goal": "用户消息 → 助手文本。",
+      "result": {
+        "summary": "text 非空。",
+        "sample": "text=mock-ok|真实回复"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "anthropic"
+      ],
+      "run": "python examples/messages_create_basic.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "messages.create",
+          "text": "主聊天入口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模型",
+          "how": "ANTHROPIC_MODEL=..."
+        }
+      ],
+      "limits": "max_tokens 必填。",
+      "refs": [
+        "anthropic-messages"
+      ],
+      "tags": [
+        "messages"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/messages_create_basic.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model, text_of\n\ndef main():\n    client, mode = make_client()\n    msg = client.messages.create(\n        model=model(),\n        max_tokens=64,\n        messages=[{\"role\": \"user\", \"content\": \"用中文两个字回答：你好\"}],\n    )\n    text = text_of(msg)\n    print(\"mode=\", mode)\n    print(\"text=\", text)\n    assert text.strip()\n    print(\"OK: messages.create\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "messages-stream-text",
+      "domain": "messages",
+      "group": "stream",
+      "level": "basic",
+      "title": "messages.stream 文本流",
+      "goal": "text_stream 拼接。",
+      "result": {
+        "summary": "stream 非空。",
+        "sample": "stream=mock-ok"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "anthropic"
+      ],
+      "run": "python examples/messages_stream_text.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "messages.stream",
+          "text": "上下文管理器流式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "事件",
+          "how": "迭代 stream"
+        }
+      ],
+      "limits": "mock 模拟 SSE 事件。",
+      "refs": [
+        "anthropic-messages"
+      ],
+      "tags": [
+        "stream"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/messages_stream_text.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model\n\ndef main():\n    client, mode = make_client()\n    chunks = []\n    with client.messages.stream(\n        model=model(),\n        max_tokens=64,\n        messages=[{\"role\": \"user\", \"content\": \"说嗨\"}],\n    ) as stream:\n        for text in stream.text_stream:\n            chunks.append(text)\n    joined = \"\".join(chunks)\n    print(\"mode=\", mode)\n    print(\"stream=\", joined)\n    assert joined.strip()\n    print(\"OK: messages.stream\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "system-prompt-message",
+      "domain": "messages",
+      "group": "system",
+      "level": "basic",
+      "title": "带 system 提示的消息",
+      "goal": "system= 约束助手角色。",
+      "result": {
+        "summary": "返回文本。",
+        "sample": "system 生效（行为依赖模型）"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "anthropic"
+      ],
+      "run": "python examples/system_prompt_message.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "system=",
+          "text": "顶层 system 参数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多段 system",
+          "how": "传 content blocks 列表（新 API）"
+        }
+      ],
+      "limits": "mock 不验证遵从性。",
+      "refs": [
+        "anthropic-messages"
+      ],
+      "tags": [
+        "system"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/system_prompt_message.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model, text_of\n\ndef main():\n    client, mode = make_client()\n    msg = client.messages.create(\n        model=model(),\n        max_tokens=64,\n        system=\"你是只回答一个汉字的助手。\",\n        messages=[{\"role\": \"user\", \"content\": \"你好\"}],\n    )\n    print(\"mode=\", mode)\n    print(\"text=\", text_of(msg))\n    print(\"OK: system prompt\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "tool-use-weather",
+      "domain": "tools",
+      "group": "tools",
+      "level": "basic",
+      "title": "Tool Use 天气工具",
+      "goal": "定义 get_weather tool。",
+      "result": {
+        "summary": "mock 返回 tool_use；真实或有或无。",
+        "sample": "tool_blocks"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "anthropic"
+      ],
+      "run": "python examples/tool_use_weather.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "tools=",
+          "text": "input_schema 用 JSON Schema。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多工具",
+          "how": "tools 列表追加"
+        }
+      ],
+      "limits": "真实模型可能直接回答而不调用。",
+      "refs": [
+        "anthropic-tools"
+      ],
+      "tags": [
+        "tools"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/tool_use_weather.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model\n\ndef main():\n    client, mode = make_client()\n    tools = [{\n        \"name\": \"get_weather\",\n        \"description\": \"查询城市天气\",\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\"city\": {\"type\": \"string\"}},\n            \"required\": [\"city\"],\n        },\n    }]\n    msg = client.messages.create(\n        model=model(),\n        max_tokens=128,\n        tools=tools,\n        messages=[{\"role\": \"user\", \"content\": \"杭州天气怎么样？\"}],\n    )\n    print(\"mode=\", mode)\n    print(\"stop_reason=\", msg.stop_reason)\n    blocks = [b for b in msg.content if getattr(b, \"type\", None) == \"tool_use\"]\n    print(\"tool_blocks=\", [(b.name, dict(b.input)) for b in blocks])\n    assert blocks or mode == \"external\"  # 真实模型可能直接文本回答\n    if blocks:\n        assert blocks[0].name == \"get_weather\"\n    print(\"OK: tool use\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "usage-tokens",
+      "domain": "reliability",
+      "group": "usage",
+      "level": "basic",
+      "title": "读取 usage token 计数",
+      "goal": "input_tokens/output_tokens。",
+      "result": {
+        "summary": "数值≥0。",
+        "sample": "usage.*"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "anthropic"
+      ],
+      "run": "python examples/usage_tokens.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "message.usage",
+          "text": "计费与限流依据。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "累计",
+          "how": "多请求求和"
+        }
+      ],
+      "limits": "mock 返回固定小数。",
+      "refs": [
+        "anthropic-messages"
+      ],
+      "tags": [
+        "usage"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/usage_tokens.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model\n\ndef main():\n    client, mode = make_client()\n    msg = client.messages.create(\n        model=model(),\n        max_tokens=32,\n        messages=[{\"role\": \"user\", \"content\": \"ping\"}],\n    )\n    print(\"mode=\", mode)\n    print(\"input_tokens=\", msg.usage.input_tokens)\n    print(\"output_tokens=\", msg.usage.output_tokens)\n    assert msg.usage.input_tokens >= 0\n    print(\"OK: usage tokens\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "vision-local-image",
+      "domain": "vision",
+      "group": "image",
+      "level": "basic",
+      "title": "本地 PNG base64 视觉问答",
+      "goal": "1×1 PNG + 文本。",
+      "result": {
+        "summary": "返回文本。",
+        "sample": "text 非空"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "anthropic"
+      ],
+      "run": "python examples/vision_local_image.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "image content block",
+          "text": "base64 source。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "jpeg",
+          "how": "media_type=image/jpeg"
+        }
+      ],
+      "limits": "真实需视觉模型权限。",
+      "refs": [
+        "anthropic-messages"
+      ],
+      "tags": [
+        "vision"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/vision_local_image.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport base64\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, model, text_of\n\ndef main():\n    # 1x1 PNG\n    png = base64.b64decode(\n        \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\"\n    )\n    b64 = base64.b64encode(png).decode()\n    client, mode = make_client()\n    msg = client.messages.create(\n        model=model(),\n        max_tokens=64,\n        messages=[{\n            \"role\": \"user\",\n            \"content\": [\n                {\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/png\", \"data\": b64}},\n                {\"type\": \"text\", \"text\": \"用一个词描述图片\"},\n            ],\n        }],\n    )\n    print(\"mode=\", mode)\n    print(\"text=\", text_of(msg))\n    print(\"OK: vision local image\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 8,
+    "partial": 0
+  }
+}

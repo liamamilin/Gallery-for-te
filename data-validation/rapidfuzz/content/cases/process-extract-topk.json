@@ -1,0 +1,46 @@
+{
+  "id": "process-extract-topk",
+  "domain": "search-candidates",
+  "group": "extract",
+  "level": "basic",
+  "title": "extract：取 Top-K 相似候选",
+  "goal": "用 process.extract(..., limit=K) 返回按分数降序的前 K 项，用于『给用户几个选项』而非只取第一名。",
+  "result": {
+    "summary": "『new york jets』Top-1 为 New York Jets(100)，Top-3 分数降序且包含另一支 New York / New England 队；『Dallas』Top-1 为 Dallas Cowboys。",
+    "sample": "== extract Top-3 ==\n  ('New York Jets', 100.0, …)\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install rapidfuzz==3.14.5"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["rapidfuzz"],
+  "run": "python examples/process_extract_topk.py",
+  "input": "候选与查询写死在脚本内。",
+  "explain": [
+    {
+      "target": "process.extract",
+      "text": "返回 list[(choice, score, index)]，已按 score 降序。limit 控制条数；limit=None 返回全部。"
+    },
+    {
+      "target": "与 extractOne 的关系",
+      "text": "extractOne 等价于取 extract(..., limit=1) 的首项（若为空则 None）。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "只要分数 ≥75 的项",
+      "how": "同时传 score_cutoff=75 与 limit=None。"
+    }
+  ],
+  "limits": "候选很大时优先依赖 C 实现的 scorer；自定义纯 Python scorer 会慢很多。",
+  "refs": ["rapidfuzz-process"],
+  "tags": ["extract", "Top-K", "limit"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["process-extract-one", "score-cutoff-filter"]
+}

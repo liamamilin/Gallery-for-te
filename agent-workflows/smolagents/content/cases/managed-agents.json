@@ -1,0 +1,73 @@
+{
+  "id": "managed-agents",
+  "domain": "multi",
+  "group": "managed",
+  "level": "standard",
+  "title": "经理 Agent 委派 FAQ 子 Agent",
+  "goal": "用 managed_agents 建立主从结构：manager 无工具，faq_specialist 持有 faq_lookup。",
+  "result": {
+    "summary": "经理委派后返回退款规则的中文说明。",
+    "sample": "退款规则：需在签收后7天内申请……退款将原路退回……处理时间为3-7个工作日。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -r requirements.txt"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "smolagents",
+    "openai"
+  ],
+  "run": "python examples/managed_agents.py",
+  "input": "固定问题：退款规则是什么？",
+  "explain": [
+    {
+      "target": "name / description",
+      "text": "子 Agent 必须带 name 与 description，才会被写进经理的 system prompt 当作可调用单元。"
+    },
+    {
+      "target": "managed_agents=[specialist]",
+      "text": "MultiStepAgent 构造参数；经理通过调用同名工具入口委派任务。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加第二个专家",
+      "how": "再建一个带不同工具的 CodeAgent，一并放入 managed_agents。"
+    },
+    {
+      "change": "扩展 FAQ",
+      "how": "编辑 FAQ 字典与 faq_lookup 匹配逻辑。"
+    }
+  ],
+  "limits": "本地小模型可能不会稳定委派；失败时检查 verbosity 日志中是否出现对 faq_specialist 的调用。",
+  "refs": [
+    "multi-agents",
+    "guided-tour",
+    "agents-ref"
+  ],
+  "tags": [
+    "managed_agents",
+    "多Agent",
+    "FAQ"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 manager 委派 faq_specialist，子 Agent 调用 faq_lookup 后返回中文退款说明",
+    "evidence": "research/runs/managed_agents.txt"
+  },
+  "related": [
+    "multi-step-research",
+    "custom-tool-decorator"
+  ]
+}

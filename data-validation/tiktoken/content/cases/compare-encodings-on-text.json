@@ -1,0 +1,76 @@
+{
+  "id": "compare-encodings-on-text",
+  "domain": "encoding",
+  "group": "compare",
+  "level": "standard",
+  "title": "对比 r50k / p50k / cl100k / o200k 对同一批文本的 token 数",
+  "goal": "用同一组英文、中文、日文、代码、emoji、长数字文本，横向比较各代 encoding 的 token 开销，直观看到新编码对中文/emoji 更省。",
+  "result": {
+    "summary": "打印词表大小、6 类文本 × 4 种编码的 token 数表、合计与相对比例，以及同一句话在各编码下完全不同的 id。",
+    "sample": "合计  r50k=145  p50k=143  cl100k=111  o200k=93\no200k_base 相对 cl100k_base = 0.84x\n'hello world': cl100k [15339, 1917] / o200k [24912, 2375]"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/compare_encodings_on_text.py",
+  "input": "脚本内置 6 段短文本；可替换为你自己的典型业务文本。",
+  "explain": [
+    {
+      "target": "encs = {name: tiktoken.get_encoding(name) ...}",
+      "text": "一次性加载 4 个编码；每个首次都会下载对应 BPE 文件。"
+    },
+    {
+      "target": "e.encode_ordinary(text)",
+      "text": "计数时用 encode_ordinary，避免文本中的特殊 token 字样触发 ValueError。"
+    },
+    {
+      "target": "token id 对比",
+      "text": "同样的 'hello world' 在 cl100k 与 o200k 下 id 不同——不同编码的 id 不能混用。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "加入你的真实语料",
+      "how": "替换 TEXTS 字典，建议每类至少放一段真实长度的文本以减小偶然性。"
+    },
+    {
+      "change": "加入 o200k_harmony / gpt2",
+      "how": "往 ENCODINGS 追加名称，名称见 tiktoken.list_encoding_names()。"
+    }
+  ],
+  "limits": "样本很小（6 段短文本），比例只代表这批文本，不代表任何语料的统计结论。p50k_edit 与 o200k_harmony 未纳入对比。",
+  "refs": [
+    "tiktoken-public",
+    "tiktoken-core",
+    "tiktoken-readme"
+  ],
+  "tags": [
+    "encoding 对比",
+    "o200k_base",
+    "cl100k_base",
+    "p50k_base",
+    "r50k_base",
+    "中文 token",
+    "词表大小"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "词表大小 r50k=50257、p50k=50281、cl100k=100277、o200k=200019；合计 token 145/143/111/93；中文段 48/48/26/19"
+  },
+  "related": [
+    "basic-encoding-for-model",
+    "inspect-token-pieces"
+  ]
+}

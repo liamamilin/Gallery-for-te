@@ -1,0 +1,50 @@
+{
+  "id": "route-query-to-tools",
+  "domain": "llm-routing",
+  "group": "route",
+  "level": "standard",
+  "title": "把自然语言查询路由到本地工具名",
+  "goal": "无外网、无 LLM：用 partial_ratio 匹配工具描述字典，按 score_cutoff 决定是否路由。",
+  "result": {
+    "summary": "五条业务查询分别路由到对应工具；无关乱码因低于门槛返回 None。",
+    "sample": "query='查一下文档里怎么配置'\n  → tool='search_docs' score=100.00\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install rapidfuzz==3.14.5"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["rapidfuzz"],
+  "run": "python examples/route_query_to_tools.py",
+  "input": "工具字典与查询用例写死；不调用任何网络 API。",
+  "explain": [
+    {
+      "target": "extractOne(query, TOOLS)",
+      "text": "传入 Mapping 时比较 value（描述），返回元组第三项是 key（工具名）。"
+    },
+    {
+      "target": "partial_ratio + score_cutoff",
+      "text": "描述里放入与查询重叠的关键词；低于门槛返回 None，避免乱码误路由。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "加新工具",
+      "how": "在 TOOLS 字典增加一项，并在 cases 里加一条期望断言。"
+    },
+    {
+      "change": "返回 Top-3 供 LLM 再选",
+      "how": "改用 process.extract(..., limit=3) 把候选交给上层。"
+    }
+  ],
+  "limits": "纯字面相似度，不懂真正意图；复杂路由仍需分类器或 LLM。本案例只验证本地模糊路由管线。",
+  "refs": ["rapidfuzz-process", "rapidfuzz-fuzz"],
+  "tags": ["工具路由", "Agent", "partial_ratio", "本地"],
+  "kind": "场景组合",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。无外网。"
+  },
+  "related": ["process-extract-one", "score-cutoff-filter"]
+}

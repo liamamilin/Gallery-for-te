@@ -1,0 +1,51 @@
+{
+  "id": "run-in-executor-cpu",
+  "domain": "bridge",
+  "group": "executor",
+  "level": "standard",
+  "title": "run_in_executor：CPU 分词不阻塞事件循环",
+  "goal": "把忙等分词函数丢进默认 ThreadPoolExecutor，同时跑 ticker 证明事件循环仍推进。",
+  "result": {
+    "summary": "返回 token 近似 4，ticker 标记为 True。",
+    "sample": "token 近似: 4 tick: True\\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 仅标准库，无需 pip 安装第三方包"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [],
+  "run": "python examples/run_in_executor_cpu.py",
+  "input": "无外部输入；数据在脚本内构造。",
+  "explain": [
+    {
+      "target": "loop.run_in_executor",
+      "text": "在线程池跑同步函数并返回 awaitable。CPU 重可用 ProcessPoolExecutor。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "指定进程池",
+      "how": "传入 concurrent.futures.ProcessPoolExecutor 实例。"
+    }
+  ],
+  "limits": "默认线程池受 GIL 影响；纯 CPU 更宜进程池（见 concurrent.futures Gallery）。",
+  "refs": [
+    "py-asyncio-task"
+  ],
+  "tags": [
+    "run_in_executor",
+    "CPU"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "async-stream-chunks"
+  ]
+}

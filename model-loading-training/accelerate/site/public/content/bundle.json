@@ -1,0 +1,522 @@
+{
+  "generated": true,
+  "title": "Accelerate Gallery",
+  "taxonomy": [
+    {
+      "id": "core",
+      "name": "Accelerator 核心",
+      "description": "准备模型/优化器、反向、打印。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "prepare",
+          "prepare"
+        ],
+        [
+          "backward",
+          "backward"
+        ],
+        [
+          "print",
+          "print"
+        ],
+        [
+          "unwrap",
+          "unwrap"
+        ]
+      ]
+    },
+    {
+      "id": "train",
+      "name": "训练辅助",
+      "description": "累积梯度、gather、保存状态。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "accum",
+          "梯度累积"
+        ],
+        [
+          "gather",
+          "gather"
+        ],
+        [
+          "state",
+          "save_state"
+        ],
+        [
+          "device",
+          "device"
+        ],
+        [
+          "autocast",
+          "autocast"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "accelerate": "1.15.0",
+    "torch": "2.14.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "acc": {
+      "title": "Accelerate",
+      "url": "https://huggingface.co/docs/accelerate"
+    }
+  },
+  "cases": [
+    {
+      "id": "accelerator-backward",
+      "domain": "core",
+      "group": "backward",
+      "level": "basic",
+      "title": "accelerator.backward：统一反向入口",
+      "goal": "MSE 损失经 acc.backward 后参数更新。",
+      "result": {
+        "summary": "权重变化。",
+        "sample": "changed=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install accelerate torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "accelerate",
+        "torch"
+      ],
+      "run": "python examples/accelerator_backward.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "backward",
+          "text": "在分布式下正确缩放损失；单进程等同 loss.backward。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "混合精度",
+          "how": "Accelerator(mixed_precision='fp16') 需 GPU。"
+        }
+      ],
+      "limits": "CPU 上 fp16 有限。",
+      "refs": [
+        "acc"
+      ],
+      "tags": [
+        "backward"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "grad-accumulation"
+      ],
+      "code": "\"\"\"accelerator.backward。\"\"\"\nimport torch\nimport torch.nn as nn\nfrom accelerate import Accelerator\n\ndef main() -> None:\n    acc = Accelerator()\n    model = nn.Linear(1, 1)\n    opt = torch.optim.SGD(model.parameters(), lr=0.1)\n    model, opt = acc.prepare(model, opt)\n    before = model.weight.detach().clone()\n    x = torch.randn(8, 1, device=acc.device)\n    y = 2 * x\n    loss = nn.MSELoss()(model(x), y)\n    opt.zero_grad()\n    acc.backward(loss)\n    opt.step()\n    changed = not torch.allclose(before, model.weight)\n    print(f\"changed={changed}\")\n    assert changed\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "accelerator-device",
+      "domain": "train",
+      "group": "device",
+      "level": "basic",
+      "title": "accelerator.device：查看当前设备",
+      "goal": "打印 acc.device，CPU 环境下为 cpu。",
+      "result": {
+        "summary": "device 可读。",
+        "sample": "device=cpu\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install accelerate torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "accelerate",
+        "torch"
+      ],
+      "run": "python examples/accelerator_device.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "device",
+          "text": "避免手写 cuda 判断。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "to device",
+          "how": "tensor.to(acc.device)。"
+        }
+      ],
+      "limits": "本机无 CUDA。",
+      "refs": [
+        "acc"
+      ],
+      "tags": [
+        "device"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "accelerator-prepare"
+      ],
+      "code": "\"\"\"accelerator.device。\"\"\"\nfrom accelerate import Accelerator\n\ndef main() -> None:\n    acc = Accelerator()\n    print(f\"device={acc.device}\")\n    assert str(acc.device) in {\"cpu\", \"cuda\", \"cuda:0\", \"mps\"}\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "accelerator-prepare",
+      "domain": "core",
+      "group": "prepare",
+      "level": "basic",
+      "title": "Accelerator.prepare：包装模型与优化器",
+      "goal": "单进程 CPU 下 prepare Linear + Adam，跑一步 forward。",
+      "result": {
+        "summary": "输出 shape 正确。",
+        "sample": "torch.Size([4, 2])\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install accelerate torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "accelerate",
+        "torch"
+      ],
+      "run": "python examples/accelerator_prepare.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "prepare",
+          "text": "统一处理 device/分布式包装；单进程亦可用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "准备 dataloader",
+          "how": "prepare(model, opt, loader)。"
+        }
+      ],
+      "limits": "本环境无多 GPU。",
+      "refs": [
+        "acc"
+      ],
+      "tags": [
+        "prepare"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "accelerator-backward"
+      ],
+      "code": "\"\"\"Accelerator.prepare。\"\"\"\nimport torch\nimport torch.nn as nn\nfrom accelerate import Accelerator\n\ndef main() -> None:\n    acc = Accelerator()\n    model = nn.Linear(8, 2)\n    opt = torch.optim.Adam(model.parameters(), lr=1e-3)\n    model, opt = acc.prepare(model, opt)\n    y = model(torch.randn(4, 8, device=acc.device))\n    print(y.shape)\n    assert y.shape == torch.Size([4, 2])\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "accelerator-print",
+      "domain": "core",
+      "group": "print",
+      "level": "basic",
+      "title": "accelerator.print：仅主进程打印",
+      "goal": "调用 print 封装，确认可执行（单进程即主进程）。",
+      "result": {
+        "summary": "is_main_process True。",
+        "sample": "main=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install accelerate torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "accelerate",
+        "torch"
+      ],
+      "run": "python examples/accelerator_print.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "print/is_main_process",
+          "text": "避免多进程重复日志。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "wait_for_everyone",
+          "how": "acc.wait_for_everyone() 同步。"
+        }
+      ],
+      "limits": "单进程演示。",
+      "refs": [
+        "acc"
+      ],
+      "tags": [
+        "print"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "accelerator-prepare"
+      ],
+      "code": "\"\"\"accelerator.print。\"\"\"\nfrom accelerate import Accelerator\n\ndef main() -> None:\n    acc = Accelerator()\n    acc.print(\"hello from accelerator\")\n    print(f\"main={acc.is_main_process}\")\n    assert acc.is_main_process\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "gather-for-metrics",
+      "domain": "train",
+      "group": "gather",
+      "level": "basic",
+      "title": "gather：汇总张量（单进程即原样）",
+      "goal": "acc.gather 预测张量，形状保持。",
+      "result": {
+        "summary": "gather 后 shape 不变（单进程）。",
+        "sample": "torch.Size([4])\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install accelerate torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "accelerate",
+        "torch"
+      ],
+      "run": "python examples/gather_for_metrics.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "gather",
+          "text": "多进程拼接各卡张量；单进程返回自身。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "gather_for_metrics",
+          "how": "处理不等长末 batch。"
+        }
+      ],
+      "limits": "多进程才体现拼接。",
+      "refs": [
+        "acc"
+      ],
+      "tags": [
+        "gather"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "accelerator-print"
+      ],
+      "code": "\"\"\"gather。\"\"\"\nimport torch\nfrom accelerate import Accelerator\n\ndef main() -> None:\n    acc = Accelerator()\n    t = torch.arange(4, device=acc.device)\n    g = acc.gather(t)\n    print(g.shape)\n    assert g.shape == torch.Size([4])\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "grad-accumulation",
+      "domain": "train",
+      "group": "accum",
+      "level": "basic",
+      "title": "梯度累积：accumulate 上下文",
+      "goal": "accumulate(2) 下两步 forward 再更新一次语义演示。",
+      "result": {
+        "summary": "循环可跑通。",
+        "sample": "steps=2\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install accelerate torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "accelerate",
+        "torch"
+      ],
+      "run": "python examples/grad_accumulation.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "accumulate",
+          "text": "在同步边界控制优化 step，模拟更大 batch。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改累积步数",
+          "how": "Accelerator(gradient_accumulation_steps=4)。"
+        }
+      ],
+      "limits": "单进程 CPU；行为与多卡同步相关。",
+      "refs": [
+        "acc"
+      ],
+      "tags": [
+        "accumulate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "accelerator-backward"
+      ],
+      "code": "\"\"\"梯度累积。\"\"\"\nimport torch\nimport torch.nn as nn\nfrom accelerate import Accelerator\n\ndef main() -> None:\n    acc = Accelerator(gradient_accumulation_steps=2)\n    model = nn.Linear(2, 1)\n    opt = torch.optim.SGD(model.parameters(), lr=0.05)\n    model, opt = acc.prepare(model, opt)\n    steps = 0\n    for _ in range(2):\n        with acc.accumulate(model):\n            x = torch.randn(4, 2, device=acc.device)\n            loss = nn.MSELoss()(model(x), torch.zeros(4, 1, device=acc.device))\n            acc.backward(loss)\n            opt.step()\n            opt.zero_grad()\n            steps += 1\n    print(f\"steps={steps}\")\n    assert steps == 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "save-state-checkpoint",
+      "domain": "train",
+      "group": "state",
+      "level": "basic",
+      "title": "save_state / load_state：训练状态检查点",
+      "goal": "prepare 后 save_state 到临时目录再 load_state。",
+      "result": {
+        "summary": "往返无异常。",
+        "sample": "loaded\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install accelerate torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "accelerate",
+        "torch"
+      ],
+      "run": "python examples/save_state_checkpoint.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "save_state",
+          "text": "保存模型/优化器/调度器/RNG 等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "project_dir",
+          "how": "Accelerator(project_dir=...)。"
+        }
+      ],
+      "limits": "目录结构由 accelerate 管理。",
+      "refs": [
+        "acc"
+      ],
+      "tags": [
+        "checkpoint"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "unwrap-model"
+      ],
+      "code": "\"\"\"save_state / load_state。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport torch\nimport torch.nn as nn\nfrom accelerate import Accelerator\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory() as td:\n        acc = Accelerator(project_dir=td)\n        model = nn.Linear(2, 1)\n        opt = torch.optim.Adam(model.parameters(), lr=1e-3)\n        model, opt = acc.prepare(model, opt)\n        ckpt = Path(td) / \"ckpt\"\n        acc.save_state(str(ckpt))\n        acc.load_state(str(ckpt))\n    print(\"loaded\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "unwrap-model",
+      "domain": "core",
+      "group": "unwrap",
+      "level": "basic",
+      "title": "unwrap_model：取回原始 nn.Module",
+      "goal": "prepare 后 unwrap，类型仍为 Linear。",
+      "result": {
+        "summary": "unwrap 成功。",
+        "sample": "Linear\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install accelerate torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "accelerate",
+        "torch"
+      ],
+      "run": "python examples/unwrap_model.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "unwrap_model",
+          "text": "去掉 DDP/FSDP 包装以便保存。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "保存",
+          "how": "torch.save(acc.unwrap_model(model).state_dict(), ...)。"
+        }
+      ],
+      "limits": "单进程 unwrap 近似恒等。",
+      "refs": [
+        "acc"
+      ],
+      "tags": [
+        "unwrap"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-state-checkpoint"
+      ],
+      "code": "\"\"\"unwrap_model。\"\"\"\nimport torch.nn as nn\nfrom accelerate import Accelerator\n\ndef main() -> None:\n    acc = Accelerator()\n    model = acc.prepare(nn.Linear(3, 1))\n    raw = acc.unwrap_model(model)\n    print(type(raw).__name__)\n    assert isinstance(raw, nn.Linear)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "stream-chat-tokens-gather",
+  "domain": "common",
+  "group": "messages",
+  "level": "basic",
+  "title": "流式打印聊天 token 并汇总完整文本",
+  "goal": "边生成边展示增量内容，同时用 AIMessageChunk 累加得到与非流式语义对齐的完整回复。",
+  "result": {
+    "summary": "终端先逐步打印 stream 文本，再打印 gathered 完整字符串。",
+    "sample": "stream: 可观测性让系统状态变为清晰可见且可控。\ngathered: 可观测性让系统状态变为清晰可见且可控。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langchain-openai langchain-core"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langchain-core"
+  ],
+  "run": "python examples/stream_chat_tokens_gather.py",
+  "input": "固定提示：用中文写一句关于可观测性的短句，不超过 30 字。",
+  "explain": [
+    {
+      "target": "model.stream",
+      "text": "返回 chunk 迭代器；每个 chunk.content 多为增量字符串，适合 end='' flush 打印。"
+    },
+    {
+      "target": "AIMessageChunk +",
+      "text": "chunk 可相加汇总为完整 AIMessageChunk，便于后续落库或与 invoke 结果对比。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "同时拿 usage",
+      "how": "对支持的提供商传入 stream_usage=True，并检查末块 usage_metadata。"
+    },
+    {
+      "change": "改成 Agent/Graph 流",
+      "how": "改用 graph.stream(..., stream_mode=['messages','updates'])。"
+    }
+  ],
+  "limits": "不同提供商 chunk 结构可能不同；本例只取字符串 content。思考类本地模型即使 think=False 仍可能夹杂大量空 chunk；请把 CHAT_TIMEOUT 设足（默认 180）。 本地思考模型可能产生空 chunk；本案例强制 think=False 并校验 content_ratio。",
+  "refs": [
+    "streaming",
+    "models"
+  ],
+  "tags": [
+    "streaming",
+    "AIMessageChunk",
+    "gather"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 复核：think=False，统计 content/empty chunk 比并断言有效流",
+    "evidence": "research/build-f/VERIFY.md"
+  },
+  "related": [
+    "init-chat-model-timeout",
+    "trim-then-ask"
+  ]
+}

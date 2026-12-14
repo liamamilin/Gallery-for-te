@@ -1,0 +1,70 @@
+{
+  "id": "interrupt-approve-refund",
+  "domain": "hitl",
+  "group": "approve",
+  "level": "standard",
+  "title": "用 interrupt 暂停退款审批并用 Command(resume) 继续执行",
+  "goal": "第一次 invoke 在 ask_approval 暂停并暴露 payload；人工批准后 resume 进入 execute 写退款状态。",
+  "result": {
+    "summary": "先打印 paused_payload，再打印最终 status=refunded:金额。",
+    "sample": "paused_payload {'action': 'refund', 'amount': 500}\\n{'amount': 500, 'status': 'refunded:500'}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/interrupt_approve_refund.py",
+  "input": "amount=500；脚本内自动 Command(resume='approve')，无人工键盘输入。",
+  "explain": [
+    {
+      "target": "interrupt(...)",
+      "text": "节点内调用 interrupt 抛出可恢复中断；返回值出现在 state['__interrupt__']。"
+    },
+    {
+      "target": "Command(resume=...)",
+      "text": "同一 thread_id 再次 invoke(Command(resume='approve'))，interrupt 调用点得到该值。"
+    },
+    {
+      "target": "副作用位置",
+      "text": "resume 后中断节点会从头重跑；真正退款放在后续 execute 节点并保持幂等。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "拒绝路径",
+      "how": "resume='reject'，execute 返回 rejected。"
+    },
+    {
+      "change": "真实审批通道",
+      "how": "把 payload 推到 UI/工单，用户点击后再 resume；换 SqliteSaver 跨进程。"
+    }
+  ],
+  "limits": "演示用 InMemorySaver，进程退出后不可恢复；真实审批需鉴权与幂等副作用。",
+  "refs": [
+    "langgraph",
+    "interrupts",
+    "persistence"
+  ],
+  "tags": [
+    "HITL",
+    "interrupt",
+    "Command",
+    "审批"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "interrupt + Command(resume) 通过 → refunded:500"
+  },
+  "related": [
+    "checkpoint-thread-memory",
+    "command-goto-update"
+  ]
+}

@@ -1,0 +1,1173 @@
+{
+  "generated": true,
+  "title": "Tenacity Gallery",
+  "taxonomy": [
+    {
+      "id": "stop-wait",
+      "name": "何时停、等多久",
+      "description": "决定最多重试几次、每次之间等多久：固定次数、指数退避、抖动，以及它们的组合。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "attempts",
+          "固定次数与放弃"
+        ],
+        [
+          "backoff",
+          "指数退避与抖动"
+        ],
+        [
+          "combine",
+          "stop / wait / retry 组合"
+        ]
+      ]
+    },
+    {
+      "id": "what-to-retry",
+      "name": "重试什么",
+      "description": "只对该重试的失败重试：按异常类型、按返回值、主动 TryAgain；其余立即抛出。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "exception",
+          "按异常类型"
+        ],
+        [
+          "result",
+          "按返回值"
+        ]
+      ]
+    },
+    {
+      "id": "observe-errors",
+      "name": "回调、日志与失败收尾",
+      "description": "重试过程可观测，重试耗尽后的失败形态可控：before/after/before_sleep 日志，reraise 与兜底值。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "logging",
+          "回调与日志"
+        ],
+        [
+          "reraise",
+          "reraise 与失败收尾"
+        ]
+      ]
+    },
+    {
+      "id": "async-blocks",
+      "name": "异步与代码块",
+      "description": "在 asyncio 中重试，或对一段代码块（而非整个函数）重试。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "async",
+          "asyncio"
+        ],
+        [
+          "block",
+          "代码块重试"
+        ]
+      ]
+    },
+    {
+      "id": "scenarios",
+      "name": "HTTP 与 LLM 抖动场景",
+      "description": "把 tenacity 用在真实形态的调用上：本机服务的 503/429、模拟 LLM 限流与输出格式不合格。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "http",
+          "HTTP 调用"
+        ],
+        [
+          "llm",
+          "LLM 调用（本地模拟）"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "不绑定具体场景的运行时操作：读统计、运行时覆盖策略。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "runtime",
+          "运行时调整与统计"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "tenacity": "9.2.1（PyPI 2026-10-07 发布；本库全部案例在该版本实跑）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "tenacity-docs": {
+      "title": "Tenacity 官方文档（用法与示例）",
+      "url": "https://tenacity.readthedocs.io/en/latest/"
+    },
+    "tenacity-api": {
+      "title": "Tenacity API Reference",
+      "url": "https://tenacity.readthedocs.io/en/latest/api.html"
+    },
+    "tenacity-changelog": {
+      "title": "Tenacity Changelog（RTD 版本停留在 8.2.x）",
+      "url": "https://tenacity.readthedocs.io/en/latest/changelog.html"
+    },
+    "tenacity-github": {
+      "title": "jd/tenacity 源码仓库",
+      "url": "https://github.com/jd/tenacity"
+    },
+    "tenacity-pypi": {
+      "title": "tenacity on PyPI",
+      "url": "https://pypi.org/project/tenacity/"
+    },
+    "aws-jitter": {
+      "title": "AWS：Exponential Backoff And Jitter",
+      "url": "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/"
+    },
+    "mdn-retry-after": {
+      "title": "MDN：Retry-After 响应头",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After"
+    },
+    "mdn-429": {
+      "title": "MDN：429 Too Many Requests",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+    }
+  },
+  "cases": [
+    {
+      "id": "async-retry",
+      "domain": "async-blocks",
+      "group": "async",
+      "level": "standard",
+      "title": "asyncio 重试：@retry 装饰协程，等待不阻塞事件循环",
+      "goal": "对 async def 使用 @retry；等待期间其他协程继续运行；用 AsyncRetrying 重试代码块；并发任务各自独立重试。",
+      "result": {
+        "summary": "async_fetch 前 2 次 TimeoutError、第 3 次成功；重试等待期间后台心跳协程累计 ≥2 次运行；AsyncRetrying 块 3 次后抛 RetryError；5 个并发任务各调用 2 次。",
+        "sample": "== @retry 装饰 async def，同时后台协程继续运行 ==\n结果: job-1: ok | 调用次数: 3 | 重试等待期间后台心跳次数 >= 2: True\n== AsyncRetrying 代码块 ==\n  代码块第 1 次\n  代码块第 2 次\n  代码块第 3 次\n放弃: RuntimeError('块内失败') 次数 3\n== 并发多个任务各自重试 ==\n全部完成: ['t0', 't1', 't2', 't3', 't4'] 每个任务调用次数: [2, 2, 2, 2, 2]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/async_retry.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "@retry 作用于 async def",
+          "text": "官方文档：retry 同样适用于 asyncio 协程，且睡眠也是异步的。"
+        },
+        {
+          "target": "heartbeat 协程",
+          "text": "用于证明重试等待没有阻塞事件循环：等待期间心跳仍累计。"
+        },
+        {
+          "target": "async for attempt in AsyncRetrying(...)",
+          "text": "异步代码块写法，with attempt 内抛异常即触发重试。"
+        },
+        {
+          "target": "asyncio.gather",
+          "text": "每个协程调用有各自的重试状态，互不影响。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "使用 trio 等其他事件循环",
+          "how": "官方文档：@retry(sleep=trio.sleep)。"
+        },
+        {
+          "change": "给异步 HTTP 调用加重试",
+          "how": "把 async_fetch 的函数体换成 httpx.AsyncClient 请求，并只对 httpx.TransportError 重试。"
+        }
+      ],
+      "limits": "Python 3.10 下以 asyncio.run 运行；trio / tornado 路径本库未实跑。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "asyncio",
+        "AsyncRetrying",
+        "协程",
+        "并发"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过（asyncio）；trio/tornado 未验证。"
+      },
+      "related": [
+        "retry-code-block",
+        "http-local-server-flaky",
+        "exponential-backoff"
+      ],
+      "code": "\"\"\"异步重试：@retry 装饰 async def、AsyncRetrying 代码块，睡眠是异步的（不阻塞事件循环）。\"\"\"\n\nimport asyncio\n\nfrom tenacity import (\n    AsyncRetrying,\n    RetryError,\n    retry,\n    retry_if_exception_type,\n    stop_after_attempt,\n    wait_fixed,\n)\n\ncalls = {\"n\": 0}\n\n\n@retry(stop=stop_after_attempt(4), wait=wait_fixed(0.05), retry=retry_if_exception_type(TimeoutError))\nasync def async_fetch(name: str) -> str:\n    calls[\"n\"] += 1\n    await asyncio.sleep(0)  # 模拟 await 点\n    if calls[\"n\"] < 3:\n        raise TimeoutError(f\"{name} 超时\")\n    return f\"{name}: ok\"\n\n\nasync def heartbeat(stop_event: asyncio.Event, ticks: list[int]) -> None:\n    \"\"\"重试期间事件循环仍可调度其他协程。\"\"\"\n    while not stop_event.is_set():\n        ticks.append(1)\n        await asyncio.sleep(0.01)\n\n\nasync def main() -> None:\n    print(\"== @retry 装饰 async def，同时后台协程继续运行 ==\")\n    stop_event = asyncio.Event()\n    ticks: list[int] = []\n    hb = asyncio.create_task(heartbeat(stop_event, ticks))\n    result = await async_fetch(\"job-1\")\n    stop_event.set()\n    await hb\n    print(\"结果:\", result, \"| 调用次数:\", calls[\"n\"], \"| 重试等待期间后台心跳次数 >= 2:\", len(ticks) >= 2)\n    assert result == \"job-1: ok\" and calls[\"n\"] == 3 and len(ticks) >= 2\n\n    print(\"== AsyncRetrying 代码块 ==\")\n    attempts = 0\n    try:\n        async for attempt in AsyncRetrying(stop=stop_after_attempt(3), wait=wait_fixed(0.01)):\n            with attempt:\n                attempts += 1\n                print(f\"  代码块第 {attempts} 次\")\n                raise RuntimeError(\"块内失败\")\n    except RetryError as exc:\n        print(\"放弃:\", repr(exc.last_attempt.exception()), \"次数\", attempts)\n        assert attempts == 3\n\n    print(\"== 并发多个任务各自重试 ==\")\n    counters: dict[str, int] = {}\n\n    @retry(stop=stop_after_attempt(3), wait=wait_fixed(0.01))\n    async def task(name: str) -> str:\n        counters[name] = counters.get(name, 0) + 1\n        if counters[name] < 2:\n            raise ConnectionError(name)\n        return name\n\n    out = await asyncio.gather(*(task(f\"t{i}\") for i in range(5)))\n    print(\"全部完成:\", out, \"每个任务调用次数:\", sorted(counters.values()))\n    assert counters and all(v == 2 for v in counters.values())\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "before-after-logging",
+      "domain": "observe-errors",
+      "group": "logging",
+      "level": "basic",
+      "title": "before / after / before_sleep 回调：看清重试发生在什么时刻",
+      "goal": "分别用 before_log、after_log、before_sleep_log 与自定义 before_sleep 回调，打印重试过程。",
+      "result": {
+        "summary": "同一个失败 2 次后成功的函数，三种钩子各打印不同的日志：before 每次调用前（共 3 条），after 只在失败的尝试后（2 条），before_sleep 只在即将睡眠重试前（2 条）。",
+        "sample": "== before_log：每次调用之前 ==\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 1st time calling it.\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 2nd time calling it.\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 3rd time calling it.\n== after_log：仅在『失败的』尝试之后触发，成功那次不触发 ==\nINFO | Finished call to '__main__.make_flaky.<locals>.flaky' after 3.92e-06(s), this was the 1st time calling it.\nINFO | Finished call to '__main__.make_flaky.<locals>.flaky' after 3.77e-05(s), this was the 2nd time calling it.\n== before_sleep_log：只在即将重试、睡眠之前 ==\nWARNING | Retrying __main__.make_flaky.<locals>.flaky in 0 seconds as it raised ConnectionError: 失败 #1.\nWARNING | Retrying __main__.make_flaky.<locals>.flaky in 0 seconds as it raised ConnectionError: 失败 #2.\n== 自定义回调：读取 retry_state ==\nCUSTOM | 第 1 次失败: ConnectionError('失败 #1')，已耗时 0s，准备重试\nCUSTOM | 第 2 次失败: ConnectionError('失败 #2')，已耗时 0s，准备重试\nPASS\n（after_log 中的耗时数值每次运行会不同）"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/before_after_logging.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "before=before_log(logger, level)",
+          "text": "每次调用函数之前触发，包含成功的那次，日志写明这是第几次调用。"
+        },
+        {
+          "target": "after=after_log(...)",
+          "text": "只在失败的尝试之后触发；成功那次不触发。实跑结果与官方描述『after a call that failed』一致。"
+        },
+        {
+          "target": "before_sleep=before_sleep_log(...)",
+          "text": "只在『确定要重试并即将等待』时触发，最适合生产环境告警；日志里包含异常类型与等待秒数。"
+        },
+        {
+          "target": "retry_state",
+          "text": "自定义回调接收 RetryCallState，可读 attempt_number、outcome.exception()、seconds_since_start 等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "带上堆栈",
+          "how": "before_sleep_log(logger, logging.WARNING, exc_info=True)。"
+        },
+        {
+          "change": "接入指标系统",
+          "how": "在自定义 before_sleep 里调用你的 metrics.inc('retry')。"
+        }
+      ],
+      "limits": "after_log 的耗时数值随机器变化；logging.basicConfig 只在示例中使用，应用里请用自己的日志配置。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "before_log",
+        "after_log",
+        "before_sleep_log",
+        "日志",
+        "retry_state"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过。"
+      },
+      "related": [
+        "reraise-behavior",
+        "statistics-retry-with",
+        "fixed-attempts-basic"
+      ],
+      "code": "\"\"\"before / after / before_sleep 回调与日志。\n\n同一个函数分别展示三种钩子触发时机，日志输出到 stdout（无时间戳，输出稳定）。\n\"\"\"\n\nimport logging\nimport sys\n\nfrom tenacity import (\n    RetryCallState,\n    after_log,\n    before_log,\n    before_sleep_log,\n    retry,\n    stop_after_attempt,\n)\n\nlogging.basicConfig(stream=sys.stdout, level=logging.DEBUG, format=\"%(levelname)s | %(message)s\")\nlogger = logging.getLogger(\"demo\")\n\n\ndef make_flaky():\n    state = {\"n\": 0}\n\n    def flaky() -> str:\n        state[\"n\"] += 1\n        if state[\"n\"] < 3:\n            raise ConnectionError(f\"失败 #{state['n']}\")\n        return \"ok\"\n\n    return flaky\n\n\ndef zero_wait(retry_state: RetryCallState) -> float:\n    return 0\n\n\ndef main() -> None:\n    print(\"== before_log：每次调用之前 ==\")\n    f = retry(stop=stop_after_attempt(3), wait=zero_wait, before=before_log(logger, logging.INFO))(make_flaky())\n    f()\n\n    print(\"== after_log：仅在『失败的』尝试之后触发，成功那次不触发 ==\")\n    f = retry(stop=stop_after_attempt(3), wait=zero_wait, after=after_log(logger, logging.INFO))(make_flaky())\n    f()\n\n    print(\"== before_sleep_log：只在即将重试、睡眠之前 ==\")\n    f = retry(\n        stop=stop_after_attempt(3),\n        wait=zero_wait,\n        before_sleep=before_sleep_log(logger, logging.WARNING),\n    )(make_flaky())\n    f()\n\n    print(\"== 自定义回调：读取 retry_state ==\")\n\n    def my_before_sleep(rs: RetryCallState) -> None:\n        exc = rs.outcome.exception()\n        print(f\"CUSTOM | 第 {rs.attempt_number} 次失败: {exc!r}，已耗时 {rs.seconds_since_start:.0f}s，准备重试\")\n\n    f = retry(stop=stop_after_attempt(3), wait=zero_wait, before_sleep=my_before_sleep)(make_flaky())\n    assert f() == \"ok\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "exponential-backoff",
+      "domain": "stop-wait",
+      "group": "backoff",
+      "level": "basic",
+      "title": "指数退避：用注入的 sleep 精确看到每次等待多久",
+      "goal": "用 wait_exponential(multiplier, max) 实现 0.5s、1s、2s、封顶 3s 的退避，并通过 sleep= 注入记录而不真睡。",
+      "result": {
+        "summary": "函数前 5 次超时，第 6 次成功；记录到的等待序列为 [0.5, 1.0, 2.0, 3.0, 3.0]，后两次被 max=3 截断。",
+        "sample": "第 6 次成功\n各次重试前的等待秒数: [0.5, 1.0, 2.0, 3.0, 3.0]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/exponential_backoff.py",
+      "input": "无；超时由计数器触发。",
+      "explain": [
+        {
+          "target": "wait_exponential(multiplier=0.5, max=3)",
+          "text": "第 n 次失败后的等待为 multiplier * 2**(n-1)，再被 [min, max] 夹住：0.5、1、2、4→3、8→3。"
+        },
+        {
+          "target": "sleep=fake_sleep",
+          "text": "tenacity 允许替换 sleep 函数。测试或演示时只记录不睡眠，既快又能断言等待序列；官方 API 文档也说明默认 sleep 可被 mock。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加最小等待",
+          "how": "wait_exponential(multiplier=1, min=4, max=10) 与官方文档示例一致：从 4 秒起步，封顶 10 秒。"
+        },
+        {
+          "change": "防惊群",
+          "how": "换成 wait_random_exponential(multiplier=1, max=60)，见 LLM 限流案例。"
+        }
+      ],
+      "limits": "纯指数退避无随机性，大量客户端同步重试可能冲击服务端；多客户端场景建议加 jitter。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api",
+        "aws-jitter"
+      ],
+      "tags": [
+        "wait_exponential",
+        "退避",
+        "sleep 注入"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过，等待序列断言为 [0.5,1.0,2.0,3.0,3.0]。"
+      },
+      "related": [
+        "fixed-attempts-basic",
+        "stop-wait-combo",
+        "llm-rate-limit-mock"
+      ],
+      "code": "\"\"\"指数退避：用自定义 sleep 记录每次等待时长，不真正睡眠，结果确定。\"\"\"\n\nfrom tenacity import retry, stop_after_attempt, wait_exponential\n\nslept: list[float] = []\n\n\ndef fake_sleep(seconds: float) -> None:\n    slept.append(seconds)\n\n\nattempts = {\"n\": 0}\n\n\n@retry(\n    stop=stop_after_attempt(6),\n    wait=wait_exponential(multiplier=0.5, min=0, max=3),\n    sleep=fake_sleep,  # 注入：只记录，不真睡\n)\ndef unstable() -> str:\n    attempts[\"n\"] += 1\n    if attempts[\"n\"] < 6:\n        raise TimeoutError(f\"第 {attempts['n']} 次超时\")\n    return \"第 6 次成功\"\n\n\ndef main() -> None:\n    print(unstable())\n    print(\"各次重试前的等待秒数:\", slept)\n    # multiplier * 2**(n-1): 0.5, 1, 2, 然后被 max=3 截断为 3, 3\n    assert slept == [0.5, 1.0, 2.0, 3.0, 3.0], slept\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fixed-attempts-basic",
+      "domain": "stop-wait",
+      "group": "attempts",
+      "level": "basic",
+      "title": "固定重试 3 次：第 3 次成功，或耗尽后抛 RetryError",
+      "goal": "用 @retry(stop=stop_after_attempt(3)) 让不稳定函数最多调用 3 次；演示成功路径与耗尽后的 RetryError。",
+      "result": {
+        "summary": "成功函数前两次失败、第 3 次返回 ok，总调用 3 次；始终失败的函数调用 3 次后抛 RetryError，可通过 last_attempt.exception() 取回原始异常。",
+        "sample": "== 第 3 次成功 ==\n  调用 #1\n  调用 #2\n  调用 #3\n结果: ok 总调用次数: 3\n== 始终失败：3 次后放弃 ==\n  ...\n捕获 RetryError，最后一次异常: ConnectionError('一直失败')\n总调用次数: 3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/fixed_attempts_basic.py",
+      "input": "无外部输入；失败由函数内计数器确定性触发。",
+      "explain": [
+        {
+          "target": "@retry(stop=stop_after_attempt(3))",
+          "text": "stop_after_attempt(3) 表示『总共尝试 3 次』（含首次调用），不是『额外重试 3 次』。默认 wait 为 0、默认对任何 Exception 重试。"
+        },
+        {
+          "target": "RetryError",
+          "text": "耗尽后默认抛 tenacity.RetryError，而不是原始异常；原始异常在 exc.last_attempt.exception()。想直接抛原始异常见 reraise 案例。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成最多 5 次",
+          "how": "把 stop_after_attempt(3) 改为 stop_after_attempt(5)。"
+        },
+        {
+          "change": "加上等待",
+          "how": "追加 wait=wait_fixed(1)，每次失败后固定等 1 秒。"
+        }
+      ],
+      "limits": "默认 retry 条件会重试所有 Exception（含编程错误），生产中应收窄，见『只对特定异常重试』。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "stop_after_attempt",
+        "RetryError",
+        "固定次数"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 tenacity 9.2.1 / Python 3.10.13 实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "reraise-behavior",
+        "exponential-backoff",
+        "specific-exceptions"
+      ],
+      "code": "\"\"\"固定次数重试：最多 3 次，第 3 次成功；另演示超过次数后抛出 RetryError。\"\"\"\n\nfrom tenacity import RetryError, retry, stop_after_attempt\n\ncalls = {\"n\": 0}\n\n\n@retry(stop=stop_after_attempt(3))\ndef flaky_succeeds_on_third() -> str:\n    calls[\"n\"] += 1\n    print(f\"  调用 #{calls['n']}\")\n    if calls[\"n\"] < 3:\n        raise ConnectionError(f\"第 {calls['n']} 次失败\")\n    return \"ok\"\n\n\n@retry(stop=stop_after_attempt(3))\ndef always_fails() -> None:\n    calls[\"n\"] += 1\n    print(f\"  调用 #{calls['n']}\")\n    raise ConnectionError(\"一直失败\")\n\n\ndef main() -> None:\n    print(\"== 第 3 次成功 ==\")\n    result = flaky_succeeds_on_third()\n    print(\"结果:\", result, \"总调用次数:\", calls[\"n\"])\n    assert result == \"ok\" and calls[\"n\"] == 3\n\n    print(\"== 始终失败：3 次后放弃 ==\")\n    calls[\"n\"] = 0\n    try:\n        always_fails()\n    except RetryError as exc:\n        inner = exc.last_attempt.exception()\n        print(\"捕获 RetryError，最后一次异常:\", repr(inner))\n        print(\"总调用次数:\", calls[\"n\"])\n        assert calls[\"n\"] == 3 and isinstance(inner, ConnectionError)\n    else:\n        raise AssertionError(\"应抛出 RetryError\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "http-local-server-flaky",
+      "domain": "scenarios",
+      "group": "http",
+      "level": "standard",
+      "title": "真实 HTTP 抖动：本机服务返回 503、503、200，tenacity 重试到成功",
+      "goal": "在 127.0.0.1 起临时 HTTP 服务模拟网关抖动，用 urllib + retry_if_exception 对 5xx 重试，对 404 不重试。",
+      "result": {
+        "summary": "服务端收到 3 次请求（503、503、200），客户端等待序列 [0.05, 0.1] 后得到 JSON；请求 /bad 得到 404，服务端只收到 1 次请求。",
+        "sample": "== 503, 503, 200 ==\n响应: {'status': 'ok', 'hit': 3} | 服务端收到请求数: 3 | 等待: [0.05, 0.1]\n== 404 不重试 ==\nHTTPError 404 | 服务端收到请求数: 1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/http_local_server_flaky.py",
+      "input": "无外部输入；脚本自带本机临时服务，监听 127.0.0.1 随机端口。",
+      "explain": [
+        {
+          "target": "HTTPServer(('127.0.0.1', 0), Handler)",
+          "text": "端口 0 让系统分配空闲端口；服务在线程中运行，示例结束时 shutdown。"
+        },
+        {
+          "target": "retry_if_exception(is_retryable)",
+          "text": "自定义谓词：HTTPError 且状态码 ≥500，或连接层 URLError/TimeoutError 才重试；404 不重试。"
+        },
+        {
+          "target": "recording_sleep",
+          "text": "真睡眠同时记录秒数，断言指数退避 [0.05, 0.1]。"
+        },
+        {
+          "target": "reraise=True",
+          "text": "耗尽后直接抛 HTTPError，便于调用方按状态码处理。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成 requests/httpx",
+          "how": "把 urlopen 换成 requests.get(...).raise_for_status()，谓词改为判断 requests.HTTPError。"
+        },
+        {
+          "change": "加日志",
+          "how": "追加 before_sleep=before_sleep_log(logger, logging.WARNING)。"
+        }
+      ],
+      "limits": "服务端为本机模拟，不代表真实网络的超时/丢包特征；POST 等非幂等请求重试前需确认幂等性。",
+      "refs": [
+        "tenacity-docs",
+        "mdn-429"
+      ],
+      "tags": [
+        "HTTP",
+        "503",
+        "urllib",
+        "retry_if_exception",
+        "本机服务"
+      ],
+      "kind": "场景组合",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过：真实走本机 socket，无外网依赖。"
+      },
+      "related": [
+        "http-retry-after",
+        "specific-exceptions",
+        "llm-rate-limit-mock"
+      ],
+      "code": "\"\"\"真实 HTTP 抖动：本机起一个临时服务，前 2 次返回 503，第 3 次返回 200，用 urllib + tenacity 重试。\n\n不依赖外网，不依赖第三方 HTTP 库，真实走 127.0.0.1 的 socket。\n\"\"\"\n\nimport json\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nfrom tenacity import (\n    retry,\n    retry_if_exception,\n    stop_after_attempt,\n    wait_exponential,\n)\n\nhits = {\"n\": 0}\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        hits[\"n\"] += 1\n        if self.path == \"/bad\":\n            self.send_response(404)\n            self.end_headers()\n            return\n        if hits[\"n\"] <= 2:\n            self.send_response(503)\n            self.end_headers()\n            return\n        body = json.dumps({\"status\": \"ok\", \"hit\": hits[\"n\"]}).encode()\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.end_headers()\n        self.wfile.write(body)\n\n    def log_message(self, *args):  # 静音\n        pass\n\n\ndef is_retryable(exc: BaseException) -> bool:\n    \"\"\"5xx 与连接层错误重试；4xx 不重试。\"\"\"\n    if isinstance(exc, urllib.error.HTTPError):\n        return exc.code >= 500\n    return isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError))\n\n\nwaits: list[float] = []\n\n\ndef recording_sleep(seconds: float) -> None:\n    waits.append(seconds)\n    time.sleep(seconds)  # 真睡，同时记录\n\n\n@retry(\n    retry=retry_if_exception(is_retryable),\n    stop=stop_after_attempt(5),\n    wait=wait_exponential(multiplier=0.05, max=0.5),\n    sleep=recording_sleep,\n    reraise=True,\n)\ndef get_json(url: str) -> dict:\n    with urllib.request.urlopen(url, timeout=2) as resp:\n        return json.loads(resp.read())\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    base = f\"http://127.0.0.1:{port}\"\n    try:\n        print(\"== 503, 503, 200 ==\")\n        data = get_json(f\"{base}/ok\")\n        print(\"响应:\", data, \"| 服务端收到请求数:\", hits[\"n\"], \"| 等待:\", waits)\n        assert data[\"status\"] == \"ok\" and hits[\"n\"] == 3 and waits == [0.05, 0.1]\n\n        print(\"== 404 不重试 ==\")\n        hits[\"n\"] = 0\n        try:\n            get_json(f\"{base}/bad\")\n        except urllib.error.HTTPError as exc:\n            print(\"HTTPError\", exc.code, \"| 服务端收到请求数:\", hits[\"n\"])\n            assert exc.code == 404 and hits[\"n\"] == 1\n    finally:\n        server.shutdown()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "http-retry-after",
+      "domain": "scenarios",
+      "group": "http",
+      "level": "advanced",
+      "title": "遵守 Retry-After：用 wait_exception 按服务端指示等待",
+      "goal": "本机服务依次返回 429（Retry-After: 2）、503（无该头）、200；用 wait_exception 从异常中读取头并决定等待时间。",
+      "result": {
+        "summary": "第 1 次 429 带 Retry-After:2，等待 2×0.05=0.1 秒；第 2 次 503 无头，默认 1×0.05=0.05 秒；第 3 次得到 done。等待序列断言为 [0.1, 0.05]。",
+        "sample": "响应: done | 请求数: 3 | 实际等待(缩放后): [0.1, 0.05]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/http_retry_after.py",
+      "input": "无；本机临时服务。",
+      "explain": [
+        {
+          "target": "wait_exception(wait_from_error)",
+          "text": "tenacity 9.x 中的等待策略：谓词接收异常对象，返回要等待的秒数。"
+        },
+        {
+          "target": "SCALE = 0.05",
+          "text": "把服务端要求的秒数缩小，仅为示例提速；真实场景应去掉缩放。"
+        },
+        {
+          "target": "exc.headers.get('Retry-After')",
+          "text": "urllib 的 HTTPError 暴露响应头；Retry-After 也可能是 HTTP 日期格式，示例只处理整数秒。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "处理日期格式",
+          "how": "用 email.utils.parsedate_to_datetime 解析，计算与当前时间差。"
+        },
+        {
+          "change": "限制最大等待",
+          "how": "在 wait_from_error 里 return min(seconds, 60)。"
+        }
+      ],
+      "limits": "依赖 wait_exception：在 tenacity 8.5.0 下 ImportError；RTD 的 latest 文档页未收录该类，依据是 9.2.1 源码中的 docstring 与实跑。示例未处理日期格式的 Retry-After。",
+      "refs": [
+        "tenacity-github",
+        "tenacity-pypi",
+        "mdn-retry-after",
+        "mdn-429"
+      ],
+      "tags": [
+        "Retry-After",
+        "429",
+        "wait_exception",
+        "限流"
+      ],
+      "kind": "场景组合",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 9.2.1 实跑通过；8.5.0 下失败（无 wait_exception）。"
+      },
+      "related": [
+        "http-local-server-flaky",
+        "llm-rate-limit-mock",
+        "exponential-backoff"
+      ],
+      "code": "\"\"\"遵守服务端 Retry-After：用 wait_exception 根据异常内容决定等待时长。\n\n本机临时服务依次返回：429（Retry-After: 2）→ 503（无该头）→ 200。\n真实服务的 Retry-After 以秒计；为让示例快速结束，把等待时间统一乘以 SCALE 缩放后再真睡。\n\"\"\"\n\nimport threading\nimport urllib.error\nimport urllib.request\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\nimport time\n\nfrom tenacity import retry, retry_if_exception, stop_after_attempt, wait_exception\n\nSCALE = 0.05  # 把服务端要求的秒数缩小 20 倍，仅为示例提速\nhits = {\"n\": 0}\nslept: list[float] = []\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self):\n        hits[\"n\"] += 1\n        if hits[\"n\"] == 1:\n            self.send_response(429)\n            self.send_header(\"Retry-After\", \"2\")\n            self.end_headers()\n        elif hits[\"n\"] == 2:\n            self.send_response(503)  # 没给 Retry-After\n            self.end_headers()\n        else:\n            self.send_response(200)\n            self.end_headers()\n            self.wfile.write(b\"done\")\n\n    def log_message(self, *args):\n        pass\n\n\ndef retryable(exc: BaseException) -> bool:\n    return isinstance(exc, urllib.error.HTTPError) and exc.code in (429, 503)\n\n\ndef wait_from_error(exc: BaseException) -> float:\n    assert isinstance(exc, urllib.error.HTTPError)\n    header = exc.headers.get(\"Retry-After\")\n    seconds = float(header) if header else 1.0  # 无头则默认 1 秒\n    return seconds * SCALE\n\n\ndef recording_sleep(seconds: float) -> None:\n    slept.append(round(seconds, 3))\n    time.sleep(seconds)\n\n\n@retry(\n    retry=retry_if_exception(retryable),\n    wait=wait_exception(wait_from_error),\n    stop=stop_after_attempt(4),\n    sleep=recording_sleep,\n    reraise=True,\n)\ndef call(url: str) -> str:\n    with urllib.request.urlopen(url, timeout=2) as r:\n        return r.read().decode()\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), Handler)\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    try:\n        out = call(f\"http://127.0.0.1:{server.server_address[1]}/\")\n    finally:\n        server.shutdown()\n    print(\"响应:\", out, \"| 请求数:\", hits[\"n\"], \"| 实际等待(缩放后):\", slept)\n    # 第1次 429 带 Retry-After:2 -> 0.1；第2次 503 无头 -> 1*0.05\n    assert out == \"done\" and hits[\"n\"] == 3 and slept == [0.1, 0.05], slept\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "llm-invalid-output-retry",
+      "domain": "scenarios",
+      "group": "llm",
+      "level": "advanced",
+      "title": "LLM 输出格式不合格时重试，并把错误反馈给下一次提示",
+      "goal": "FakeLLM 先返回非法 JSON、再返回缺字段 JSON、最后合法；用 Retrying 代码块重试，并把上次错误拼进下一轮 prompt。",
+      "result": {
+        "summary": "前两次分别因『不是合法 JSON』『缺少字段 age』抛 OutputInvalid 并重试，第 3 次得到 {'name':'张三','age':30}；第 3 次提示末行含上次错误。",
+        "sample": "第 1 次失败: 不是合法 JSON: Expecting value\n  第 2 次失败: 缺少字段: ['age']\n最终结果: {'name': '张三', 'age': 30}\n调用次数: 3\n第 3 次提示末行: 上次错误：缺少字段: ['age']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/llm_invalid_output_retry.py",
+      "input": "无；FakeLLM 按固定脚本输出。",
+      "explain": [
+        {
+          "target": "class OutputInvalid(Exception)",
+          "text": "用专门的异常类型表示『输出不合格』，与网络异常区分，只对它重试。"
+        },
+        {
+          "target": "for attempt in Retrying(...) / with attempt",
+          "text": "代码块写法让 feedback 等外层变量可跨尝试共享。"
+        },
+        {
+          "target": "feedback 拼入 prompt",
+          "text": "把错误信息带给模型是常见的修复式重试；这是应用层逻辑，不是 tenacity 功能。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改用 pydantic 校验",
+          "how": "在 parse_person 里 Person.model_validate_json(text)，把 ValidationError 转成 OutputInvalid。"
+        },
+        {
+          "change": "降低温度",
+          "how": "每次重试在代码块内调低 temperature，提高稳定性。"
+        }
+      ],
+      "limits": "LLM 为本地模拟；真实模型是否会因反馈而修复取决于模型。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "LLM",
+        "结构化输出",
+        "JSON",
+        "Retrying 代码块",
+        "模拟"
+      ],
+      "kind": "场景组合",
+      "verification": {
+        "status": "mock",
+        "note": "2026-12-14 实跑通过；LLM 为本地模拟。"
+      },
+      "related": [
+        "llm-rate-limit-mock",
+        "retry-on-result",
+        "retry-code-block"
+      ],
+      "code": "\"\"\"LLM 输出格式不合格时重试：JSON 解析失败 / 缺字段 → 重试并把错误反馈给下一次提示。\n\nFakeLLM 是本地模拟：前两次返回坏输出，第三次返回合法 JSON。tenacity 逻辑是真实的。\n\"\"\"\n\nimport json\n\nfrom tenacity import RetryCallState, Retrying, retry_if_exception_type, stop_after_attempt\n\n\nclass OutputInvalid(Exception):\n    pass\n\n\nclass FakeLLM:\n    OUTPUTS = [\n        \"好的，这是结果：{name: 张三}\",  # 不是合法 JSON\n        '{\"name\": \"张三\"}',  # 缺 age\n        '{\"name\": \"张三\", \"age\": 30}',  # 合法\n    ]\n\n    def __init__(self):\n        self.prompts: list[str] = []\n\n    def complete(self, prompt: str) -> str:\n        self.prompts.append(prompt)\n        return self.OUTPUTS[len(self.prompts) - 1]\n\n\ndef parse_person(text: str) -> dict:\n    try:\n        data = json.loads(text)\n    except json.JSONDecodeError as exc:\n        raise OutputInvalid(f\"不是合法 JSON: {exc.msg}\") from exc\n    missing = {\"name\", \"age\"} - data.keys()\n    if missing:\n        raise OutputInvalid(f\"缺少字段: {sorted(missing)}\")\n    return data\n\n\ndef main() -> None:\n    llm = FakeLLM()\n    base_prompt = \"抽取人物信息，返回 JSON，字段 name, age。\"\n    feedback = \"\"\n\n    for attempt in Retrying(\n        retry=retry_if_exception_type(OutputInvalid),\n        stop=stop_after_attempt(4),\n        wait=lambda rs: 0,\n        reraise=True,\n    ):\n        with attempt:\n            prompt = base_prompt + (f\"\\n上次错误：{feedback}\" if feedback else \"\")\n            raw = llm.complete(prompt)\n            try:\n                person = parse_person(raw)\n            except OutputInvalid as exc:\n                feedback = str(exc)  # 下一次尝试带上错误信息\n                print(f\"  第 {attempt.retry_state.attempt_number} 次失败: {feedback}\")\n                raise\n    print(\"最终结果:\", person)\n    print(\"调用次数:\", len(llm.prompts))\n    print(\"第 3 次提示末行:\", llm.prompts[2].splitlines()[-1])\n    assert person == {\"name\": \"张三\", \"age\": 30} and len(llm.prompts) == 3\n    assert \"缺少字段\" in llm.prompts[2]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "llm-rate-limit-mock",
+      "domain": "scenarios",
+      "group": "llm",
+      "level": "standard",
+      "title": "模拟 LLM 抖动：429→超时→503 后成功，带 jitter 指数退避",
+      "goal": "用 FakeLLM 脚本化地抛出限流/超时/不可用，再成功；用 wait_random_exponential 退避；400 类错误不重试；持续限流则 6 次后原样抛出。",
+      "result": {
+        "summary": "FakeLLM 第 4 次调用返回回答；退避秒数每次不超过当次窗口（1、2、4）；BadRequest 只调用 1 次；持续 429 时调用 6 次后抛 RateLimitError。",
+        "sample": "== 429 -> 超时 -> 503 -> 成功 ==\n回答: 你好，这是模型回答。 | 调用次数: 4\n退避秒数(含 jitter): [0.639, 0.05, 1.1]\n== 400 参数错误：不重试 ==\n立即抛出: prompt too long | 调用次数: 1\n== 一直限流：6 次后放弃，原样抛出 ==\n放弃，调用次数: 6\nPASS\n（random.seed(42) 固定抖动；具体秒数以实跑为准）"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/llm_rate_limit_mock.py",
+      "input": "无；FakeLLM 脚本化异常序列，不访问任何真实模型。",
+      "explain": [
+        {
+          "target": "wait_random_exponential(multiplier=1, max=20)",
+          "text": "Full Jitter：每次在 [0, 指数窗口] 内随机等待，减轻多客户端同时重试的『惊群』。设计依据见 AWS 文章。"
+        },
+        {
+          "target": "retry_if_exception_type(RETRYABLE)",
+          "text": "只对 429/503/超时重试；400 立即抛出，不浪费配额。"
+        },
+        {
+          "target": "random.seed(42)",
+          "text": "固定随机种子使输出可复现；生产不要固定。"
+        },
+        {
+          "target": "FakeLLM（模拟）",
+          "text": "这是本地模拟的客户端，不是任何真实 SDK。接入 openai 等 SDK 时只需把异常类换成 SDK 的 RateLimitError/APITimeoutError。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "接入真实 SDK",
+          "how": "把 FakeLLM.complete 换成 client.chat.completions.create(...)，retry 白名单换为 SDK 的限流/超时异常。注意 SDK 自身可能已内置重试，避免双重重试。"
+        },
+        {
+          "change": "保留 jitter 且设下限",
+          "how": "wait_random_exponential(multiplier=1, min=0.5, max=30)。"
+        }
+      ],
+      "limits": "LLM 为本地模拟，未调用任何真实 API；验证状态因此标记为 mock，仅证明 tenacity 策略逻辑。",
+      "refs": [
+        "tenacity-api",
+        "aws-jitter",
+        "mdn-429"
+      ],
+      "tags": [
+        "LLM",
+        "429",
+        "wait_random_exponential",
+        "jitter",
+        "模拟"
+      ],
+      "kind": "场景组合",
+      "verification": {
+        "status": "mock",
+        "note": "2026-12-14 实跑通过；LLM 客户端为本地模拟，未调用真实服务。"
+      },
+      "related": [
+        "http-retry-after",
+        "exponential-backoff",
+        "llm-invalid-output-retry"
+      ],
+      "code": "\"\"\"模拟 LLM API 抖动后成功：429 限流、超时、503 → 带 jitter 的指数退避 → 成功；400 参数错误不重试。\n\n注意：这里的 FakeLLM 是本地模拟，不访问任何真实模型服务。重试逻辑本身是真实 tenacity。\n\"\"\"\n\nimport random\n\nfrom tenacity import (\n    retry,\n    retry_if_exception_type,\n    stop_after_attempt,\n    wait_random_exponential,\n)\n\n\nclass RateLimitError(Exception):\n    status_code = 429\n\n\nclass ServiceUnavailable(Exception):\n    status_code = 503\n\n\nclass BadRequest(Exception):\n    status_code = 400\n\n\nclass FakeLLM:\n    def __init__(self, script: list):\n        self.script = list(script)\n        self.calls = 0\n\n    def complete(self, prompt: str) -> str:\n        self.calls += 1\n        step = self.script.pop(0)\n        if isinstance(step, Exception):\n            raise step\n        return step\n\n\nslept: list[float] = []\nRETRYABLE = (RateLimitError, ServiceUnavailable, TimeoutError)\n\n\ndef make_caller(llm: FakeLLM):\n    @retry(\n        retry=retry_if_exception_type(RETRYABLE),\n        wait=wait_random_exponential(multiplier=1, max=20),  # Full Jitter：[0, min(max, 2^n * multiplier)]\n        stop=stop_after_attempt(6),\n        sleep=slept.append,  # 不真睡\n        reraise=True,\n    )\n    def ask(prompt: str) -> str:\n        return llm.complete(prompt)\n\n    return ask\n\n\ndef main() -> None:\n    random.seed(42)  # 固定抖动，输出可复现\n\n    print(\"== 429 -> 超时 -> 503 -> 成功 ==\")\n    llm = FakeLLM([RateLimitError(\"429\"), TimeoutError(\"read timeout\"), ServiceUnavailable(\"503\"), \"你好，这是模型回答。\"])\n    answer = make_caller(llm)(\"你好\")\n    print(\"回答:\", answer, \"| 调用次数:\", llm.calls)\n    print(\"退避秒数(含 jitter):\", [round(s, 3) for s in slept])\n    assert answer.startswith(\"你好\") and llm.calls == 4 and len(slept) == 3\n    # 每次等待不超过当次窗口上限 1, 2, 4\n    assert slept[0] <= 1 and slept[1] <= 2 and slept[2] <= 4\n\n    print(\"== 400 参数错误：不重试 ==\")\n    llm2 = FakeLLM([BadRequest(\"prompt too long\"), \"不会走到这里\"])\n    try:\n        make_caller(llm2)(\"x\")\n    except BadRequest as exc:\n        print(\"立即抛出:\", exc, \"| 调用次数:\", llm2.calls)\n        assert llm2.calls == 1\n\n    print(\"== 一直限流：6 次后放弃，原样抛出 ==\")\n    llm3 = FakeLLM([RateLimitError(\"429\")] * 10)\n    try:\n        make_caller(llm3)(\"x\")\n    except RateLimitError:\n        print(\"放弃，调用次数:\", llm3.calls)\n        assert llm3.calls == 6\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "reraise-behavior",
+      "domain": "observe-errors",
+      "group": "reraise",
+      "level": "basic",
+      "title": "reraise 行为对比：RetryError、原始异常、兜底返回值",
+      "goal": "并排对比默认（抛 RetryError）、reraise=True（抛原始异常）、retry_error_callback（返回兜底值）三种耗尽后的失败形态。",
+      "result": {
+        "summary": "默认模式捕获到 RetryError（不是 UpstreamError），原始异常在 last_attempt 中；reraise=True 直接捕获 UpstreamError；retry_error_callback 返回字典兜底，不抛异常。",
+        "sample": "== 默认：包装为 RetryError ==\n类型: RetryError\n是否 UpstreamError: False\n原始异常: UpstreamError('上游挂了')\n尝试序号: 3\n== reraise=True：直接抛原始异常 ==\n类型: UpstreamError | 消息: 上游挂了\n== retry_error_callback：返回兜底值，不抛异常 ==\n返回: {'fallback': True, 'last_error': '上游挂了'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/reraise_behavior.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "默认模式",
+          "text": "耗尽后抛 RetryError（继承 Exception，但不是原始异常类型），调用方的 except UpstreamError 抓不到。"
+        },
+        {
+          "target": "reraise=True",
+          "text": "耗尽后重新抛出最后一次尝试的原始异常，调用方的异常处理无需改动，这是替换既有代码时最平滑的选项。官方文档也这样说明。"
+        },
+        {
+          "target": "retry_error_callback",
+          "text": "耗尽后调用并返回其结果，可用于降级兜底；它优先于抛异常。"
+        },
+        {
+          "target": "exc.last_attempt",
+          "text": "RetryError 持有最后一次 Future，.exception() 取回原始异常，.attempt_number 是尝试次数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义 RetryError 类型",
+          "how": "Retrying 的 retry_error_cls 参数可替换为自己的子类。"
+        },
+        {
+          "change": "兜底 + 记录",
+          "how": "在 retry_error_callback 里先写日志再返回降级值。"
+        }
+      ],
+      "limits": "reraise=True 时 retry_error_callback 是否生效、优先级请以你使用的版本实测为准；本示例没有同时设置两者。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "reraise",
+        "RetryError",
+        "retry_error_callback",
+        "失败收尾"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过。"
+      },
+      "related": [
+        "fixed-attempts-basic",
+        "retry-on-result",
+        "specific-exceptions"
+      ],
+      "code": "\"\"\"reraise 行为对比：默认 RetryError / reraise=True / retry_error_callback 兜底。\"\"\"\n\nfrom tenacity import RetryError, retry, stop_after_attempt\n\n\nclass UpstreamError(Exception):\n    pass\n\n\ndef zero(retry_state):\n    return 0\n\n\n@retry(stop=stop_after_attempt(3), wait=zero)\ndef default_mode():\n    raise UpstreamError(\"上游挂了\")\n\n\n@retry(stop=stop_after_attempt(3), wait=zero, reraise=True)\ndef reraise_mode():\n    raise UpstreamError(\"上游挂了\")\n\n\n@retry(\n    stop=stop_after_attempt(3),\n    wait=zero,\n    retry_error_callback=lambda rs: {\"fallback\": True, \"last_error\": str(rs.outcome.exception())},\n)\ndef fallback_mode():\n    raise UpstreamError(\"上游挂了\")\n\n\ndef main() -> None:\n    print(\"== 默认：包装为 RetryError ==\")\n    try:\n        default_mode()\n    except RetryError as exc:\n        print(\"类型:\", type(exc).__name__)\n        print(\"是否 UpstreamError:\", isinstance(exc, UpstreamError))\n        print(\"原始异常:\", repr(exc.last_attempt.exception()))\n        print(\"尝试序号:\", exc.last_attempt.attempt_number)\n        assert not isinstance(exc, UpstreamError)\n\n    print(\"== reraise=True：直接抛原始异常 ==\")\n    try:\n        reraise_mode()\n    except UpstreamError as exc:\n        print(\"类型:\", type(exc).__name__, \"| 消息:\", exc)\n    except RetryError:\n        raise AssertionError(\"不应是 RetryError\")\n\n    print(\"== retry_error_callback：返回兜底值，不抛异常 ==\")\n    out = fallback_mode()\n    print(\"返回:\", out)\n    assert out == {\"fallback\": True, \"last_error\": \"上游挂了\"}\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "retry-code-block",
+      "domain": "async-blocks",
+      "group": "block",
+      "level": "basic",
+      "title": "重试代码块：for attempt in Retrying + with attempt",
+      "goal": "不把代码包成函数，直接对一段代码块重试，共享外层变量；以及直接用 Retrying 实例调用函数。",
+      "result": {
+        "summary": "代码块第 3 次成功并写入外层变量 value；KeyError 因不在重试白名单立即冒泡；Retrying(reraise=True) 对函数调用 2 次后抛原始异常。",
+        "sample": "== 代码块第 3 次成功 ==\n  尝试 #1\n  尝试 #2\n  尝试 #3\nvalue = 成功于第 3 次 | log = ['尝试1', '尝试2', '尝试3']\n== 只对 OSError 重试，其他异常直接冒泡 ==\nKeyError 未被重试: '配置缺失'\n== 用 Retrying 实例直接调用函数，参数运行时决定 ==\nreraise 后得到原始异常: bad demo | 调用次数 2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/retry_code_block.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "for attempt in Retrying(...) / with attempt",
+          "text": "官方的『重试代码块』写法：with attempt 捕获异常并交给 tenacity 决定是否重试。"
+        },
+        {
+          "target": "attempt.retry_state.attempt_number",
+          "text": "块内可读取当前是第几次尝试。"
+        },
+        {
+          "target": "retryer(fn, *args)",
+          "text": "Retrying 实例本身可调用，策略参数可以是运行时变量（如 max_attempts）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "块内同时需要返回值",
+          "how": "见官方文档：在 with 块后用 attempt.retry_state.set_result(result) 配合 retry_if_result。"
+        }
+      ],
+      "limits": "代码块必须是幂等或可安全重复执行的；块外的副作用不会回滚。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "Retrying",
+        "代码块",
+        "with attempt"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过。"
+      },
+      "related": [
+        "async-retry",
+        "fixed-attempts-basic",
+        "specific-exceptions"
+      ],
+      "code": "\"\"\"重试代码块：for attempt in Retrying(...) + with attempt，不必包成函数，可共享外层变量。\"\"\"\n\nfrom tenacity import RetryError, Retrying, retry_if_exception_type, stop_after_attempt, wait_fixed\n\n\ndef main() -> None:\n    log: list[str] = []\n    value = None\n\n    print(\"== 代码块第 3 次成功 ==\")\n    for attempt in Retrying(stop=stop_after_attempt(5), wait=wait_fixed(0)):\n        with attempt:\n            n = attempt.retry_state.attempt_number\n            log.append(f\"尝试{n}\")\n            print(f\"  尝试 #{n}\")\n            if n < 3:\n                raise ConnectionError(\"暂时不可用\")\n            value = f\"成功于第 {n} 次\"\n    print(\"value =\", value, \"| log =\", log)\n    assert value == \"成功于第 3 次\"\n\n    print(\"== 只对 OSError 重试，其他异常直接冒泡 ==\")\n    try:\n        for attempt in Retrying(stop=stop_after_attempt(3), retry=retry_if_exception_type(OSError)):\n            with attempt:\n                raise KeyError(\"配置缺失\")\n    except KeyError as exc:\n        print(\"KeyError 未被重试:\", exc)\n\n    print(\"== 用 Retrying 实例直接调用函数，参数运行时决定 ==\")\n    max_attempts = 2\n    calls = {\"n\": 0}\n\n    def never_good(x):\n        calls[\"n\"] += 1\n        raise ValueError(f\"bad {x}\")\n\n    retryer = Retrying(stop=stop_after_attempt(max_attempts), reraise=True)\n    try:\n        retryer(never_good, \"demo\")\n    except ValueError as exc:\n        print(\"reraise 后得到原始异常:\", exc, \"| 调用次数\", calls[\"n\"])\n        assert calls[\"n\"] == 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "retry-on-result",
+      "domain": "what-to-retry",
+      "group": "result",
+      "level": "standard",
+      "title": "按返回值重试：轮询直到有效，TryAgain 主动重试，耗尽后返回兜底",
+      "goal": "用 retry_if_result 在『没抛异常但结果无效』时重试；用 raise TryAgain 主动要求再试；用 retry_error_callback 在耗尽后返回最后一次结果。",
+      "result": {
+        "summary": "轮询函数返回 None、''、'  ' 后第 4 次拿到 READY；TryAgain 函数第 3 次返回；never_true 重试 3 次后返回 False 而不是抛 RetryError。",
+        "sample": "== retry_if_result ==\n  轮询 #1 -> None\n  轮询 #2 -> ''\n  轮询 #3 -> '  '\n  轮询 #4 -> 'READY'\n最终值: READY\n== TryAgain ==\n结果: 3 调用次数 3\n== retry_error_callback ==\n耗尽后返回: False\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/retry_on_result.py",
+      "input": "无；队列 [None, '', '  ', 'READY'] 模拟轮询状态。",
+      "explain": [
+        {
+          "target": "retry_if_result(is_blank)",
+          "text": "谓词返回 True 时重试。默认的异常重试条件被替换了，所以此时抛异常不会重试。"
+        },
+        {
+          "target": "raise TryAgain",
+          "text": "官方提供的显式重试信号，不会作为错误向外暴露。"
+        },
+        {
+          "target": "retry_error_callback=last_value",
+          "text": "耗尽时调用该回调并返回其返回值，不再抛 RetryError；官方文档用同样方式返回最后一次结果。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "异常与结果都重试",
+          "how": "retry=retry_if_exception_type() | retry_if_result(is_blank)。"
+        },
+        {
+          "change": "改为失败时返回默认值",
+          "how": "retry_error_callback=lambda rs: DEFAULT。"
+        }
+      ],
+      "limits": "只写 retry_if_result 会让异常不再被重试（retry 条件被替换），需要时显式用 | 合并。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "retry_if_result",
+        "TryAgain",
+        "retry_error_callback",
+        "轮询"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过。"
+      },
+      "related": [
+        "stop-wait-combo",
+        "reraise-behavior",
+        "llm-invalid-output-retry"
+      ],
+      "code": "\"\"\"按返回值重试：对\"结果不合格\"而非\"抛异常\"的场景重试。\n\n两种写法：\n1. retry_if_result(predicate)：结果满足谓词就重试\n2. 函数内 raise TryAgain：主动要求重试\n并演示耗尽后用 retry_error_callback 返回最后一次结果。\n\"\"\"\n\nfrom tenacity import (\n    TryAgain,\n    retry,\n    retry_if_result,\n    stop_after_attempt,\n)\n\nqueue = [None, \"\", \"  \", \"READY\"]\nidx = {\"i\": 0}\n\n\ndef is_blank(value) -> bool:\n    return value is None or (isinstance(value, str) and not value.strip())\n\n\n@retry(\n    retry=retry_if_result(is_blank),\n    stop=stop_after_attempt(6),\n    wait=lambda retry_state: 0,\n)\ndef poll_status() -> str | None:\n    value = queue[min(idx[\"i\"], len(queue) - 1)]\n    idx[\"i\"] += 1\n    print(f\"  轮询 #{idx['i']} -> {value!r}\")\n    return value\n\n\ntries = {\"n\": 0}\n\n\n@retry(stop=stop_after_attempt(5), wait=lambda retry_state: 0)\ndef raise_try_again() -> int:\n    tries[\"n\"] += 1\n    if tries[\"n\"] < 3:\n        raise TryAgain  # 不是错误，只是\"再来一次\"\n    return tries[\"n\"]\n\n\ndef last_value(retry_state):\n    \"\"\"重试耗尽后返回最后一次的结果，而不是抛 RetryError。\"\"\"\n    return retry_state.outcome.result()\n\n\n@retry(\n    retry=retry_if_result(lambda v: v is False),\n    stop=stop_after_attempt(3),\n    retry_error_callback=last_value,\n    wait=lambda retry_state: 0,\n)\ndef never_true() -> bool:\n    return False\n\n\ndef main() -> None:\n    print(\"== retry_if_result ==\")\n    value = poll_status()\n    print(\"最终值:\", value)\n    assert value == \"READY\" and idx[\"i\"] == 4\n\n    print(\"== TryAgain ==\")\n    print(\"结果:\", raise_try_again(), \"调用次数\", tries[\"n\"])\n    assert tries[\"n\"] == 3\n\n    print(\"== retry_error_callback ==\")\n    print(\"耗尽后返回:\", never_true())\n    assert never_true() is False\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "specific-exceptions",
+      "domain": "what-to-retry",
+      "group": "exception",
+      "level": "basic",
+      "title": "只对特定异常重试：网络错误重试，业务错误立即抛出",
+      "goal": "用 retry_if_exception_type 白名单与 retry_if_not_exception_type 黑名单控制哪些异常触发重试。",
+      "result": {
+        "summary": "ConnectionError 重试到第 3 次成功；ValueError 与自定义 ClientError 只调用 1 次就原样抛出；非 ClientError 的其他异常重试后恢复。",
+        "sample": "网络错误: data 调用次数 3\nValueError 立即抛出: 参数非法，重试没有意义 调用次数 1\nClientError 不重试，调用次数 1\n非 ClientError 都重试: recovered 调用次数 3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/specific_exceptions.py",
+      "input": "无；通过 kind 参数选择触发哪类异常。",
+      "explain": [
+        {
+          "target": "retry_if_exception_type((ConnectionError, TimeoutError))",
+          "text": "白名单：只有命中的异常才重试，其余异常直接向上传播（配合 reraise=True 则是原始异常）。"
+        },
+        {
+          "target": "retry_if_not_exception_type(ClientError)",
+          "text": "黑名单：除 ClientError 外全部重试，对应官方文档中『立即抛出 ClientError』的写法。"
+        },
+        {
+          "target": "wait=lambda retry_state: 0",
+          "text": "wait 可以是接收 retry_state 并返回秒数的普通函数，用于演示时去掉等待。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按异常消息过滤",
+          "how": "retry_if_exception_message(match=r'timeout')。"
+        },
+        {
+          "change": "按属性过滤",
+          "how": "retry_if_exception(lambda e: getattr(e, 'status_code', 0) >= 500)，见 HTTP 案例。"
+        }
+      ],
+      "limits": "默认策略对所有 Exception 重试，务必显式收窄；不要把 KeyboardInterrupt 等 BaseException 纳入重试。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "retry_if_exception_type",
+        "retry_if_not_exception_type",
+        "异常过滤"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过。"
+      },
+      "related": [
+        "http-local-server-flaky",
+        "reraise-behavior",
+        "retry-on-result"
+      ],
+      "code": "\"\"\"只对特定异常重试：网络类异常重试，业务错误（ValueError）立即抛出。\"\"\"\n\nfrom tenacity import (\n    retry,\n    retry_if_exception_type,\n    retry_if_not_exception_type,\n    stop_after_attempt,\n)\n\ncalls = {\"n\": 0}\n\n\n@retry(\n    retry=retry_if_exception_type((ConnectionError, TimeoutError)),\n    stop=stop_after_attempt(4),\n    wait=lambda retry_state: 0,  # 不等待，示例更快\n    reraise=True,\n)\ndef fetch(kind: str) -> str:\n    calls[\"n\"] += 1\n    if kind == \"network\" and calls[\"n\"] < 3:\n        raise ConnectionError(\"连接被重置\")\n    if kind == \"bad_input\":\n        raise ValueError(\"参数非法，重试没有意义\")\n    return \"data\"\n\n\nclass ClientError(Exception):\n    \"\"\"4xx 类客户端错误，不应重试。\"\"\"\n\n\n@retry(\n    retry=retry_if_not_exception_type(ClientError),\n    stop=stop_after_attempt(3),\n    wait=lambda retry_state: 0,\n    reraise=True,\n)\ndef other_errors_retry(kind: str) -> str:\n    calls[\"n\"] += 1\n    if kind == \"client\":\n        raise ClientError(\"400\")\n    if calls[\"n\"] < 3:\n        raise RuntimeError(\"服务端临时错误\")\n    return \"recovered\"\n\n\ndef main() -> None:\n    calls[\"n\"] = 0\n    print(\"网络错误:\", fetch(\"network\"), \"调用次数\", calls[\"n\"])\n    assert calls[\"n\"] == 3\n\n    calls[\"n\"] = 0\n    try:\n        fetch(\"bad_input\")\n    except ValueError as exc:\n        print(\"ValueError 立即抛出:\", exc, \"调用次数\", calls[\"n\"])\n        assert calls[\"n\"] == 1\n\n    calls[\"n\"] = 0\n    try:\n        other_errors_retry(\"client\")\n    except ClientError:\n        print(\"ClientError 不重试，调用次数\", calls[\"n\"])\n        assert calls[\"n\"] == 1\n\n    calls[\"n\"] = 0\n    print(\"非 ClientError 都重试:\", other_errors_retry(\"server\"), \"调用次数\", calls[\"n\"])\n    assert calls[\"n\"] == 3\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "statistics-retry-with",
+      "domain": "common",
+      "group": "runtime",
+      "level": "standard",
+      "title": "读重试统计、用 retry_with 临时改策略",
+      "goal": "通过 func.retry.statistics 读取尝试次数等统计；用 func.retry_with(...) 得到改了策略的新包装函数而不影响原函数。",
+      "result": {
+        "summary": "失败函数统计 attempt_number=3，成功路径为 2；retry_with(stop=stop_after_attempt(4)) 得到的新函数尝试 4 次，原函数仍为 3 次。",
+        "sample": "== statistics（最近一次调用） ==\nattempt_number: 3\nkeys: ['attempt_number', 'delay_since_first_attempt', 'idle_for', 'start_time']\n== 成功路径的 statistics ==\nattempt_number: 2\n== retry_with：得到一个改了 stop 的新包装函数 ==\n新包装函数 attempt_number: 4\n== 原函数策略不变 ==\n原函数仍为 3 次\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/statistics_retry_with.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "func.retry.statistics",
+          "text": "官方文档的统计入口；9.2.1 中包含 attempt_number、delay_since_first_attempt、idle_for、start_time。"
+        },
+        {
+          "target": "func.retry_with(stop=...)",
+          "text": "返回覆盖了指定参数的新包装函数，原函数不变。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "把统计上报到监控",
+          "how": "在调用后读取 statistics['attempt_number'] 发送到指标系统。"
+        }
+      ],
+      "limits": "statistics 是线程局部（thread-local）语义的最近一次调用统计，并发场景下请在同一线程读取。该示例在 tenacity 8.5.0 下 KeyError，版本差异见 VERIFY。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-github"
+      ],
+      "tags": [
+        "statistics",
+        "retry_with",
+        "运行时",
+        "统计"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 在 9.2.1 实跑通过；8.5.0 下 KeyError。"
+      },
+      "related": [
+        "before-after-logging",
+        "fixed-attempts-basic",
+        "reraise-behavior"
+      ],
+      "code": "\"\"\"运行时调整与统计：func.retry.statistics、retry_with 覆盖参数。\"\"\"\n\nfrom tenacity import RetryError, retry, stop_after_attempt, wait_none\n\n\nclass Boom(Exception):\n    pass\n\n\n@retry(stop=stop_after_attempt(3), wait=wait_none())\ndef always_boom():\n    raise Boom(\"x\")\n\n\n_state = {\"n\": 0}\n\n\n@retry(stop=stop_after_attempt(5), wait=wait_none())\ndef succeeds_on_second():\n    _state[\"n\"] += 1\n    if _state[\"n\"] < 2:\n        raise Boom(\"first\")\n    return \"ok\"\n\n\ndef main() -> None:\n    print(\"== statistics（最近一次调用） ==\")\n    try:\n        always_boom()\n    except RetryError:\n        pass\n    stats = dict(always_boom.retry.statistics)\n    print(\"attempt_number:\", stats[\"attempt_number\"])\n    print(\"keys:\", sorted(stats))\n    assert stats[\"attempt_number\"] == 3\n\n    print(\"== 成功路径的 statistics ==\")\n    succeeds_on_second()\n    print(\"attempt_number:\", succeeds_on_second.retry.statistics[\"attempt_number\"])\n    assert succeeds_on_second.retry.statistics[\"attempt_number\"] == 2\n\n    print(\"== retry_with：得到一个改了 stop 的新包装函数 ==\")\n    # retry_with 返回新的包装函数，统计保存在新对象上，不影响原函数\n    wrapped = always_boom.retry_with(stop=stop_after_attempt(4))\n    try:\n        wrapped()\n    except RetryError:\n        pass\n    print(\"新包装函数 attempt_number:\", wrapped.retry.statistics[\"attempt_number\"])\n    assert wrapped.retry.statistics[\"attempt_number\"] == 4\n\n    print(\"== 原函数策略不变 ==\")\n    try:\n        always_boom()\n    except RetryError:\n        pass\n    assert always_boom.retry.statistics[\"attempt_number\"] == 3\n    print(\"原函数仍为 3 次\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stop-wait-combo",
+      "domain": "stop-wait",
+      "group": "combine",
+      "level": "standard",
+      "title": "stop / wait / retry 组合：用 | 与 + 拼出完整重试策略",
+      "goal": "stop_any（|）、wait 相加（+）、retry 条件相或（|）三种组合，在同一函数里同时处理异常与无效返回值。",
+      "result": {
+        "summary": "函数第 1 次抛 IOError、第 2 次返回 None、第 3 次返回有效值，被 retry_if_exception_type | retry_if_result 一并重试；另一段验证 stop_after_delay 先于 100 次上限触发。",
+        "sample": "== 异常 + None 混合 ==\n  第 1 次调用\n  第 2 次调用\n  第 3 次调用\n第 3 次得到有效结果\n== stop_after_delay 先于次数触发 ==\n因 stop_after_delay 放弃：远少于 100 次（实际 3 次，随机时序略有差异），耗时 < 1s\nPASS\n（第二段调用次数取决于 sleep 时序，示例只断言 <100 且耗时 <1s）"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tenacity==9.2.1"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tenacity"
+      ],
+      "run": "python examples/stop_wait_combo.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "stop_after_attempt(5) | stop_after_delay(0.3)",
+          "text": "任一条件满足即停止，官方文档的组合写法。"
+        },
+        {
+          "target": "wait_fixed(0.01) + wait_random(0, 0.01)",
+          "text": "wait 对象相加表示等待时间相加：固定基础 + 随机抖动。"
+        },
+        {
+          "target": "retry_if_exception_type(IOError) | retry_if_result(is_none)",
+          "text": "重试条件相或：抛 IOError 或返回 None 都重试。"
+        },
+        {
+          "target": "Retrying(...)(fn)",
+          "text": "不用装饰器，直接构造 Retrying 对象调用函数，策略可在运行时拼装。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成『两者都满足才重试』",
+          "how": "用 & 或 retry_all(...)。"
+        },
+        {
+          "change": "分阶段退避",
+          "how": "wait_chain(wait_fixed(1), wait_fixed(3), wait_fixed(9)) 依次使用。"
+        }
+      ],
+      "limits": "stop_after_delay 依赖真实时钟，调用次数在不同机器上会有差异；示例只断言上下界。",
+      "refs": [
+        "tenacity-docs",
+        "tenacity-api"
+      ],
+      "tags": [
+        "stop_any",
+        "wait 相加",
+        "retry_if_result",
+        "组合策略"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑通过（多次运行时第二段调用次数会浮动，断言区间稳定）。"
+      },
+      "related": [
+        "fixed-attempts-basic",
+        "exponential-backoff",
+        "retry-on-result"
+      ],
+      "code": "\"\"\"stop / wait / retry 组合：| 与 + 运算符。\n\n- stop_after_attempt(5) | stop_after_delay(0.3)：任一满足即停\n- wait_fixed(0.01) + wait_random(0, 0.01)：固定 + 抖动\n- retry_if_exception_type(IOError) | retry_if_result(is_none)：异常或返回 None 都重试\n\"\"\"\n\nimport random\nimport time\n\nfrom tenacity import (\n    RetryError,\n    Retrying,\n    retry,\n    retry_if_exception_type,\n    retry_if_result,\n    stop_after_attempt,\n    stop_after_delay,\n    wait_fixed,\n    wait_random,\n)\n\nrandom.seed(0)\nstate = {\"n\": 0}\n\n\ndef is_none(value) -> bool:\n    return value is None\n\n\n@retry(\n    stop=stop_after_attempt(5) | stop_after_delay(0.3),\n    wait=wait_fixed(0.01) + wait_random(0, 0.01),\n    retry=retry_if_exception_type(IOError) | retry_if_result(is_none),\n)\ndef mixed_failures() -> str:\n    state[\"n\"] += 1\n    n = state[\"n\"]\n    print(f\"  第 {n} 次调用\")\n    if n == 1:\n        raise IOError(\"磁盘繁忙\")\n    if n == 2:\n        return None  # 触发 retry_if_result\n    return \"第 3 次得到有效结果\"\n\n\ndef main() -> None:\n    print(\"== 异常 + None 混合 ==\")\n    print(mixed_failures())\n    assert state[\"n\"] == 3\n\n    print(\"== stop_after_delay 先于次数触发 ==\")\n    t0 = time.monotonic()\n    slow_calls = {\"n\": 0}\n    retryer = Retrying(\n        stop=stop_after_attempt(100) | stop_after_delay(0.1),\n        wait=wait_fixed(0.03),\n    )\n\n    def always_fail():\n        slow_calls[\"n\"] += 1\n        raise IOError(\"always\")\n\n    try:\n        retryer(always_fail)\n    except RetryError:\n        elapsed = time.monotonic() - t0\n        print(f\"因 stop_after_delay 放弃：远少于 100 次（实际 {slow_calls['n']} 次，随机时序略有差异），耗时 < 1s\")\n        assert slow_calls[\"n\"] < 100 and 0.1 <= elapsed < 1.0\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 14,
+    "local": 12,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 2,
+    "partial": 0
+  }
+}

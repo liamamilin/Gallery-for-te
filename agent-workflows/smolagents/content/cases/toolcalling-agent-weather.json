@@ -1,0 +1,73 @@
+{
+  "id": "toolcalling-agent-weather",
+  "domain": "agents",
+  "group": "toolcalling",
+  "level": "basic",
+  "title": "用 ToolCallingAgent 查本地天气工具",
+  "goal": "体验 JSON 工具调用范式：自定义 get_weather，让 ToolCallingAgent 查 Shanghai 天气并中文总结。",
+  "result": {
+    "summary": "Agent 调用 get_weather 后输出含温度与天气状况的中文摘要。",
+    "sample": "上海当前天气为 22°C，多云。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -r requirements.txt"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "smolagents",
+    "openai"
+  ],
+  "run": "python examples/toolcalling_agent_weather.py",
+  "input": "固定任务：查询 Shanghai 天气并一句中文总结。",
+  "explain": [
+    {
+      "target": "ToolCallingAgent",
+      "text": "用模型原生/模拟的 JSON tool call，不执行任意 Python，适合原子工具调度。"
+    },
+    {
+      "target": "@tool get_weather",
+      "text": "本地字典假数据，避免外网；函数需类型注解与 Args 文档字符串。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "接真实天气 API",
+      "how": "改 get_weather 内部请求，保留同名参数与返回字符串。"
+    },
+    {
+      "change": "改城市",
+      "how": "扩展 _WEATHER 字典并改 task 中的城市名。"
+    }
+  ],
+  "limits": "工具调用质量依赖模型；小模型可能参数格式出错。天气数据为演示假数据。",
+  "refs": [
+    "guided-tour",
+    "agents-ref",
+    "tools-ref"
+  ],
+  "tags": [
+    "ToolCallingAgent",
+    "tool",
+    "天气"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 ToolCallingAgent 调用 get_weather 得「上海当前天气为 22°C，多云。」",
+    "evidence": "research/runs/toolcalling_agent_weather.txt"
+  },
+  "related": [
+    "custom-tool-decorator",
+    "first-code-agent"
+  ]
+}

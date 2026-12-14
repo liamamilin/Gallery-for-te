@@ -1,0 +1,73 @@
+{
+  "id": "settings-from-env",
+  "domain": "behavior",
+  "group": "env",
+  "level": "standard",
+  "title": "用 pydantic-settings 把环境变量解析成类型化配置",
+  "goal": "定义 AppSettings，读取带前缀的环境变量（支持 bool/int/list），并校验端口范围。",
+  "result": {
+    "summary": "字符串环境变量被转为 bool/int/list；非法端口报 less_than_equal。",
+    "sample": "debug=True port=4201 allowed_hosts=['example.com', 'api.example.com']\ninit 覆盖: 9000\n非法端口: less_than_equal"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic pydantic-settings"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic",
+    "pydantic-settings"
+  ],
+  "run": "python examples/settings_from_env.py",
+  "input": "脚本内部通过 os.environ 自行设置环境变量；也支持当前目录 .env 文件。",
+  "explain": [
+    {
+      "target": "BaseSettings",
+      "text": "来自独立包 pydantic-settings，而非 pydantic 本体。"
+    },
+    {
+      "target": "env_prefix",
+      "text": "仅读取 MYAPP_ 开头的变量。"
+    },
+    {
+      "target": "list 字段",
+      "text": "环境变量用 JSON 数组表示。"
+    },
+    {
+      "target": "优先级",
+      "text": "初始化参数 > 环境变量 > .env > 默认值。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "使用 .env",
+      "how": "在项目根目录放 .env，保留 env_file 设置。"
+    },
+    {
+      "change": "嵌套配置",
+      "how": "设置 env_nested_delimiter='__'。"
+    }
+  ],
+  "limits": "需额外安装 pydantic-settings；密钥类字段建议使用 SecretStr。",
+  "refs": [
+    "settings",
+    "pypi-settings"
+  ],
+  "tags": [
+    "BaseSettings",
+    "环境变量",
+    "配置"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。 依赖额外安装 pydantic-settings 2.16.4。",
+    "evidence": "reports/VERIFY.md#settings-from-env"
+  },
+  "related": [
+    "config-dict-strict-forbid"
+  ]
+}

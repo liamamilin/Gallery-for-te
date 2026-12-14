@@ -1,0 +1,72 @@
+{
+  "id": "basic-pydantic-extract",
+  "domain": "extraction",
+  "group": "extract",
+  "level": "basic",
+  "title": "从短文本抽出经 Pydantic 校验的联系人字段",
+  "goal": "作为文档提取域的基础入口：用 with_structured_output(Contact) 从中文邮件样例抽出 name/email/phone，缺失字段为 null。",
+  "result": {
+    "summary": "终端打印经 Pydantic 校验的联系人 JSON。",
+    "sample": "{\"name\":\"林沫\",\"email\":\"lin@example.com\",\"phone\":null}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-openai pydantic"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": []
+  },
+  "packages": [
+    "langchain-openai",
+    "pydantic"
+  ],
+  "run": "python examples/basic_pydantic_extract.py",
+  "input": "固定中文邮件样例：「你好，我是林沫，邮箱 lin@example.com，电话未提供。」",
+  "explain": [
+    {
+      "target": "Contact(BaseModel)",
+      "text": "用可空字段描述抽取目标；缺失信息应为 null，而不是模型编造。"
+    },
+    {
+      "target": "with_structured_output(Contact, method='json_schema')",
+      "text": "按 JSON Schema 约束模型输出形状，返回已校验的 Pydantic 实例。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加公司字段",
+      "how": "在 Contact 加 company: str | None = Field(...)，并更新 system 提示。"
+    },
+    {
+      "change": "换成自己的邮件正文",
+      "how": "修改脚本中的 text 字符串或从文件读入。"
+    }
+  ],
+  "limits": "结构化输出只约束形状；业务真实性仍需人工或规则核对。本地 qwen3.5 带 thinking，需足够 max_tokens，否则可能空 content。",
+  "refs": [
+    "structured-output",
+    "openai",
+    "pydantic"
+  ],
+  "tags": [
+    "结构化输出",
+    "Pydantic",
+    "联系人",
+    "提取"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 用 Ollama qwen3.5:9b-mlx + with_structured_output(json_schema) 实跑通过",
+    "evidence": "{\"name\":\"林沫\",\"email\":\"lin@example.com\",\"phone\":null}"
+  },
+  "related": [
+    "classify-ticket-literal",
+    "summarize-fixed-bullets"
+  ]
+}

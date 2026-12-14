@@ -1,0 +1,65 @@
+{
+  "id": "checkpoint-thread-memory",
+  "domain": "persistence",
+  "group": "memory",
+  "level": "basic",
+  "title": "用 InMemorySaver 在同一 thread 跨两次 invoke 记住笔记",
+  "goal": "演示 checkpointer + thread_id：第一次写入事实，第二次「回忆」读到累加的 notes。",
+  "result": {
+    "summary": "第一行确认记住；第二行回忆出已存事实；notes 列表含该事实。",
+    "sample": "已记住:用户叫林沫\\n回忆:用户叫林沫\\nnotes=['用户叫林沫']"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/checkpoint_thread_memory.py",
+  "input": "固定两轮：记住:用户叫林沫 → 请回忆；同一 thread_id。",
+  "explain": [
+    {
+      "target": "InMemorySaver",
+      "text": "compile(checkpointer=InMemorySaver()) 后，状态按 thread_id 持久在进程内。"
+    },
+    {
+      "target": "Annotated + operator.add",
+      "text": "notes 用 reducer 累加；第二次 invoke 传入 notes=[] 不会抹掉 checkpoint 中已有列表。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "跨进程持久化",
+      "how": "换成 SqliteSaver / PostgresSaver，并固定同一 thread_id。"
+    },
+    {
+      "change": "对话消息记忆",
+      "how": "状态改为 messages + add_messages，节点追加 Human/AI 消息。"
+    }
+  ],
+  "limits": "InMemorySaver 仅进程内有效，重启即丢；本例无 LLM。",
+  "refs": [
+    "langgraph",
+    "persistence"
+  ],
+  "tags": [
+    "checkpoint",
+    "InMemorySaver",
+    "thread_id",
+    "记忆"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "InMemorySaver 同 thread 两轮通过"
+  },
+  "related": [
+    "interrupt-approve-refund",
+    "stream-updates"
+  ]
+}

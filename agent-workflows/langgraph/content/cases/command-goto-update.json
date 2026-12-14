@@ -1,0 +1,66 @@
+{
+  "id": "command-goto-update",
+  "domain": "routing",
+  "group": "command",
+  "level": "standard",
+  "title": "在节点内用 Command(goto, update) 跳转高低分路径",
+  "goal": "triage 节点根据 score 返回 Command：同时更新 tag 并 goto high_path 或 low_path。",
+  "result": {
+    "summary": "高分走 HIGH，低分走 LOW，两行结果。",
+    "sample": "HIGH|high|92\\nLOW|low|40"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/command_goto_update.py",
+  "input": "两次 invoke：score=92 与 score=40。",
+  "explain": [
+    {
+      "target": "Command(goto=..., update=...)",
+      "text": "节点可不经静态条件边，直接声明下一跳并附带状态增量。"
+    },
+    {
+      "target": "无 triage 出边",
+      "text": "triage 只靠 Command.goto；high_path/low_path 再连到 END。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加中档路径",
+      "how": "score 区间再分 mid_path，扩展 Command Literal。"
+    },
+    {
+      "change": "与 interrupt 组合",
+      "how": "高分路径前先 interrupt 审批，再 Command(resume) 继续。"
+    }
+  ],
+  "limits": "goto 目标必须是已注册节点名；复杂图仍可用条件边与 Command 混用。",
+  "refs": [
+    "langgraph",
+    "send-command",
+    "graph-api"
+  ],
+  "tags": [
+    "Command",
+    "goto",
+    "路由",
+    "无 Key"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "Command(goto,update) 高低分路径通过"
+  },
+  "related": [
+    "conditional-intent-router",
+    "interrupt-approve-refund"
+  ]
+}

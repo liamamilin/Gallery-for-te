@@ -1,0 +1,69 @@
+{
+  "id": "client-list-tools",
+  "domain": "client",
+  "group": "discover",
+  "level": "basic",
+  "title": "列出远程 Server 上的全部工具与 inputSchema",
+  "goal": "在调用前先发现 Server 暴露了哪些工具，以及每个参数的 JSON Schema，供 UI 或模型使用。",
+  "result": {
+    "summary": "打印计算器 Server 的四个工具名、描述与 inputSchema。",
+    "sample": "共 4 个工具：\n- add: 两数相加。\n  inputSchema: {\"type\": \"object\", \"properties\": {\"a\": {\"type\": \"number\"}, \"b\": {\"type\": \"number\"}}, \"required\": [\"a\", \"b\"]}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install mcp==2.3.0"
+    ],
+    "env": [],
+    "files": [
+      "examples/_servers/calculator_server.py"
+    ]
+  },
+  "packages": [
+    "mcp"
+  ],
+  "run": "python examples/client_list_tools.py",
+  "input": "无用户输入；stdio 连接 calculator_server。",
+  "explain": [
+    {
+      "target": "list_tools",
+      "text": "返回 ListToolsResult；工具定义在 .tools，含 name、description、input_schema。"
+    },
+    {
+      "target": "input_schema",
+      "text": "由 Server 端函数类型注解自动生成，无需手写 JSON Schema。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "分页拉取",
+      "how": "循环 list_tools(cursor=...) 直到 next_cursor 为 None（MCPServer 通常一页返回全部）。"
+    },
+    {
+      "change": "展示 title",
+      "how": "优先用 tool.title，否则用 tool.name；或用 mcp.shared.metadata_utils.get_display_name。"
+    }
+  ],
+  "limits": "仅发现元数据，不执行工具。",
+  "refs": [
+    "client",
+    "servers-tools"
+  ],
+  "tags": [
+    "list_tools",
+    "Client",
+    "发现",
+    "schema"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+    "evidence": "research/VERIFY.md#client-list-tools"
+  },
+  "related": [
+    "client-call-tool",
+    "multi-tool-calculator",
+    "stdio-echo-tool-server"
+  ]
+}

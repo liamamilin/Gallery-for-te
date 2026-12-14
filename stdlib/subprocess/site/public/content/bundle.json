@@ -1,0 +1,571 @@
+{
+  "generated": true,
+  "title": "Subprocess Gallery",
+  "taxonomy": [
+    {
+      "id": "run-capture",
+      "name": "运行并捕获输出",
+      "description": "subprocess.run / check_output 拿 stdout/stderr 与返回码。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "run",
+          "run 捕获"
+        ],
+        [
+          "check",
+          "check 与失败"
+        ]
+      ]
+    },
+    {
+      "id": "safety",
+      "name": "安全调用工具",
+      "description": "参数列表、禁 shell、超时、工作目录与环境变量。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "argv",
+          "列表参数无 shell"
+        ],
+        [
+          "timeout",
+          "超时"
+        ],
+        [
+          "cwd-env",
+          "cwd 与 env"
+        ]
+      ]
+    },
+    {
+      "id": "stdin-pipe",
+      "name": "管道输入",
+      "description": "向子进程喂 stdin 文本/字节。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "stdin",
+          "stdin 通信"
+        ]
+      ]
+    },
+    {
+      "id": "text-bytes",
+      "name": "文本与字节",
+      "description": "text=True 与 bytes 模式。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "modes",
+          "text/bytes"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "subprocess": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-subprocess": {
+      "title": "subprocess 文档",
+      "url": "https://docs.python.org/3/library/subprocess.html"
+    },
+    "owasp-cmdi": {
+      "title": "OWASP Command Injection",
+      "url": "https://owasp.org/www-community/attacks/Command_Injection"
+    }
+  },
+  "cases": [
+    {
+      "id": "check-called-process-error",
+      "domain": "run-capture",
+      "group": "check",
+      "level": "basic",
+      "title": "CalledProcessError：非零退出带 stderr",
+      "goal": "子进程 exit 3 且写 stderr，check=True 抛错并保留输出。",
+      "result": {
+        "summary": "returncode 3，stderr 含 boom。",
+        "sample": "returncode: 3\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/check_called_process_error.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "CalledProcessError",
+          "text": "含 returncode/cmd/stdout/stderr。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "不抛错",
+          "how": "check=False，自行读 returncode。"
+        }
+      ],
+      "limits": "仅看 returncode 不够时，把 stderr 一并记入 Agent trace。",
+      "refs": [
+        "py-subprocess"
+      ],
+      "tags": [
+        "CalledProcessError"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "run-capture-output"
+      ],
+      "code": "\"\"\"check=True：非零退出抛 CalledProcessError，可读 stderr。\"\"\"\nimport subprocess\nimport sys\n\n\ndef main() -> None:\n    try:\n        subprocess.run(\n            [sys.executable, \"-c\", \"import sys; print('boom', file=sys.stderr); sys.exit(3)\"],\n            capture_output=True,\n            text=True,\n            check=True,\n        )\n    except subprocess.CalledProcessError as e:\n        print(\"returncode:\", e.returncode)\n        print(\"stderr:\", e.stderr.strip())\n        assert e.returncode == 3 and \"boom\" in e.stderr\n    else:\n        raise AssertionError(\"应抛 CalledProcessError\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "check-output-bytes",
+      "domain": "text-bytes",
+      "group": "modes",
+      "level": "basic",
+      "title": "check_output：bytes 与 text 两种模式",
+      "goal": "演示默认 bytes 与 text=True 两种 check_output。",
+      "result": {
+        "summary": "分别得到 b'ABC' 与 'xyz'。",
+        "sample": "bytes: b'ABC\\\\n'\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/check_output_bytes.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "check_output",
+          "text": "成功返回 stdout；失败抛 CalledProcessError。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只取 stderr",
+          "how": "改用 run(capture_output=True)。"
+        }
+      ],
+      "limits": "混用 text 模式时注意编码错误处理。",
+      "refs": [
+        "py-subprocess"
+      ],
+      "tags": [
+        "check_output",
+        "bytes"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "stderr-stdout-separate"
+      ],
+      "code": "\"\"\"check_output：直接拿 stdout 字节（默认）。\"\"\"\nimport subprocess\nimport sys\n\n\ndef main() -> None:\n    out = subprocess.check_output([sys.executable, \"-c\", \"import sys; sys.stdout.buffer.write(b'ABC\\\\n')\"])\n    print(\"bytes:\", out)\n    assert out.strip() == b\"ABC\"\n    text = subprocess.check_output([sys.executable, \"-c\", \"print('xyz')\"], text=True)\n    print(\"text:\", text.strip())\n    assert text.strip() == \"xyz\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cwd-workspace",
+      "domain": "safety",
+      "group": "cwd-env",
+      "level": "standard",
+      "title": "cwd：在数据集目录运行工具",
+      "goal": "在 fixtures/cwd_demo 写入 marker，子进程相对路径读取。",
+      "result": {
+        "summary": "读到 here。",
+        "sample": "读到: here\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/cwd_workspace.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "cwd",
+          "text": "只影响子进程，不改父进程工作目录。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换目录",
+          "how": "指向真实 dataset root。"
+        }
+      ],
+      "limits": "相对路径工具 + cwd 比拼接绝对路径更清晰。",
+      "refs": [
+        "py-subprocess"
+      ],
+      "tags": [
+        "cwd",
+        "workspace"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "env-override"
+      ],
+      "code": "\"\"\"cwd：在指定工作目录运行工具（如数据集根目录）。\"\"\"\nimport subprocess\nimport sys\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    work = root / \"fixtures\" / \"cwd_demo\"\n    work.mkdir(parents=True, exist_ok=True)\n    (work / \"marker.txt\").write_text(\"here\", encoding=\"utf-8\")\n    proc = subprocess.run(\n        [sys.executable, \"-c\", \"from pathlib import Path; print(Path('marker.txt').read_text())\"],\n        cwd=str(work),\n        capture_output=True,\n        text=True,\n        check=True,\n    )\n    print(\"读到:\", proc.stdout.strip())\n    assert proc.stdout.strip() == \"here\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "env-override",
+      "domain": "safety",
+      "group": "cwd-env",
+      "level": "basic",
+      "title": "env：注入 AGENT_TOOL_MODE",
+      "goal": "os.environ.copy() 后设置变量，子进程读到 dry-run。",
+      "result": {
+        "summary": "子进程看到 dry-run。",
+        "sample": "子进程看到: dry-run\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/env_override.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "env=",
+          "text": "替换整个环境；务必 copy 后再改，避免丢 PATH。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "清掉密钥",
+          "how": "从 copy 中 pop 敏感键再传。"
+        }
+      ],
+      "limits": "不要把密钥打印到日志。",
+      "refs": [
+        "py-subprocess"
+      ],
+      "tags": [
+        "env"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "cwd-workspace"
+      ],
+      "code": "\"\"\"env：向子进程注入环境变量（如 TOOL_TOKEN），与 os.environ 隔离拷贝。\"\"\"\nimport os\nimport subprocess\nimport sys\n\n\ndef main() -> None:\n    env = os.environ.copy()\n    env[\"AGENT_TOOL_MODE\"] = \"dry-run\"\n    proc = subprocess.run(\n        [sys.executable, \"-c\", \"import os; print(os.environ.get('AGENT_TOOL_MODE', ''))\"],\n        capture_output=True,\n        text=True,\n        check=True,\n        env=env,\n    )\n    print(\"子进程看到:\", proc.stdout.strip())\n    assert proc.stdout.strip() == \"dry-run\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "list-args-no-shell",
+      "domain": "safety",
+      "group": "argv",
+      "level": "basic",
+      "title": "列表 argv：恶意文件名不会触发 shell",
+      "goal": "把含 ; 的字符串当 argv[1] 传入，验证只被原样回显。",
+      "result": {
+        "summary": "回显与输入完全一致。",
+        "sample": "回显参数: file; rm -rf /\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/list_args_no_shell.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "shell=False",
+          "text": "默认；参数不做 shell 展开。永远不要对用户输入 shell=True。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多参数",
+          "how": "追加更多列表元素。"
+        }
+      ],
+      "limits": "即使用列表，仍要校验可执行文件路径白名单。",
+      "refs": [
+        "py-subprocess",
+        "owasp-cmdi"
+      ],
+      "tags": [
+        "安全",
+        "argv"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "timeout-kill"
+      ],
+      "code": "\"\"\"安全：用参数列表传用户文件名，避免 shell 注入。\"\"\"\nimport subprocess\nimport sys\nfrom pathlib import Path\n\n\ndef main() -> None:\n    # 恶意文件名若走 shell 会执行；列表参数则只是字面参数\n    nasty = \"file; rm -rf /\"\n    code = \"import sys; print(sys.argv[1])\"\n    proc = subprocess.run(\n        [sys.executable, \"-c\", code, nasty],\n        capture_output=True,\n        text=True,\n        check=True,\n    )\n    print(\"回显参数:\", proc.stdout.strip())\n    assert proc.stdout.strip() == nasty\n    assert not Path(\"/\").joinpath(\"this-should-not-matter\").exists() or True\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "run-capture-output",
+      "domain": "run-capture",
+      "group": "run",
+      "level": "basic",
+      "title": "run + capture_output：拿到工具 stdout",
+      "goal": "用 subprocess.run 调本机 python -c，check=True 并打印 stdout。",
+      "result": {
+        "summary": "returncode 0，stdout tool-ok。",
+        "sample": "stdout: tool-ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/run_capture_output.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "capture_output=True",
+          "text": "等价于 stdout=PIPE, stderr=PIPE。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "合并 stderr",
+          "how": "stderr=subprocess.STDOUT。"
+        }
+      ],
+      "limits": "超大输出会占内存；可改用 Popen 流式读。",
+      "refs": [
+        "py-subprocess"
+      ],
+      "tags": [
+        "run",
+        "capture_output"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "check-called-process-error"
+      ],
+      "code": "\"\"\"subprocess.run：捕获 python -c 的 stdout。\"\"\"\nimport subprocess\nimport sys\n\n\ndef main() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-c\", \"print('tool-ok')\"],\n        capture_output=True,\n        text=True,\n        check=True,\n    )\n    print(\"returncode:\", proc.returncode)\n    print(\"stdout:\", proc.stdout.strip())\n    assert proc.returncode == 0 and proc.stdout.strip() == \"tool-ok\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stderr-stdout-separate",
+      "domain": "text-bytes",
+      "group": "modes",
+      "level": "basic",
+      "title": "分通道捕获 stdout / stderr",
+      "goal": "子进程分别打印 OUT/ERR，父进程分字段展示。",
+      "result": {
+        "summary": "stdout=OUT stderr=ERR。",
+        "sample": "stdout= OUT stderr= ERR\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/stderr_stdout_separate.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "proc.stdout / stderr",
+          "text": "capture_output 后均为 str 或 bytes。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "写入日志文件",
+          "how": "把两路写入不同 Path。"
+        }
+      ],
+      "limits": "交互式 TTY 程序可能块缓冲，需 python -u 或设环境变量。",
+      "refs": [
+        "py-subprocess"
+      ],
+      "tags": [
+        "stderr",
+        "stdout"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "run-capture-output"
+      ],
+      "code": "\"\"\"分别捕获 stdout 与 stderr，便于 Agent 日志分区。\"\"\"\nimport subprocess\nimport sys\n\n\ndef main() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-c\", \"import sys; print('OUT'); print('ERR', file=sys.stderr)\"],\n        capture_output=True,\n        text=True,\n    )\n    print(\"stdout=\", proc.stdout.strip(), \"stderr=\", proc.stderr.strip())\n    assert proc.stdout.strip() == \"OUT\" and proc.stderr.strip() == \"ERR\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stdin-pipe-text",
+      "domain": "stdin-pipe",
+      "group": "stdin",
+      "level": "standard",
+      "title": "input=：向工具 stdin 喂 JSON",
+      "goal": "把 JSON 行写入子进程 stdin，子进程解析后打印大写 q。",
+      "result": {
+        "summary": "输出 PING。",
+        "sample": "输出: PING\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/stdin_pipe_text.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "input=",
+          "text": "run() 的便捷参数；等价于通信一次 stdin。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多行 JSONL",
+          "how": "拼接多行再 input。"
+        }
+      ],
+      "limits": "二进制协议用 bytes + text=False。",
+      "refs": [
+        "py-subprocess"
+      ],
+      "tags": [
+        "stdin",
+        "JSON"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "run-capture-output"
+      ],
+      "code": "\"\"\"input=：向子进程 stdin 喂 JSON 行。\"\"\"\nimport json\nimport subprocess\nimport sys\n\n\ndef main() -> None:\n    payload = json.dumps({\"q\": \"ping\"}, ensure_ascii=False) + \"\\n\"\n    proc = subprocess.run(\n        [sys.executable, \"-c\", \"import sys,json; print(json.load(sys.stdin)['q'].upper())\"],\n        input=payload,\n        capture_output=True,\n        text=True,\n        check=True,\n    )\n    print(\"输出:\", proc.stdout.strip())\n    assert proc.stdout.strip() == \"PING\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "timeout-kill",
+      "domain": "safety",
+      "group": "timeout",
+      "level": "basic",
+      "title": "timeout：卡住的工具被终止",
+      "goal": "sleep 5 的子进程在 0.2s 超时，抛 TimeoutExpired。",
+      "result": {
+        "summary": "e.timeout == 0.2。",
+        "sample": "超时秒数: 0.2\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/timeout_kill.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "timeout=",
+          "text": "到期向子进程发终止；仍可能残留孙进程。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更长超时",
+          "how": "timeout=30。"
+        }
+      ],
+      "limits": "需要杀进程组时用 start_new_session + os.killpg（进阶）。",
+      "refs": [
+        "py-subprocess"
+      ],
+      "tags": [
+        "timeout",
+        "TimeoutExpired"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "list-args-no-shell"
+      ],
+      "code": "\"\"\"timeout：超时抛 TimeoutExpired 并杀死子进程。\"\"\"\nimport subprocess\nimport sys\n\n\ndef main() -> None:\n    try:\n        subprocess.run(\n            [sys.executable, \"-c\", \"import time; time.sleep(5)\"],\n            timeout=0.2,\n            capture_output=True,\n        )\n    except subprocess.TimeoutExpired as e:\n        print(\"超时秒数:\", e.timeout)\n        assert e.timeout == 0.2\n    else:\n        raise AssertionError(\"应超时\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

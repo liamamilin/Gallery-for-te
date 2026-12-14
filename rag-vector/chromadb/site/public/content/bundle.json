@@ -1,0 +1,576 @@
+{
+  "generated": true,
+  "title": "ChromaDB Gallery",
+  "taxonomy": [
+    {
+      "id": "client-collection",
+      "name": "客户端与集合",
+      "description": "PersistentClient、创建/获取/删除集合。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "persist",
+          "持久化客户端"
+        ],
+        [
+          "crud",
+          "集合 CRUD"
+        ]
+      ]
+    },
+    {
+      "id": "add-query",
+      "name": "写入与查询",
+      "description": "add 文档向量、query 相似度检索。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "add",
+          "写入"
+        ],
+        [
+          "query",
+          "查询"
+        ]
+      ]
+    },
+    {
+      "id": "metadata",
+      "name": "元数据与读取",
+      "description": "metadata 过滤、按 id get、update。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "filter",
+          "元数据过滤"
+        ],
+        [
+          "get",
+          "按 id 读取"
+        ],
+        [
+          "update",
+          "更新"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "临时目录与默认 embedding 说明。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "embed",
+          "默认 embedding"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "chromadb": "0.4.24（本库实跑）",
+    "numpy": "1.26.4（本库实跑）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "chroma-docs": {
+      "title": "Chroma Documentation",
+      "url": "https://docs.trychroma.com/"
+    },
+    "chroma-py": {
+      "title": "Python Client",
+      "url": "https://docs.trychroma.com/reference/python/client"
+    },
+    "chroma-collections": {
+      "title": "Collections",
+      "url": "https://docs.trychroma.com/docs/collections/manage-collections"
+    },
+    "chroma-github": {
+      "title": "chroma-core/chroma",
+      "url": "https://github.com/chroma-core/chroma"
+    },
+    "chroma-pypi": {
+      "title": "chromadb PyPI",
+      "url": "https://pypi.org/project/chromadb/"
+    }
+  },
+  "cases": [
+    {
+      "id": "add-documents",
+      "domain": "add-query",
+      "group": "add",
+      "level": "basic",
+      "title": "向集合写入文档与 metadata",
+      "goal": "collection.add",
+      "result": {
+        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'chromadb==0.4.24' 'numpy<2'"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/ 下临时持久化目录"
+        ]
+      },
+      "packages": [
+        "chromadb"
+      ],
+      "run": "python examples/add_documents.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "add",
+          "text": "collection.add"
+        },
+        {
+          "target": "HashEmbeddingFunction",
+          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换官方默认 embedding",
+          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+        }
+      ],
+      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "refs": [
+        "chroma-docs"
+      ],
+      "tags": [
+        "add"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "import os\nos.environ[\"ANONYMIZED_TELEMETRY\"] = \"False\"\nimport sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport chromadb\nfrom _hash_embed import HashEmbeddingFunction\n\nPATH = Path(\"/tmp/chroma_gallery_add\")\n\ndef main() -> None:\n    if PATH.exists():\n        shutil.rmtree(PATH, ignore_errors=True)\n    client = chromadb.PersistentClient(path=str(PATH))\n    ef = HashEmbeddingFunction()\n    col = client.create_collection(\"docs\", embedding_function=ef)\n    col.add(ids=[\"d1\", \"d2\"], documents=[\"猫坐在垫子上\", \"量子计算导论\"], metadatas=[{\"topic\": \"pet\"}, {\"topic\": \"science\"}])\n    print(f\"count={col.count()}\")\n    assert col.count() == 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-get-collection",
+      "domain": "client-collection",
+      "group": "crud",
+      "level": "basic",
+      "title": "创建并获取命名集合",
+      "goal": "create_collection / get_collection",
+      "result": {
+        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'chromadb==0.4.24' 'numpy<2'"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/ 下临时持久化目录"
+        ]
+      },
+      "packages": [
+        "chromadb"
+      ],
+      "run": "python examples/create_get_collection.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "create_collection",
+          "text": "create_collection / get_collection"
+        },
+        {
+          "target": "HashEmbeddingFunction",
+          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换官方默认 embedding",
+          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+        }
+      ],
+      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "refs": [
+        "chroma-collections"
+      ],
+      "tags": [
+        "create_collection"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "import os\nos.environ[\"ANONYMIZED_TELEMETRY\"] = \"False\"\nimport sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport chromadb\nfrom _hash_embed import HashEmbeddingFunction\n\nPATH = Path(\"/tmp/chroma_gallery_crud\")\n\ndef main() -> None:\n    if PATH.exists():\n        shutil.rmtree(PATH, ignore_errors=True)\n    PATH.mkdir(parents=True)\n    client = chromadb.PersistentClient(path=str(PATH))\n    ef = HashEmbeddingFunction()\n    client.create_collection(\"articles\", embedding_function=ef)\n    names = [c.name for c in client.list_collections()]\n    print(\"list=\", names)\n    col = client.get_collection(\"articles\", embedding_function=ef)\n    assert col.name == \"articles\" and \"articles\" in names\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "delete-collection",
+      "domain": "client-collection",
+      "group": "crud",
+      "level": "basic",
+      "title": "删除集合并确认消失",
+      "goal": "delete_collection",
+      "result": {
+        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'chromadb==0.4.24' 'numpy<2'"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/ 下临时持久化目录"
+        ]
+      },
+      "packages": [
+        "chromadb"
+      ],
+      "run": "python examples/delete_collection.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "delete_collection",
+          "text": "delete_collection"
+        },
+        {
+          "target": "HashEmbeddingFunction",
+          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换官方默认 embedding",
+          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+        }
+      ],
+      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "refs": [
+        "chroma-collections"
+      ],
+      "tags": [
+        "delete_collection"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "import os\nos.environ[\"ANONYMIZED_TELEMETRY\"] = \"False\"\nimport sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport chromadb\nfrom _hash_embed import HashEmbeddingFunction\n\nPATH = Path(\"/tmp/chroma_gallery_del\")\n\ndef main() -> None:\n    if PATH.exists():\n        shutil.rmtree(PATH, ignore_errors=True)\n    client = chromadb.PersistentClient(path=str(PATH))\n    ef = HashEmbeddingFunction()\n    client.create_collection(\"temp\", embedding_function=ef)\n    client.delete_collection(\"temp\")\n    names = [c.name for c in client.list_collections()]\n    print(\"names=\", names)\n    assert \"temp\" not in names\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "get-by-ids",
+      "domain": "metadata",
+      "group": "get",
+      "level": "basic",
+      "title": "按 id get 文档",
+      "goal": "collection.get",
+      "result": {
+        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'chromadb==0.4.24' 'numpy<2'"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/ 下临时持久化目录"
+        ]
+      },
+      "packages": [
+        "chromadb"
+      ],
+      "run": "python examples/get_by_ids.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "get",
+          "text": "collection.get"
+        },
+        {
+          "target": "HashEmbeddingFunction",
+          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换官方默认 embedding",
+          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+        }
+      ],
+      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "refs": [
+        "chroma-py"
+      ],
+      "tags": [
+        "get"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "import os\nos.environ[\"ANONYMIZED_TELEMETRY\"] = \"False\"\nimport sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport chromadb\nfrom _hash_embed import HashEmbeddingFunction\n\nPATH = Path(\"/tmp/chroma_gallery_get\")\n\ndef main() -> None:\n    if PATH.exists():\n        shutil.rmtree(PATH, ignore_errors=True)\n    client = chromadb.PersistentClient(path=str(PATH))\n    ef = HashEmbeddingFunction()\n    col = client.create_collection(\"docs\", embedding_function=ef)\n    col.add(ids=[\"x\"], documents=[\"hello\"], metadatas=[{\"k\": 1}])\n    got = col.get(ids=[\"x\"])\n    print(got)\n    assert got[\"documents\"][0] == \"hello\"\n    assert got[\"metadatas\"][0][\"k\"] == 1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "metadata-where-filter",
+      "domain": "metadata",
+      "group": "filter",
+      "level": "basic",
+      "title": "query 时 where 过滤 lang",
+      "goal": "where 参数",
+      "result": {
+        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'chromadb==0.4.24' 'numpy<2'"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/ 下临时持久化目录"
+        ]
+      },
+      "packages": [
+        "chromadb"
+      ],
+      "run": "python examples/metadata_where_filter.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "where",
+          "text": "where 参数"
+        },
+        {
+          "target": "HashEmbeddingFunction",
+          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换官方默认 embedding",
+          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+        }
+      ],
+      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "refs": [
+        "chroma-docs"
+      ],
+      "tags": [
+        "where"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "import os\nos.environ[\"ANONYMIZED_TELEMETRY\"] = \"False\"\nimport sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport chromadb\nfrom _hash_embed import HashEmbeddingFunction\n\nPATH = Path(\"/tmp/chroma_gallery_where\")\n\ndef main() -> None:\n    if PATH.exists():\n        shutil.rmtree(PATH, ignore_errors=True)\n    client = chromadb.PersistentClient(path=str(PATH))\n    ef = HashEmbeddingFunction()\n    col = client.create_collection(\"docs\", embedding_function=ef)\n    col.add(ids=[\"1\", \"2\", \"3\"], documents=[\"alpha\", \"beta\", \"gamma\"], metadatas=[{\"lang\": \"zh\"}, {\"lang\": \"en\"}, {\"lang\": \"zh\"}])\n    res = col.query(query_texts=[\"alpha\"], n_results=3, where={\"lang\": \"zh\"})\n    ids = res[\"ids\"][0]\n    print(\"zh_ids=\", ids)\n    assert set(ids) <= {\"1\", \"3\"} and len(ids) >= 1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "persistent-client-path",
+      "domain": "client-collection",
+      "group": "persist",
+      "level": "basic",
+      "title": "在本地路径创建 PersistentClient",
+      "goal": "PersistentClient(path=...)",
+      "result": {
+        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'chromadb==0.4.24' 'numpy<2'"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/ 下临时持久化目录"
+        ]
+      },
+      "packages": [
+        "chromadb"
+      ],
+      "run": "python examples/persistent_client_path.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "PersistentClient",
+          "text": "PersistentClient(path=...)"
+        },
+        {
+          "target": "HashEmbeddingFunction",
+          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换官方默认 embedding",
+          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+        }
+      ],
+      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "refs": [
+        "chroma-py"
+      ],
+      "tags": [
+        "PersistentClient"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "import os\nos.environ[\"ANONYMIZED_TELEMETRY\"] = \"False\"\nimport sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport chromadb\nfrom _hash_embed import HashEmbeddingFunction\n\nPATH = Path(\"/tmp/chroma_gallery_boot\")\n\ndef main() -> None:\n    if PATH.exists():\n        shutil.rmtree(PATH, ignore_errors=True)\n    PATH.mkdir(parents=True, exist_ok=True)\n    client = chromadb.PersistentClient(path=str(PATH))\n    col = client.get_or_create_collection(\"boot\", embedding_function=HashEmbeddingFunction())\n    print(f\"path={PATH} collection={col.name} count={col.count()}\")\n    assert col.name == \"boot\"\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "query-similarity",
+      "domain": "add-query",
+      "group": "query",
+      "level": "basic",
+      "title": "用 query_texts 做相似度检索",
+      "goal": "collection.query",
+      "result": {
+        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'chromadb==0.4.24' 'numpy<2'"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/ 下临时持久化目录"
+        ]
+      },
+      "packages": [
+        "chromadb"
+      ],
+      "run": "python examples/query_similarity.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "query",
+          "text": "collection.query"
+        },
+        {
+          "target": "HashEmbeddingFunction",
+          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换官方默认 embedding",
+          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+        }
+      ],
+      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "refs": [
+        "chroma-docs"
+      ],
+      "tags": [
+        "query"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "import os\nos.environ[\"ANONYMIZED_TELEMETRY\"] = \"False\"\nimport sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport chromadb\nfrom _hash_embed import HashEmbeddingFunction\n\nPATH = Path(\"/tmp/chroma_gallery_query\")\n\ndef main() -> None:\n    if PATH.exists():\n        shutil.rmtree(PATH, ignore_errors=True)\n    client = chromadb.PersistentClient(path=str(PATH))\n    ef = HashEmbeddingFunction()\n    col = client.create_collection(\"docs\", embedding_function=ef)\n    col.add(ids=[\"a\", \"b\", \"c\"], documents=[\"red apple fruit\", \"blue ocean water\", \"green apple fruit\"])\n    res = col.query(query_texts=[\"apple\"], n_results=2)\n    print(res[\"ids\"], res[\"documents\"])\n    assert len(res[\"ids\"][0]) == 2\n    assert \"apple\" in \" \".join(res[\"documents\"][0])\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "update-documents",
+      "domain": "metadata",
+      "group": "update",
+      "level": "standard",
+      "title": "update 文档内容与 metadata",
+      "goal": "collection.update",
+      "result": {
+        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'chromadb==0.4.24' 'numpy<2'"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/ 下临时持久化目录"
+        ]
+      },
+      "packages": [
+        "chromadb"
+      ],
+      "run": "python examples/update_documents.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "update",
+          "text": "collection.update"
+        },
+        {
+          "target": "HashEmbeddingFunction",
+          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换官方默认 embedding",
+          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+        }
+      ],
+      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "refs": [
+        "chroma-docs"
+      ],
+      "tags": [
+        "update"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0 且 PASS。"
+      },
+      "related": [],
+      "code": "import os\nos.environ[\"ANONYMIZED_TELEMETRY\"] = \"False\"\nimport sys, shutil\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport chromadb\nfrom _hash_embed import HashEmbeddingFunction\n\nPATH = Path(\"/tmp/chroma_gallery_update\")\n\ndef main() -> None:\n    if PATH.exists():\n        shutil.rmtree(PATH, ignore_errors=True)\n    client = chromadb.PersistentClient(path=str(PATH))\n    ef = HashEmbeddingFunction()\n    col = client.create_collection(\"docs\", embedding_function=ef)\n    col.add(ids=[\"u1\"], documents=[\"old\"], metadatas=[{\"v\": 1}])\n    col.update(ids=[\"u1\"], documents=[\"new\"], metadatas=[{\"v\": 2}])\n    got = col.get(ids=[\"u1\"])\n    print(got[\"documents\"], got[\"metadatas\"])\n    assert got[\"documents\"][0] == \"new\" and got[\"metadatas\"][0][\"v\"] == 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

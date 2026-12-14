@@ -1,0 +1,82 @@
+{
+  "id": "rag-answer-citations",
+  "domain": "rag",
+  "group": "basic",
+  "level": "basic",
+  "title": "向量 RAG 作答并做引用接地校验",
+  "goal": "在向量检索基础上强制 structured sources，并断言 sources ⊆ 检索命中 id（相对 basic-vector-rag 多「引用接地」）。",
+  "result": {
+    "summary": "打印 retrieved_ids、合法 JSON 答案，以及 citation_check=ok；非法引用会抛 ValueError。",
+    "sample": "{\"answer\":\"30 days\",\"sources\":[\"ret\"]}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-openai langchain-text-splitters langchain-core pydantic"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx",
+      "OPENAI_EMBED_MODEL=bge-m3:latest"
+    ],
+    "files": [
+      "fixtures/rag-answer-citations/policy.md",
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain-openai",
+    "langchain-text-splitters",
+    "langchain-core",
+    "pydantic"
+  ],
+  "run": "python examples/rag_answer_citations.py",
+  "input": "固定查询：What is the return window？语料为 fixtures/rag-answer-citations/policy.md。",
+  "explain": [
+    {
+      "target": "MarkdownHeaderTextSplitter",
+      "text": "按标题切块，再映射稳定 source id（ret/ship/war）。"
+    },
+    {
+      "target": "JSON + Pydantic Answer",
+      "text": "本地思考模型对 tool-calling structured output 可能卡住；改为要求纯 JSON 再用 Answer 校验。"
+    },
+    {
+      "target": "sources ⊆ retrieved",
+      "text": "用集合差集检测幻觉引用；未知 id 直接抛错，不打印伪造成功。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改成 BM25 检索路径",
+      "how": "用 BM25Retriever.from_documents 替换向量 similarity_search，保留引用校验逻辑。"
+    },
+    {
+      "change": "增加更多 source id",
+      "how": "在 load_chunks 的映射规则中加入新章节关键字。"
+    }
+  ],
+  "limits": "只校验引用 ID 是否来自本轮检索结果，不自动判定事实正确；本地模型 structured output 偶发需重试。",
+  "refs": [
+    "knowledge-base",
+    "structured-output",
+    "retrieval-optimization"
+  ],
+  "tags": [
+    "RAG",
+    "citation",
+    "structured-output",
+    "grounding"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "本机 Ollama 实跑：sources=[\"ret\"] 且 citation_check 通过；未使用会卡住的 tool-calling structured output。",
+    "evidence": "research/build-b/VERIFY.md"
+  },
+  "related": [
+    "basic-vector-rag",
+    "bm25-keyword-hit"
+  ]
+}

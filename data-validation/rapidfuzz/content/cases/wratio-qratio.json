@@ -1,0 +1,46 @@
+{
+  "id": "wratio-qratio",
+  "domain": "score-strings",
+  "group": "convenience",
+  "level": "basic",
+  "title": "WRatio 与 QRatio：加权组合 vs 快速 ratio",
+  "goal": "弄清 fuzz.WRatio / fuzz.QRatio 的差异：大小写预处理、子串场景、空串约定。",
+  "result": {
+    "summary": "无 processor 时大小写不同 QRatio 很低；加 default_process 后可达 100。子串场景 WRatio ≥ QRatio。QRatio('', '') == 0。",
+    "sample": "== 大小写 ==\n  QRatio raw=…  QRatio+proc=100.00\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install rapidfuzz==3.14.5"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["rapidfuzz"],
+  "run": "python examples/wratio_qratio.py",
+  "input": "无外部输入。",
+  "explain": [
+    {
+      "target": "fuzz.WRatio",
+      "text": "按长度比等启发式组合 ratio / partial / token 系列；extractOne 的默认 scorer。"
+    },
+    {
+      "target": "fuzz.QRatio",
+      "text": "自 v3 起行为接近 fuzz.ratio，但对两个空串返回 0；常配合 processor 做『干净输入上的快速打分』。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "强制只用 QRatio 做 extract",
+      "how": "process.extractOne(q, choices, scorer=fuzz.QRatio, processor=utils.default_process)。"
+    }
+  ],
+  "limits": "WRatio 更『聪明』也更不透明；需要可解释分数时优先显式选 ratio/partial/token_*。",
+  "refs": ["rapidfuzz-fuzz", "rapidfuzz-usage"],
+  "tags": ["WRatio", "QRatio", "default_process"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["fuzz-ratio-family", "process-extract-one"]
+}

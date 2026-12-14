@@ -1,0 +1,46 @@
+{
+  "id": "score-cutoff-filter",
+  "domain": "search-candidates",
+  "group": "cutoff",
+  "level": "basic",
+  "title": "score_cutoff：低于门槛当作不匹配",
+  "goal": "给 extractOne / extract / fuzz.ratio 设置 score_cutoff，让低分匹配返回 None、被过滤或记为 0。",
+  "result": {
+    "summary": "cutoff=80 时『alphabt』命中 alphabet；cutoff=95 对无关词返回 None；fuzz.ratio(..., score_cutoff=90) 对不足 90 的对返回 0。",
+    "sample": "== extractOne：cutoff=95，无合格项 → None ==\n结果: None\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install rapidfuzz==3.14.5"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["rapidfuzz"],
+  "run": "python examples/score_cutoff_filter.py",
+  "input": "无外部输入。",
+  "explain": [
+    {
+      "target": "score_cutoff（process）",
+      "text": "extractOne 在无任何 ≥ cutoff 的项时返回 None；extract 只保留达标项。"
+    },
+    {
+      "target": "score_cutoff（scorer）",
+      "text": "fuzz.* 在分数会低于 cutoff 时直接返回 0，可提前剪枝加速。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "调高/调低门槛",
+      "how": "改 score_cutoff=60 或 90，观察命中集合变化。"
+    }
+  ],
+  "limits": "cutoff 语义依赖 scorer：相似度用『≥』；若换用 distance scorer，cutoff 表示『距离上限』。",
+  "refs": ["rapidfuzz-process", "rapidfuzz-fuzz"],
+  "tags": ["score_cutoff", "过滤", "None"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["process-extract-one", "route-query-to-tools"]
+}

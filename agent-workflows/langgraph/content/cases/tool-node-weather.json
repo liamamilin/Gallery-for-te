@@ -1,0 +1,72 @@
+{
+  "id": "tool-node-weather",
+  "domain": "tools",
+  "group": "toolnode",
+  "level": "standard",
+  "title": "用 ToolNode 执行天气工具并完成一轮工具循环",
+  "goal": "决策节点发出 AIMessage.tool_calls，ToolNode 调用 get_weather，再回到决策给出最终中文答复。",
+  "result": {
+    "summary": "最终消息含「天气结果：北京…」；并打印 tool 行。",
+    "sample": "天气结果：晴，15°C\\ntool:get_weather=晴，15°C"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2' 'langchain-core'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph",
+    "langchain-core"
+  ],
+  "run": "python examples/tool_node_weather.py",
+  "input": "HumanMessage：「帮我查一下北京的天气」。",
+  "explain": [
+    {
+      "target": "ToolNode(tools)",
+      "text": "prebuilt.ToolNode 根据 AIMessage.tool_calls 调用同名 @tool，写回 ToolMessage。"
+    },
+    {
+      "target": "decide 规则节点",
+      "text": "本例用规则「假模型」生成 tool_calls，诚实演示 ToolNode 循环，非真实 LLM。"
+    },
+    {
+      "target": "条件边",
+      "text": "有 tool_calls → tools；否则 END。tools 执行完再边回 decide。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成真实聊天模型",
+      "how": "用 ChatOpenAI(base_url=Ollama) bind_tools(tools) 替换 decide；见 LOCAL_MODEL.md。"
+    },
+    {
+      "change": "增加第二个工具",
+      "how": "再定义 @tool，加入 tools 列表；决策逻辑或模型自行选择。"
+    }
+  ],
+  "limits": "决策节点为确定性 Mock，不冒充模型端到端；天气为查表。若改接 Ollama，需模型支持 tool calling。",
+  "refs": [
+    "langgraph",
+    "prebuilt-toolnode",
+    "workflows-agents",
+    "openai-compat"
+  ],
+  "tags": [
+    "ToolNode",
+    "工具循环",
+    "tool_calls",
+    "Mock"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "mock",
+    "note": "ToolNode 实跑通过；decide 为规则假模型，不冒充 LLM"
+  },
+  "related": [
+    "conditional-intent-router",
+    "interrupt-approve-refund"
+  ]
+}

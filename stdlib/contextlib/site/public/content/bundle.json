@@ -1,0 +1,554 @@
+{
+  "generated": true,
+  "title": "Contextlib Gallery",
+  "taxonomy": [
+    {
+      "id": "cm",
+      "name": "上下文管理器",
+      "description": "contextmanager、closing、nullcontext、ExitStack。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "decorator",
+          "contextmanager"
+        ],
+        [
+          "closing",
+          "closing"
+        ],
+        [
+          "null",
+          "nullcontext"
+        ],
+        [
+          "stack",
+          "ExitStack"
+        ]
+      ]
+    },
+    {
+      "id": "err",
+      "name": "异常与输出",
+      "description": "suppress、redirect_stdout。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "suppress",
+          "suppress"
+        ],
+        [
+          "redirect",
+          "redirect_stdout"
+        ]
+      ]
+    },
+    {
+      "id": "compose",
+      "name": "组合与目录",
+      "description": "嵌套资源、chdir。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "nested",
+          "嵌套"
+        ],
+        [
+          "chdir",
+          "chdir"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "contextlib": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-ctx": {
+      "title": "contextlib",
+      "url": "https://docs.python.org/3/library/contextlib.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "callback-on-exit",
+      "domain": "cm",
+      "group": "stack",
+      "level": "basic",
+      "title": "ExitStack.callback：退出时运行清理回调",
+      "goal": "注册 callback，with 结束按 LIFO 执行。",
+      "result": {
+        "summary": "回调逆序执行。",
+        "sample": "['late', 'early']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/callback_on_exit.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "callback",
+          "text": "无需实现完整上下文协议即可注册清理。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "传参",
+          "how": "callback(fn, arg1, kw=...) 。"
+        }
+      ],
+      "limits": "回调里异常会传播。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "callback"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "exitstack-dynamic"
+      ],
+      "code": "\"\"\"ExitStack.callback 清理。\"\"\"\nfrom contextlib import ExitStack\n\ndef main() -> None:\n    log = []\n    with ExitStack() as stack:\n        stack.callback(log.append, \"early\")\n        stack.callback(log.append, \"late\")\n    print(log)\n    assert log == [\"late\", \"early\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "chdir-temp-dir",
+      "domain": "compose",
+      "group": "chdir",
+      "level": "basic",
+      "title": "临时切换工作目录并自动恢复",
+      "goal": "进入临时目录写文件，退出后 cwd 恢复。",
+      "result": {
+        "summary": "cwd 恢复；文件曾写入临时目录。",
+        "sample": "restored=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/chdir_temp_dir.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "chdir 上下文",
+          "text": "3.11+ 有 contextlib.chdir；此处用兼容实现演示同一语义。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用官方 chdir",
+          "how": "Python>=3.11: from contextlib import chdir。"
+        }
+      ],
+      "limits": "多线程改 cwd 不安全。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "chdir"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "contextmanager-decorator"
+      ],
+      "code": "\"\"\"临时 chdir（兼容 3.10）。\"\"\"\nimport os\nimport tempfile\nfrom contextlib import contextmanager\nfrom pathlib import Path\n\n@contextmanager\ndef chdir(path: Path):\n    prev = Path.cwd()\n    os.chdir(path)\n    try:\n        yield\n    finally:\n        os.chdir(prev)\n\ndef main() -> None:\n    home = Path.cwd()\n    with tempfile.TemporaryDirectory() as td:\n        target = Path(td)\n        with chdir(target):\n            Path(\"mark.txt\").write_text(\"x\", encoding=\"utf-8\")\n            assert Path.cwd() == target.resolve()\n        assert Path.cwd() == home\n        assert (target / \"mark.txt\").read_text(encoding=\"utf-8\") == \"x\"\n    print(\"restored=True\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "closing-filelike",
+      "domain": "cm",
+      "group": "closing",
+      "level": "basic",
+      "title": "closing：为只有 close() 的对象提供 with",
+      "goal": "对自定义 closeable 使用 closing，确保 close 被调用。",
+      "result": {
+        "summary": "closed=True。",
+        "sample": "closed=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/closing_filelike.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "closing",
+          "text": "包装带 close() 的对象，__exit__ 调 close。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "包装 urlopen",
+          "how": "with closing(urlopen(url)) as r。"
+        }
+      ],
+      "limits": "现代文件对象本身已是上下文管理器。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "closing"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "contextmanager-decorator"
+      ],
+      "code": "\"\"\"closing 包装。\"\"\"\nfrom contextlib import closing\n\nclass Handle:\n    def __init__(self):\n        self.closed = False\n    def close(self):\n        self.closed = True\n\ndef main() -> None:\n    h = Handle()\n    with closing(h) as x:\n        assert x is h\n    print(f\"closed={h.closed}\")\n    assert h.closed\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "contextmanager-decorator",
+      "domain": "cm",
+      "group": "decorator",
+      "level": "basic",
+      "title": "@contextmanager：用生成器写 with 资源",
+      "goal": "yield 前后打印 enter/exit，证明 with 结束会执行清理。",
+      "result": {
+        "summary": "顺序 enter→body→exit。",
+        "sample": "['enter', 'body', 'exit']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/contextmanager_decorator.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "@contextmanager",
+          "text": "yield 前=__enter__，yield 后=__exit__；异常会抛进生成器。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "返回资源",
+          "how": "yield resource 供 as 绑定。"
+        }
+      ],
+      "limits": "生成器只能 yield 一次。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "contextmanager"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "exitstack-dynamic"
+      ],
+      "code": "\"\"\"@contextmanager 生成器。\"\"\"\nfrom contextlib import contextmanager\n\nevents = []\n\n@contextmanager\ndef demo():\n    events.append(\"enter\")\n    try:\n        yield\n    finally:\n        events.append(\"exit\")\n\ndef main() -> None:\n    with demo():\n        events.append(\"body\")\n    print(events)\n    assert events == [\"enter\", \"body\", \"exit\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "exitstack-dynamic",
+      "domain": "cm",
+      "group": "stack",
+      "level": "basic",
+      "title": "ExitStack：动态进入多个上下文",
+      "goal": "按列表动态 enter_context 多个资源，退出时逆序清理。",
+      "result": {
+        "summary": "清理顺序 LIFO。",
+        "sample": "closes=['b', 'a']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/exitstack_dynamic.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ExitStack",
+          "text": "可在运行时 push 任意数量上下文/回调。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "callback",
+          "how": "stack.callback(fn, arg)。"
+        }
+      ],
+      "limits": "回调异常策略见文档。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "ExitStack"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "nested-resources"
+      ],
+      "code": "\"\"\"ExitStack 动态上下文。\"\"\"\nfrom contextlib import ExitStack, contextmanager\n\ncloses = []\n\n@contextmanager\ndef res(name: str):\n    try:\n        yield name\n    finally:\n        closes.append(name)\n\ndef main() -> None:\n    with ExitStack() as stack:\n        for n in [\"a\", \"b\"]:\n            stack.enter_context(res(n))\n    print(f\"closes={closes}\")\n    assert closes == [\"b\", \"a\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "nested-resources",
+      "domain": "compose",
+      "group": "nested",
+      "level": "basic",
+      "title": "嵌套 with：多资源获取与逆序释放",
+      "goal": "嵌套两个 contextmanager，验证释放顺序。",
+      "result": {
+        "summary": "内层先 exit。",
+        "sample": "['in-a', 'in-b', 'out-b', 'out-a']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/nested_resources.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "嵌套 with",
+          "text": "语法层组合；也可用 ExitStack。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "单行多上下文",
+          "how": "with A() as a, B() as b。"
+        }
+      ],
+      "limits": "过深嵌套可读性差，改 ExitStack。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "nested"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "exitstack-dynamic"
+      ],
+      "code": "\"\"\"嵌套 with。\"\"\"\nfrom contextlib import contextmanager\n\nevents = []\n\n@contextmanager\ndef res(name: str):\n    events.append(f\"in-{name}\")\n    try:\n        yield\n    finally:\n        events.append(f\"out-{name}\")\n\ndef main() -> None:\n    with res(\"a\"):\n        with res(\"b\"):\n            pass\n    print(events)\n    assert events == [\"in-a\", \"in-b\", \"out-b\", \"out-a\"]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "nullcontext-optional",
+      "domain": "cm",
+      "group": "null",
+      "level": "basic",
+      "title": "nullcontext：可选锁/资源的统一 with 写法",
+      "goal": "有锁用真锁、无锁用 nullcontext，同一段 with 代码。",
+      "result": {
+        "summary": "两种路径都能运行。",
+        "sample": "ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/nullcontext_optional.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "nullcontext",
+          "text": "空操作上下文，作可选资源占位。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "返回对象",
+          "how": "nullcontext(enter_result=obj)。"
+        }
+      ],
+      "limits": "仅占位，不提供同步。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "nullcontext"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "contextmanager-decorator"
+      ],
+      "code": "\"\"\"nullcontext 可选资源。\"\"\"\nfrom contextlib import nullcontext\nfrom threading import Lock\n\ndef run(use_lock: bool) -> int:\n    lock = Lock() if use_lock else None\n    cm = lock if lock is not None else nullcontext()\n    with cm:\n        return 1\n\ndef main() -> None:\n    assert run(True) == 1 and run(False) == 1\n    print(\"ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "redirect-stdout",
+      "domain": "err",
+      "group": "redirect",
+      "level": "basic",
+      "title": "redirect_stdout：捕获 print 输出到 StringIO",
+      "goal": "with redirect_stdout(buf) 收集 print 文本。",
+      "result": {
+        "summary": "缓冲区含打印内容。",
+        "sample": "hello\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/redirect_stdout.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "redirect_stdout",
+          "text": "临时替换 sys.stdout。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "redirect_stderr",
+          "how": "同理捕获错误输出。"
+        }
+      ],
+      "limits": "对底层 fd 写入的 C 扩展可能无效。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "redirect_stdout"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "suppress-exceptions"
+      ],
+      "code": "\"\"\"redirect_stdout 捕获输出。\"\"\"\nimport io\nfrom contextlib import redirect_stdout\n\ndef main() -> None:\n    buf = io.StringIO()\n    with redirect_stdout(buf):\n        print(\"hello\", end=\"\")\n    print(buf.getvalue())\n    assert buf.getvalue() == \"hello\"\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "suppress-exceptions",
+      "domain": "err",
+      "group": "suppress",
+      "level": "basic",
+      "title": "suppress：忽略指定异常继续执行",
+      "goal": "suppress(ValueError) 吞掉 int('x') 错误。",
+      "result": {
+        "summary": "异常被忽略且后续代码运行。",
+        "sample": "continued\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/suppress_exceptions.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "suppress",
+          "text": "等价于 try/except pass，但更声明式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多异常",
+          "how": "suppress(ValueError, KeyError)。"
+        }
+      ],
+      "limits": "勿滥用掩盖真实 bug。",
+      "refs": [
+        "py-ctx"
+      ],
+      "tags": [
+        "suppress"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "contextmanager-decorator"
+      ],
+      "code": "\"\"\"suppress 忽略异常。\"\"\"\nfrom contextlib import suppress\n\ndef main() -> None:\n    with suppress(ValueError):\n        int(\"x\")\n    print(\"continued\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0
+  }
+}

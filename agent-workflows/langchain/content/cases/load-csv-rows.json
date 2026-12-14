@@ -1,0 +1,67 @@
+{
+  "id": "load-csv-rows",
+  "domain": "extraction",
+  "group": "loaders",
+  "level": "basic",
+  "title": "将 CSV 每行转为 Document（列名:值）并写入选定 metadata",
+  "goal": "用自写 BaseLoader + 标准库 csv 加载商品 CSV，每行一个 Document；sku/category 进 metadata，便于后续切分或检索。无模型、不依赖 community CSVLoader。",
+  "result": {
+    "summary": "打印行数与首行 metadata/内容预览。",
+    "sample": "rows=4\nfirst row=0 sku=A17 category=beverage content=sku: A17 | name: House Blend Coffee | ..."
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-core"
+    ],
+    "env": [],
+    "files": [
+      "fixtures/load-csv-rows/products.csv"
+    ]
+  },
+  "packages": [
+    "langchain-core"
+  ],
+  "run": "python examples/load_csv_rows.py",
+  "input": "fixtures/load-csv-rows/products.csv（4 行商品：sku/name/category/price）",
+  "explain": [
+    {
+      "target": "LocalCsvRowsLoader(BaseLoader)",
+      "text": "csv.DictReader 逐行产出 Document；page_content 为「列名: 值」多行文本。"
+    },
+    {
+      "target": "metadata_columns",
+      "text": "指定 sku、category 写入 metadata，同时保留在正文，方便过滤与展示。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的 CSV",
+      "how": "改 CSV_PATH；按需要调整 METADATA_COLUMNS。"
+    },
+    {
+      "change": "只要部分列进正文",
+      "how": "在 lazy_load 里过滤 content_parts 的列集合。"
+    }
+  ],
+  "limits": "假定首行为表头、UTF-8、无复杂嵌套引号边缘情况。勿在新案例默认导入 langchain_community.document_loaders.CSVLoader。",
+  "refs": [
+    "document-loaders"
+  ],
+  "tags": [
+    "CSV",
+    "loader",
+    "Document",
+    "BaseLoader"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "无模型；LocalCsvRowsLoader 读 4 行 CSV，首行 sku=A17 category=beverage；exit=0",
+    "evidence": "research/build-w2be/VERIFY.md"
+  },
+  "related": [
+    "load-pdf-pages-local",
+    "basic-pydantic-extract"
+  ]
+}

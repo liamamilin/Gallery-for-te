@@ -1,0 +1,614 @@
+{
+  "generated": true,
+  "title": "Uvicorn Gallery",
+  "taxonomy": [
+    {
+      "id": "start",
+      "name": "编程式启动 ASGI",
+      "description": "在进程内用 Config/Server 拉起应用并处理请求。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "programmatic",
+          "Config + Server"
+        ],
+        [
+          "factory",
+          "工厂字符串"
+        ]
+      ]
+    },
+    {
+      "id": "process",
+      "name": "多进程与开发热重载",
+      "description": "理解 workers / reload 适用边界，避免在库调用里误用。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "workers",
+          "workers"
+        ],
+        [
+          "reload",
+          "reload"
+        ]
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "name": "生命周期与优雅退出",
+      "description": "挂钩 lifespan，并在短生命周期服务里触发 should_exit。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "lifespan",
+          "ASGI lifespan"
+        ],
+        [
+          "shutdown",
+          "优雅关闭"
+        ]
+      ]
+    },
+    {
+      "id": "ops",
+      "name": "日志与 TLS 配置",
+      "description": "自定义 logging dictConfig；演示自签证书字段（本地短跑）。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "logging",
+          "日志配置"
+        ],
+        [
+          "tls",
+          "HTTPS / 自签"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "uvicorn": "0.40.0",
+    "starlette": "0.50.0",
+    "httpx": "0.28.1",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "deployment": {
+      "title": "Uvicorn Deployment",
+      "url": "https://www.uvicorn.org/deployment/"
+    },
+    "settings": {
+      "title": "Uvicorn Settings",
+      "url": "https://www.uvicorn.org/settings/"
+    },
+    "server-behavior": {
+      "title": "Server Behavior",
+      "url": "https://www.uvicorn.org/server-behavior/"
+    },
+    "logging": {
+      "title": "Logging",
+      "url": "https://www.uvicorn.org/#logging-config"
+    },
+    "github": {
+      "title": "uvicorn GitHub",
+      "url": "https://github.com/encode/uvicorn"
+    },
+    "pypi": {
+      "title": "uvicorn on PyPI",
+      "url": "https://pypi.org/project/uvicorn/"
+    },
+    "asgi": {
+      "title": "ASGI Spec",
+      "url": "https://asgi.readthedocs.io/en/latest/"
+    }
+  },
+  "cases": [
+    {
+      "id": "custom-logging-config",
+      "domain": "ops",
+      "group": "logging",
+      "level": "standard",
+      "title": "把 dictConfig 交给 uvicorn 自定义日志",
+      "goal": "提供 LOGGING_CONFIG，启动后用自定义 logger 打一条。",
+      "result": {
+        "summary": "请求成功；打印 loggers 键。",
+        "sample": "response: 200 logged\nlog_config keys: ['gallery', 'uvicorn', 'uvicorn.access', 'uvicorn.error']"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install uvicorn httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "uvicorn",
+        "starlette",
+        "httpx"
+      ],
+      "run": "python examples/custom_logging_config.py",
+      "input": "本机回环。",
+      "explain": [
+        {
+          "target": "log_config",
+          "text": "传入 dictConfig 结构或 ini 路径。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "落盘",
+          "how": "handlers 改 FileHandler。"
+        }
+      ],
+      "limits": "与根 logger 配置冲突时需 disable_existing_loggers 谨慎使用。",
+      "refs": [
+        "logging",
+        "settings"
+      ],
+      "tags": [
+        "logging",
+        "dictConfig"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#custom-logging-config"
+      },
+      "related": [
+        "run-asgi-programmatic",
+        "https-ssl-self-signed-note"
+      ],
+      "code": "\"\"\"自定义 logging dictConfig 交给 uvicorn.Config。\"\"\"\n\nimport logging\nimport socket\nimport threading\nimport time\n\nimport httpx\nimport uvicorn\nfrom starlette.applications import Starlette\nfrom starlette.responses import PlainTextResponse\nfrom starlette.routing import Route\n\nLOG_FORMAT = \"%(levelname)s %(name)s :: %(message)s\"\n\nLOGGING_CONFIG = {\n    \"version\": 1,\n    \"disable_existing_loggers\": False,\n    \"formatters\": {\n        \"default\": {\"format\": LOG_FORMAT},\n        \"access\": {\"format\": LOG_FORMAT},\n    },\n    \"handlers\": {\n        \"default\": {\n            \"formatter\": \"default\",\n            \"class\": \"logging.StreamHandler\",\n            \"stream\": \"ext://sys.stderr\",\n        },\n        \"access\": {\n            \"formatter\": \"access\",\n            \"class\": \"logging.StreamHandler\",\n            \"stream\": \"ext://sys.stdout\",\n        },\n    },\n    \"loggers\": {\n        \"uvicorn\": {\"handlers\": [\"default\"], \"level\": \"INFO\", \"propagate\": False},\n        \"uvicorn.error\": {\"handlers\": [\"default\"], \"level\": \"INFO\", \"propagate\": False},\n        \"uvicorn.access\": {\"handlers\": [\"access\"], \"level\": \"INFO\", \"propagate\": False},\n        \"gallery\": {\"handlers\": [\"default\"], \"level\": \"INFO\", \"propagate\": False},\n    },\n}\n\n\nasync def logged(request):\n    return PlainTextResponse(\"logged\")\n\n\napp = Starlette(routes=[Route(\"/\", logged)])\n\n\ndef free_port() -> int:\n    with socket.socket() as s:\n        s.bind((\"127.0.0.1\", 0))\n        return s.getsockname()[1]\n\n\ndef main() -> None:\n    port = free_port()\n    config = uvicorn.Config(\n        app,\n        host=\"127.0.0.1\",\n        port=port,\n        log_config=LOGGING_CONFIG,\n        log_level=\"info\",\n    )\n    server = uvicorn.Server(config)\n    t = threading.Thread(target=server.run, daemon=True)\n    t.start()\n    for _ in range(200):\n        if server.started:\n            break\n        time.sleep(0.01)\n    logging.getLogger(\"gallery\").info(\"custom logger works on port %s\", port)\n    r = httpx.get(f\"http://127.0.0.1:{port}/\", timeout=2.0)\n    print(\"response:\", r.status_code, r.text)\n    print(\"log_config keys:\", sorted(LOGGING_CONFIG[\"loggers\"]))\n    server.should_exit = True\n    t.join(timeout=5)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "factory-app-string",
+      "domain": "start",
+      "group": "factory",
+      "level": "standard",
+      "title": "用 factory=True 延迟创建应用",
+      "goal": "Config(create_app, factory=True) 启动并请求成功。",
+      "result": {
+        "summary": "返回 factory:True。",
+        "sample": "factory flag: True\napp target  : <function create_app at 0x105b0a7a0>\nresponse    : 200 {'factory': True, 'name': 'create_app'}\nCLI 等价    : uvicorn path.to.module:create_app --factory"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install uvicorn httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "uvicorn",
+        "starlette",
+        "httpx"
+      ],
+      "run": "python examples/factory_app_string.py",
+      "input": "本机回环。",
+      "explain": [
+        {
+          "target": "factory=True",
+          "text": "把可调用对象当工厂，启动时再调用。"
+        },
+        {
+          "target": "CLI --factory",
+          "text": "等价 uvicorn module:create_app --factory。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "读环境再创建",
+          "how": "在 create_app 内根据 ENV 挂中间件。"
+        }
+      ],
+      "limits": "工厂必须返回 ASGI callable。",
+      "refs": [
+        "settings",
+        "deployment"
+      ],
+      "tags": [
+        "factory",
+        "Config"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#factory-app-string"
+      },
+      "related": [
+        "run-asgi-programmatic",
+        "reload-dev-note"
+      ],
+      "code": "\"\"\"工厂应用字符串：'module:factory' + factory=True 延迟创建 app。\"\"\"\n\nimport socket\nimport threading\nimport time\n\nimport httpx\nimport uvicorn\nfrom starlette.applications import Starlette\nfrom starlette.responses import JSONResponse\nfrom starlette.routing import Route\n\n\ndef create_app() -> Starlette:\n    async def hello(request):\n        return JSONResponse({\"factory\": True, \"name\": \"create_app\"})\n\n    return Starlette(routes=[Route(\"/\", hello)])\n\n\n# 供 \"module:attribute\" 导入；本文件作为脚本运行时用显式 factory 调用。\napp_factory = create_app\n\n\ndef free_port() -> int:\n    with socket.socket() as s:\n        s.bind((\"127.0.0.1\", 0))\n        return s.getsockname()[1]\n\n\ndef main() -> None:\n    port = free_port()\n    # 编程式：直接把可调用对象交给 Config，并声明 factory=True\n    config = uvicorn.Config(\n        create_app,\n        factory=True,\n        host=\"127.0.0.1\",\n        port=port,\n        log_level=\"warning\",\n    )\n    print(\"factory flag:\", config.factory)\n    print(\"app target  :\", config.app)\n    server = uvicorn.Server(config)\n    t = threading.Thread(target=server.run, daemon=True)\n    t.start()\n    for _ in range(200):\n        if server.started:\n            break\n        time.sleep(0.01)\n    r = httpx.get(f\"http://127.0.0.1:{port}/\", timeout=2.0)\n    print(\"response    :\", r.status_code, r.json())\n    print(\"CLI 等价    : uvicorn path.to.module:create_app --factory\")\n    server.should_exit = True\n    t.join(timeout=5)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "graceful-shutdown-pattern",
+      "domain": "lifecycle",
+      "group": "shutdown",
+      "level": "standard",
+      "title": "请求进行中设置 should_exit 优雅停机",
+      "goal": "在途请求仍完成，再让 Server 线程退出。",
+      "result": {
+        "summary": "finished>=1 且线程结束。",
+        "sample": "signal should_exit while request in flight\nfinished requests: 1\nthread alive    : False\npattern: 生产环境用 SIGTERM；库内短跑用 server.should_exit=True"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install uvicorn httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "uvicorn",
+        "starlette",
+        "httpx"
+      ],
+      "run": "python examples/graceful_shutdown_pattern.py",
+      "input": "本机回环。",
+      "explain": [
+        {
+          "target": "should_exit",
+          "text": "通知 Server 在合适点退出循环。"
+        },
+        {
+          "target": "SIGTERM",
+          "text": "生产由进程管理器发信号；库内短跑用标志位。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加超时强杀",
+          "how": "join 超时后记录告警。"
+        }
+      ],
+      "limits": "极端情况下仍可能截断长连接；需结合超时与健康检查。",
+      "refs": [
+        "server-behavior",
+        "deployment"
+      ],
+      "tags": [
+        "shutdown",
+        "should_exit"
+      ],
+      "kind": "模式",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#graceful-shutdown-pattern"
+      },
+      "related": [
+        "lifespan-with-asgi",
+        "run-asgi-programmatic"
+      ],
+      "code": "\"\"\"优雅关闭：请求处理中设置 should_exit，等待当前响应完成再停。\"\"\"\n\nimport socket\nimport threading\nimport time\n\nimport httpx\nimport uvicorn\nfrom starlette.applications import Starlette\nfrom starlette.responses import JSONResponse\nfrom starlette.routing import Route\n\nSTATE = {\"inflight\": 0, \"finished\": 0}\n\n\nasync def work(request):\n    import asyncio\n\n    STATE[\"inflight\"] += 1\n    await asyncio.sleep(0.15)\n    STATE[\"inflight\"] -= 1\n    STATE[\"finished\"] += 1\n    return JSONResponse({\"finished\": STATE[\"finished\"]})\n\n\napp = Starlette(routes=[Route(\"/work\", work)])\n\n\ndef free_port() -> int:\n    with socket.socket() as s:\n        s.bind((\"127.0.0.1\", 0))\n        return s.getsockname()[1]\n\n\ndef main() -> None:\n    STATE[\"inflight\"] = 0\n    STATE[\"finished\"] = 0\n    port = free_port()\n    server = uvicorn.Server(\n        uvicorn.Config(app, host=\"127.0.0.1\", port=port, log_level=\"warning\")\n    )\n    t = threading.Thread(target=server.run, daemon=True)\n    t.start()\n    for _ in range(200):\n        if server.started:\n            break\n        time.sleep(0.01)\n\n    def call():\n        return httpx.get(f\"http://127.0.0.1:{port}/work\", timeout=2.0)\n\n    worker = threading.Thread(target=call)\n    worker.start()\n    time.sleep(0.05)\n    print(\"signal should_exit while request in flight\")\n    server.should_exit = True\n    worker.join(timeout=3)\n    t.join(timeout=5)\n    print(\"finished requests:\", STATE[\"finished\"])\n    print(\"thread alive    :\", t.is_alive())\n    print(\"pattern: 生产环境用 SIGTERM；库内短跑用 server.should_exit=True\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "https-ssl-self-signed-note",
+      "domain": "ops",
+      "group": "tls",
+      "level": "advanced",
+      "title": "配置自签证书字段并短跑 HTTPS",
+      "goal": "openssl 生成临时证书，Config 填 ssl_*，httpx verify=False 访问。",
+      "result": {
+        "summary": "HTTPS 200；提醒自签不可用于生产。",
+        "sample": "ssl_keyfile : key.pem\nssl_certfile: cert.pem\nhttps status: 200 {'tls': True}\nnote: 自签仅适合本地/实验；浏览器与默认 httpx 都会报警。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install uvicorn httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "uvicorn",
+        "starlette",
+        "httpx"
+      ],
+      "run": "python examples/https_ssl_self_signed_note.py",
+      "input": "需要本机 openssl；临时目录证书。",
+      "explain": [
+        {
+          "target": "ssl_keyfile/ssl_certfile",
+          "text": "Config 传入 PEM 路径启用 TLS。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "正式证书",
+          "how": "换成 Let's Encrypt 等路径，并保持 verify=True。"
+        }
+      ],
+      "limits": "依赖 openssl CLI；verify=False 仅演示。",
+      "refs": [
+        "settings",
+        "deployment"
+      ],
+      "tags": [
+        "HTTPS",
+        "TLS",
+        "自签"
+      ],
+      "kind": "说明+可运行",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#https-ssl-self-signed-note"
+      },
+      "related": [
+        "custom-logging-config",
+        "run-asgi-programmatic"
+      ],
+      "code": "\"\"\"HTTPS/自签：生成临时证书并验证 Config 的 ssl_* 字段；短跑 TLS 请求。\"\"\"\n\nimport socket\nimport ssl\nimport subprocess\nimport tempfile\nimport threading\nimport time\nfrom pathlib import Path\n\nimport httpx\nimport uvicorn\nfrom starlette.applications import Starlette\nfrom starlette.responses import JSONResponse\nfrom starlette.routing import Route\n\nasync def root(request):\n    return JSONResponse({\"tls\": True})\n\n\napp = Starlette(routes=[Route(\"/\", root)])\n\n\ndef free_port() -> int:\n    with socket.socket() as s:\n        s.bind((\"127.0.0.1\", 0))\n        return s.getsockname()[1]\n\n\ndef make_self_signed(dir_path: Path) -> tuple[Path, Path]:\n    key = dir_path / \"key.pem\"\n    cert = dir_path / \"cert.pem\"\n    # 使用本机 openssl；仅演示，勿用于生产。\n    subprocess.run(\n        [\n            \"openssl\",\n            \"req\",\n            \"-x509\",\n            \"-newkey\",\n            \"rsa:2048\",\n            \"-keyout\",\n            str(key),\n            \"-out\",\n            str(cert),\n            \"-days\",\n            \"1\",\n            \"-nodes\",\n            \"-subj\",\n            \"/CN=localhost\",\n        ],\n        check=True,\n        capture_output=True,\n    )\n    return key, cert\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory() as tmp:\n        key, cert = make_self_signed(Path(tmp))\n        port = free_port()\n        config = uvicorn.Config(\n            app,\n            host=\"127.0.0.1\",\n            port=port,\n            ssl_keyfile=str(key),\n            ssl_certfile=str(cert),\n            log_level=\"warning\",\n        )\n        print(\"ssl_keyfile :\", Path(config.ssl_keyfile).name)\n        print(\"ssl_certfile:\", Path(config.ssl_certfile).name)\n        server = uvicorn.Server(config)\n        t = threading.Thread(target=server.run, daemon=True)\n        t.start()\n        for _ in range(300):\n            if server.started:\n                break\n            time.sleep(0.01)\n        # 自签证书需关闭校验；生产应使用受信任证书。\n        r = httpx.get(f\"https://127.0.0.1:{port}/\", verify=False, timeout=3.0)\n        print(\"https status:\", r.status_code, r.json())\n        server.should_exit = True\n        t.join(timeout=5)\n        print(\"note: 自签仅适合本地/实验；浏览器与默认 httpx 都会报警。\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "lifespan-with-asgi",
+      "domain": "lifecycle",
+      "group": "lifespan",
+      "level": "standard",
+      "title": "短生命周期 Server 触发 ASGI lifespan",
+      "goal": "观察 startup/shutdown 事件序列与请求中的 app.state。",
+      "result": {
+        "summary": "请求时已 startup；退出后 events 含 shutdown。",
+        "sample": "during : {'marker': 'ready', 'events': ['startup']}\nevents : ['startup', 'shutdown']"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install uvicorn httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "uvicorn",
+        "starlette",
+        "httpx"
+      ],
+      "run": "python examples/lifespan_with_asgi.py",
+      "input": "本机回环。",
+      "explain": [
+        {
+          "target": "lifespan",
+          "text": "Starlette/FastAPI 的启动关闭钩子，由 ASGI server 驱动。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "初始化连接池",
+          "how": "在 yield 前创建，后关闭。"
+        }
+      ],
+      "limits": "daemon 线程若强杀可能看不到 shutdown；案例用 should_exit。",
+      "refs": [
+        "server-behavior",
+        "asgi"
+      ],
+      "tags": [
+        "lifespan",
+        "startup"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#lifespan-with-asgi"
+      },
+      "related": [
+        "graceful-shutdown-pattern",
+        "run-asgi-programmatic"
+      ],
+      "code": "\"\"\"ASGI lifespan：短生命周期 Server 触发 startup/shutdown。\"\"\"\n\nimport socket\nimport threading\nimport time\nfrom contextlib import asynccontextmanager\n\nimport httpx\nimport uvicorn\nfrom starlette.applications import Starlette\nfrom starlette.responses import JSONResponse\nfrom starlette.routing import Route\n\nEVENTS: list[str] = []\n\n\n@asynccontextmanager\nasync def lifespan(app: Starlette):\n    EVENTS.append(\"startup\")\n    app.state.marker = \"ready\"\n    yield\n    EVENTS.append(\"shutdown\")\n\n\nasync def status(request):\n    return JSONResponse({\"marker\": request.app.state.marker, \"events\": list(EVENTS)})\n\n\napp = Starlette(lifespan=lifespan, routes=[Route(\"/status\", status)])\n\n\ndef free_port() -> int:\n    with socket.socket() as s:\n        s.bind((\"127.0.0.1\", 0))\n        return s.getsockname()[1]\n\n\ndef main() -> None:\n    EVENTS.clear()\n    port = free_port()\n    server = uvicorn.Server(\n        uvicorn.Config(app, host=\"127.0.0.1\", port=port, log_level=\"warning\")\n    )\n    t = threading.Thread(target=server.run, daemon=True)\n    t.start()\n    for _ in range(200):\n        if server.started:\n            break\n        time.sleep(0.01)\n    r = httpx.get(f\"http://127.0.0.1:{port}/status\", timeout=2.0)\n    print(\"during :\", r.json())\n    server.should_exit = True\n    t.join(timeout=5)\n    print(\"events :\", EVENTS)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "reload-dev-note",
+      "domain": "process",
+      "group": "reload",
+      "level": "basic",
+      "title": "理解 reload 热重载仅用于开发监督进程",
+      "goal": "打印 Config.reload 字段并说明勿在 Server.run 依赖它。",
+      "result": {
+        "summary": "展示 reload/reload_dirs 与推荐 CLI。",
+        "sample": "WARNING:  Current configuration will not reload as not all conditions are met, please refer to documentation.\nreload      : True\nreload_dirs : []\n说明: Config(reload=True) 主要给 CLI/uvicorn.run 的监督进程使用。\n直接 Server(config).run() 时不要依赖 reload（不会监视文件）。\n开发推荐: uvicorn module:app --reload --port 8000"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install uvicorn starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "uvicorn",
+        "starlette"
+      ],
+      "run": "python examples/reload_dev_note.py",
+      "input": "不真正监视文件。",
+      "explain": [
+        {
+          "target": "reload",
+          "text": "由监督进程监视文件并重启 worker。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "限制目录",
+          "how": "reload_dirs=['src']。"
+        }
+      ],
+      "limits": "生产禁用 reload；本案例不拉起监督进程。",
+      "refs": [
+        "settings",
+        "deployment"
+      ],
+      "tags": [
+        "reload",
+        "开发"
+      ],
+      "kind": "说明+可运行",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#reload-dev-note"
+      },
+      "related": [
+        "workers-multiprocess-note",
+        "factory-app-string"
+      ],
+      "code": "\"\"\"reload 说明：热重载适合开发 CLI；Server.run() 不负责监督子进程。\"\"\"\n\nimport uvicorn\nfrom starlette.applications import Starlette\nfrom starlette.responses import PlainTextResponse\nfrom starlette.routing import Route\n\nasync def root(request):\n    return PlainTextResponse(\"dev\")\n\n\napp = Starlette(routes=[Route(\"/\", root)])\n\n\ndef main() -> None:\n    cfg = uvicorn.Config(\n        app,\n        host=\"127.0.0.1\",\n        port=8000,\n        reload=True,\n        reload_dirs=[\".\"],\n        log_level=\"info\",\n    )\n    print(\"reload      :\", cfg.reload)\n    print(\"reload_dirs :\", cfg.reload_dirs)\n    print(\"说明: Config(reload=True) 主要给 CLI/uvicorn.run 的监督进程使用。\")\n    print(\"直接 Server(config).run() 时不要依赖 reload（不会监视文件）。\")\n    print(\"开发推荐: uvicorn module:app --reload --port 8000\")\n    # 不真正启用 reload，避免拉起额外监督进程。\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "run-asgi-programmatic",
+      "domain": "start",
+      "group": "programmatic",
+      "level": "basic",
+      "title": "用 Config + Server 编程式启动 ASGI",
+      "goal": "线程内短跑 uvicorn，用 httpx 打一枪后 should_exit。",
+      "result": {
+        "summary": "临时端口返回 ok，线程退出。",
+        "sample": "port   : 54775\nstatus : 200 {'served_by': 'uvicorn', 'ok': True}\nstopped: True"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install uvicorn httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "uvicorn",
+        "starlette",
+        "httpx"
+      ],
+      "run": "python examples/run_asgi_programmatic.py",
+      "input": "本机回环端口；无外网。",
+      "explain": [
+        {
+          "target": "uvicorn.Config",
+          "text": "描述 host/port/log 等启动参数。"
+        },
+        {
+          "target": "Server.run",
+          "text": "阻塞跑事件循环；案例放线程以便随后发请求。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换 app",
+          "how": "把 Starlette 换成 FastAPI 实例。"
+        }
+      ],
+      "limits": "生产通常用进程管理器 + CLI，而不是脚本内嵌线程。",
+      "refs": [
+        "deployment",
+        "settings",
+        "github"
+      ],
+      "tags": [
+        "Config",
+        "Server",
+        "ASGI"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#run-asgi-programmatic"
+      },
+      "related": [
+        "factory-app-string",
+        "graceful-shutdown-pattern"
+      ],
+      "code": "\"\"\"用 Config + Server 在线程内短生命周期启动 ASGI 并请求。\"\"\"\n\nimport socket\nimport threading\nimport time\n\nimport httpx\nimport uvicorn\nfrom starlette.applications import Starlette\nfrom starlette.responses import JSONResponse\nfrom starlette.routing import Route\n\n\nasync def homepage(request):\n    return JSONResponse({\"served_by\": \"uvicorn\", \"ok\": True})\n\n\napp = Starlette(routes=[Route(\"/\", homepage)])\n\n\ndef free_port() -> int:\n    with socket.socket() as s:\n        s.bind((\"127.0.0.1\", 0))\n        return s.getsockname()[1]\n\n\ndef main() -> None:\n    port = free_port()\n    config = uvicorn.Config(app, host=\"127.0.0.1\", port=port, log_level=\"warning\")\n    server = uvicorn.Server(config)\n    t = threading.Thread(target=server.run, daemon=True)\n    t.start()\n    for _ in range(200):\n        if server.started:\n            break\n        time.sleep(0.01)\n    assert server.started, \"server failed to start\"\n    r = httpx.get(f\"http://127.0.0.1:{port}/\", timeout=2.0)\n    print(\"port   :\", port)\n    print(\"status :\", r.status_code, r.json())\n    server.should_exit = True\n    t.join(timeout=5)\n    print(\"stopped:\", not t.is_alive())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "workers-multiprocess-note",
+      "domain": "process",
+      "group": "workers",
+      "level": "basic",
+      "title": "理解 workers 多进程仅适合 CLI 入口",
+      "goal": "打印 Config.workers，并说明 Server.run 仍是单进程。",
+      "result": {
+        "summary": "展示 workers 字段与推荐 CLI。",
+        "sample": "workers=1 -> 1\nworkers=4 -> 4\n说明: uvicorn.Server(config).run() 始终在当前进程跑 1 个 worker。\n多进程请用 CLI: uvicorn module:app --workers 4\n或: uvicorn.run('module:app', workers=4) 由父进程再拉起子进程。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install uvicorn starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "uvicorn",
+        "starlette"
+      ],
+      "run": "python examples/workers_multiprocess_note.py",
+      "input": "不真正拉起多进程。",
+      "explain": [
+        {
+          "target": "workers",
+          "text": "父进程监督多个 worker；库内 Server.run 不会 fork。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "真多进程",
+          "how": "命令行加 --workers，并由进程管理器托管。"
+        }
+      ],
+      "limits": "Windows 上多进程支持与 Unix 不同；本案例刻意不 fork。",
+      "refs": [
+        "deployment",
+        "settings"
+      ],
+      "tags": [
+        "workers",
+        "multiprocess"
+      ],
+      "kind": "说明+可运行",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#workers-multiprocess-note"
+      },
+      "related": [
+        "reload-dev-note",
+        "run-asgi-programmatic"
+      ],
+      "code": "\"\"\"workers 说明：Config 可写 workers，但 Server.run() 单进程；多进程靠 CLI。\"\"\"\n\nimport uvicorn\nfrom starlette.applications import Starlette\nfrom starlette.responses import PlainTextResponse\nfrom starlette.routing import Route\n\nasync def ok(request):\n    return PlainTextResponse(\"ok\")\n\n\napp = Starlette(routes=[Route(\"/\", ok)])\n\n\ndef main() -> None:\n    cfg_one = uvicorn.Config(app, host=\"127.0.0.1\", port=8000, workers=1, log_level=\"info\")\n    cfg_many = uvicorn.Config(app, host=\"127.0.0.1\", port=8000, workers=4, log_level=\"info\")\n    print(\"workers=1 ->\", cfg_one.workers)\n    print(\"workers=4 ->\", cfg_many.workers)\n    print(\"说明: uvicorn.Server(config).run() 始终在当前进程跑 1 个 worker。\")\n    print(\"多进程请用 CLI: uvicorn module:app --workers 4\")\n    print(\"或: uvicorn.run('module:app', workers=4) 由父进程再拉起子进程。\")\n    # 本案例故意不真正拉起 workers>1，避免 fork 与端口占用。\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 3,
+    "mock": 0,
+    "partial": 0
+  }
+}

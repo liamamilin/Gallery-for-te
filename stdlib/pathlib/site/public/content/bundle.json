@@ -1,0 +1,572 @@
+{
+  "generated": true,
+  "title": "Pathlib Gallery",
+  "taxonomy": [
+    {
+      "id": "construct",
+      "name": "路径构造与解析",
+      "description": "拼接、resolve、parts/stem/suffix。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "join",
+          "拼接 resolve"
+        ],
+        [
+          "parts",
+          "组成部分"
+        ]
+      ]
+    },
+    {
+      "id": "dataset",
+      "name": "数据集文件遍历",
+      "description": "glob/rglob/iterdir 按后缀筛选语料。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "glob",
+          "glob/rglob"
+        ],
+        [
+          "iter",
+          "iterdir"
+        ]
+      ]
+    },
+    {
+      "id": "io",
+      "name": "读写与目录",
+      "description": "read_text/write_text、mkdir、相对路径。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "rw",
+          "文本读写"
+        ],
+        [
+          "mkdir",
+          "创建目录"
+        ],
+        [
+          "relative",
+          "relative_to"
+        ]
+      ]
+    },
+    {
+      "id": "safety",
+      "name": "安全与临时",
+      "description": "限制在根目录内、配合临时目录。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "jail",
+          "根目录约束"
+        ],
+        [
+          "temp",
+          "临时目录"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pathlib": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-pathlib": {
+      "title": "pathlib 文档",
+      "url": "https://docs.python.org/3/library/pathlib.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "glob-dataset-files",
+      "domain": "dataset",
+      "group": "glob",
+      "level": "basic",
+      "title": "rglob('*.txt')：递归收集语料",
+      "goal": "在 fixtures/corpus 构造两层 txt，rglob 只要 txt。",
+      "result": {
+        "summary": "得到 a/1.txt 与 b/2.txt。",
+        "sample": "['a/1.txt', 'b/2.txt']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/glob_dataset_files.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "rglob",
+          "text": "递归 glob；glob 仅当前模式层。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多模式",
+          "how": "分别 rglob *.txt 与 *.md 再合并。"
+        }
+      ],
+      "limits": "超大目录注意性能；可改 os.scandir 自管队列。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "rglob",
+        "dataset"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "iterdir-filter-suffix"
+      ],
+      "code": "\"\"\"rglob：递归找出 fixtures 下全部 .txt 语料。\"\"\"\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    base = root / \"fixtures\" / \"corpus\"\n    (base / \"a\").mkdir(parents=True, exist_ok=True)\n    (base / \"b\").mkdir(parents=True, exist_ok=True)\n    (base / \"a\" / \"1.txt\").write_text(\"one\", encoding=\"utf-8\")\n    (base / \"b\" / \"2.txt\").write_text(\"two\", encoding=\"utf-8\")\n    (base / \"b\" / \"ignore.md\").write_text(\"x\", encoding=\"utf-8\")\n    files = sorted(p.relative_to(base).as_posix() for p in base.rglob(\"*.txt\"))\n    print(files)\n    assert files == [\"a/1.txt\", \"b/2.txt\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "iterdir-filter-suffix",
+      "domain": "dataset",
+      "group": "iter",
+      "level": "basic",
+      "title": "iterdir：一层 .json 配置",
+      "goal": "只列出 configs 下一层 json 文件名。",
+      "result": {
+        "summary": "a.json b.json。",
+        "sample": "['a.json', 'b.json']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/iterdir_filter_suffix.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "iterdir",
+          "text": "非递归目录迭代；需手动过滤。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只要文件",
+          "how": "if p.is_file() and ...。"
+        }
+      ],
+      "limits": "iterdir 不含 . 与 ..。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "iterdir"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "glob-dataset-files"
+      ],
+      "code": "\"\"\"iterdir：只列出目录下一层的 .json 配置。\"\"\"\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    cfg = root / \"fixtures\" / \"configs\"\n    cfg.mkdir(parents=True, exist_ok=True)\n    (cfg / \"a.json\").write_text(\"{}\", encoding=\"utf-8\")\n    (cfg / \"b.json\").write_text(\"{}\", encoding=\"utf-8\")\n    (cfg / \"note.txt\").write_text(\"x\", encoding=\"utf-8\")\n    names = sorted(p.name for p in cfg.iterdir() if p.suffix == \".json\")\n    print(names)\n    assert names == [\"a.json\", \"b.json\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "mkdir-parents",
+      "domain": "io",
+      "group": "mkdir",
+      "level": "basic",
+      "title": "mkdir parents：创建嵌套 runs 目录",
+      "goal": "创建 fixtures/runs/日期/trace，exist_ok 幂等。",
+      "result": {
+        "summary": "打印相对路径。",
+        "sample": "fixtures/runs/2026-12-14/trace\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/mkdir_parents.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "mkdir",
+          "text": "parents=True 创建中间层；exist_ok 避免竞态报错。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模式权限",
+          "how": "mkdir(..., mode=0o755)。"
+        }
+      ],
+      "limits": "并发创建同一目录时 exist_ok=True 几乎总是需要。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "mkdir"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "relative-to-workspace"
+      ],
+      "code": "\"\"\"mkdir(parents=True, exist_ok=True)：创建嵌套输出目录。\"\"\"\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    out = root / \"fixtures\" / \"runs\" / \"2026-12-14\" / \"trace\"\n    out.mkdir(parents=True, exist_ok=True)\n    assert out.is_dir()\n    out.mkdir(parents=True, exist_ok=True)  # 幂等\n    print(out.relative_to(root).as_posix())\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parts-stem-suffix",
+      "domain": "construct",
+      "group": "parts",
+      "level": "basic",
+      "title": "stem/suffix：解析 shard 文件名",
+      "goal": "演示 parts/stem/suffix/with_suffix。",
+      "result": {
+        "summary": "stem=shard-001 suffix=.jsonl。",
+        "sample": "stem shard-001 suffix .jsonl\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/parts_stem_suffix.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "stem/suffix",
+          "text": "stem 不含最后后缀；多后缀用 suffixes。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改后缀",
+          "how": "with_suffix('.parquet')。"
+        }
+      ],
+      "limits": "隐藏文件 .env 的 stem 行为依平台/版本，需实测。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "stem",
+        "suffix"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "path-join-resolve"
+      ],
+      "code": "\"\"\"parts / stem / suffix：从数据文件名提取信息。\"\"\"\nfrom pathlib import Path\n\n\ndef main() -> None:\n    p = Path(\"data/train/shard-001.jsonl\")\n    print(\"parts\", p.parts)\n    print(\"stem\", p.stem, \"suffix\", p.suffix, \"name\", p.name)\n    assert p.stem == \"shard-001\" and p.suffix == \".jsonl\"\n    assert p.with_suffix(\".json\").name == \"shard-001.json\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "path-jail-under-root",
+      "domain": "safety",
+      "group": "jail",
+      "level": "standard",
+      "title": "路径牢笼：阻止 .. 逃逸",
+      "goal": "safe_join resolve 后检查仍在 root 下，拦截 ../secrets.txt。",
+      "result": {
+        "summary": "合法路径通过，逃逸被 ValueError。",
+        "sample": "blocked path escapes root...\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/path_jail_under_root.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "resolve + parents",
+          "text": "经典防目录穿越；Agent 读用户路径必备。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "允许根本身",
+          "how": "已包含 target == root。"
+        }
+      ],
+      "limits": "仍需注意符号链接指向外部的情况（可再校验）。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "安全",
+        "jail"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "temp-dir-workspace"
+      ],
+      "code": "\"\"\"安全：拒绝 resolve 后逃出数据集根目录的用户路径。\"\"\"\nfrom pathlib import Path\n\n\ndef safe_join(root: Path, user: str) -> Path:\n    root = root.resolve()\n    target = (root / user).resolve()\n    if root not in target.parents and target != root:\n        raise ValueError(f\"path escapes root: {user}\")\n    return target\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1] / \"fixtures\" / \"jail\"\n    root.mkdir(parents=True, exist_ok=True)\n    ok = safe_join(root, \"docs/a.txt\")\n    print(\"ok\", ok.relative_to(root).as_posix())\n    try:\n        safe_join(root, \"../secrets.txt\")\n    except ValueError as e:\n        print(\"blocked\", e)\n    else:\n        raise AssertionError(\"应拦截\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "path-join-resolve",
+      "domain": "construct",
+      "group": "join",
+      "level": "basic",
+      "title": "Path 拼接与 resolve 绝对路径",
+      "goal": "从 __file__ 定位仓库根再拼 examples 并 resolve。",
+      "result": {
+        "summary": "目录存在且名为 examples。",
+        "sample": ".../examples\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/path_join_resolve.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Path /",
+          "text": "重载除法做跨平台拼接。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "定位 fixtures",
+          "how": "root / 'fixtures'。"
+        }
+      ],
+      "limits": "resolve 会跟随符号链接。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "resolve",
+        "Path"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "parts-stem-suffix"
+      ],
+      "code": "\"\"\"Path 拼接与 resolve：定位 examples 目录的绝对路径。\"\"\"\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    examples = (root / \"examples\").resolve()\n    print(examples)\n    assert examples.is_dir()\n    assert examples.name == \"examples\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "read-write-text",
+      "domain": "io",
+      "group": "rw",
+      "level": "basic",
+      "title": "read_text/write_text：提示词文件",
+      "goal": "写入含中文的 prompt.txt 再读回。",
+      "result": {
+        "summary": "内容含「助手」。",
+        "sample": "'系统：你是助手\\\\n'\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/read_write_text.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "write_text",
+          "text": "一次写整文件；注意 encoding=utf-8。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "追加",
+          "how": "open(..., 'a') 或读改写。"
+        }
+      ],
+      "limits": "超大文件用流式 open 迭代行。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "read_text",
+        "write_text"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "mkdir-parents"
+      ],
+      "code": "\"\"\"read_text / write_text：保存 Agent 草稿提示词。\"\"\"\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    path = root / \"fixtures\" / \"prompt.txt\"\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_text(\"系统：你是助手\\n\", encoding=\"utf-8\")\n    text = path.read_text(encoding=\"utf-8\")\n    print(repr(text))\n    assert \"助手\" in text\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "relative-to-workspace",
+      "domain": "io",
+      "group": "relative",
+      "level": "basic",
+      "title": "relative_to：工作区相对路径",
+      "goal": "绝对路径转为相对 root 的 posix 字符串。",
+      "result": {
+        "summary": "fixtures/rel.txt。",
+        "sample": "fixtures/rel.txt\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/relative_to_workspace.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "relative_to",
+          "text": "若不是子路径会抛 ValueError。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "展示用",
+          "how": "as_posix() 统一斜杠。"
+        }
+      ],
+      "limits": "先 resolve 再 relative_to，避免 .. 困惑。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "relative_to"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "path-jail-under-root"
+      ],
+      "code": "\"\"\"relative_to：把绝对路径变成工作区相对路径（便于展示）。\"\"\"\nfrom pathlib import Path\n\n\ndef main() -> None:\n    root = Path(__file__).resolve().parents[1]\n    f = (root / \"fixtures\" / \"rel.txt\")\n    f.parent.mkdir(parents=True, exist_ok=True)\n    f.write_text(\"x\", encoding=\"utf-8\")\n    rel = f.resolve().relative_to(root.resolve())\n    print(rel.as_posix())\n    assert rel.as_posix() == \"fixtures/rel.txt\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "temp-dir-workspace",
+      "domain": "safety",
+      "group": "temp",
+      "level": "basic",
+      "title": "TemporaryDirectory：临时工作区自动清理",
+      "goal": "在临时目录写 out.json，with 结束目录消失。",
+      "result": {
+        "summary": "退出后 Path 不存在。",
+        "sample": "temp agent-... has out.json\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/temp_dir_workspace.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "TemporaryDirectory",
+          "text": "来自 tempfile；与 Path 配合做隔离工作区。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "保留失败现场",
+          "how": "异常时 copytree 到 fixtures/debug。"
+        }
+      ],
+      "limits": "delete 失败时可能残留，长跑任务需监控磁盘。",
+      "refs": [
+        "py-pathlib"
+      ],
+      "tags": [
+        "TemporaryDirectory"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "path-jail-under-root"
+      ],
+      "code": "\"\"\"TemporaryDirectory + Path：临时工作区处理完自动清理。\"\"\"\nimport tempfile\nfrom pathlib import Path\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"agent-\") as td:\n        work = Path(td)\n        p = work / \"out.json\"\n        p.write_text('{\"ok\": true}', encoding=\"utf-8\")\n        assert p.exists()\n        print(\"temp\", work.name, \"has\", p.name)\n    assert not Path(td).exists()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

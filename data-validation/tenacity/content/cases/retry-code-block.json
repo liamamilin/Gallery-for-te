@@ -1,0 +1,65 @@
+{
+  "id": "retry-code-block",
+  "domain": "async-blocks",
+  "group": "block",
+  "level": "basic",
+  "title": "重试代码块：for attempt in Retrying + with attempt",
+  "goal": "不把代码包成函数，直接对一段代码块重试，共享外层变量；以及直接用 Retrying 实例调用函数。",
+  "result": {
+    "summary": "代码块第 3 次成功并写入外层变量 value；KeyError 因不在重试白名单立即冒泡；Retrying(reraise=True) 对函数调用 2 次后抛原始异常。",
+    "sample": "== 代码块第 3 次成功 ==\n  尝试 #1\n  尝试 #2\n  尝试 #3\nvalue = 成功于第 3 次 | log = ['尝试1', '尝试2', '尝试3']\n== 只对 OSError 重试，其他异常直接冒泡 ==\nKeyError 未被重试: '配置缺失'\n== 用 Retrying 实例直接调用函数，参数运行时决定 ==\nreraise 后得到原始异常: bad demo | 调用次数 2\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/retry_code_block.py",
+  "input": "无。",
+  "explain": [
+    {
+      "target": "for attempt in Retrying(...) / with attempt",
+      "text": "官方的『重试代码块』写法：with attempt 捕获异常并交给 tenacity 决定是否重试。"
+    },
+    {
+      "target": "attempt.retry_state.attempt_number",
+      "text": "块内可读取当前是第几次尝试。"
+    },
+    {
+      "target": "retryer(fn, *args)",
+      "text": "Retrying 实例本身可调用，策略参数可以是运行时变量（如 max_attempts）。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "块内同时需要返回值",
+      "how": "见官方文档：在 with 块后用 attempt.retry_state.set_result(result) 配合 retry_if_result。"
+    }
+  ],
+  "limits": "代码块必须是幂等或可安全重复执行的；块外的副作用不会回滚。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-api"
+  ],
+  "tags": [
+    "Retrying",
+    "代码块",
+    "with attempt"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑通过。"
+  },
+  "related": [
+    "async-retry",
+    "fixed-attempts-basic",
+    "specific-exceptions"
+  ]
+}

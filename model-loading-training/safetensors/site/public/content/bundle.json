@@ -1,0 +1,514 @@
+{
+  "generated": true,
+  "title": "Safetensors Gallery",
+  "taxonomy": [
+    {
+      "id": "io",
+      "name": "读写张量",
+      "description": "numpy/torch 保存加载。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "numpy",
+          "numpy"
+        ],
+        [
+          "torch",
+          "torch"
+        ],
+        [
+          "multi",
+          "多张量"
+        ]
+      ]
+    },
+    {
+      "id": "meta",
+      "name": "元数据与探测",
+      "description": "metadata、safe_open、切片。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "metadata",
+          "metadata"
+        ],
+        [
+          "open",
+          "safe_open"
+        ],
+        [
+          "slice",
+          "切片"
+        ],
+        [
+          "dtype",
+          "dtype"
+        ],
+        [
+          "size",
+          "体积"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "safetensors": "0.8.0",
+    "torch": "2.14.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "st": {
+      "title": "safetensors",
+      "url": "https://huggingface.co/docs/safetensors"
+    }
+  },
+  "cases": [
+    {
+      "id": "dtype-roundtrip",
+      "domain": "meta",
+      "group": "dtype",
+      "level": "basic",
+      "title": "dtype 往返：float16 / int64 保持类型",
+      "goal": "保存不同 dtype，加载后 dtype 不变。",
+      "result": {
+        "summary": "dtype 匹配。",
+        "sample": "dtypes ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install safetensors numpy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "safetensors"
+      ],
+      "run": "python examples/dtype_roundtrip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "dtype",
+          "text": "safetensors 保留数值类型信息。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "bfloat16",
+          "how": "若框架支持可测 bf16。"
+        }
+      ],
+      "limits": "端序由格式处理。",
+      "refs": [
+        "st"
+      ],
+      "tags": [
+        "dtype"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-load-numpy"
+      ],
+      "code": "\"\"\"dtype 往返。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport numpy as np\nfrom safetensors.numpy import load_file, save_file\n\ndef main() -> None:\n    tensors = {\n        \"f16\": np.ones(2, dtype=np.float16),\n        \"i64\": np.arange(3, dtype=np.int64),\n    }\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"m.safetensors\"\n        save_file(tensors, path)\n        loaded = load_file(path)\n    assert loaded[\"f16\"].dtype == np.float16\n    assert loaded[\"i64\"].dtype == np.int64\n    print(\"dtypes ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "file-size-vs-pickle",
+      "domain": "meta",
+      "group": "size",
+      "level": "basic",
+      "title": "对比：同权重 safetensors 与 torch.save 均可读回",
+      "goal": "同一张量分别存两种格式并读回，确认都可用（不比较绝对大小承诺）。",
+      "result": {
+        "summary": "两种格式都能恢复。",
+        "sample": "both ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install safetensors torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "safetensors",
+        "torch"
+      ],
+      "run": "python examples/file_size_vs_pickle.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "安全格式",
+          "text": "safetensors 避免 pickle 任意代码执行风险。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "打印字节数",
+          "how": "path.stat().st_size。"
+        }
+      ],
+      "limits": "大小因对齐/元数据而异，不作性能基准。",
+      "refs": [
+        "st"
+      ],
+      "tags": [
+        "safety"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-load-torch"
+      ],
+      "code": "\"\"\"safetensors 与 torch.save 都可往返。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport torch\nfrom safetensors.torch import load_file, save_file\n\ndef main() -> None:\n    w = torch.randn(32, 32)\n    with tempfile.TemporaryDirectory() as td:\n        td = Path(td)\n        st = td / \"a.safetensors\"\n        pt = td / \"a.pt\"\n        save_file({\"w\": w}, st)\n        torch.save({\"w\": w}, pt)\n        w1 = load_file(st)[\"w\"]\n        w2 = torch.load(pt, map_location=\"cpu\", weights_only=True)[\"w\"]\n    assert torch.equal(w, w1) and torch.equal(w, w2)\n    print(\"both ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "metadata-header",
+      "domain": "meta",
+      "group": "metadata",
+      "level": "basic",
+      "title": "写入并读取 metadata 字符串头",
+      "goal": "save_file(..., metadata={...}) 后用 safe_open 读 metadata。",
+      "result": {
+        "summary": "metadata 键值正确。",
+        "sample": "format=pt\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install safetensors numpy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "safetensors"
+      ],
+      "run": "python examples/metadata_header.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "metadata",
+          "text": "文件头字符串字典，便于记录框架/版本。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加版本号",
+          "how": "metadata={'version':'1'}。"
+        }
+      ],
+      "limits": "值必须是 str。",
+      "refs": [
+        "st"
+      ],
+      "tags": [
+        "metadata"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "safe-open-keys"
+      ],
+      "code": "\"\"\"metadata 头。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport numpy as np\nfrom safetensors import safe_open\nfrom safetensors.numpy import save_file\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"m.safetensors\"\n        save_file({\"x\": np.zeros(2, dtype=np.float32)}, path, metadata={\"format\": \"pt\"})\n        with safe_open(path, framework=\"np\") as f:\n            meta = f.metadata()\n    print(f\"format={meta.get('format')}\")\n    assert meta[\"format\"] == \"pt\"\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "multi-tensor-dict",
+      "domain": "io",
+      "group": "multi",
+      "level": "basic",
+      "title": "一次保存完整 state 字典（多张量）",
+      "goal": "模拟小模型 state_dict 多键保存加载。",
+      "result": {
+        "summary": "所有键形状正确。",
+        "sample": "keys=3\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install safetensors torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "safetensors",
+        "torch"
+      ],
+      "run": "python examples/multi_tensor_dict.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "多键字典",
+          "text": "一个文件容纳整个模型权重集合。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "分片",
+          "how": "超大模型可用 save_model 分片 API（视版本）。"
+        }
+      ],
+      "limits": "极大模型需分片策略。",
+      "refs": [
+        "st"
+      ],
+      "tags": [
+        "state_dict"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-load-torch"
+      ],
+      "code": "\"\"\"多张量字典。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport torch\nfrom safetensors.torch import load_file, save_file\n\ndef main() -> None:\n    state = {\n        \"layer.weight\": torch.randn(5, 5),\n        \"layer.bias\": torch.randn(5),\n        \"head.weight\": torch.randn(2, 5),\n    }\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"m.safetensors\"\n        save_file(state, path)\n        loaded = load_file(path)\n    print(f\"keys={len(loaded)}\")\n    assert set(loaded) == set(state)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "safe-open-keys",
+      "domain": "meta",
+      "group": "open",
+      "level": "basic",
+      "title": "safe_open：列出键并按需 get_tensor",
+      "goal": "不一次 load 全部，按键取张量。",
+      "result": {
+        "summary": "keys 含 w/b。",
+        "sample": "keys=['b', 'w']\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install safetensors numpy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "safetensors"
+      ],
+      "run": "python examples/safe_open_keys.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "safe_open",
+          "text": "惰性打开，适合大文件探查。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "framework=pt",
+          "how": "framework='pt' 返回 torch 张量。"
+        }
+      ],
+      "limits": "with 块外张量生命周期注意。",
+      "refs": [
+        "st"
+      ],
+      "tags": [
+        "safe_open"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "metadata-header"
+      ],
+      "code": "\"\"\"safe_open 按键读取。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport numpy as np\nfrom safetensors import safe_open\nfrom safetensors.numpy import save_file\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"m.safetensors\"\n        save_file({\"w\": np.ones(3, np.float32), \"b\": np.zeros(1, np.float32)}, path)\n        with safe_open(path, framework=\"np\") as f:\n            keys = sorted(f.keys())\n            w = f.get_tensor(\"w\")\n    print(f\"keys={keys}\")\n    assert keys == [\"b\", \"w\"] and w.sum() == 3\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "save-load-numpy",
+      "domain": "io",
+      "group": "numpy",
+      "level": "basic",
+      "title": "numpy 张量 save_file / load_file 往返",
+      "goal": "把 numpy 数组写入 .safetensors 再读回比对。",
+      "result": {
+        "summary": "数组相等。",
+        "sample": "equal=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install safetensors numpy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "safetensors",
+        "numpy"
+      ],
+      "run": "python examples/save_load_numpy.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "save_file/load_file",
+          "text": "以名称→数组字典读写，格式无 pickle。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多键",
+          "how": "tensors={'w':..., 'b':...}。"
+        }
+      ],
+      "limits": "需 numpy。",
+      "refs": [
+        "st"
+      ],
+      "tags": [
+        "numpy"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-load-torch"
+      ],
+      "code": "\"\"\"safetensors numpy 往返。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport numpy as np\nfrom safetensors.numpy import load_file, save_file\n\ndef main() -> None:\n    arr = np.arange(6, dtype=np.float32).reshape(2, 3)\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"a.safetensors\"\n        save_file({\"weight\": arr}, path)\n        loaded = load_file(path)[\"weight\"]\n    equal = np.array_equal(arr, loaded)\n    print(f\"equal={equal}\")\n    assert equal\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "save-load-torch",
+      "domain": "io",
+      "group": "torch",
+      "level": "basic",
+      "title": "torch 张量 safetensors 往返",
+      "goal": "保存 Linear 权重字典并 load_file 恢复。",
+      "result": {
+        "summary": "weight 一致。",
+        "sample": "equal=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install safetensors torch"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "safetensors",
+        "torch"
+      ],
+      "run": "python examples/save_load_torch.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "safetensors.torch",
+          "text": "与 PyTorch 张量互操作的官方适配。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "device",
+          "how": "load 后 .to(device)。"
+        }
+      ],
+      "limits": "需安装 torch。",
+      "refs": [
+        "st"
+      ],
+      "tags": [
+        "torch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-load-numpy"
+      ],
+      "code": "\"\"\"safetensors torch 往返。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport torch\nfrom safetensors.torch import load_file, save_file\n\ndef main() -> None:\n    w = torch.randn(4, 3)\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"m.safetensors\"\n        save_file({\"weight\": w}, path)\n        w2 = load_file(path)[\"weight\"]\n    equal = torch.equal(w, w2)\n    print(f\"equal={equal}\")\n    assert equal\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "slice-tensor-load",
+      "domain": "meta",
+      "group": "slice",
+      "level": "basic",
+      "title": "get_slice：只读取张量的一个切片",
+      "goal": "对二维权重只取第一行，验证数值。",
+      "result": {
+        "summary": "切片与源一致。",
+        "sample": "row0 ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install safetensors numpy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "safetensors"
+      ],
+      "run": "python examples/slice_tensor_load.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "get_slice",
+          "text": "按切片从文件读子集，减少内存。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "列切片",
+          "how": "get_slice('w')[:, :2]。"
+        }
+      ],
+      "limits": "framework 影响返回类型。",
+      "refs": [
+        "st"
+      ],
+      "tags": [
+        "slice"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "safe-open-keys"
+      ],
+      "code": "\"\"\"get_slice 切片读取。\"\"\"\nimport tempfile\nfrom pathlib import Path\nimport numpy as np\nfrom safetensors import safe_open\nfrom safetensors.numpy import save_file\n\ndef main() -> None:\n    arr = np.arange(12, dtype=np.float32).reshape(3, 4)\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"m.safetensors\"\n        save_file({\"w\": arr}, path)\n        with safe_open(path, framework=\"np\") as f:\n            row0 = f.get_slice(\"w\")[0, :]\n    assert np.array_equal(row0, arr[0])\n    print(\"row0 ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

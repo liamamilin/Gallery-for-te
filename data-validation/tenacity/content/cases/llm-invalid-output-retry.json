@@ -1,0 +1,71 @@
+{
+  "id": "llm-invalid-output-retry",
+  "domain": "scenarios",
+  "group": "llm",
+  "level": "advanced",
+  "title": "LLM 输出格式不合格时重试，并把错误反馈给下一次提示",
+  "goal": "FakeLLM 先返回非法 JSON、再返回缺字段 JSON、最后合法；用 Retrying 代码块重试，并把上次错误拼进下一轮 prompt。",
+  "result": {
+    "summary": "前两次分别因『不是合法 JSON』『缺少字段 age』抛 OutputInvalid 并重试，第 3 次得到 {'name':'张三','age':30}；第 3 次提示末行含上次错误。",
+    "sample": "第 1 次失败: 不是合法 JSON: Expecting value\n  第 2 次失败: 缺少字段: ['age']\n最终结果: {'name': '张三', 'age': 30}\n调用次数: 3\n第 3 次提示末行: 上次错误：缺少字段: ['age']\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/llm_invalid_output_retry.py",
+  "input": "无；FakeLLM 按固定脚本输出。",
+  "explain": [
+    {
+      "target": "class OutputInvalid(Exception)",
+      "text": "用专门的异常类型表示『输出不合格』，与网络异常区分，只对它重试。"
+    },
+    {
+      "target": "for attempt in Retrying(...) / with attempt",
+      "text": "代码块写法让 feedback 等外层变量可跨尝试共享。"
+    },
+    {
+      "target": "feedback 拼入 prompt",
+      "text": "把错误信息带给模型是常见的修复式重试；这是应用层逻辑，不是 tenacity 功能。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改用 pydantic 校验",
+      "how": "在 parse_person 里 Person.model_validate_json(text)，把 ValidationError 转成 OutputInvalid。"
+    },
+    {
+      "change": "降低温度",
+      "how": "每次重试在代码块内调低 temperature，提高稳定性。"
+    }
+  ],
+  "limits": "LLM 为本地模拟；真实模型是否会因反馈而修复取决于模型。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-api"
+  ],
+  "tags": [
+    "LLM",
+    "结构化输出",
+    "JSON",
+    "Retrying 代码块",
+    "模拟"
+  ],
+  "kind": "场景组合",
+  "verification": {
+    "status": "mock",
+    "note": "2026-12-14 实跑通过；LLM 为本地模拟。"
+  },
+  "related": [
+    "llm-rate-limit-mock",
+    "retry-on-result",
+    "retry-code-block"
+  ]
+}

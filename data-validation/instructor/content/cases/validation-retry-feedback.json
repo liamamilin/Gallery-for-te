@@ -1,0 +1,58 @@
+{
+  "id": "validation-retry-feedback",
+  "domain": "validate-retry",
+  "group": "feedback",
+  "level": "standard",
+  "title": "校验失败自动重试：缺姓氏 → 反馈 ValidationError → 第二次成功",
+  "goal": "用 Field 约束与 field_validator 卡住不合格输出；max_retries=2 时 instructor 把错误塞回 messages 再抽一次。",
+  "result": {
+    "summary": "Mock 下第 1 次返回 name=Tom（失败），第 2 次 Tom Smith（成功）；共 2 次 HTTP；反馈消息含 Name must include first and last name。",
+    "sample": "结果: {'name': 'Tom Smith', 'age': 25}\nHTTP 调用次数: 2\nOK: 第 1 次校验失败后，instructor 把错误反馈给模型并成功重试"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install instructor openai pydantic"],
+    "env": [
+      "OPENAI_API_KEY（可选；未设置则走 Mock）",
+      "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+    ],
+    "files": []
+  },
+  "packages": ["instructor", "openai", "pydantic"],
+  "run": "python examples/validation_retry_feedback.py",
+  "input": "脚本内置英文句：Extract: Tom is 25 years old。Mock 故意先回 Tom 再回 Tom Smith。",
+  "explain": [
+    {
+      "target": "field_validator('name')",
+      "text": "要求姓名含空格；失败时 raise ValueError，错误文案会进入 reask 消息。"
+    },
+    {
+      "target": "max_retries=2",
+      "text": "这是 instructor 的校验重试次数（首次 + 最多 2 次再试），与 OpenAI(max_retries=...) 的传输层重试不是同一件事。"
+    },
+    {
+      "target": "messages 变长",
+      "text": "重试请求会追加上一轮 assistant 输出与校验错误，让模型对着错误改。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "收紧年龄范围",
+      "how": "改 Field(gt=0, lt=120) 或加自定义校验；同步调整 Mock 回复以演示失败路径。"
+    },
+    {
+      "change": "用 Tenacity 精细控制",
+      "how": "把 max_retries 换成 tenacity.Retrying(...); 见官方 retrying 文档。"
+    }
+  ],
+  "limits": "重试会成倍消耗 token。校验错误若语义含糊，模型可能反复撞墙；错误信息应具体可操作。",
+  "refs": ["instructor-retrying", "instructor-quickstart"],
+  "tags": ["max_retries", "field_validator", "ValidationError", "reask", "重试"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "partial",
+    "note": "2026-12-14 Mock 脚本化「先错后对」，验证 reask 链路与 2 次调用；非真实 LLM 自我纠正。",
+    "evidence": "reports/logs/validation_retry_feedback.log：HTTP 调用次数 2，最终 Tom Smith"
+  },
+  "related": ["extract-basic-user-info", "enum-classify-ticket"]
+}

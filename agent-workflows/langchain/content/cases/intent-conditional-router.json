@@ -1,0 +1,66 @@
+{
+  "id": "intent-conditional-router",
+  "domain": "workflows",
+  "group": "branch",
+  "level": "basic",
+  "title": "按工单意图走 FAQ 或人工工单分支",
+  "goal": "用 add_conditional_edges 把含「政策」的请求路由到 FAQ，其余走人工工单，并分别打印结果。",
+  "result": {
+    "summary": "两路输入分别得到 FAQ 与 TICKET 前缀文案。",
+    "sample": "FAQ: 签收后 30 天可退货\\nTICKET: 已创建人工工单"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/intent_conditional_router.py",
+  "input": "脚本内两次 invoke：退货政策询问、投诉诉求；无交互。",
+  "explain": [
+    {
+      "target": "add_conditional_edges",
+      "text": "从 START 调用 route_intent(state)，按返回的节点名映射到 faq 或 ticket。"
+    },
+    {
+      "target": "关键字路由",
+      "text": "演示确定性分支；生产可换成分类模型或 Command(goto=...)。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加第三分支",
+      "how": "route 返回 'billing'，并 add_node + 映射表项。"
+    },
+    {
+      "change": "换成分类模型路由",
+      "how": "用 structured output 得到 label，再映射到节点名。"
+    }
+  ],
+  "limits": "示例用关键字路由，仅适合演示确定性分支；勿与同一节点的 Command 路由混用。",
+  "refs": [
+    "langgraph",
+    "graph-api",
+    "workflows-agents"
+  ],
+  "tags": [
+    "条件路由",
+    "分支",
+    "StateGraph",
+    "FAQ"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "无模型；两路关键字路由通过"
+  },
+  "related": [
+    "basic-linear-workflow",
+    "human-approve-action"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "mode-json-vs-tools",
+  "domain": "client-setup",
+  "group": "mode",
+  "level": "standard",
+  "title": "同一 Book 模型：Mode.TOOLS vs Mode.JSON 请求形态对比",
+  "goal": "证明业务结果可以相同，但线路不同——TOOLS 走 function calling，JSON 走 response_format=json_object。",
+  "result": {
+    "summary": "两种 Mode 都得到同一本书；TOOLS 请求含 tools/tool_choice；JSON 请求含 response_format 且不含 tools。",
+    "sample": "[TOOLS]  {'title': '深入理解计算机系统', 'author': 'Randal E. Bryant', 'year': 2016}\n[JSON]   {'title': '深入理解计算机系统', 'author': 'Randal E. Bryant', 'year': 2016}\nTOOLS 请求含 tools: True | tool_choice: {'type': 'function', 'function': {'name': 'Book'}}\nJSON  请求 response_format: {'type': 'json_object'} | 含 tools: False\nOK: 两种 Mode 得到同一 Book；TOOLS 走 function calling，JSON 走 response_format=json_object"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install instructor openai pydantic"],
+    "env": [
+      "OPENAI_API_KEY（可选；未设置则走 Mock）",
+      "OPENAI_API_BASE / OPENAI_MODEL（可选）"
+    ],
+    "files": []
+  },
+  "packages": ["instructor", "openai", "pydantic"],
+  "run": "python examples/mode_json_vs_tools.py",
+  "input": "脚本内置中文书籍描述；分别用 Mode.TOOLS 与 Mode.JSON 各抽一次。",
+  "explain": [
+    {
+      "target": "instructor.from_openai(..., mode=Mode.TOOLS)",
+      "text": "默认模式。把 response_model 编成 tools[].function，并用 tool_choice 钉死函数名。"
+    },
+    {
+      "target": "Mode.JSON",
+      "text": "要求模型输出 JSON 对象（response_format=json_object）；适合不支持 tools 或 tools 不稳定的兼容网关。"
+    },
+    {
+      "target": "model_dump() 比较",
+      "text": "instructor 会在实例上挂 _raw_response 等字段，直接 == 可能失败；比较业务字段用 model_dump()。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "试 JSON_SCHEMA",
+      "how": "mode=instructor.Mode.JSON_SCHEMA（需模型/网关支持 structured outputs）。"
+    },
+    {
+      "change": "只保留一种 Mode",
+      "how": "生产中选定网关能力最稳的一种；本案例仅用于对照请求形态。"
+    }
+  ],
+  "limits": "部分本地模型对 tools 支持差、对 json_object 更稳，或相反。切换 Mode 后应重跑校验与流式案例。",
+  "refs": ["instructor-openai", "instructor-github"],
+  "tags": ["Mode.TOOLS", "Mode.JSON", "response_format", "tool_choice", "协议"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "partial",
+    "note": "2026-12-14 Mock 下对照两种请求形态并通过 model_dump 断言。无真实 LLM。",
+    "evidence": "reports/logs/mode_json_vs_tools.log"
+  },
+  "related": ["openai-compatible-env", "extract-basic-user-info"]
+}

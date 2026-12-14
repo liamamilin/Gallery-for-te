@@ -1,0 +1,554 @@
+{
+  "generated": true,
+  "title": "sse-starlette Gallery",
+  "taxonomy": [
+    {
+      "id": "basic",
+      "name": "基础 SSE",
+      "description": "EventSourceResponse 推送文本事件。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "hello",
+          "Hello 流"
+        ],
+        [
+          "tokens",
+          "Token 流"
+        ]
+      ]
+    },
+    {
+      "id": "control",
+      "name": "控制与保活",
+      "description": "ping、事件 id、多 event 名。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "ping",
+          "Ping"
+        ],
+        [
+          "named",
+          "具名事件"
+        ]
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "name": "生命周期",
+      "description": "客户端断开、中途错误。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "disconnect",
+          "断开"
+        ],
+        [
+          "error",
+          "错误事件"
+        ]
+      ]
+    },
+    {
+      "id": "client",
+      "name": "客户端消费",
+      "description": "httpx/TestClient 读 SSE。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "httpx",
+          "httpx 流读"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "ServerSentEvent 编码。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "encode",
+          "SSE 编码"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "sse-starlette": "pip",
+    "starlette": "pip",
+    "httpx": "pip",
+    "uvicorn": "pip",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "sse-starlette": {
+      "title": "sse-starlette",
+      "url": "https://github.com/sysid/sse-starlette"
+    },
+    "mdn-sse": {
+      "title": "MDN Server-sent events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events"
+    },
+    "starlette": {
+      "title": "Starlette",
+      "url": "https://www.starlette.io/"
+    }
+  },
+  "cases": [
+    {
+      "id": "error-event-midstream",
+      "domain": "lifecycle",
+      "group": "error",
+      "level": "basic",
+      "title": "中途推送 error 事件",
+      "goal": "token → error → token。",
+      "result": {
+        "summary": "可见 event: error。",
+        "sample": "event: error"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "sse-starlette"
+      ],
+      "run": "python examples/error_event_midstream.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "event=error",
+          "text": "协议层错误事件，不等于 HTTP 500。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "中断",
+          "how": "error 后 return 结束生成器"
+        }
+      ],
+      "limits": "客户端需自行解释 error。",
+      "refs": [
+        "sse-starlette"
+      ],
+      "tags": [
+        "error"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/error_event_midstream.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport asyncio\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import build_app\nfrom sse_starlette.sse import ServerSentEvent\nfrom starlette.testclient import TestClient\n\ndef main():\n    async def handler(request):\n        yield ServerSentEvent(data=\"1\", event=\"token\")\n        yield ServerSentEvent(data=\"boom\", event=\"error\")\n        yield ServerSentEvent(data=\"2\", event=\"token\")\n    app = build_app(handler)\n    text = TestClient(app).get(\"/stream\").text\n    print(text)\n    assert \"event: error\" in text\n    print(\"OK: 中途 error 事件仍可推送\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "hello-event-stream",
+      "domain": "basic",
+      "group": "hello",
+      "level": "basic",
+      "title": "EventSourceResponse 推送中文问候",
+      "goal": "异步生成器 yield ServerSentEvent。",
+      "result": {
+        "summary": "响应行含「你好」。",
+        "sample": "data: 你好"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "sse-starlette",
+        "starlette"
+      ],
+      "run": "python examples/hello_event_stream.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "EventSourceResponse",
+          "text": "把 async generator 变成 text/event-stream。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "延时",
+          "how": "调整 asyncio.sleep"
+        }
+      ],
+      "limits": "TestClient 会消费完整流。",
+      "refs": [
+        "sse-starlette"
+      ],
+      "tags": [
+        "sse"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/hello_event_stream.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport asyncio\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import gen_hello, build_app\nfrom starlette.testclient import TestClient\n\ndef main():\n    async def handler(request):\n        async for ev in gen_hello():\n            yield ev\n    app = build_app(handler)\n    with TestClient(app) as client:\n        lines = []\n        with client.stream(\"GET\", \"/stream\") as resp:\n            assert resp.status_code == 200\n            for line in resp.iter_lines():\n                if line:\n                    lines.append(line)\n                    if len(lines) >= 6:\n                        break\n    print(\"lines=\", lines[:6])\n    assert any(\"你好\" in x for x in lines)\n    print(\"OK: EventSourceResponse hello 流\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "httpx-stream-consume",
+      "domain": "client",
+      "group": "httpx",
+      "level": "intermediate",
+      "title": "httpx 流式消费 SSE",
+      "goal": "uvicorn 起临时服务，httpx.stream 读行。",
+      "result": {
+        "summary": "chunks 含 data: 行。",
+        "sample": "data: 0"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sse-starlette",
+        "httpx",
+        "uvicorn"
+      ],
+      "run": "python examples/httpx_stream_consume.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "httpx.stream",
+          "text": "按行迭代 SSE。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "端口",
+          "how": "改 uvicorn port"
+        }
+      ],
+      "limits": "端口 8765 需空闲。",
+      "refs": [
+        "sse-starlette"
+      ],
+      "tags": [
+        "httpx"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/httpx_stream_consume.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"用 uvicorn 线程 + httpx 流式消费（更接近真实客户端）。\"\"\"\nimport asyncio\nimport socket\nimport threading\nimport time\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom sse_starlette.sse import EventSourceResponse, ServerSentEvent\nfrom starlette.applications import Starlette\nfrom starlette.routing import Route\nimport uvicorn\nimport httpx\n\n\nasync def gen(request):\n    for i in range(3):\n        yield ServerSentEvent(data=str(i), id=str(i))\n        await asyncio.sleep(0.01)\n\n\nasync def endpoint(request):\n    return EventSourceResponse(gen(request))\n\n\ndef free_port() -> int:\n    with socket.socket() as s:\n        s.bind((\"127.0.0.1\", 0))\n        return int(s.getsockname()[1])\n\n\ndef main():\n    app = Starlette(routes=[Route(\"/stream\", endpoint)])\n    port = free_port()\n    config = uvicorn.Config(app, host=\"127.0.0.1\", port=port, log_level=\"warning\")\n    server = uvicorn.Server(config)\n    th = threading.Thread(target=server.run, daemon=True)\n    th.start()\n    url = f\"http://127.0.0.1:{port}/stream\"\n    for _ in range(80):\n        try:\n            r = httpx.get(url, timeout=0.3)\n            if r.status_code == 200:\n                break\n        except Exception:\n            time.sleep(0.05)\n    chunks = []\n    with httpx.stream(\"GET\", url, timeout=5.0) as resp:\n        for line in resp.iter_lines():\n            if line:\n                chunks.append(line)\n            if len(chunks) > 15:\n                break\n    server.should_exit = True\n    print(\"port=\", port)\n    print(\"chunks=\", chunks[:10])\n    assert any(str(c).startswith(\"data:\") for c in chunks)\n    print(\"OK: httpx 流式消费 SSE\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "json-data-events",
+      "domain": "basic",
+      "group": "tokens",
+      "level": "basic",
+      "title": "data 字段承载 JSON",
+      "goal": "dumps 后作为 data 推送 delta。",
+      "result": {
+        "summary": "响应含 JSON 字段。",
+        "sample": "{\"delta\": \"答\"}"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "sse-starlette"
+      ],
+      "run": "python examples/json_data_events.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "json.dumps",
+          "text": "SSE data 是文本，JSON 需自行序列化。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "schema",
+          "how": "对齐 OpenAI chunk 形状"
+        }
+      ],
+      "limits": "中文需 ensure_ascii=False。",
+      "refs": [
+        "sse-starlette"
+      ],
+      "tags": [
+        "json"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/json_data_events.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport json\nimport asyncio\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import build_app\nfrom sse_starlette.sse import ServerSentEvent\nfrom starlette.testclient import TestClient\n\ndef main():\n    payload = {\"delta\": \"答\", \"index\": 0}\n    async def handler(request):\n        yield ServerSentEvent(data=json.dumps(payload, ensure_ascii=False), event=\"delta\")\n    text = TestClient(build_app(handler)).get(\"/stream\").text\n    print(text)\n    assert '\"delta\": \"答\"' in text or '\"delta\":\"答\"' in text\n    print(\"OK: JSON data 事件\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "named-events",
+      "domain": "control",
+      "group": "named",
+      "level": "basic",
+      "title": "progress/result 具名事件",
+      "goal": "同一流上多 event 名。",
+      "result": {
+        "summary": "text 含 progress 与 result。",
+        "sample": "event: progress"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "sse-starlette"
+      ],
+      "run": "python examples/named_events.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ServerSentEvent(event=...)",
+          "text": "事件名写在 event: 行。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义名",
+          "how": "event='tool_call'"
+        }
+      ],
+      "limits": "无 event 行时默认为 message。",
+      "refs": [
+        "sse-starlette"
+      ],
+      "tags": [
+        "events"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/named_events.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport asyncio\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import build_app\nfrom sse_starlette.sse import ServerSentEvent\nfrom starlette.testclient import TestClient\n\ndef main():\n    async def handler(request):\n        yield ServerSentEvent(data='{\"n\":1}', event=\"progress\")\n        yield ServerSentEvent(data='{\"ok\":true}', event=\"result\")\n    app = build_app(handler)\n    with TestClient(app) as client:\n        text = client.get(\"/stream\").text\n    print(text)\n    assert \"event: progress\" in text and \"event: result\" in text\n    print(\"OK: 具名事件 progress/result\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ping-keepalive",
+      "domain": "control",
+      "group": "ping",
+      "level": "basic",
+      "title": "开启 ping 保活",
+      "goal": "EventSourceResponse(ping=...) 维持连接。",
+      "result": {
+        "summary": "流可读且含业务 payload。",
+        "sample": "payload 出现"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "sse-starlette"
+      ],
+      "run": "python examples/ping_keepalive.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "ping",
+          "text": "定期注释帧，避免代理超时。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "间隔",
+          "how": "ping=15"
+        }
+      ],
+      "limits": "不同版本 ping 帧格式可能不同。",
+      "refs": [
+        "sse-starlette"
+      ],
+      "tags": [
+        "ping"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/ping_keepalive.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport asyncio\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom sse_starlette.sse import EventSourceResponse, ServerSentEvent\nfrom starlette.applications import Starlette\nfrom starlette.routing import Route\nfrom starlette.testclient import TestClient\n\ndef main():\n    async def gen(request):\n        yield ServerSentEvent(data=\"payload\", event=\"message\")\n        await asyncio.sleep(0.02)\n    async def endpoint(request):\n        # ping 间隔缩短便于测试\n        return EventSourceResponse(gen(request), ping=0.05)\n    app = Starlette(routes=[Route(\"/stream\", endpoint)])\n    with TestClient(app) as client:\n        raw = []\n        with client.stream(\"GET\", \"/stream\") as resp:\n            for i, line in enumerate(resp.iter_lines()):\n                if line is not None:\n                    raw.append(line)\n                if i > 20:\n                    break\n    text = \"\\n\".join(raw)\n    print(\"snippet=\", text[:300])\n    # ping 可能以 comment 行 \": ping\" 或空 data 出现，依版本而定\n    assert \"payload\" in text\n    print(\"OK: ping keepalive 流可读取\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "server-sent-event-encode",
+      "domain": "common",
+      "group": "encode",
+      "level": "basic",
+      "title": "ServerSentEvent.encode 编码",
+      "goal": "检查 data/event/id/retry 字段。",
+      "result": {
+        "summary": "编码串含各字段。",
+        "sample": "id: 7"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sse-starlette"
+      ],
+      "run": "python examples/server_sent_event_encode.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "encode()",
+          "text": "多行 data 会拆成多行 data:。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多行",
+          "how": "data 含换行"
+        }
+      ],
+      "limits": "retry 单位毫秒。",
+      "refs": [
+        "mdn-sse"
+      ],
+      "tags": [
+        "encode"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/server_sent_event_encode.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom sse_starlette.sse import ServerSentEvent\n\n\ndef main():\n    ev = ServerSentEvent(data=\"hello\\nworld\", event=\"msg\", id=\"7\", retry=3000)\n    encoded = ev.encode()\n    if isinstance(encoded, bytes):\n        encoded = encoded.decode()\n    print(repr(encoded))\n    assert \"event: msg\" in encoded\n    assert \"id: 7\" in encoded\n    assert \"retry: 3000\" in encoded\n    assert \"data: hello\" in encoded\n    print(\"OK: ServerSentEvent.encode\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "token-chunk-stream",
+      "domain": "basic",
+      "group": "tokens",
+      "level": "basic",
+      "title": "按 token 推送具名事件",
+      "goal": "event=token 推送字元，最后 event=done。",
+      "result": {
+        "summary": "响应含 event: token 与 done。",
+        "sample": "event: done"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "sse-starlette"
+      ],
+      "run": "python examples/token_chunk_stream.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "event=",
+          "text": "浏览器 EventSource 可按事件名分流。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "LLM",
+          "how": "把 TOKENS 换成真实流式 API"
+        }
+      ],
+      "limits": "仅演示协议层。",
+      "refs": [
+        "sse-starlette"
+      ],
+      "tags": [
+        "token"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/token_chunk_stream.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport asyncio\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import build_app\nfrom sse_starlette.sse import ServerSentEvent\nfrom starlette.testclient import TestClient\n\nTOKENS = [\"流\", \"式\", \"输\", \"出\"]\n\ndef main():\n    async def handler(request):\n        for t in TOKENS:\n            yield ServerSentEvent(data=t, event=\"token\")\n            await asyncio.sleep(0.005)\n        yield ServerSentEvent(data=\"[DONE]\", event=\"done\")\n    app = build_app(handler)\n    body = []\n    with TestClient(app) as client:\n        with client.stream(\"GET\", \"/stream\") as resp:\n            for line in resp.iter_lines():\n                if line:\n                    body.append(line)\n    joined = \"\\n\".join(body)\n    print(joined[:200])\n    assert \"event: token\" in joined\n    assert \"event: done\" in joined\n    print(\"OK: token chunk stream\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

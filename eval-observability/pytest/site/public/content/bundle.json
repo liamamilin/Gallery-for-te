@@ -1,0 +1,893 @@
+{
+  "generated": true,
+  "title": "Pytest Gallery",
+  "taxonomy": [
+    {
+      "id": "first-tests",
+      "name": "写出并跑通第一个测试",
+      "description": "断言、发现测试、理解通过/失败的输出。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础断言与收集"
+        ]
+      ]
+    },
+    {
+      "id": "fixtures",
+      "name": "用 fixture 共享准备与清理",
+      "description": "function/module 作用域、yield 拆卸、工厂 fixture：给 LLM 客户端或假数据库做可复用夹具。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "share",
+          "共享 setup"
+        ],
+        [
+          "teardown",
+          "yield 清理"
+        ],
+        [
+          "factory",
+          "工厂 fixture"
+        ]
+      ]
+    },
+    {
+      "id": "parametrize-marks",
+      "name": "参数化与标记",
+      "description": "一套逻辑测多组 prompt；skip / xfail / 自定义 mark 控制哪些用例跑。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "parametrize",
+          "parametrize"
+        ],
+        [
+          "marks",
+          "marks"
+        ]
+      ]
+    },
+    {
+      "id": "isolation",
+      "name": "临时文件、环境与依赖替换",
+      "description": "tmp_path 写黄金样例；monkeypatch 注入假 API Key / 假客户端。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "tmp",
+          "tmp_path"
+        ],
+        [
+          "patch",
+          "monkeypatch"
+        ]
+      ]
+    },
+    {
+      "id": "observe",
+      "name": "浮点近似与日志捕获",
+      "description": "approx 比较相似度分数；caplog 断言应用日志。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "approx",
+          "approx"
+        ],
+        [
+          "caplog",
+          "caplog"
+        ]
+      ]
+    },
+    {
+      "id": "async-llm",
+      "name": "异步 LLM 调用测试",
+      "description": "pytest-asyncio 测试 async mock 客户端，贴近真实 Agent 调用形态。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "asyncio",
+          "pytest-asyncio"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "可读的 parametrize ids、收集过滤等跨场景操作。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "ids",
+          "parametrize ids"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pytest": "9.2.0",
+    "pytest-asyncio": "1.5.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "pytest-docs": {
+      "title": "pytest 官方文档",
+      "url": "https://docs.pytest.org/en/stable/"
+    },
+    "pytest-fixtures": {
+      "title": "Fixtures",
+      "url": "https://docs.pytest.org/en/stable/explanation/fixtures.html"
+    },
+    "pytest-parametrize": {
+      "title": "Parametrize",
+      "url": "https://docs.pytest.org/en/stable/how-to/parametrize.html"
+    },
+    "pytest-mark": {
+      "title": "Marks",
+      "url": "https://docs.pytest.org/en/stable/how-to/mark.html"
+    },
+    "pytest-tmp-path": {
+      "title": "tmp_path",
+      "url": "https://docs.pytest.org/en/stable/how-to/tmp_path.html"
+    },
+    "pytest-monkeypatch": {
+      "title": "monkeypatch",
+      "url": "https://docs.pytest.org/en/stable/how-to/monkeypatch.html"
+    },
+    "pytest-approx": {
+      "title": "approx",
+      "url": "https://docs.pytest.org/en/stable/reference/reference.html#pytest-approx"
+    },
+    "pytest-logging": {
+      "title": "caplog / logging",
+      "url": "https://docs.pytest.org/en/stable/how-to/logging.html"
+    },
+    "pytest-asyncio": {
+      "title": "pytest-asyncio",
+      "url": "https://pytest-asyncio.readthedocs.io/en/stable/"
+    },
+    "pytest-pypi": {
+      "title": "pytest on PyPI",
+      "url": "https://pypi.org/project/pytest/"
+    }
+  },
+  "cases": [
+    {
+      "id": "approx-embedding-score",
+      "domain": "observe",
+      "group": "approx",
+      "level": "basic",
+      "title": "approx 比较 embedding 相似度浮点",
+      "goal": "用 pytest.approx 断言近乎 1.0 的余弦相似度，容忍浮点误差。",
+      "result": {
+        "summary": "1 passed；abs/rel 容差下分数通过。",
+        "sample": "1 passed\n摘要：浮点相似度用 approx(abs=/rel=) 断言，避免 == 直接比较失败。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/approx_embedding_score.py",
+      "input": "无外部输入；向量为手写小数。",
+      "explain": [
+        {
+          "target": "pytest.approx",
+          "text": "支持 abs= 与 rel=；比较浮点、序列乃至近似字典。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "收紧容差故意失败",
+          "how": "把 abs=1e-5 改为 abs=1e-15，观察失败信息中的 approx 展示。"
+        }
+      ],
+      "limits": "相似度阈值/阈值门禁属于评测策略，不在 approx 本身范围内。",
+      "refs": [
+        "pytest-approx"
+      ],
+      "tags": [
+        "approx",
+        "embedding",
+        "浮点"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "caplog-capture-logger",
+        "tmp-path-golden-json"
+      ],
+      "code": "\"\"\"驱动：pytest.approx 比较 embedding 相似度浮点分数。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import math\n    import pytest\n\n\n    def cosine(a: list[float], b: list[float]) -> float:\n        dot = sum(x * y for x, y in zip(a, b))\n        na = math.sqrt(sum(x * x for x in a))\n        nb = math.sqrt(sum(y * y for y in b))\n        return dot / (na * nb)\n\n\n    def test_embedding_similarity_approx():\n        # 模拟归一化向量上的微小浮点误差\n        query = [0.1, 0.2, 0.3]\n        doc = [0.10000001, 0.2, 0.3]\n        score = cosine(query, doc)\n        assert score == pytest.approx(1.0, abs=1e-5)\n        assert score == pytest.approx(0.9999999, rel=1e-5)\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-approx-\") as td:\n        root = Path(td)\n        (root / \"test_approx.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== approx：embedding 相似度 ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0\n        assert \"1 passed\" in out\n        print(\"摘要：浮点相似度用 approx(abs=/rel=) 断言，避免 == 直接比较失败。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "asyncio-mock-llm",
+      "domain": "async-llm",
+      "group": "asyncio",
+      "level": "standard",
+      "title": "pytest-asyncio 测 async mock LLM",
+      "goal": "在 asyncio_mode=auto 下写 async 测试，await FakeLLM.acomplete，无外网。",
+      "result": {
+        "summary": "2 passed；单次与批量异步调用均成功。",
+        "sample": "2 passed\n摘要：asyncio_mode=auto + async def 测试；FakeLLM 无外网，贴近 Agent 异步调用形态。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0 pytest-asyncio==1.5.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest",
+        "pytest-asyncio"
+      ],
+      "run": "python examples/asyncio_mock_llm.py",
+      "input": "驱动写入 pytest.ini（asyncio_mode=auto）与测试文件。",
+      "explain": [
+        {
+          "target": "asyncio_mode = auto",
+          "text": "pytest-asyncio 自动识别 async 测试；亦可显式 @pytest.mark.asyncio。"
+        },
+        {
+          "target": "AsyncFakeLLM",
+          "text": "本地假客户端，验证状态为 mock：不冒充真实模型 API。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "注入超时",
+          "how": "在 acomplete 里 asyncio.sleep 并配合 pytest 的超时插件或手动 wait_for。"
+        }
+      ],
+      "limits": "真实 HTTP/SDK 异步客户端需另行集成；本案例只覆盖插件用法与 await 形态。",
+      "refs": [
+        "pytest-asyncio",
+        "pytest-docs"
+      ],
+      "tags": [
+        "asyncio",
+        "pytest-asyncio",
+        "LLM",
+        "mock"
+      ],
+      "kind": "插件能力",
+      "verification": {
+        "status": "mock",
+        "note": "待实跑后更新；LLM 为本地 Fake"
+      },
+      "related": [
+        "monkeypatch-env-client",
+        "fixture-factory-client"
+      ],
+      "code": "\"\"\"驱动：pytest-asyncio 测 async mock LLM 客户端（无外网）。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nINI = dedent(\n    \"\"\"\\\n    [pytest]\n    asyncio_mode = auto\n    asyncio_default_fixture_loop_scope = function\n    \"\"\"\n)\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import pytest\n\n\n    class AsyncFakeLLM:\n        async def acomplete(self, prompt: str) -> str:\n            return f\"async:{prompt}\"\n\n\n    @pytest.mark.asyncio\n    async def test_async_complete():\n        llm = AsyncFakeLLM()\n        result = await llm.acomplete(\"评测题\")\n        assert result == \"async:评测题\"\n\n\n    @pytest.mark.asyncio\n    async def test_async_batch():\n        llm = AsyncFakeLLM()\n        outs = [await llm.acomplete(p) for p in (\"a\", \"b\")]\n        assert outs == [\"async:a\", \"async:b\"]\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-asyncio-\") as td:\n        root = Path(td)\n        (root / \"pytest.ini\").write_text(INI, encoding=\"utf-8\")\n        (root / \"test_async_llm.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== pytest-asyncio + mock LLM ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0, out\n        assert \"2 passed\" in out\n        print(\"摘要：asyncio_mode=auto + async def 测试；FakeLLM 无外网，贴近 Agent 异步调用形态。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "basic-first-test",
+      "domain": "first-tests",
+      "group": "basic",
+      "level": "basic",
+      "title": "写出并跑通第一个断言测试",
+      "goal": "在临时目录创建 test_*.py，用 python -m pytest -q 收集并执行，确认 2 passed。",
+      "result": {
+        "summary": "两个简单 assert 全部通过；驱动打印中文摘要并以 PASS 结束。",
+        "sample": "== 运行：python -m pytest -q ==\n..                                                                       [100%]\n2 passed in 0.0Xs\n摘要：收集到 2 个测试，全部通过；这是最小可运行的 pytest 闭环。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/basic_first_test.py",
+      "input": "无外部输入；测试源码由驱动写入 tempfile。",
+      "explain": [
+        {
+          "target": "test_*.py / def test_*",
+          "text": "pytest 默认按文件名与函数名约定发现测试；本案例用临时目录避免污染仓库。"
+        },
+        {
+          "target": "python -m pytest -q",
+          "text": "退出码 0 表示无失败；-q 输出精简摘要行，如 2 passed。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "故意让一个断言失败",
+          "how": "把 assert add(2, 3) == 5 改成 == 6，观察退出码非 0 与失败详情。"
+        },
+        {
+          "change": "加 -v",
+          "how": "驱动里 pytest 参数改为 -v，可看到每个用例节点名。"
+        }
+      ],
+      "limits": "本案例不涉及 fixture/parametrize；生产项目通常还有 pyproject.toml 配置。",
+      "refs": [
+        "pytest-docs",
+        "pytest-pypi"
+      ],
+      "tags": [
+        "assert",
+        "收集",
+        "入门"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "fixture-share-setup",
+        "parametrize-llm-prompts"
+      ],
+      "code": "\"\"\"驱动：在临时目录写第一个断言测试，用 pytest 收集并跑通。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    def add(a: int, b: int) -> int:\n        return a + b\n\n\n    def test_add_positive():\n        assert add(2, 3) == 5\n\n\n    def test_add_zero():\n        assert add(0, 7) == 7\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-basic-\") as td:\n        root = Path(td)\n        (root / \"test_add.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== 临时测试目录 ==\")\n        print(root)\n        print(\"== 运行：python -m pytest -q ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0, f\"期望退出码 0，实际 {proc.returncode}\"\n        assert \"2 passed\" in out, \"期望摘要含 2 passed\"\n        print(\"摘要：收集到 2 个测试，全部通过；这是最小可运行的 pytest 闭环。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "caplog-capture-logger",
+      "domain": "observe",
+      "group": "caplog",
+      "level": "basic",
+      "title": "caplog 捕获应用 logger 文案",
+      "goal": "用 caplog.at_level 捕获 llm.app 日志，断言 prompt 长度与 WARNING。",
+      "result": {
+        "summary": "1 passed；caplog.text 含「请求模型 prompt_len=11」。",
+        "sample": "1 passed\n摘要：caplog.at_level + caplog.text/records 可断言应用侧可观测日志，无需看 stderr。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/caplog_capture_logger.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "caplog.at_level",
+          "text": "临时提高指定 logger 的捕获级别；可用 caplog.text 或 records 断言。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "断言结构化字段",
+          "how": "遍历 caplog.records，检查 record.message / record.levelno。"
+        }
+      ],
+      "limits": "若应用使用第三方结构化日志，可能需额外 handler 配置。",
+      "refs": [
+        "pytest-logging"
+      ],
+      "tags": [
+        "caplog",
+        "logging",
+        "可观测"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "approx-embedding-score",
+        "asyncio-mock-llm"
+      ],
+      "code": "\"\"\"驱动：caplog 捕获应用 logger，断言 LLM 调用日志文案。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import logging\n\n\n    log = logging.getLogger(\"llm.app\")\n\n\n    def call_model(prompt: str) -> str:\n        log.info(\"请求模型 prompt_len=%s\", len(prompt))\n        log.warning(\"使用假客户端，非生产\")\n        return \"ok\"\n\n\n    def test_logs_request(caplog):\n        with caplog.at_level(logging.INFO, logger=\"llm.app\"):\n            assert call_model(\"hello world\") == \"ok\"\n        assert \"请求模型 prompt_len=11\" in caplog.text\n        assert any(r.levelname == \"WARNING\" for r in caplog.records)\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-caplog-\") as td:\n        root = Path(td)\n        (root / \"test_caplog.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== caplog 捕获 logger ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0\n        assert \"1 passed\" in out\n        print(\"摘要：caplog.at_level + caplog.text/records 可断言应用侧可观测日志，无需看 stderr。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fixture-factory-client",
+      "domain": "fixtures",
+      "group": "factory",
+      "level": "standard",
+      "title": "工厂 fixture：按需创建多人格客户端",
+      "goal": "fixture 返回工厂函数，同一用例内创建 translator / summarizer 两个 Client。",
+      "result": {
+        "summary": "pytest.main 返回 0；工厂创建 2 个客户端。",
+        "sample": "1 passed\n摘要：fixture 返回工厂函数，同一用例内可创建多个不同配置的客户端。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/fixture_factory_client.py",
+      "input": "无外部输入；本案例用 pytest.main 而非 subprocess。",
+      "explain": [
+        {
+          "target": "工厂 fixture",
+          "text": "当需要「同一个测试里多个实例、参数不同」时，返回可调用工厂，而不是单个对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "工厂带默认参数与清理列表",
+          "how": "在 teardown 遍历 created 调用 close。"
+        }
+      ],
+      "limits": "工厂仍建议保持轻量；重量级资源可用 yield + 列表清理。",
+      "refs": [
+        "pytest-fixtures"
+      ],
+      "tags": [
+        "factory",
+        "fixture",
+        "Client"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "fixture-share-setup",
+        "monkeypatch-env-client"
+      ],
+      "code": "\"\"\"驱动：工厂 fixture 按需创建带不同 system prompt 的客户端。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import pytest\n\n\n    class Client:\n        def __init__(self, system: str):\n            self.system = system\n\n        def chat(self, user: str) -> str:\n            return f\"[{self.system}] {user}\"\n\n\n    @pytest.fixture\n    def make_client():\n        created = []\n\n        def _factory(system: str = \"default\") -> Client:\n            c = Client(system)\n            created.append(c)\n            return c\n\n        _factory.created = created  # type: ignore[attr-defined]\n        return _factory\n\n\n    def test_factory_two_personas(make_client):\n        translator = make_client(\"translator\")\n        summarizer = make_client(\"summarizer\")\n        assert translator.chat(\"hi\") == \"[translator] hi\"\n        assert summarizer.chat(\"doc\") == \"[summarizer] doc\"\n        assert len(make_client.created) == 2\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-factory-\") as td:\n        root = Path(td)\n        (root / \"test_factory.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== 工厂 fixture：按需造客户端 ==\")\n        # 也演示 pytest.main 入口\n        import pytest as _pytest\n\n        code = _pytest.main([\"-q\", str(root)])\n        assert code == 0\n        print(\"摘要：fixture 返回工厂函数，同一用例内可创建多个不同配置的客户端。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fixture-share-setup",
+      "domain": "fixtures",
+      "group": "share",
+      "level": "basic",
+      "title": "用 fixture 共享 FakeLLM 准备",
+      "goal": "定义 @pytest.fixture 提供 FakeLLM，多个测试通过参数名注入，避免重复 setup。",
+      "result": {
+        "summary": "2 passed；每个测试拿到独立 FakeLLM（默认 function 作用域）。",
+        "sample": "2 passed\n摘要：两个测试各自拿到独立的 FakeLLM 实例（默认 function 作用域），无需在每个测试里手写 setup。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/fixture_share_setup.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "@pytest.fixture",
+          "text": "测试函数参数名与 fixture 同名即可注入；默认每个测试调用一次（function scope）。"
+        },
+        {
+          "target": "FakeLLM",
+          "text": "用内存假客户端代替真实 API，案例可离线复现。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成 module 作用域共享同一实例",
+          "how": "@pytest.fixture(scope=\"module\")，并观察两个测试是否共享 calls 列表。"
+        }
+      ],
+      "limits": "跨文件共享通常放 conftest.py；本案例单文件演示。",
+      "refs": [
+        "pytest-fixtures",
+        "pytest-docs"
+      ],
+      "tags": [
+        "fixture",
+        "FakeLLM",
+        "setup"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "fixture-yield-teardown",
+        "fixture-factory-client"
+      ],
+      "code": "\"\"\"驱动：fixture 共享假 LLM 客户端；多个测试注入同一 setup。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import pytest\n\n\n    class FakeLLM:\n        def __init__(self):\n            self.calls = []\n\n        def complete(self, prompt: str) -> str:\n            self.calls.append(prompt)\n            return f\"echo:{prompt}\"\n\n\n    @pytest.fixture\n    def llm():\n        return FakeLLM()\n\n\n    def test_complete_once(llm):\n        assert llm.complete(\"你好\") == \"echo:你好\"\n        assert llm.calls == [\"你好\"]\n\n\n    def test_complete_twice(llm):\n        llm.complete(\"a\")\n        llm.complete(\"b\")\n        assert llm.calls == [\"a\", \"b\"]\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-fix-share-\") as td:\n        root = Path(td)\n        (root / \"test_fixture_share.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== fixture 共享 FakeLLM ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0\n        assert \"2 passed\" in out\n        print(\"摘要：两个测试各自拿到独立的 FakeLLM 实例（默认 function 作用域），无需在每个测试里手写 setup。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fixture-yield-teardown",
+      "domain": "fixtures",
+      "group": "teardown",
+      "level": "basic",
+      "title": "yield fixture：测试后关闭会话",
+      "goal": "用 yield 把 fixture 分成 setup / teardown：测试用完后 close Session。",
+      "result": {
+        "summary": "2 passed；第二个测试确认上一用例 teardown 已写入 closed。",
+        "sample": "2 passed\n摘要：yield 前是 setup，yield 后是 teardown；第二个测试确认上一用例已执行 close。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/fixture_yield_teardown.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "yield",
+          "text": "yield 之前是准备，之后是清理；即使测试失败也会尽量执行 teardown。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "在 teardown 里写文件",
+          "how": "把 close 改为向 tmp_path 追加一行，验证清理副作用。"
+        }
+      ],
+      "limits": "用例顺序依赖仅用于演示 teardown；正式测试应避免隐式顺序耦合。",
+      "refs": [
+        "pytest-fixtures"
+      ],
+      "tags": [
+        "yield",
+        "teardown",
+        "Session"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "fixture-share-setup",
+        "fixture-factory-client"
+      ],
+      "code": "\"\"\"驱动：yield fixture 在测试后关闭资源（模拟会话收尾）。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import pytest\n\n    _log = []\n\n\n    class Session:\n        def __init__(self):\n            self.open = True\n\n        def close(self):\n            self.open = False\n            _log.append(\"closed\")\n\n\n    @pytest.fixture\n    def session():\n        s = Session()\n        _log.append(\"opened\")\n        yield s\n        s.close()\n\n\n    def test_session_usable(session):\n        assert session.open is True\n        assert \"opened\" in _log\n        assert \"closed\" not in _log  # teardown 尚未执行\n\n\n    def test_teardown_happened():\n        # 上一测试结束后 yield 后半段已跑\n        assert _log == [\"opened\", \"closed\"]\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-yield-\") as td:\n        root = Path(td)\n        (root / \"test_yield.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== yield fixture：opened → 测试 → closed ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0\n        assert \"2 passed\" in out\n        print(\"摘要：yield 前是 setup，yield 后是 teardown；第二个测试确认上一用例已执行 close。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "marks-skip-xfail-custom",
+      "domain": "parametrize-marks",
+      "group": "marks",
+      "level": "standard",
+      "title": "skip / xfail / 自定义 mark 与 -m 过滤",
+      "goal": "注册自定义 llm mark；演示 skip、xfail，以及 pytest -m llm 只跑子集。",
+      "result": {
+        "summary": "全量含 skipped 与 xfailed；-m llm 仅 1 passed。",
+        "sample": "1 skipped, 1 xfailed, 2 passed\n== 仅 -m llm ==\n1 passed, 3 deselected\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/marks_skip_xfail_custom.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "pytest.mark.skip",
+          "text": "收集但仍跳过，不计失败；适合未就绪依赖。"
+        },
+        {
+          "target": "pytest.mark.xfail",
+          "text": "已知失败记为 xfailed；若意外通过则为 xpassed（strict 时失败）。"
+        },
+        {
+          "target": "-m llm",
+          "text": "按表达式过滤 mark；需在 conftest/pytest_configure 注册自定义 mark 以免告警。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只跑非 slow",
+          "how": "使用 -m \"not slow\"。"
+        }
+      ],
+      "limits": "自定义 mark 未注册时 pytest 会 warnings；CI 常开 --strict-markers。",
+      "refs": [
+        "pytest-mark"
+      ],
+      "tags": [
+        "skip",
+        "xfail",
+        "mark",
+        "-m"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "parametrize-llm-prompts",
+        "parametrize-with-ids"
+      ],
+      "code": "\"\"\"驱动：skip / xfail / 自定义 mark；用 -m 过滤只跑 llm 用例。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nCONFTEST = dedent(\n    \"\"\"\\\n    import pytest\n\n\n    def pytest_configure(config):\n        config.addinivalue_line(\"markers\", \"llm: LLM 相关用例\")\n        config.addinivalue_line(\"markers\", \"slow: 慢速用例\")\n    \"\"\"\n)\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import pytest\n\n\n    @pytest.mark.llm\n    def test_llm_ok():\n        assert \"ok\" == \"ok\"\n\n\n    @pytest.mark.skip(reason=\"尚未接入真实向量库\")\n    def test_vector_store_pending():\n        assert False\n\n\n    @pytest.mark.xfail(reason=\"已知：假客户端偶发空串\", strict=False)\n    def test_known_flake():\n        assert \"\"  # 故意失败 → 报告为 xfailed\n\n\n    @pytest.mark.slow\n    def test_slow_not_selected_by_default_filter():\n        assert True\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-marks-\") as td:\n        root = Path(td)\n        (root / \"conftest.py\").write_text(CONFTEST, encoding=\"utf-8\")\n        (root / \"test_marks.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n\n        print(\"== 全量收集（含 skip / xfail）==\")\n        proc_all = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out_all = (proc_all.stdout or \"\") + (proc_all.stderr or \"\")\n        print(out_all.rstrip())\n        assert proc_all.returncode == 0\n        assert \"1 passed\" in out_all or \"2 passed\" in out_all\n        assert \"1 skipped\" in out_all\n        assert \"1 xfailed\" in out_all\n\n        print(\"== 仅 -m llm ==\")\n        proc_m = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", \"-m\", \"llm\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out_m = (proc_m.stdout or \"\") + (proc_m.stderr or \"\")\n        print(out_m.rstrip())\n        assert proc_m.returncode == 0\n        assert \"1 passed\" in out_m\n        assert \"deselected\" in out_m or \"1 passed\" in out_m\n\n        print(\"摘要：skip 不计失败；xfail 失败记为预期失败；自定义 mark + -m 可只跑 LLM 子集。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "monkeypatch-env-client",
+      "domain": "isolation",
+      "group": "patch",
+      "level": "standard",
+      "title": "monkeypatch 注入假 API Key 与客户端",
+      "goal": "setenv + setattr 替换 get_client，让业务函数不触网即可测通。",
+      "result": {
+        "summary": "1 passed；环境与客户端在用例结束自动还原。",
+        "sample": "1 passed\n摘要：setenv 提供假 Key，setattr 替换 get_client；测试不触网、用例结束自动还原。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/monkeypatch_env_client.py",
+      "input": "驱动写入 app.py + test_client.py 到临时目录。",
+      "explain": [
+        {
+          "target": "monkeypatch.setenv",
+          "text": "临时设置环境变量，用例结束恢复原值（含「原本不存在」）。"
+        },
+        {
+          "target": "monkeypatch.setattr",
+          "text": "替换模块属性/函数；此处把 get_client 换成返回 FakeClient。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改用 monkeypatch.delenv",
+          "how": "删除 Key 并断言业务抛出「缺少 OPENAI_API_KEY」。"
+        }
+      ],
+      "limits": "若业务在 import 时就读环境，需在 import 前 patch 或重构延迟读取。",
+      "refs": [
+        "pytest-monkeypatch"
+      ],
+      "tags": [
+        "monkeypatch",
+        "env",
+        "FakeClient"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "fixture-factory-client",
+        "asyncio-mock-llm"
+      ],
+      "code": "\"\"\"驱动：monkeypatch 注入 API Key 与假客户端，避免真实外呼。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nAPP_SRC = dedent(\n    \"\"\"\\\n    import os\n\n\n    class RealClient:\n        def chat(self, msg: str) -> str:\n            key = os.environ.get(\"OPENAI_API_KEY\")\n            if not key:\n                raise RuntimeError(\"缺少 OPENAI_API_KEY\")\n            raise RuntimeError(\"不应调用真实网络\")\n\n\n    def get_client():\n        return RealClient()\n\n\n    def answer(msg: str) -> str:\n        return get_client().chat(msg)\n    \"\"\"\n)\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import app\n\n\n    class FakeClient:\n        def chat(self, msg: str) -> str:\n            return f\"fake:{msg}\"\n\n\n    def test_answer_with_patched_env_and_client(monkeypatch):\n        monkeypatch.setenv(\"OPENAI_API_KEY\", \"sk-test-not-real\")\n        monkeypatch.setattr(app, \"get_client\", lambda: FakeClient())\n        assert app.answer(\"你好\") == \"fake:你好\"\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-mp-\") as td:\n        root = Path(td)\n        (root / \"app.py\").write_text(APP_SRC, encoding=\"utf-8\")\n        (root / \"test_client.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== monkeypatch：环境变量 + 客户端 ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n            cwd=str(root),\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0\n        assert \"1 passed\" in out\n        print(\"摘要：setenv 提供假 Key，setattr 替换 get_client；测试不触网、用例结束自动还原。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parametrize-llm-prompts",
+      "domain": "parametrize-marks",
+      "group": "parametrize",
+      "level": "basic",
+      "title": "parametrize：一组逻辑测多组 prompt",
+      "goal": "用 @pytest.mark.parametrize 对翻译/摘要/分类三类 prompt 共用同一断言。",
+      "result": {
+        "summary": "3 passed；一条测试函数展开为三条用例。",
+        "sample": "3 passed\n摘要：一组测试函数展开为 3 条用例，适合评测多 prompt 回归。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/parametrize_llm_prompts.py",
+      "input": "假 complete 函数按关键词路由，无外网。",
+      "explain": [
+        {
+          "target": "@pytest.mark.parametrize",
+          "text": "参数列表中每一行变成独立用例；失败时只报告该组输入。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "从 CSV/JSON 加载用例表",
+          "how": "把参数列表改为读 fixtures/prompts.json 再传入 parametrize。"
+        }
+      ],
+      "limits": "假模型仅演示结构；真实评测需固定种子或录制响应。",
+      "refs": [
+        "pytest-parametrize"
+      ],
+      "tags": [
+        "parametrize",
+        "prompt",
+        "评测"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "parametrize-with-ids",
+        "marks-skip-xfail-custom"
+      ],
+      "code": "\"\"\"驱动：parametrize 用同一断言测多组 LLM prompt / 期望片段。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import pytest\n\n\n    def fake_complete(prompt: str) -> str:\n        # 极简「模型」：关键词路由\n        if \"翻译\" in prompt:\n            return \"Hello\"\n        if \"摘要\" in prompt:\n            return \"要点：测试驱动\"\n        if \"分类\" in prompt:\n            return \"标签: tech\"\n        return \"unknown\"\n\n\n    @pytest.mark.parametrize(\n        \"prompt,needle\",\n        [\n            (\"请翻译：你好\", \"Hello\"),\n            (\"请摘要：pytest 很有用\", \"要点\"),\n            (\"请分类：LLM 评测\", \"tech\"),\n        ],\n    )\n    def test_prompt_contains(prompt, needle):\n        out = fake_complete(prompt)\n        assert needle in out\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-param-\") as td:\n        root = Path(td)\n        (root / \"test_prompts.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== parametrize：3 组 prompt ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0\n        assert \"3 passed\" in out\n        print(\"摘要：一组测试函数展开为 3 条用例，适合评测多 prompt 回归。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parametrize-with-ids",
+      "domain": "common",
+      "group": "ids",
+      "level": "basic",
+      "title": "parametrize ids：可读的用例节点名",
+      "goal": "为 parametrize 提供 ids=，使 --collect-only / 失败报告显示 zh-hello 等业务名。",
+      "result": {
+        "summary": "收集输出含 zh-hello / en-hello / empty；实跑 3 passed。",
+        "sample": "test_nonempty_prompt[zh-hello]\n...\n3 passed\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/parametrize_with_ids.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "ids=",
+          "text": "与参数行一一对应的短名；也可用 id 函数从参数生成。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用 pytest.param(..., id=...)",
+          "how": "逐行写 pytest.param(text, ok, id=\"zh-hello\")。"
+        }
+      ],
+      "limits": "ids 仅影响展示与选择节点名，不改变断言逻辑。",
+      "refs": [
+        "pytest-parametrize"
+      ],
+      "tags": [
+        "ids",
+        "parametrize",
+        "可读性"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "parametrize-llm-prompts",
+        "marks-skip-xfail-custom"
+      ],
+      "code": "\"\"\"驱动：parametrize 的 ids= 让失败报告显示可读用例名。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import pytest\n\n\n    CASES = [\n        (\"zh-hello\", \"你好\", True),\n        (\"en-hello\", \"hello\", True),\n        (\"empty\", \"\", False),\n    ]\n\n\n    @pytest.mark.parametrize(\n        \"text,ok\",\n        [(t, o) for _, t, o in CASES],\n        ids=[i for i, _, _ in CASES],\n    )\n    def test_nonempty_prompt(text, ok):\n        assert (len(text) > 0) is ok\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-ids-\") as td:\n        root = Path(td)\n        (root / \"test_ids.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== parametrize ids（verbose 收集）==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-v\", \"--collect-only\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0\n        assert \"zh-hello\" in out and \"en-hello\" in out and \"empty\" in out\n\n        print(\"== 实跑 ==\")\n        proc2 = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out2 = (proc2.stdout or \"\") + (proc2.stderr or \"\")\n        print(out2.rstrip())\n        assert proc2.returncode == 0\n        assert \"3 passed\" in out2\n        print(\"摘要：ids 出现在收集/失败节点名中，评测表用业务名比 [0]/[1] 更好读。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tmp-path-golden-json",
+      "domain": "isolation",
+      "group": "tmp",
+      "level": "basic",
+      "title": "tmp_path 写出并比对黄金 JSON",
+      "goal": "用内置 tmp_path fixture 写评测黄金文件，再 json 读回断言。",
+      "result": {
+        "summary": "1 passed；临时目录由 pytest 管理，不污染仓库。",
+        "sample": "1 passed\n摘要：用例内用 tmp_path 写黄金文件并 roundtrip；隔离、可复现、无污染仓库。\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytest==9.2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytest"
+      ],
+      "run": "python examples/tmp_path_golden_json.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "tmp_path",
+          "text": "每个测试一个 pathlib.Path 临时目录；用例结束自动清理。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "与仓库内固定黄金文件比对",
+          "how": "用 pytest 的 datadir 插件或手动 Path(__file__).parent / 'golden.json'。"
+        }
+      ],
+      "limits": "本案例只做 roundtrip；真实黄金测试通常对比「生成结果 vs 已提交快照」。",
+      "refs": [
+        "pytest-tmp-path"
+      ],
+      "tags": [
+        "tmp_path",
+        "golden",
+        "json"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "待实跑后更新"
+      },
+      "related": [
+        "monkeypatch-env-client",
+        "approx-embedding-score"
+      ],
+      "code": "\"\"\"驱动：tmp_path 写出/读回黄金 JSON（模拟评测产物比对）。\"\"\"\n\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom textwrap import dedent\n\nTEST_SRC = dedent(\n    \"\"\"\\\n    import json\n    from pathlib import Path\n\n\n    def dump_eval(path: Path, rows: list[dict]) -> None:\n        path.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + \"\\\\n\", encoding=\"utf-8\")\n\n\n    def test_golden_roundtrip(tmp_path):\n        golden = tmp_path / \"eval_golden.json\"\n        payload = [\n            {\"id\": \"p1\", \"score\": 0.91, \"label\": \"pass\"},\n            {\"id\": \"p2\", \"score\": 0.42, \"label\": \"fail\"},\n        ]\n        dump_eval(golden, payload)\n        loaded = json.loads(golden.read_text(encoding=\"utf-8\"))\n        assert loaded == payload\n        assert golden.exists()\n        # tmp_path 在用例结束后由 pytest 清理，驱动侧不必手动删\n    \"\"\"\n)\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory(prefix=\"pytest-gallery-tmp-\") as td:\n        root = Path(td)\n        (root / \"test_golden.py\").write_text(TEST_SRC, encoding=\"utf-8\")\n        print(\"== tmp_path 黄金 JSON ==\")\n        proc = subprocess.run(\n            [sys.executable, \"-m\", \"pytest\", \"-q\", str(root)],\n            capture_output=True,\n            text=True,\n        )\n        out = (proc.stdout or \"\") + (proc.stderr or \"\")\n        print(out.rstrip())\n        assert proc.returncode == 0\n        assert \"1 passed\" in out\n        print(\"摘要：用例内用 tmp_path 写黄金文件并 roundtrip；隔离、可复现、无污染仓库。\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 12,
+    "local": 11,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 1,
+    "partial": 0
+  }
+}

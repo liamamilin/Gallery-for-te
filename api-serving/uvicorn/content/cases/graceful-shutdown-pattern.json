@@ -1,0 +1,62 @@
+{
+  "id": "graceful-shutdown-pattern",
+  "domain": "lifecycle",
+  "group": "shutdown",
+  "level": "standard",
+  "title": "请求进行中设置 should_exit 优雅停机",
+  "goal": "在途请求仍完成，再让 Server 线程退出。",
+  "result": {
+    "summary": "finished>=1 且线程结束。",
+    "sample": "signal should_exit while request in flight\nfinished requests: 1\nthread alive    : False\npattern: 生产环境用 SIGTERM；库内短跑用 server.should_exit=True"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install uvicorn httpx starlette"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "uvicorn",
+    "starlette",
+    "httpx"
+  ],
+  "run": "python examples/graceful_shutdown_pattern.py",
+  "input": "本机回环。",
+  "explain": [
+    {
+      "target": "should_exit",
+      "text": "通知 Server 在合适点退出循环。"
+    },
+    {
+      "target": "SIGTERM",
+      "text": "生产由进程管理器发信号；库内短跑用标志位。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "加超时强杀",
+      "how": "join 超时后记录告警。"
+    }
+  ],
+  "limits": "极端情况下仍可能截断长连接；需结合超时与健康检查。",
+  "refs": [
+    "server-behavior",
+    "deployment"
+  ],
+  "tags": [
+    "shutdown",
+    "should_exit"
+  ],
+  "kind": "模式",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + uvicorn 0.40.0 / starlette 0.50.0 / httpx 0.28.1；HTTPS 案例需本机 openssl 实际运行，退出码 0；输出已核对。",
+    "evidence": "reports/VERIFY.md#graceful-shutdown-pattern"
+  },
+  "related": [
+    "lifespan-with-asgi",
+    "run-asgi-programmatic"
+  ]
+}

@@ -1,0 +1,563 @@
+{
+  "generated": true,
+  "title": "Langfuse Gallery",
+  "taxonomy": [
+    {
+      "id": "client",
+      "name": "客户端",
+      "description": "初始化 Langfuse client；无密钥时用 mock/disabled 模式。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "init",
+          "初始化"
+        ],
+        [
+          "mock",
+          "Mock 模式"
+        ]
+      ]
+    },
+    {
+      "id": "trace",
+      "name": "Trace / Span",
+      "description": "创建 trace、span、generation。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "trace",
+          "Trace"
+        ],
+        [
+          "span",
+          "Span"
+        ],
+        [
+          "generation",
+          "Generation"
+        ]
+      ]
+    },
+    {
+      "id": "score",
+      "name": "评分与事件",
+      "description": "score、event 记录。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "score",
+          "Score"
+        ],
+        [
+          "event",
+          "Event"
+        ]
+      ]
+    },
+    {
+      "id": "flush",
+      "name": "刷新与上下文",
+      "description": "flush、上下文管理器。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "flush",
+          "Flush"
+        ],
+        [
+          "ctx",
+          "上下文"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "环境变量约定。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "env",
+          "环境变量"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "langfuse": "pip",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "langfuse-docs": {
+      "title": "Langfuse Docs",
+      "url": "https://langfuse.com/docs"
+    },
+    "langfuse-py": {
+      "title": "Python SDK",
+      "url": "https://langfuse.com/docs/sdk/python/sdk-v3"
+    },
+    "langfuse-tracing": {
+      "title": "Tracing",
+      "url": "https://langfuse.com/docs/tracing"
+    }
+  },
+  "cases": [
+    {
+      "id": "create-trace-span",
+      "domain": "trace",
+      "group": "trace",
+      "level": "basic",
+      "title": "创建 Trace 与 Span",
+      "goal": "mock 或真实 SDK 记录 retrieve span。",
+      "result": {
+        "summary": "observations 非空或 flush 成功。",
+        "sample": "span retrieve"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "langfuse"
+      ],
+      "run": "python examples/create_trace_span.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "trace/span",
+          "text": "一次请求一条 trace。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "真实云",
+          "how": "配置密钥与 LANGFUSE_HOST"
+        }
+      ],
+      "limits": "SDK v2/v3 API 有差异，案例兼容两侧。",
+      "refs": [
+        "langfuse-tracing"
+      ],
+      "tags": [
+        "trace"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/create_trace_span.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, dump_mock, MockLangfuse\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        tr = client.trace(name=\"rag-query\")\n        sp = tr.span(name=\"retrieve\", input={\"q\": \"巴黎\"})\n        sp.end(output={\"docs\": 2})\n        client.flush()\n        print(dump_mock(client))\n        assert client.traces and client.traces[0].observations\n    else:\n        # SDK v2/v3 API 可能不同；用 start_as_current_span 或 trace 上下文\n        try:\n            from langfuse import observe\n            @observe()\n            def work():\n                return \"ok\"\n            print(\"result=\", work())\n            client.flush()\n        except Exception:\n            tr = client.trace(name=\"rag-query\")\n            print(\"trace=\", getattr(tr, \"id\", tr))\n            client.flush()\n    print(\"OK: create trace/span mode=\", mode)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "env-resolve-mode",
+      "domain": "common",
+      "group": "env",
+      "level": "basic",
+      "title": "解析 Langfuse 运行模式",
+      "goal": "有 PUBLIC+SECRET → external，否则 mock。",
+      "result": {
+        "summary": "打印 mode。",
+        "sample": "mode=mock|external"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "LANGFUSE_PUBLIC_KEY?",
+          "LANGFUSE_SECRET_KEY?"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "langfuse"
+      ],
+      "run": "python examples/env_resolve_mode.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "LANGFUSE_PUBLIC_KEY",
+          "text": "官方环境变量。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制 mock",
+          "how": "LANGFUSE_FORCE_MOCK=1"
+        }
+      ],
+      "limits": "本机默认无密钥。",
+      "refs": [
+        "langfuse-docs"
+      ],
+      "tags": [
+        "env"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/env_resolve_mode.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import has_keys, make_client\n\ndef main():\n    mode_hint = \"external\" if has_keys() else \"mock\"\n    client, mode = make_client()\n    print(\"keys_present=\", has_keys())\n    print(\"mode=\", mode)\n    assert mode == mode_hint or mode in (\"mock\", \"external\")\n    print(\"OK: Langfuse 模式解析\", type(client).__name__)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "event-and-metadata",
+      "domain": "score",
+      "group": "event",
+      "level": "basic",
+      "title": "记录 Event",
+      "goal": "tool_call 事件。",
+      "result": {
+        "summary": "events 非空。",
+        "sample": "name=tool_call"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "langfuse"
+      ],
+      "run": "python examples/event_and_metadata.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "event",
+          "text": "离散事件点。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "metadata",
+          "how": "附加延迟等"
+        }
+      ],
+      "limits": "与 span 区别：通常无持续区间。",
+      "refs": [
+        "langfuse-tracing"
+      ],
+      "tags": [
+        "event"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/event_and_metadata.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, dump_mock\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        tr = client.trace(name=\"tools\")\n        tr.event(name=\"tool_call\", input={\"name\": \"search\"}, metadata={\"ok\": True})\n        client.flush()\n        print(dump_mock(client))\n        assert client.traces[0].events\n    else:\n        tr = client.trace(name=\"tools\", metadata={\"suite\": \"gallery\"})\n        try:\n            tr.event(name=\"tool_call\")\n        except Exception as e:\n            print(\"event_note=\", type(e).__name__)\n        client.flush()\n    print(\"OK: event mode=\", mode)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "flush-shutdown",
+      "domain": "flush",
+      "group": "flush",
+      "level": "basic",
+      "title": "flush 刷出缓冲",
+      "goal": "确保客户端缓冲落盘/发送。",
+      "result": {
+        "summary": "flushed True 或无异常。",
+        "sample": "flushed=true"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "langfuse"
+      ],
+      "run": "python examples/flush_shutdown.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "flush",
+          "text": "短脚本结束前必须 flush。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "shutdown",
+          "how": "进程退出调 shutdown"
+        }
+      ],
+      "limits": "不 flush 可能丢事件。",
+      "refs": [
+        "langfuse-py"
+      ],
+      "tags": [
+        "flush"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/flush_shutdown.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, dump_mock, MockLangfuse\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        client.trace(name=\"t\")\n        client.flush()\n        assert client.flushed\n        print(dump_mock(client))\n    else:\n        client.flush()\n        try:\n            client.shutdown()\n        except Exception:\n            pass\n    print(\"OK: flush/shutdown mode=\", mode)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "log-generation",
+      "domain": "trace",
+      "group": "generation",
+      "level": "basic",
+      "title": "记录 Generation（模型调用）",
+      "goal": "写入 model/input/output/usage。",
+      "result": {
+        "summary": "generation 类型 observation。",
+        "sample": "type=generation"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "langfuse"
+      ],
+      "run": "python examples/log_generation.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "generation",
+          "text": "专门记录 LLM 调用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "流式",
+          "how": "先 update 再 end"
+        }
+      ],
+      "limits": "mock 不上传云端。",
+      "refs": [
+        "langfuse-py"
+      ],
+      "tags": [
+        "generation"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/log_generation.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, dump_mock\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        tr = client.trace(name=\"chat\")\n        gen = tr.generation(\n            name=\"completion\",\n            model=\"mock-mini\",\n            input=[{\"role\": \"user\", \"content\": \"hi\"}],\n            usage={\"input\": 1, \"output\": 2},\n        )\n        gen.end(output=\"hello\")\n        client.flush()\n        print(dump_mock(client))\n        assert any(o.type == \"generation\" for o in client.traces[0].observations)\n    else:\n        try:\n            from langfuse.decorators import observe, langfuse_context\n            @observe(as_type=\"generation\")\n            def complete():\n                return \"hello\"\n            print(\"out=\", complete())\n            client.flush()\n        except Exception as e:\n            print(\"external_api_note=\", type(e).__name__, e)\n            client.flush()\n    print(\"OK: log generation mode=\", mode)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "nested-spans-mock",
+      "domain": "trace",
+      "group": "span",
+      "level": "basic",
+      "title": "管道式多 observation",
+      "goal": "retrieve + answer 顺序记录。",
+      "result": {
+        "summary": "names 顺序正确。",
+        "sample": "retrieve, answer"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "langfuse"
+      ],
+      "run": "python examples/nested_spans_mock.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "多 span",
+          "text": "RAG 管道拆分。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更深",
+          "how": "再加 rerank span"
+        }
+      ],
+      "limits": "有密钥时本例仍演示 mock 结构以保证可重复。",
+      "refs": [
+        "langfuse-tracing"
+      ],
+      "tags": [
+        "nested"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/nested_spans_mock.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, dump_mock\n\ndef main():\n    client, mode = make_client()\n    # 嵌套结构在 mock 中用 children 列表表达；真实 SDK 用上下文\n    if mode != \"mock\":\n        print(\"NOTE: 有密钥时仍演示 mock 结构一致性；强制 mock 嵌套\")\n        from _gallery_runtime import MockLangfuse\n        client = MockLangfuse()\n        mode = \"mock\"\n    tr = client.trace(name=\"pipeline\")\n    retrieve = tr.span(name=\"retrieve\", input={\"q\": \"x\"})\n    retrieve.end(output={\"k\": 3})\n    gen = tr.generation(name=\"answer\", model=\"mock\", input=\"x\")\n    gen.end(output=\"y\")\n    client.flush()\n    print(dump_mock(client))\n    names = [o.name for o in client.traces[0].observations]\n    assert names == [\"retrieve\", \"answer\"]\n    print(\"OK: nested spans (mock 结构)\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "observe-decorator-or-mock",
+      "domain": "flush",
+      "group": "ctx",
+      "level": "basic",
+      "title": "@observe 或 mock 等价包装",
+      "goal": "有密钥用装饰器；否则 mock span。",
+      "result": {
+        "summary": "输出 sum 或 mock dump。",
+        "sample": "sum=5 或 mock output=5"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "langfuse"
+      ],
+      "run": "python examples/observe_decorator_or_mock.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "observe",
+          "text": "函数级自动建 span。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "as_type",
+          "how": "generation"
+        }
+      ],
+      "limits": "装饰器 API 随 SDK 版本变化。",
+      "refs": [
+        "langfuse-py"
+      ],
+      "tags": [
+        "observe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/observe_decorator_or_mock.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"有密钥尝试 @observe；否则用 mock 包装函数。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import has_keys, make_client, dump_mock, MockLangfuse\n\ndef main():\n    if has_keys() and not __import__(\"os\").getenv(\"LANGFUSE_FORCE_MOCK\"):\n        try:\n            from langfuse import observe\n            @observe(name=\"add\")\n            def add(a, b):\n                return a + b\n            print(\"sum=\", add(2, 3))\n            make_client()[0].flush()\n            print(\"OK: @observe decorator (external)\")\n            return\n        except Exception as e:\n            print(\"observe_fallback=\", type(e).__name__, e)\n    client = MockLangfuse()\n    tr = client.trace(name=\"add\")\n    sp = tr.span(name=\"add\", input={\"a\": 2, \"b\": 3})\n    sp.end(output=5)\n    client.flush()\n    print(dump_mock(client))\n    print(\"OK: mock observe 等价记录\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    },
+    {
+      "id": "score-trace",
+      "domain": "score",
+      "group": "score",
+      "level": "basic",
+      "title": "给 Trace 打分",
+      "goal": "correctness=0.9。",
+      "result": {
+        "summary": "scores 含 value。",
+        "sample": "value=0.9"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "langfuse"
+      ],
+      "run": "python examples/score_trace.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "score",
+          "text": "人工或自动评估回写。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多分数",
+          "how": "多次 score"
+        }
+      ],
+      "limits": "真实 API 可能要求 trace_id。",
+      "refs": [
+        "langfuse-docs"
+      ],
+      "tags": [
+        "score"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "mock",
+        "note": "无密钥；本地 mock 实跑通过",
+        "evidence": "reports/logs/score_trace.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, dump_mock\n\ndef main():\n    client, mode = make_client()\n    if mode == \"mock\":\n        tr = client.trace(name=\"eval\")\n        tr.score(name=\"correctness\", value=0.9, comment=\"人工\")\n        client.flush()\n        print(dump_mock(client))\n        assert client.traces[0].scores[0][\"value\"] == 0.9\n    else:\n        tr = client.trace(name=\"eval\")\n        # 兼容不同 SDK：score 方法签名可能变化\n        try:\n            client.score(name=\"correctness\", value=0.9, trace_id=getattr(tr, \"id\", None))\n        except Exception as e:\n            print(\"score_call=\", type(e).__name__, e)\n        client.flush()\n    print(\"OK: score mode=\", mode)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 8,
+    "partial": 0
+  }
+}

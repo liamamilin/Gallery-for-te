@@ -1,0 +1,75 @@
+{
+  "id": "http-local-server-flaky",
+  "domain": "scenarios",
+  "group": "http",
+  "level": "standard",
+  "title": "真实 HTTP 抖动：本机服务返回 503、503、200，tenacity 重试到成功",
+  "goal": "在 127.0.0.1 起临时 HTTP 服务模拟网关抖动，用 urllib + retry_if_exception 对 5xx 重试，对 404 不重试。",
+  "result": {
+    "summary": "服务端收到 3 次请求（503、503、200），客户端等待序列 [0.05, 0.1] 后得到 JSON；请求 /bad 得到 404，服务端只收到 1 次请求。",
+    "sample": "== 503, 503, 200 ==\n响应: {'status': 'ok', 'hit': 3} | 服务端收到请求数: 3 | 等待: [0.05, 0.1]\n== 404 不重试 ==\nHTTPError 404 | 服务端收到请求数: 1\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/http_local_server_flaky.py",
+  "input": "无外部输入；脚本自带本机临时服务，监听 127.0.0.1 随机端口。",
+  "explain": [
+    {
+      "target": "HTTPServer(('127.0.0.1', 0), Handler)",
+      "text": "端口 0 让系统分配空闲端口；服务在线程中运行，示例结束时 shutdown。"
+    },
+    {
+      "target": "retry_if_exception(is_retryable)",
+      "text": "自定义谓词：HTTPError 且状态码 ≥500，或连接层 URLError/TimeoutError 才重试；404 不重试。"
+    },
+    {
+      "target": "recording_sleep",
+      "text": "真睡眠同时记录秒数，断言指数退避 [0.05, 0.1]。"
+    },
+    {
+      "target": "reraise=True",
+      "text": "耗尽后直接抛 HTTPError，便于调用方按状态码处理。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成 requests/httpx",
+      "how": "把 urlopen 换成 requests.get(...).raise_for_status()，谓词改为判断 requests.HTTPError。"
+    },
+    {
+      "change": "加日志",
+      "how": "追加 before_sleep=before_sleep_log(logger, logging.WARNING)。"
+    }
+  ],
+  "limits": "服务端为本机模拟，不代表真实网络的超时/丢包特征；POST 等非幂等请求重试前需确认幂等性。",
+  "refs": [
+    "tenacity-docs",
+    "mdn-429"
+  ],
+  "tags": [
+    "HTTP",
+    "503",
+    "urllib",
+    "retry_if_exception",
+    "本机服务"
+  ],
+  "kind": "场景组合",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑通过：真实走本机 socket，无外网依赖。"
+  },
+  "related": [
+    "http-retry-after",
+    "specific-exceptions",
+    "llm-rate-limit-mock"
+  ]
+}

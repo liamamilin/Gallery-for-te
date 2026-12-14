@@ -1,0 +1,72 @@
+{
+  "id": "chain-of-thought-math",
+  "domain": "reasoning",
+  "group": "cot",
+  "level": "basic",
+  "title": "用 ChainOfThought 逐步解算术折扣题",
+  "goal": "在 Predict 之上换成 ChainOfThought，先输出 reasoning 再给出最终数字答案。",
+  "result": {
+    "summary": "打印推理过程与最终应付金额。",
+    "sample": "reasoning: 先打八折…再减5…\nanswer: 33.4"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install dspy"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "DSPY_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "dspy"
+  ],
+  "run": "python examples/chain_of_thought_math.py",
+  "input": "固定题：「商店原价 48 元，打八折后再减 5 元，应付多少元？」",
+  "explain": [
+    {
+      "target": "dspy.ChainOfThought",
+      "text": "在 Signature 输出前自动注入 reasoning 字段，引导逐步思考。"
+    },
+    {
+      "target": "pred.reasoning / pred.answer",
+      "text": "调用后可读中间推理与最终答案；数值格式因模型而异。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换题型",
+      "how": "改 MathQA 的 docstring 与 question 字符串，例如单位换算或比例题。"
+    },
+    {
+      "change": "要求只输出整数",
+      "how": "收紧 OutputField desc，或外套 Refine/BestOfN 用 reward 约束。"
+    }
+  ],
+  "limits": "本地小模型偶发算术误差；生产应用应对答案做解析校验。",
+  "refs": [
+    "modules",
+    "cheatsheet",
+    "predict"
+  ],
+  "tags": [
+    "ChainOfThought",
+    "推理",
+    "数学"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 reasoning+answer=33.4",
+    "evidence": "research/VERIFY.md#chain-of-thought-math"
+  },
+  "related": [
+    "first-predict-qa",
+    "refine-constrained-output"
+  ]
+}

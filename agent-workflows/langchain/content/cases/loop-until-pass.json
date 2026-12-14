@@ -1,0 +1,71 @@
+{
+  "id": "loop-until-pass",
+  "domain": "workflows",
+  "group": "loops",
+  "level": "standard",
+  "title": "生成到评审循环直到通过或达到尝试上限",
+  "goal": "用条件边回环做 Evaluator-optimizer 风格质量门：generate → evaluate，未通过则回到 generate；attempts 达上限强制结束，防止无限循环。",
+  "result": {
+    "summary": "打印最终 draft、attempts、passed 与 critique；默认第 3 次通过。",
+    "sample": "draft=草稿1草稿2完成\\nattempts=3\\npassed=True\\ncritique=pass"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/loop_until_pass.py",
+  "input": "空 draft 起步；MAX_ATTEMPTS=4；无交互、无 Key。",
+  "explain": [
+    {
+      "target": "回边循环",
+      "text": "evaluate 后条件边可回到 generate；这是业务级循环，不同于节点 RetryPolicy（瞬时异常重试）。"
+    },
+    {
+      "target": "终止条件",
+      "text": "passed 或 attempts>=MAX_ATTEMPTS 时路由到 END，保证有限次。"
+    },
+    {
+      "target": "规则质量门",
+      "text": "本例用「含完成且长度≥8」作门控；可换成 LLM 评审。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "更严的质量门",
+      "how": "改 evaluate 规则或接入评分模型；同步调大 MAX_ATTEMPTS。"
+    },
+    {
+      "change": "失败也要落盘",
+      "how": "在 END 前加 finalize 节点，把 critique=max_attempts 的草稿写入文件。"
+    }
+  ],
+  "limits": "规则版不冒充模型评审；无限循环风险靠计数器硬停。节点异常重试请另见 RetryPolicy 案例。",
+  "refs": [
+    "langgraph",
+    "graph-api",
+    "workflows-agents"
+  ],
+  "tags": [
+    "循环",
+    "质量门",
+    "Evaluator-optimizer",
+    "条件边",
+    "StateGraph"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "无模型；有限质量门循环通过"
+  },
+  "related": [
+    "basic-linear-workflow",
+    "command-route-update"
+  ]
+}

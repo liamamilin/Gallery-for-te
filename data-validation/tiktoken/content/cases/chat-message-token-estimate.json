@@ -1,0 +1,79 @@
+{
+  "id": "chat-message-token-estimate",
+  "domain": "chat",
+  "group": "estimate",
+  "level": "basic",
+  "title": "估算 chat messages 的 prompt token 数（Cookbook 写法）",
+  "goal": "按 OpenAI Cookbook 的公式，为 role/content/name 组成的消息列表估算 prompt token，并计算窗口内还能留给多少 token。",
+  "result": {
+    "summary": "对同一组 4 条中文消息，gpt-4o 系估算 71 tokens，gpt-4/gpt-3.5 系估算 88 tokens，并逐条拆解。",
+    "sample": "gpt-4o-2024-08-06   估算 prompt tokens = 71\ngpt-4-0613          估算 prompt tokens = 88\n  #0 system 13 / #1 user 17 / #2 assistant 27 / #3 user 11  合计 68 + 回复引导 3 = 71"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/chat_message_token_estimate.py",
+  "input": "4 条固定中文消息（system / user 含 name / assistant / user）。",
+  "explain": [
+    {
+      "target": "tokens_per_message = 3, tokens_per_name = 1",
+      "text": "Cookbook 中对所列模型采用：每条消息 +3，带 name 字段再 +1。"
+    },
+    {
+      "target": "total += 3",
+      "text": "回复以 <|start|>assistant<|message|> 引导，Cookbook 记为 +3。"
+    },
+    {
+      "target": "enc.encode_ordinary(value)",
+      "text": "改编处：Cookbook 用 encode；这里换成 encode_ordinary，用户内容含特殊字样也不抛错。"
+    },
+    {
+      "target": "_PER_MESSAGE_3 与前缀分支",
+      "text": "未列出的版本别名会回落到最近的已登记版本；完全未知的模型抛 NotImplementedError，而不是静默给错数。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换模型",
+      "how": "传入 model 参数；先确认 Cookbook 当前对该模型的规则，再登记。"
+    },
+    {
+      "change": "加入 tools/函数",
+      "how": "本脚本不含；需自行查阅官方文档并以 API 返回的 usage 校准。"
+    }
+  ],
+  "limits": "只是估算：Cookbook 明确说明各模型封装开销可能变化，且用 tools/functions 时会有额外 token（本案例未计入）。未与真实 API 的 usage.prompt_tokens 对照验证（本机无 OpenAI 密钥/未联调）。gpt-5、o 系列等新模型的规则本案例未覆盖。context_window=8192 仅为示例变量。",
+  "refs": [
+    "cookbook-count-tokens",
+    "tiktoken-model"
+  ],
+  "tags": [
+    "chat messages",
+    "prompt token",
+    "估算",
+    "tokens_per_message",
+    "cookbook",
+    "上下文窗口",
+    "对话"
+  ],
+  "kind": "官方示例改写",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。估算公式来自 Cookbook，未与 API usage 对照。",
+    "evidence": "gpt-4o-2024-08-06=71；gpt-4o-mini-2024-07-18=71；gpt-4-0613=88；gpt-3.5-turbo-0125=88；逐条 13+17+27+11=68，+3=71；未知模型抛 NotImplementedError"
+  },
+  "related": [
+    "chat-trim-history",
+    "basic-count-tokens"
+  ]
+}

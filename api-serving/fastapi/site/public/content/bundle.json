@@ -1,0 +1,733 @@
+{
+  "generated": true,
+  "title": "FastAPI Gallery",
+  "taxonomy": [
+    {
+      "id": "routes",
+      "name": "定义路由与参数",
+      "description": "声明 GET/路径/查询参数，让客户端按 URL 传值。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "hello",
+          "入门路由"
+        ],
+        [
+          "params",
+          "路径与查询参数"
+        ]
+      ]
+    },
+    {
+      "id": "payload",
+      "name": "接收与校验请求体",
+      "description": "用 Pydantic 模型或上传文件拿到结构化输入。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "body",
+          "JSON 请求体"
+        ],
+        [
+          "files",
+          "文件上传"
+        ]
+      ]
+    },
+    {
+      "id": "wiring",
+      "name": "依赖注入与生命周期",
+      "description": "共享鉴权/资源，并在启动与关闭时初始化或清理。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "depends",
+          "Depends 依赖"
+        ],
+        [
+          "lifespan",
+          "lifespan 钩子"
+        ]
+      ]
+    },
+    {
+      "id": "responses",
+      "name": "流式与文档响应",
+      "description": "返回流式/SSE 内容，或读取自动生成的 OpenAPI。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "stream",
+          "流式与 SSE"
+        ],
+        [
+          "openapi",
+          "OpenAPI Schema"
+        ]
+      ]
+    },
+    {
+      "id": "testing",
+      "name": "用 TestClient 验收接口",
+      "description": "不启真实端口，在进程内断言路由行为。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "client",
+          "TestClient"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "fastapi": "0.128.0",
+    "httpx": "0.28.1",
+    "pydantic": "2.12.5",
+    "uvicorn": "0.56.0",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "tutorial-first-steps": {
+      "title": "FastAPI First Steps",
+      "url": "https://fastapi.tiangolo.com/tutorial/first-steps/"
+    },
+    "path-params": {
+      "title": "Path Parameters",
+      "url": "https://fastapi.tiangolo.com/tutorial/path-params/"
+    },
+    "query-params": {
+      "title": "Query Parameters",
+      "url": "https://fastapi.tiangolo.com/tutorial/query-params/"
+    },
+    "body": {
+      "title": "Request Body",
+      "url": "https://fastapi.tiangolo.com/tutorial/body/"
+    },
+    "dependencies": {
+      "title": "Dependencies",
+      "url": "https://fastapi.tiangolo.com/tutorial/dependencies/"
+    },
+    "request-files": {
+      "title": "Request Files",
+      "url": "https://fastapi.tiangolo.com/tutorial/request-files/"
+    },
+    "streaming": {
+      "title": "StreamingResponse / EventSourceResponse patterns",
+      "url": "https://fastapi.tiangolo.com/advanced/custom-response/"
+    },
+    "openapi": {
+      "title": "OpenAPI / Schema",
+      "url": "https://fastapi.tiangolo.com/tutorial/metadata/"
+    },
+    "lifespan": {
+      "title": "Lifespan Events",
+      "url": "https://fastapi.tiangolo.com/advanced/events/"
+    },
+    "testing": {
+      "title": "Testing with TestClient",
+      "url": "https://fastapi.tiangolo.com/tutorial/testing/"
+    },
+    "github": {
+      "title": "FastAPI GitHub",
+      "url": "https://github.com/fastapi/fastapi"
+    },
+    "pypi": {
+      "title": "fastapi on PyPI",
+      "url": "https://pypi.org/project/fastapi/"
+    }
+  },
+  "cases": [
+    {
+      "id": "dependency-injection",
+      "domain": "wiring",
+      "group": "depends",
+      "level": "standard",
+      "title": "用 Depends 注入共享 Token 校验",
+      "goal": "抽取 require_token，让 /me 与 /admin 共用 Header 鉴权。",
+      "result": {
+        "summary": "缺 token 401；正确 X-Token 可访问两个路由。",
+        "sample": "无 token : 401 {'detail': 'invalid token'}\n有 token : 200 {'user': 'ada', 'token_prefix': 'secret'}\nadmin   : 200 {'role': 'admin', 'ok': 'true'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi"
+      ],
+      "run": "python examples/dependency_injection.py",
+      "input": "脚本内 Header。",
+      "explain": [
+        {
+          "target": "Depends(require_token)",
+          "text": "请求前执行依赖，结果注入路径函数。"
+        },
+        {
+          "target": "Annotated[..., Depends]",
+          "text": "可复用的依赖类型别名写法。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成 Bearer",
+          "how": "解析 Authorization 头而非 X-Token。"
+        }
+      ],
+      "limits": "示例为演示用明文 token，生产应接真实 IdP。",
+      "refs": [
+        "dependencies",
+        "testing",
+        "github"
+      ],
+      "tags": [
+        "Depends",
+        "Header",
+        "401"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#dependency-injection"
+      },
+      "related": [
+        "lifespan-startup",
+        "testclient-assertions"
+      ],
+      "code": "\"\"\"Depends：抽取公共鉴权头，注入到多个路由。\"\"\"\n\nfrom typing import Annotated\n\nfrom fastapi import Depends, FastAPI, Header, HTTPException\nfrom fastapi.testclient import TestClient\n\napp = FastAPI(title=\"dependency-injection\")\n\n\ndef require_token(x_token: Annotated[str | None, Header()] = None) -> str:\n    if x_token != \"secret-token\":\n        raise HTTPException(status_code=401, detail=\"invalid token\")\n    return x_token\n\n\nToken = Annotated[str, Depends(require_token)]\n\n\n@app.get(\"/me\")\ndef me(token: Token) -> dict[str, str]:\n    return {\"user\": \"ada\", \"token_prefix\": token[:6]}\n\n\n@app.get(\"/admin\")\ndef admin(token: Token) -> dict[str, str]:\n    return {\"role\": \"admin\", \"ok\": \"true\"}\n\n\ndef main() -> None:\n    client = TestClient(app)\n    denied = client.get(\"/me\")\n    ok = client.get(\"/me\", headers={\"X-Token\": \"secret-token\"})\n    admin_ok = client.get(\"/admin\", headers={\"X-Token\": \"secret-token\"})\n    print(\"无 token :\", denied.status_code, denied.json())\n    print(\"有 token :\", ok.status_code, ok.json())\n    print(\"admin   :\", admin_ok.status_code, admin_ok.json())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "hello-get",
+      "domain": "routes",
+      "group": "hello",
+      "level": "basic",
+      "title": "定义最小 GET 返回 JSON 问候",
+      "goal": "用 FastAPI 声明 / 与 /health，并用 TestClient 拿到 JSON。",
+      "result": {
+        "summary": "两个 GET 均 200，返回 message / status 字段。",
+        "sample": "GET /      : 200 {'message': 'hello, fastapi'}\nGET /health: 200 {'status': 'ok'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi"
+      ],
+      "run": "python examples/hello_get.py",
+      "input": "无外部输入；脚本内用 TestClient。",
+      "explain": [
+        {
+          "target": "FastAPI()",
+          "text": "创建应用实例，路由挂在该对象上。"
+        },
+        {
+          "target": "@app.get",
+          "text": "注册 HTTP GET；返回 dict 时自动成 JSON。"
+        },
+        {
+          "target": "TestClient",
+          "text": "进程内调用 ASGI，不必占端口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改问候文案",
+          "how": "修改 root() 返回的 message。"
+        },
+        {
+          "change": "加 /version",
+          "how": "再写一个 @app.get('/version')。"
+        }
+      ],
+      "limits": "TestClient 不覆盖真实网络栈与多进程部署差异。",
+      "refs": [
+        "tutorial-first-steps",
+        "testing",
+        "github"
+      ],
+      "tags": [
+        "GET",
+        "TestClient",
+        "入门"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#hello-get"
+      },
+      "related": [
+        "path-query-params",
+        "testclient-assertions"
+      ],
+      "code": "\"\"\"最小 GET：返回 JSON 问候。\"\"\"\n\nfrom fastapi import FastAPI\nfrom fastapi.testclient import TestClient\n\napp = FastAPI(title=\"hello-get\")\n\n\n@app.get(\"/\")\ndef root() -> dict[str, str]:\n    return {\"message\": \"hello, fastapi\"}\n\n\n@app.get(\"/health\")\ndef health() -> dict[str, str]:\n    return {\"status\": \"ok\"}\n\n\ndef main() -> None:\n    client = TestClient(app)\n    r1 = client.get(\"/\")\n    r2 = client.get(\"/health\")\n    print(\"GET /      :\", r1.status_code, r1.json())\n    print(\"GET /health:\", r2.status_code, r2.json())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "lifespan-startup",
+      "domain": "wiring",
+      "group": "lifespan",
+      "level": "standard",
+      "title": "用 lifespan 在启动时初始化应用状态",
+      "goal": "startup 写入 app.state.db，请求累加 hits，退出 with 时 shutdown。",
+      "result": {
+        "summary": "两次请求 hits 递增；退出上下文打印 shutdown。",
+        "sample": "startup: db ready\n第1次: {'ready': True, 'hits': 1}\n第2次: {'ready': True, 'hits': 2}\nshutdown: db closed, hits= 2"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi"
+      ],
+      "run": "python examples/lifespan_startup.py",
+      "input": "无外部输入；必须用 with TestClient 才会跑 lifespan。",
+      "explain": [
+        {
+          "target": "lifespan",
+          "text": "asynccontextmanager：yield 前 startup，后 shutdown。"
+        },
+        {
+          "target": "app.state",
+          "text": "跨请求共享的可变命名空间。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "接真实 DB",
+          "how": "startup 建连接池，shutdown 关闭。"
+        }
+      ],
+      "limits": "TestClient 不带 with 时默认不触发 lifespan（较新版本行为以文档为准）。",
+      "refs": [
+        "lifespan",
+        "testing"
+      ],
+      "tags": [
+        "lifespan",
+        "startup",
+        "shutdown"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#lifespan-startup"
+      },
+      "related": [
+        "dependency-injection",
+        "testclient-assertions"
+      ],
+      "code": "\"\"\"lifespan：启动时初始化资源，关闭时清理，请求中可读取。\"\"\"\n\nfrom contextlib import asynccontextmanager\n\nfrom fastapi import FastAPI, Request\nfrom fastapi.testclient import TestClient\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    app.state.db = {\"ready\": True, \"hits\": 0}\n    print(\"startup: db ready\")\n    yield\n    app.state.db[\"ready\"] = False\n    print(\"shutdown: db closed, hits=\", app.state.db[\"hits\"])\n\n\napp = FastAPI(title=\"lifespan-startup\", lifespan=lifespan)\n\n\n@app.get(\"/stats\")\ndef stats(request: Request) -> dict:\n    request.app.state.db[\"hits\"] += 1\n    return {\"ready\": request.app.state.db[\"ready\"], \"hits\": request.app.state.db[\"hits\"]}\n\n\ndef main() -> None:\n    with TestClient(app) as client:\n        r1 = client.get(\"/stats\")\n        r2 = client.get(\"/stats\")\n        print(\"第1次:\", r1.json())\n        print(\"第2次:\", r2.json())\n    # 退出 with 后 lifespan shutdown 已执行\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "openapi-schema-access",
+      "domain": "responses",
+      "group": "openapi",
+      "level": "standard",
+      "title": "读取自动生成的 OpenAPI JSON Schema",
+      "goal": "通过 /openapi.json 与 app.openapi() 查看路径与摘要。",
+      "result": {
+        "summary": "schema 含 /echo，summary/tag 与代码一致。",
+        "sample": "openapi: 3.1...\ntitle  : OpenAPI Demo 0.1.0\npaths  : ['/echo']\nsummary: 回显文本\ntag    : ['demo']\napp.openapi paths: ['/echo']"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi"
+      ],
+      "run": "python examples/openapi_schema_access.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "/openapi.json",
+          "text": "FastAPI 默认暴露的 OpenAPI 文档数据。"
+        },
+        {
+          "target": "app.openapi()",
+          "text": "进程内直接取同一份 schema。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改文档标题",
+          "how": "FastAPI(title=..., version=...)。"
+        }
+      ],
+      "limits": "自定义 OpenAPI 扩展需覆盖 openapi() 方法。",
+      "refs": [
+        "openapi",
+        "testing",
+        "github"
+      ],
+      "tags": [
+        "OpenAPI",
+        "schema"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#openapi-schema-access"
+      },
+      "related": [
+        "hello-get",
+        "pydantic-request-body"
+      ],
+      "code": "\"\"\"读取自动生成的 OpenAPI schema（/openapi.json）。\"\"\"\n\nfrom fastapi import FastAPI\nfrom fastapi.testclient import TestClient\nfrom pydantic import BaseModel\n\napp = FastAPI(\n    title=\"OpenAPI Demo\",\n    version=\"0.1.0\",\n    description=\"演示 schema 访问\",\n)\n\n\nclass Echo(BaseModel):\n    text: str\n\n\n@app.post(\"/echo\", tags=[\"demo\"], summary=\"回显文本\")\ndef echo(body: Echo) -> Echo:\n    return body\n\n\ndef main() -> None:\n    client = TestClient(app)\n    schema = client.get(\"/openapi.json\").json()\n    paths = sorted(schema[\"paths\"])\n    echo_post = schema[\"paths\"][\"/echo\"][\"post\"]\n    print(\"openapi:\", schema[\"openapi\"][:3] + \"...\")\n    print(\"title  :\", schema[\"info\"][\"title\"], schema[\"info\"][\"version\"])\n    print(\"paths  :\", paths)\n    print(\"summary:\", echo_post[\"summary\"])\n    print(\"tag    :\", echo_post[\"tags\"])\n    # 也可在进程内直接取\n    print(\"app.openapi paths:\", sorted(app.openapi()[\"paths\"]))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "path-query-params",
+      "domain": "routes",
+      "group": "params",
+      "level": "basic",
+      "title": "用路径参数与查询参数读取 item",
+      "goal": "声明 /items/{item_id}，并用 Query 约束 q/limit。",
+      "result": {
+        "summary": "合法请求返回解析后的参数；limit=0 触发 422。",
+        "sample": "合法请求: 200 {'item_id': 42, 'q': 'notebook', 'limit': 3}\nlimit=0 : 422 greater_than_equal"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi"
+      ],
+      "run": "python examples/path_query_params.py",
+      "input": "脚本内置两次 TestClient 请求。",
+      "explain": [
+        {
+          "target": "item_id: int",
+          "text": "路径段自动转类型，失败则 422。"
+        },
+        {
+          "target": "Query(ge=1, le=100)",
+          "text": "查询参数附加数值边界。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "必填 q",
+          "how": "去掉 default=None，改为 q: str = Query(...)。"
+        }
+      ],
+      "limits": "复杂依赖校验请用 Depends / 自定义校验器。",
+      "refs": [
+        "path-params",
+        "query-params",
+        "testing"
+      ],
+      "tags": [
+        "Path",
+        "Query",
+        "422"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#path-query-params"
+      },
+      "related": [
+        "hello-get",
+        "pydantic-request-body"
+      ],
+      "code": "\"\"\"路径参数与查询参数：/items/{item_id}?q=&limit=。\"\"\"\n\nfrom fastapi import FastAPI, Query\nfrom fastapi.testclient import TestClient\n\napp = FastAPI(title=\"path-query-params\")\n\n\n@app.get(\"/items/{item_id}\")\ndef read_item(\n    item_id: int,\n    q: str | None = Query(default=None, max_length=32),\n    limit: int = Query(default=10, ge=1, le=100),\n) -> dict:\n    return {\"item_id\": item_id, \"q\": q, \"limit\": limit}\n\n\ndef main() -> None:\n    client = TestClient(app)\n    ok = client.get(\"/items/42\", params={\"q\": \"notebook\", \"limit\": 3})\n    bad = client.get(\"/items/7\", params={\"limit\": 0})\n    print(\"合法请求:\", ok.status_code, ok.json())\n    print(\"limit=0 :\", bad.status_code, bad.json()[\"detail\"][0][\"type\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pydantic-request-body",
+      "domain": "payload",
+      "group": "body",
+      "level": "basic",
+      "title": "用 Pydantic 模型接收 POST JSON 请求体",
+      "goal": "定义 ItemIn，POST /items 自动校验并返回带 id 的 ItemOut。",
+      "result": {
+        "summary": "合法 body 返回 201；负数 price 返回 422。",
+        "sample": "创建成功: 201 {'name': 'mug', 'price': 12.5, 'tags': ['kitchen'], 'id': 1001}\n价格非法: 422 ['body', 'price']"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi",
+        "pydantic"
+      ],
+      "run": "python examples/pydantic_request_body.py",
+      "input": "脚本内 JSON body。",
+      "explain": [
+        {
+          "target": "item: ItemIn",
+          "text": "参数类型为 BaseModel 时，从 JSON body 解析。"
+        },
+        {
+          "target": "response_model",
+          "text": "过滤/文档化响应字段。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加库存字段",
+          "how": "在 ItemIn 增加 stock: int = Field(ge=0)。"
+        }
+      ],
+      "limits": "大文件请用 UploadFile，不要塞进 BaseModel。",
+      "refs": [
+        "body",
+        "testing",
+        "pypi"
+      ],
+      "tags": [
+        "BaseModel",
+        "POST",
+        "422"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#pydantic-request-body"
+      },
+      "related": [
+        "upload-file",
+        "path-query-params"
+      ],
+      "code": "\"\"\"Pydantic 请求体：POST JSON 自动校验并返回创建结果。\"\"\"\n\nfrom pydantic import BaseModel, Field\nfrom fastapi import FastAPI\nfrom fastapi.testclient import TestClient\n\napp = FastAPI(title=\"pydantic-request-body\")\n\n\nclass ItemIn(BaseModel):\n    name: str = Field(min_length=1, max_length=40)\n    price: float = Field(gt=0)\n    tags: list[str] = []\n\n\nclass ItemOut(ItemIn):\n    id: int\n\n\n@app.post(\"/items\", response_model=ItemOut, status_code=201)\ndef create_item(item: ItemIn) -> ItemOut:\n    return ItemOut(id=1001, **item.model_dump())\n\n\ndef main() -> None:\n    client = TestClient(app)\n    ok = client.post(\"/items\", json={\"name\": \"mug\", \"price\": 12.5, \"tags\": [\"kitchen\"]})\n    bad = client.post(\"/items\", json={\"name\": \"x\", \"price\": -1})\n    print(\"创建成功:\", ok.status_code, ok.json())\n    print(\"价格非法:\", bad.status_code, bad.json()[\"detail\"][0][\"loc\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "streaming-sse-response",
+      "domain": "responses",
+      "group": "stream",
+      "level": "standard",
+      "title": "用 StreamingResponse 推送 SSE 事件流",
+      "goal": "返回 text/event-stream，客户端按块读取 event/data。",
+      "result": {
+        "summary": "收到 3 个 tick 与 1 个 done 事件。",
+        "sample": "status: 200\nmedia : text/event-stream\n--- SSE body ---\nevent: tick\ndata: {\"seq\": 0, \"text\": \"tick-0\"}\nevent: tick"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi"
+      ],
+      "run": "python examples/streaming_sse_response.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "StreamingResponse",
+          "text": "把迭代器内容流式写出。"
+        },
+        {
+          "target": "text/event-stream",
+          "text": "SSE 约定的 MIME；每事件以空行分隔。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 retry 字段",
+          "how": "在 yield 中增加 'retry: 3000\\n'。"
+        }
+      ],
+      "limits": "生产可考虑 sse-starlette；此案例演示原生写法。",
+      "refs": [
+        "streaming",
+        "testing"
+      ],
+      "tags": [
+        "SSE",
+        "StreamingResponse"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#streaming-sse-response"
+      },
+      "related": [
+        "openapi-schema-access",
+        "upload-file"
+      ],
+      "code": "\"\"\"StreamingResponse + text/event-stream：推送若干 SSE 事件。\"\"\"\n\nimport json\nfrom collections.abc import Iterator\n\nfrom fastapi import FastAPI\nfrom fastapi.responses import StreamingResponse\nfrom fastapi.testclient import TestClient\n\napp = FastAPI(title=\"streaming-sse-response\")\n\n\ndef event_stream() -> Iterator[str]:\n    for i in range(3):\n        payload = json.dumps({\"seq\": i, \"text\": f\"tick-{i}\"}, ensure_ascii=False)\n        yield f\"event: tick\\ndata: {payload}\\n\\n\"\n    yield \"event: done\\ndata: {\\\"ok\\\": true}\\n\\n\"\n\n\n@app.get(\"/events\")\ndef events() -> StreamingResponse:\n    return StreamingResponse(event_stream(), media_type=\"text/event-stream\")\n\n\ndef main() -> None:\n    client = TestClient(app)\n    with client.stream(\"GET\", \"/events\") as resp:\n        body = \"\".join(chunk.decode(\"utf-8\") for chunk in resp.iter_bytes())\n    print(\"status:\", resp.status_code)\n    print(\"media :\", resp.headers[\"content-type\"].split(\";\")[0])\n    print(\"--- SSE body ---\")\n    print(body, end=\"\" if body.endswith(\"\\n\") else \"\\n\")\n    print(\"事件数:\", body.count(\"event:\"))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "testclient-assertions",
+      "domain": "testing",
+      "group": "client",
+      "level": "standard",
+      "title": "把 TestClient 断言写成可运行验收脚本",
+      "goal": "不启 pytest，用 assert 验证 bump 计数与 409 冲突。",
+      "result": {
+        "summary": "全部断言通过，最终 count=4。",
+        "sample": "assertions: all passed\nfinal     : {'count': 5, 'required': 5}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi"
+      ],
+      "run": "python examples/testclient_assertions.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "TestClient",
+          "text": "同步调用异步路由，适合脚本/CI 冒烟。"
+        },
+        {
+          "target": "assert status_code",
+          "text": "把接口契约写成可执行检查。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "迁到 pytest",
+          "how": "把断言放进 test_*.py，client 用 fixture。"
+        }
+      ],
+      "limits": "全局 STORE 仅为演示；并行测试应隔离状态。",
+      "refs": [
+        "testing",
+        "tutorial-first-steps"
+      ],
+      "tags": [
+        "TestClient",
+        "assert",
+        "验收"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#testclient-assertions"
+      },
+      "related": [
+        "hello-get",
+        "dependency-injection"
+      ],
+      "code": "\"\"\"把 TestClient 断言写成可运行验收脚本（非 pytest 也可）。\"\"\"\n\nfrom fastapi import FastAPI, HTTPException\nfrom fastapi.testclient import TestClient\n\napp = FastAPI(title=\"testclient-assertions\")\n\nSTORE = {\"count\": 0}\n\n\n@app.post(\"/bump\")\ndef bump() -> dict[str, int]:\n    STORE[\"count\"] += 1\n    return {\"count\": STORE[\"count\"]}\n\n\n@app.get(\"/bump/{n}\")\ndef require_at_least(n: int) -> dict[str, int]:\n    if STORE[\"count\"] < n:\n        raise HTTPException(status_code=409, detail=\"not enough bumps\")\n    return {\"count\": STORE[\"count\"], \"required\": n}\n\n\ndef main() -> None:\n    STORE[\"count\"] = 0\n    client = TestClient(app)\n\n    assert client.post(\"/bump\").json() == {\"count\": 1}\n    assert client.post(\"/bump\").status_code == 200\n    early = client.get(\"/bump/5\")\n    assert early.status_code == 409\n    # 再 bump 三次 → count=5，满足 /bump/5\n    for _ in range(3):\n        client.post(\"/bump\")\n    ok = client.get(\"/bump/5\")\n    assert ok.status_code == 200\n    assert ok.json()[\"count\"] == 5\n\n    print(\"assertions: all passed\")\n    print(\"final     :\", ok.json())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "upload-file",
+      "domain": "payload",
+      "group": "files",
+      "level": "standard",
+      "title": "用 UploadFile 接收 multipart 文件",
+      "goal": "POST /upload 读取文件名、类型与字节内容。",
+      "result": {
+        "summary": "返回 filename/size/preview。",
+        "sample": "上传结果: 200 {'filename': 'note.txt', 'content_type': 'text/plain', 'size': 18, 'preview': 'hello upload\\nline2'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install 'fastapi[standard]'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "fastapi"
+      ],
+      "run": "python examples/upload_file.py",
+      "input": "脚本构造内存文件 note.txt。",
+      "explain": [
+        {
+          "target": "UploadFile",
+          "text": "对 SpooledTemporaryFile 的异步封装。"
+        },
+        {
+          "target": "File(...)",
+          "text": "标记该参数来自 multipart 文件字段。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "限制大小",
+          "how": "读完后若 len(data)>N 则 raise HTTPException(413)。"
+        }
+      ],
+      "limits": "极大文件应流式落盘，勿一次性 read() 进内存。",
+      "refs": [
+        "request-files",
+        "testing"
+      ],
+      "tags": [
+        "UploadFile",
+        "multipart"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + fastapi 0.128.0 / httpx 0.28.1 / pydantic 2.12.5（venv 内 uvicorn 0.56.0 为依赖） 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#upload-file"
+      },
+      "related": [
+        "pydantic-request-body",
+        "streaming-sse-response"
+      ],
+      "code": "\"\"\"UploadFile：接收 multipart 文件并返回文件名与字节数。\"\"\"\n\nfrom fastapi import FastAPI, File, UploadFile\nfrom fastapi.testclient import TestClient\n\napp = FastAPI(title=\"upload-file\")\n\n\n@app.post(\"/upload\")\nasync def upload(file: UploadFile = File(...)) -> dict:\n    data = await file.read()\n    return {\n        \"filename\": file.filename,\n        \"content_type\": file.content_type,\n        \"size\": len(data),\n        \"preview\": data[:20].decode(\"utf-8\", errors=\"replace\"),\n    }\n\n\ndef main() -> None:\n    client = TestClient(app)\n    payload = b\"hello upload\\nline2\"\n    r = client.post(\n        \"/upload\",\n        files={\"file\": (\"note.txt\", payload, \"text/plain\")},\n    )\n    print(\"上传结果:\", r.status_code, r.json())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 3,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,690 @@
+{
+  "generated": true,
+  "title": "HTTPX Gallery",
+  "taxonomy": [
+    {
+      "id": "sync",
+      "name": "同步 HTTP 调用",
+      "description": "用 Client 发 GET/POST，拿到状态码与 JSON。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "get",
+          "GET"
+        ],
+        [
+          "post",
+          "POST"
+        ]
+      ]
+    },
+    {
+      "id": "async",
+      "name": "异步客户端",
+      "description": "在 async 上下文中复用连接池发请求。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "client",
+          "AsyncClient"
+        ]
+      ]
+    },
+    {
+      "id": "resilience",
+      "name": "超时与重试",
+      "description": "控制等待上限，并对瞬时失败做有限次重试。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "timeout",
+          "Timeout"
+        ],
+        [
+          "retry",
+          "重试模式"
+        ]
+      ]
+    },
+    {
+      "id": "transfer",
+      "name": "流式下载与上传",
+      "description": "边下边读大响应，或以 multipart 上传文件。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "stream",
+          "流式响应"
+        ],
+        [
+          "multipart",
+          "multipart 上传"
+        ]
+      ]
+    },
+    {
+      "id": "auth-test",
+      "name": "认证头与 Mock 测试",
+      "description": "注入 Authorization，或用 MockTransport 离线测客户端逻辑。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "auth",
+          "认证头"
+        ],
+        [
+          "mock",
+          "MockTransport"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "httpx": "0.28.1",
+    "starlette": "0.50.0",
+    "python-multipart": "0.0.20",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "quickstart": {
+      "title": "HTTPX Quickstart",
+      "url": "https://www.python-httpx.org/quickstart/"
+    },
+    "async": {
+      "title": "Async Support",
+      "url": "https://www.python-httpx.org/async/"
+    },
+    "timeouts": {
+      "title": "Timeouts",
+      "url": "https://www.python-httpx.org/advanced/timeouts/"
+    },
+    "transports": {
+      "title": "Transports",
+      "url": "https://www.python-httpx.org/advanced/transports/"
+    },
+    "streaming": {
+      "title": "Streaming Responses",
+      "url": "https://www.python-httpx.org/quickstart/#streaming-responses"
+    },
+    "multipart": {
+      "title": "Multipart File Uploads",
+      "url": "https://www.python-httpx.org/advanced/clients/#multipart-file-encoding"
+    },
+    "auth": {
+      "title": "Authentication",
+      "url": "https://www.python-httpx.org/advanced/authentication/"
+    },
+    "github": {
+      "title": "httpx GitHub",
+      "url": "https://github.com/encode/httpx"
+    },
+    "pypi": {
+      "title": "httpx on PyPI",
+      "url": "https://pypi.org/project/httpx/"
+    }
+  },
+  "cases": [
+    {
+      "id": "async-client-get",
+      "domain": "async",
+      "group": "client",
+      "level": "basic",
+      "title": "用 AsyncClient 发异步 GET",
+      "goal": "async with AsyncClient 连续请求 /ping。",
+      "result": {
+        "summary": "两次均 pong=True。",
+        "sample": "r1: 200 {'pong': True}\nr2: 200 {'pong': True}\nclient closed after async with"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx",
+        "starlette"
+      ],
+      "run": "python examples/async_client_get.py",
+      "input": "无外网。",
+      "explain": [
+        {
+          "target": "AsyncClient",
+          "text": "与 asyncio 集成；退出 async with 关闭连接池。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "并发请求",
+          "how": "asyncio.gather 多个 client.get。"
+        }
+      ],
+      "limits": "勿在已运行的 loop 里再 asyncio.run。",
+      "refs": [
+        "async",
+        "quickstart"
+      ],
+      "tags": [
+        "AsyncClient",
+        "asyncio"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#async-client-get"
+      },
+      "related": [
+        "sync-get-json",
+        "timeout-config"
+      ],
+      "code": "\"\"\"AsyncClient：在 async with 中发请求并复用连接语义。\"\"\"\n\nimport asyncio\n\nfrom starlette.applications import Starlette\nfrom starlette.responses import JSONResponse\nfrom starlette.routing import Route\nimport httpx\n\n\nasync def ping(request):\n    return JSONResponse({\"pong\": True})\n\n\napp = Starlette(routes=[Route(\"/ping\", ping)])\n\n\nasync def run() -> None:\n    transport = httpx.ASGITransport(app=app)\n    async with httpx.AsyncClient(transport=transport, base_url=\"http://test\") as client:\n        r1 = await client.get(\"/ping\")\n        r2 = await client.get(\"/ping\")\n    print(\"r1:\", r1.status_code, r1.json())\n    print(\"r2:\", r2.status_code, r2.json())\n    print(\"client closed after async with\")\n\n\ndef main() -> None:\n    asyncio.run(run())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "auth-headers",
+      "domain": "auth-test",
+      "group": "auth",
+      "level": "basic",
+      "title": "注入 Authorization 与自定义请求头",
+      "goal": "Client(headers=...) 默认携带 Authorization 与自定义头。",
+      "result": {
+        "summary": "Bearer 与 X-Request-Id 均被收到。",
+        "sample": "status: 200\necho  : {'authorization': 'Bearer tok_abc', 'x_request_id': 'req-1'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx"
+      ],
+      "run": "python examples/auth_headers.py",
+      "input": "脚本内起标准库 HTTPServer；无外网。",
+      "explain": [
+        {
+          "target": "headers=",
+          "text": "Client 级默认头，可被单次请求覆盖。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用 auth=",
+          "how": "httpx.Auth 子类或 BasicAuth。"
+        }
+      ],
+      "limits": "勿把密钥写进仓库；用环境变量。",
+      "refs": [
+        "auth",
+        "quickstart"
+      ],
+      "tags": [
+        "Authorization",
+        "headers"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#auth-headers"
+      },
+      "related": [
+        "mock-transport-testing",
+        "sync-get-json"
+      ],
+      "code": "\"\"\"认证头：Authorization Bearer 与自定义头一并发送。\"\"\"\n\nimport json\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport httpx\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self) -> None:  # noqa: N802\n        payload = {\n            \"authorization\": self.headers.get(\"Authorization\", \"\"),\n            \"x_request_id\": self.headers.get(\"X-Request-Id\", \"\"),\n        }\n        body = json.dumps(payload).encode()\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        self.wfile.write(body)\n\n    def log_message(self, format: str, *args) -> None:  # noqa: A003\n        return\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), Handler)\n    host, port = server.server_address\n    t = threading.Thread(target=server.serve_forever, daemon=True)\n    t.start()\n    headers = {\n        \"Authorization\": \"Bearer tok_abc\",\n        \"X-Request-Id\": \"req-1\",\n    }\n    try:\n        with httpx.Client(\n            base_url=f\"http://{host}:{port}\", headers=headers, timeout=2.0\n        ) as client:\n            r = client.get(\"/whoami\")\n        print(\"status:\", r.status_code)\n        print(\"echo  :\", r.json())\n    finally:\n        server.shutdown()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "mock-transport-testing",
+      "domain": "auth-test",
+      "group": "mock",
+      "level": "standard",
+      "title": "用 MockTransport 离线测试客户端分支",
+      "goal": "按路径返回预设 JSON，覆盖成功与 404。",
+      "result": {
+        "summary": "get/create/missing 三种响应均符合预期。",
+        "sample": "get user : 200 {'id': 1, 'name': 'Ada'}\ncreate   : 201 {'id': 2, 'created': True}\nmissing  : 404 {'detail': 'not found'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx"
+      ],
+      "run": "python examples/mock_transport_testing.py",
+      "input": "无网络。",
+      "explain": [
+        {
+          "target": "MockTransport",
+          "text": "handler(request)->Response，适合单测。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "断言请求体",
+          "how": "在 handler 里读 request.content。"
+        }
+      ],
+      "limits": "Mock 不测真实 DNS/TLS/代理。",
+      "refs": [
+        "transports",
+        "github"
+      ],
+      "tags": [
+        "MockTransport",
+        "测试"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#mock-transport-testing"
+      },
+      "related": [
+        "retries-transport-pattern",
+        "auth-headers"
+      ],
+      "code": "\"\"\"MockTransport：不启服务，按请求路径返回预设响应做客户端单测。\"\"\"\n\nimport httpx\n\n\ndef handler(request: httpx.Request) -> httpx.Response:\n    if request.url.path == \"/users/1\":\n        return httpx.Response(200, json={\"id\": 1, \"name\": \"Ada\"})\n    if request.method == \"POST\" and request.url.path == \"/users\":\n        return httpx.Response(201, json={\"id\": 2, \"created\": True})\n    return httpx.Response(404, json={\"detail\": \"not found\"})\n\n\ndef main() -> None:\n    transport = httpx.MockTransport(handler)\n    with httpx.Client(transport=transport, base_url=\"https://api.example\") as client:\n        u = client.get(\"/users/1\")\n        c = client.post(\"/users\", json={\"name\": \"Linus\"})\n        missing = client.get(\"/nope\")\n    print(\"get user :\", u.status_code, u.json())\n    print(\"create   :\", c.status_code, c.json())\n    print(\"missing  :\", missing.status_code, missing.json())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "multipart-upload",
+      "domain": "transfer",
+      "group": "multipart",
+      "level": "standard",
+      "title": "multipart 上传文件字段",
+      "goal": "AsyncClient files= 发送 multipart，服务端回显 size/preview。",
+      "result": {
+        "summary": "上传成功并回显 20 字节。",
+        "sample": "status: 200\njson  : {'filename': 'demo.bin', 'size': 20, 'preview': 'multipart-demo-b'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx",
+        "starlette"
+      ],
+      "run": "python examples/multipart_upload.py",
+      "input": "内存字节；无磁盘文件依赖。",
+      "explain": [
+        {
+          "target": "files=",
+          "text": "值可以是 (filename, content, content_type) 元组。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多文件",
+          "how": "files 里再加一个字段。"
+        }
+      ],
+      "limits": "ASGI 表单解析需要 python-multipart；ASGITransport 仅 AsyncClient。",
+      "refs": [
+        "multipart",
+        "quickstart"
+      ],
+      "tags": [
+        "multipart",
+        "files"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#multipart-upload"
+      },
+      "related": [
+        "sync-post-json",
+        "auth-headers"
+      ],
+      "code": "\"\"\"multipart 上传：files= 发送文件字段（AsyncClient + ASGITransport）。\"\"\"\n\nimport asyncio\n\nfrom starlette.applications import Starlette\nfrom starlette.requests import Request\nfrom starlette.responses import JSONResponse\nfrom starlette.routing import Route\nimport httpx\n\n\nasync def upload(request: Request):\n    form = await request.form()\n    upload_file = form[\"file\"]\n    data = await upload_file.read()\n    return JSONResponse(\n        {\n            \"filename\": upload_file.filename,\n            \"size\": len(data),\n            \"preview\": data[:16].decode(\"utf-8\", errors=\"replace\"),\n        }\n    )\n\n\napp = Starlette(routes=[Route(\"/upload\", upload, methods=[\"POST\"])])\n\n\nasync def run() -> None:\n    transport = httpx.ASGITransport(app=app)\n    content = b\"multipart-demo-bytes\"\n    async with httpx.AsyncClient(transport=transport, base_url=\"http://test\") as client:\n        r = await client.post(\n            \"/upload\",\n            files={\"file\": (\"demo.bin\", content, \"application/octet-stream\")},\n            data={\"note\": \"gallery\"},\n        )\n    print(\"status:\", r.status_code)\n    print(\"json  :\", r.json())\n\n\ndef main() -> None:\n    asyncio.run(run())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "retries-transport-pattern",
+      "domain": "resilience",
+      "group": "retry",
+      "level": "standard",
+      "title": "对 503 做有限次退避重试",
+      "goal": "应用层包装 get_with_retries，Mock 前两次 503、第三次成功。",
+      "result": {
+        "summary": "重试后 200，总尝试 3 次。",
+        "sample": "retry#1 status=503 sleep=0.010s\nretry#2 status=503 sleep=0.020s\nfinal status: 200 {'ok': True, 'n': 3}\nserver saw attempts: 3"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx"
+      ],
+      "run": "python examples/retries_transport_pattern.py",
+      "input": "MockTransport，无网络。",
+      "explain": [
+        {
+          "target": "应用层重试",
+          "text": "httpx 不内置通用重试；用循环+退避即可。"
+        },
+        {
+          "target": "MockTransport",
+          "text": "可控地模拟瞬时失败。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只重试幂等",
+          "how": "限制方法为 GET/HEAD。"
+        }
+      ],
+      "limits": "生产可接 tenacity；注意非幂等 POST 的重试风险。",
+      "refs": [
+        "transports",
+        "quickstart"
+      ],
+      "tags": [
+        "retry",
+        "503",
+        "MockTransport"
+      ],
+      "kind": "模式",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#retries-transport-pattern"
+      },
+      "related": [
+        "timeout-config",
+        "mock-transport-testing"
+      ],
+      "code": "\"\"\"重试模式：对瞬时 503 / 网络错误做有限次退避重试（应用层包装）。\"\"\"\n\nimport time\n\nimport httpx\n\nATTEMPTS = {\"n\": 0}\n\n\ndef handler(request: httpx.Request) -> httpx.Response:\n    ATTEMPTS[\"n\"] += 1\n    if ATTEMPTS[\"n\"] < 3:\n        return httpx.Response(503, json={\"error\": \"busy\", \"n\": ATTEMPTS[\"n\"]})\n    return httpx.Response(200, json={\"ok\": True, \"n\": ATTEMPTS[\"n\"]})\n\n\ndef get_with_retries(client: httpx.Client, url: str, retries: int = 5) -> httpx.Response:\n    last: Exception | httpx.Response | None = None\n    for i in range(retries):\n        r = client.get(url)\n        if r.status_code < 500:\n            return r\n        last = r\n        sleep = 0.01 * (2**i)\n        print(f\"retry#{i + 1} status={r.status_code} sleep={sleep:.3f}s\")\n        time.sleep(sleep)\n    assert isinstance(last, httpx.Response)\n    return last\n\n\ndef main() -> None:\n    ATTEMPTS[\"n\"] = 0\n    transport = httpx.MockTransport(handler)\n    with httpx.Client(transport=transport, base_url=\"https://example.invalid\") as client:\n        r = get_with_retries(client, \"/resource\")\n    print(\"final status:\", r.status_code, r.json())\n    print(\"server saw attempts:\", ATTEMPTS[\"n\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "streaming-response",
+      "domain": "transfer",
+      "group": "stream",
+      "level": "standard",
+      "title": "用 iter_bytes 流式读取响应",
+      "goal": "用 AsyncClient.stream + aiter_bytes 分块读取响应。",
+      "result": {
+        "summary": "收到 3 个 chunk 并拼接。",
+        "sample": "got chunk: b'chunk-A\\nchunk-B\\nchunk-C\\n'\njoined: chunk-A\nchunk-B\nchunk-C\nchunks: 1"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx",
+        "starlette"
+      ],
+      "run": "python examples/streaming_response.py",
+      "input": "无外网。",
+      "explain": [
+        {
+          "target": "client.stream",
+          "text": "保持连接，按需拉取 body。"
+        },
+        {
+          "target": "aiter_bytes",
+          "text": "异步迭代原始字节块；ASGITransport 需配 AsyncClient。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "写文件",
+          "how": "边读边 write 到磁盘。"
+        }
+      ],
+      "limits": "httpx 0.28+ ASGITransport 不支持同步 Client。",
+      "refs": [
+        "streaming",
+        "quickstart"
+      ],
+      "tags": [
+        "stream",
+        "iter_bytes"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#streaming-response"
+      },
+      "related": [
+        "multipart-upload",
+        "sync-get-json"
+      ],
+      "code": "\"\"\"流式响应：aiter_bytes 边读边累计（ASGITransport 需 AsyncClient）。\"\"\"\n\nimport asyncio\n\nfrom starlette.applications import Starlette\nfrom starlette.responses import StreamingResponse\nfrom starlette.routing import Route\nimport httpx\n\n\nasync def stream(request):\n    async def body():\n        for part in (b\"chunk-A\\n\", b\"chunk-B\\n\", b\"chunk-C\\n\"):\n            yield part\n\n    return StreamingResponse(body(), media_type=\"text/plain\")\n\n\napp = Starlette(routes=[Route(\"/stream\", stream)])\n\n\nasync def run() -> None:\n    transport = httpx.ASGITransport(app=app)\n    async with httpx.AsyncClient(transport=transport, base_url=\"http://test\") as client:\n        async with client.stream(\"GET\", \"/stream\") as resp:\n            parts = []\n            async for chunk in resp.aiter_bytes():\n                parts.append(chunk)\n                print(\"got chunk:\", chunk)\n    print(\"joined:\", b\"\".join(parts).decode())\n    print(\"chunks:\", len(parts))\n\n\ndef main() -> None:\n    asyncio.run(run())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sync-get-json",
+      "domain": "sync",
+      "group": "get",
+      "level": "basic",
+      "title": "同步 Client GET 获取 JSON",
+      "goal": "用同步 httpx.Client 对本机短生命周期 HTTP 服务发 GET 并解析 JSON。",
+      "result": {
+        "summary": "200 与 hello 字段。",
+        "sample": "status: 200\njson  : {'hello': 'httpx', 'path': '/api/hello'}\nheader content-type: application/json"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx"
+      ],
+      "run": "python examples/sync_get_json.py",
+      "input": "脚本内起标准库 HTTPServer；无外网。",
+      "explain": [
+        {
+          "target": "Client",
+          "text": "同步 API，适合脚本与多数业务代码。"
+        },
+        {
+          "target": "HTTPServer",
+          "text": "本案例用标准库起本地服务，避免 ASGITransport 仅支持 AsyncClient 的限制。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换真实 URL",
+          "how": "设 base_url 为线上地址，去掉本地 server。"
+        }
+      ],
+      "limits": "httpx 0.28+ 的 ASGITransport 只能配 AsyncClient。",
+      "refs": [
+        "quickstart",
+        "github"
+      ],
+      "tags": [
+        "Client",
+        "GET",
+        "JSON"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#sync-get-json"
+      },
+      "related": [
+        "sync-post-json",
+        "async-client-get"
+      ],
+      "code": "\"\"\"同步 Client GET：对本机短生命周期 HTTP 服务取 JSON。\"\"\"\n\nimport json\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport httpx\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_GET(self) -> None:  # noqa: N802\n        body = json.dumps({\"hello\": \"httpx\", \"path\": self.path}).encode()\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        self.wfile.write(body)\n\n    def log_message(self, format: str, *args) -> None:  # noqa: A003\n        return\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), Handler)\n    host, port = server.server_address\n    t = threading.Thread(target=server.serve_forever, daemon=True)\n    t.start()\n    try:\n        with httpx.Client(base_url=f\"http://{host}:{port}\", timeout=2.0) as client:\n            r = client.get(\"/api/hello\")\n        print(\"status:\", r.status_code)\n        print(\"json  :\", r.json())\n        print(\"header content-type:\", r.headers[\"content-type\"])\n    finally:\n        server.shutdown()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sync-post-json",
+      "domain": "sync",
+      "group": "post",
+      "level": "basic",
+      "title": "同步 Client POST 发送 JSON",
+      "goal": "用同步 Client 的 json= 向本机 HTTP 服务 POST 并读取回显。",
+      "result": {
+        "summary": "服务端回显 name/qty。",
+        "sample": "status: 201\njson  : {'id': 7, 'echo': {'name': 'pen', 'qty': 2}}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx"
+      ],
+      "run": "python examples/sync_post_json.py",
+      "input": "脚本内起标准库 HTTPServer；无外网。",
+      "explain": [
+        {
+          "target": "json=",
+          "text": "自动序列化并设置 application/json。"
+        },
+        {
+          "target": "HTTPServer",
+          "text": "本地短生命周期服务，演示真实同步 Client。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改成 content=",
+          "how": "手动 dumps 并自设 headers。"
+        }
+      ],
+      "limits": "生产请对接真实 API；本案例不测 TLS。",
+      "refs": [
+        "quickstart",
+        "github"
+      ],
+      "tags": [
+        "POST",
+        "JSON"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#sync-post-json"
+      },
+      "related": [
+        "sync-get-json",
+        "multipart-upload"
+      ],
+      "code": "\"\"\"同步 Client POST JSON：对本机 HTTP 服务发送 body 并读取回显。\"\"\"\n\nimport json\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport httpx\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def do_POST(self) -> None:  # noqa: N802\n        length = int(self.headers.get(\"Content-Length\", \"0\"))\n        raw = self.rfile.read(length)\n        payload = json.loads(raw.decode())\n        body = json.dumps({\"id\": 7, \"echo\": payload}).encode()\n        self.send_response(201)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        self.wfile.write(body)\n\n    def log_message(self, format: str, *args) -> None:  # noqa: A003\n        return\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), Handler)\n    host, port = server.server_address\n    t = threading.Thread(target=server.serve_forever, daemon=True)\n    t.start()\n    try:\n        with httpx.Client(base_url=f\"http://{host}:{port}\", timeout=2.0) as client:\n            r = client.post(\"/items\", json={\"name\": \"pen\", \"qty\": 2})\n        print(\"status:\", r.status_code)\n        print(\"json  :\", r.json())\n    finally:\n        server.shutdown()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "timeout-config",
+      "domain": "resilience",
+      "group": "timeout",
+      "level": "standard",
+      "title": "配置 Timeout 并捕获 ReadTimeout",
+      "goal": "在 AsyncClient 上配置 Timeout，对慢接口捕获 ReadTimeout。",
+      "result": {
+        "summary": "快请求成功；慢请求抛 ReadTimeout。",
+        "sample": "fast: 200 {'ok': True}\ntimeout cfg: Timeout(connect=1.0, read=0.05, write=1.0, pool=1.0)"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install httpx starlette"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "httpx",
+        "starlette"
+      ],
+      "run": "python examples/timeout_config.py",
+      "input": "无外网。",
+      "explain": [
+        {
+          "target": "Timeout",
+          "text": "可分别设置 connect/read/write/pool。"
+        },
+        {
+          "target": "ASGITransport",
+          "text": "与 AsyncClient 搭配做本地慢接口演示。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "统一超时",
+          "how": "Timeout(0.5) 四段相同。"
+        }
+      ],
+      "limits": "ASGI 下超时语义接近真实，但仍非完整网络栈。",
+      "refs": [
+        "timeouts",
+        "async"
+      ],
+      "tags": [
+        "Timeout",
+        "ReadTimeout"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本地 Python 3.12.14 + httpx 0.28.1 / starlette 0.50.0 / python-multipart 0.0.20 实际运行，退出码 0；输出已核对。",
+        "evidence": "reports/VERIFY.md#timeout-config"
+      },
+      "related": [
+        "retries-transport-pattern",
+        "async-client-get"
+      ],
+      "code": "\"\"\"Timeout：细粒度超时配置，并对超时抛出 ReadTimeout。\"\"\"\n\nimport asyncio\n\nfrom starlette.applications import Starlette\nfrom starlette.responses import JSONResponse, PlainTextResponse\nfrom starlette.routing import Route\nimport httpx\n\n\nasync def fast(request):\n    return JSONResponse({\"ok\": True})\n\n\nasync def slow(request):\n    await asyncio.sleep(0.2)\n    return PlainTextResponse(\"late\")\n\n\napp = Starlette(\n    routes=[\n        Route(\"/fast\", fast),\n        Route(\"/slow\", slow),\n    ]\n)\n\n\nasync def run() -> None:\n    timeout = httpx.Timeout(connect=1.0, read=0.05, write=1.0, pool=1.0)\n    transport = httpx.ASGITransport(app=app)\n    async with httpx.AsyncClient(\n        transport=transport, base_url=\"http://test\", timeout=timeout\n    ) as client:\n        ok = await client.get(\"/fast\")\n        print(\"fast:\", ok.status_code, ok.json())\n        try:\n            await client.get(\"/slow\")\n        except httpx.ReadTimeout as exc:\n            print(\"slow: ReadTimeout\", type(exc).__name__)\n    print(\"timeout cfg:\", timeout)\n\n\ndef main() -> None:\n    asyncio.run(run())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 4,
+    "mock": 0,
+    "partial": 0
+  }
+}

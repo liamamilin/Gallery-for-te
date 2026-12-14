@@ -1,0 +1,72 @@
+{
+  "id": "multi-step-research",
+  "domain": "memory",
+  "group": "multistep",
+  "level": "standard",
+  "title": "多步工具链汇总上海订单金额",
+  "goal": "让 CodeAgent 先 list_orders、再筛上海订单、再 sum_amounts，展示多步 ReAct 与 succinct memory。",
+  "result": {
+    "summary": "给出上海订单 id 与总金额（225）。",
+    "sample": "上海订单 A1,A3,A5，总金额 225。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -r requirements.txt"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "smolagents",
+    "openai"
+  ],
+  "run": "python examples/multi_step_research.py",
+  "input": "固定多步任务：列订单→筛上海→求和。",
+  "explain": [
+    {
+      "target": "list_orders / sum_amounts",
+      "text": "两个独立 @tool，强迫模型分步调用而不是一步硬编码。"
+    },
+    {
+      "target": "agent.memory.get_succinct_steps",
+      "text": "跑完后可读精简步骤，确认多步轨迹。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换城市或阈值",
+      "how": "改 ORDERS 数据与 task 文案。"
+    },
+    {
+      "change": "提高步数上限",
+      "how": "增大 max_steps。"
+    }
+  ],
+  "limits": "小模型可能漏筛或跳过工具；max_steps 过小会提前截断。",
+  "refs": [
+    "agents-ref",
+    "guided-tour"
+  ],
+  "tags": [
+    "多步",
+    "memory",
+    "工具链"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 上海订单 A1,A3,A5 总金额 225",
+    "evidence": "research/runs/multi_step_research.txt"
+  },
+  "related": [
+    "stream-agent-logs",
+    "custom-tool-decorator"
+  ]
+}

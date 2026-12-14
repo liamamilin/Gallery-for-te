@@ -1,0 +1,509 @@
+{
+  "generated": true,
+  "title": "Tokenizers Gallery",
+  "taxonomy": [
+    {
+      "id": "train",
+      "name": "训练与持久化",
+      "description": "BPE 训练、保存加载。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "bpe",
+          "BPE 训练"
+        ],
+        [
+          "save",
+          "保存加载"
+        ]
+      ]
+    },
+    {
+      "id": "encode",
+      "name": "编码解码",
+      "description": "单条/批量、截断填充、特殊符号、offsets。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "ids",
+          "encode/decode"
+        ],
+        [
+          "batch",
+          "batch"
+        ],
+        [
+          "trunc",
+          "截断填充"
+        ],
+        [
+          "special",
+          "特殊符号"
+        ],
+        [
+          "offset",
+          "offsets"
+        ],
+        [
+          "vocab",
+          "词表"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "tokenizers": "0.23.2",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "tok": {
+      "title": "tokenizers",
+      "url": "https://huggingface.co/docs/tokenizers"
+    }
+  },
+  "cases": [
+    {
+      "id": "batch-encode",
+      "domain": "encode",
+      "group": "batch",
+      "level": "basic",
+      "title": "encode_batch：批量编码多句",
+      "goal": "一次编码 3 句，得到 3 组 ids。",
+      "result": {
+        "summary": "batch 长度 3。",
+        "sample": "n=3\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tokenizers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tokenizers"
+      ],
+      "run": "python examples/batch_encode.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "encode_batch",
+          "text": "批量比循环 encode 更高效。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "enable_padding",
+          "how": "先 tok.enable_padding 再 batch。"
+        }
+      ],
+      "limits": "未 enable_padding 时各句长度可不同。",
+      "refs": [
+        "tok"
+      ],
+      "tags": [
+        "batch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "truncate-and-pad"
+      ],
+      "code": "\"\"\"encode_batch。\"\"\"\nfrom tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import Whitespace\n\ndef main() -> None:\n    tok = Tokenizer(BPE(unk_token=\"[UNK]\"))\n    tok.pre_tokenizer = Whitespace()\n    tok.train_from_iterator([\"one two three four\"] * 40, BpeTrainer(vocab_size=80, special_tokens=[\"[UNK]\"]))\n    batch = tok.encode_batch([\"one two\", \"three\", \"four one\"])\n    print(f\"n={len(batch)}\")\n    assert len(batch) == 3 and all(len(x.ids) > 0 for x in batch)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "bpe-train-from-iterator",
+      "domain": "train",
+      "group": "bpe",
+      "level": "basic",
+      "title": "BPE：从语料迭代器训练分词器",
+      "goal": "用小语料 train_from_iterator 得到可 encode 的 BPE。",
+      "result": {
+        "summary": "编码产生非空 ids。",
+        "sample": "ids len>0\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tokenizers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tokenizers"
+      ],
+      "run": "python examples/bpe_train_from_iterator.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "BPE trainer",
+          "text": "按频次合并子词；vocab_size 控制词表大小。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更大词表",
+          "how": "vocab_size=1000。"
+        }
+      ],
+      "limits": "玩具语料仅演示 API。",
+      "refs": [
+        "tok"
+      ],
+      "tags": [
+        "BPE"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "save-load-tokenizer"
+      ],
+      "code": "\"\"\"训练 BPE。\"\"\"\nfrom tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import Whitespace\n\ndef main() -> None:\n    tok = Tokenizer(BPE(unk_token=\"[UNK]\"))\n    tok.pre_tokenizer = Whitespace()\n    trainer = BpeTrainer(vocab_size=100, special_tokens=[\"[UNK]\", \"[CLS]\", \"[SEP]\", \"[PAD]\", \"[MASK]\"])\n    corpus = [f\"hello world {i} machine learning tokens\" for i in range(50)]\n    tok.train_from_iterator(corpus, trainer=trainer)\n    ids = tok.encode(\"hello world\").ids\n    print(f\"ids={ids}\")\n    assert len(ids) > 0\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "encode-decode-ids",
+      "domain": "encode",
+      "group": "ids",
+      "level": "basic",
+      "title": "encode / decode：文本 ↔ token ids",
+      "goal": "编码再解码，得到可识别文本。",
+      "result": {
+        "summary": "decode 覆盖原词。",
+        "sample": "decoded contains hello\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tokenizers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tokenizers"
+      ],
+      "run": "python examples/encode_decode_ids.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "encode/decode",
+          "text": "核心双向 API。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "skip_special_tokens",
+          "how": "decode(ids, skip_special_tokens=True)。"
+        }
+      ],
+      "limits": "空白/归一化会影响完全相等。",
+      "refs": [
+        "tok"
+      ],
+      "tags": [
+        "encode"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "batch-encode"
+      ],
+      "code": "\"\"\"encode/decode。\"\"\"\nfrom tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import Whitespace\n\ndef main() -> None:\n    tok = Tokenizer(BPE(unk_token=\"[UNK]\"))\n    tok.pre_tokenizer = Whitespace()\n    tok.train_from_iterator([\"hello world\"] * 40, BpeTrainer(vocab_size=60, special_tokens=[\"[UNK]\"]))\n    ids = tok.encode(\"hello world\").ids\n    text = tok.decode(ids)\n    print(f\"ids={ids} text={text!r}\")\n    assert \"hello\" in text and \"world\" in text\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "offset-mapping",
+      "domain": "encode",
+      "group": "offset",
+      "level": "basic",
+      "title": "offsets：token 对齐到原文字符区间",
+      "goal": "读取 Encoding.offsets，验证覆盖原文。",
+      "result": {
+        "summary": "offsets 非空且落在文本长度内。",
+        "sample": "offsets ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tokenizers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tokenizers"
+      ],
+      "run": "python examples/offset_mapping.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "offsets",
+          "text": "NER/抽取任务对齐字距。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "word_ids",
+          "how": "encoding.word_ids 映射到词。"
+        }
+      ],
+      "limits": "预分词器影响 offset 粒度。",
+      "refs": [
+        "tok"
+      ],
+      "tags": [
+        "offsets"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "encode-decode-ids"
+      ],
+      "code": "\"\"\"offsets 对齐。\"\"\"\nfrom tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import Whitespace\n\ndef main() -> None:\n    tok = Tokenizer(BPE(unk_token=\"[UNK]\"))\n    tok.pre_tokenizer = Whitespace()\n    tok.train_from_iterator([\"hello world\"] * 30, BpeTrainer(vocab_size=60, special_tokens=[\"[UNK]\"]))\n    text = \"hello world\"\n    enc = tok.encode(text)\n    assert enc.offsets\n    for start, end in enc.offsets:\n        assert 0 <= start <= end <= len(text)\n    print(\"offsets ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "save-load-tokenizer",
+      "domain": "train",
+      "group": "save",
+      "level": "basic",
+      "title": "Tokenizer 保存到 JSON 再加载",
+      "goal": "train 后 save，from_file 加载，编码一致。",
+      "result": {
+        "summary": "两次编码 ids 相同。",
+        "sample": "equal=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tokenizers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tokenizers"
+      ],
+      "run": "python examples/save_load_tokenizer.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "save/from_file",
+          "text": "序列化完整分词流水线。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "目录布局",
+          "how": "配合 transformers 的 tokenizer.json。"
+        }
+      ],
+      "limits": "需包含 trainer 配置的 special tokens。",
+      "refs": [
+        "tok"
+      ],
+      "tags": [
+        "save"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "bpe-train-from-iterator"
+      ],
+      "code": "\"\"\"保存加载 tokenizer。\"\"\"\nimport tempfile\nfrom pathlib import Path\nfrom tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import Whitespace\n\ndef build():\n    tok = Tokenizer(BPE(unk_token=\"[UNK]\"))\n    tok.pre_tokenizer = Whitespace()\n    trainer = BpeTrainer(vocab_size=80, special_tokens=[\"[UNK]\", \"[PAD]\"])\n    tok.train_from_iterator([\"alpha beta gamma\"] * 30, trainer)\n    return tok\n\ndef main() -> None:\n    tok = build()\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"tok.json\"\n        tok.save(str(path))\n        tok2 = Tokenizer.from_file(str(path))\n    a = tok.encode(\"alpha beta\").ids\n    b = tok2.encode(\"alpha beta\").ids\n    print(f\"equal={a == b}\")\n    assert a == b\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "special-tokens-ids",
+      "domain": "encode",
+      "group": "special",
+      "level": "basic",
+      "title": "特殊符号：token_to_id / id_to_token",
+      "goal": "查询 [PAD] 的 id 并反查 token 字符串。",
+      "result": {
+        "summary": "往返一致。",
+        "sample": "pad=[PAD]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tokenizers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tokenizers"
+      ],
+      "run": "python examples/special_tokens_ids.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "token_to_id",
+          "text": "特殊符号用于分类头/掩码等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "添加符号",
+          "how": "trainer special_tokens 列表扩展。"
+        }
+      ],
+      "limits": "训练后添加符号需 resize 模型嵌入。",
+      "refs": [
+        "tok"
+      ],
+      "tags": [
+        "special"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "bpe-train-from-iterator"
+      ],
+      "code": "\"\"\"特殊符号 id。\"\"\"\nfrom tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import Whitespace\n\ndef main() -> None:\n    tok = Tokenizer(BPE(unk_token=\"[UNK]\"))\n    tok.pre_tokenizer = Whitespace()\n    tok.train_from_iterator([\"hello\"] * 20, BpeTrainer(vocab_size=50, special_tokens=[\"[UNK]\", \"[PAD]\"]))\n    pid = tok.token_to_id(\"[PAD]\")\n    assert pid is not None\n    assert tok.id_to_token(pid) == \"[PAD]\"\n    print(f\"pad={tok.id_to_token(pid)}\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "truncate-and-pad",
+      "domain": "encode",
+      "group": "trunc",
+      "level": "basic",
+      "title": "enable_truncation / enable_padding：统一序列长度",
+      "goal": "设置 max_length=4，短句 pad、长句截断。",
+      "result": {
+        "summary": "输出 ids 长度均为 4。",
+        "sample": "lens=[4, 4]\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tokenizers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tokenizers"
+      ],
+      "run": "python examples/truncate_and_pad.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "padding/truncation",
+          "text": "训练批处理常用定长。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "pad 方向",
+          "how": "direction='left'。"
+        }
+      ],
+      "limits": "pad_id 必须在词表。",
+      "refs": [
+        "tok"
+      ],
+      "tags": [
+        "padding"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "batch-encode"
+      ],
+      "code": "\"\"\"截断与填充。\"\"\"\nfrom tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import Whitespace\n\ndef main() -> None:\n    tok = Tokenizer(BPE(unk_token=\"[UNK]\"))\n    tok.pre_tokenizer = Whitespace()\n    special = [\"[UNK]\", \"[PAD]\"]\n    tok.train_from_iterator([\"a b c d e f\"] * 40, BpeTrainer(vocab_size=80, special_tokens=special))\n    tok.enable_padding(length=4, pad_token=\"[PAD]\")\n    tok.enable_truncation(max_length=4)\n    batch = tok.encode_batch([\"a\", \"a b c d e\"])\n    lens = [len(x.ids) for x in batch]\n    print(f\"lens={lens}\")\n    assert lens == [4, 4]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "vocab-size-get",
+      "domain": "encode",
+      "group": "vocab",
+      "level": "basic",
+      "title": "get_vocab_size：查看词表大小",
+      "goal": "训练后打印 vocab size，确认 ≥ special tokens。",
+      "result": {
+        "summary": "词表大小为正。",
+        "sample": "vocab_size=...\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install tokenizers"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "tokenizers"
+      ],
+      "run": "python examples/vocab_size_get.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "get_vocab_size",
+          "text": "排查词表与模型 embedding 是否对齐。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "get_vocab",
+          "how": "tok.get_vocab() 返回 token→id。"
+        }
+      ],
+      "limits": "与 transformers 包装层 vocab 可能差特殊符。",
+      "refs": [
+        "tok"
+      ],
+      "tags": [
+        "vocab"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "special-tokens-ids"
+      ],
+      "code": "\"\"\"词表大小。\"\"\"\nfrom tokenizers import Tokenizer\nfrom tokenizers.models import BPE\nfrom tokenizers.trainers import BpeTrainer\nfrom tokenizers.pre_tokenizers import Whitespace\n\ndef main() -> None:\n    tok = Tokenizer(BPE(unk_token=\"[UNK]\"))\n    tok.pre_tokenizer = Whitespace()\n    tok.train_from_iterator([\"hello world tokens\"] * 40, BpeTrainer(vocab_size=70, special_tokens=[\"[UNK]\"]))\n    n = tok.get_vocab_size()\n    print(f\"vocab_size={n}\")\n    assert n > 1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

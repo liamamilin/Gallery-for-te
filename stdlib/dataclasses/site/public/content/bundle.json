@@ -1,0 +1,567 @@
+{
+  "generated": true,
+  "title": "Dataclasses Gallery",
+  "taxonomy": [
+    {
+      "id": "define",
+      "name": "定义与字段",
+      "description": "基本 dataclass、default_factory、kw_only、动态 make。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基本定义"
+        ],
+        [
+          "factory",
+          "default_factory"
+        ],
+        [
+          "kwonly",
+          "kw_only"
+        ],
+        [
+          "dynamic",
+          "make_dataclass"
+        ]
+      ]
+    },
+    {
+      "id": "immutable",
+      "name": "不可变与替换",
+      "description": "frozen、replace。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "frozen",
+          "frozen"
+        ],
+        [
+          "replace",
+          "replace"
+        ]
+      ]
+    },
+    {
+      "id": "convert",
+      "name": "转换与校验",
+      "description": "asdict/astuple、__post_init__。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "asdict",
+          "asdict/astuple"
+        ],
+        [
+          "post-init",
+          "post_init"
+        ]
+      ]
+    },
+    {
+      "id": "inherit",
+      "name": "继承",
+      "description": "子类扩展字段。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "inherit",
+          "继承"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "dataclasses": "stdlib（3.7+）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-dc": {
+      "title": "dataclasses",
+      "url": "https://docs.python.org/3/library/dataclasses.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "asdict-astuple",
+      "domain": "convert",
+      "group": "asdict",
+      "level": "basic",
+      "title": "asdict / astuple：转字典与元组",
+      "goal": "嵌套 dataclass 转 dict，再 astuple 扁平检查。",
+      "result": {
+        "summary": "字典结构正确。",
+        "sample": "{'user': 'u', 'score': 1}\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/asdict_astuple.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "asdict",
+          "text": "递归转 dict；嵌套 dataclass/list/dict 都会展开。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义 dict_factory",
+          "how": "asdict(obj, dict_factory=OrderedDict)。"
+        }
+      ],
+      "limits": "深拷贝语义，大对象有成本。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "asdict"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "basic-dataclass"
+      ],
+      "code": "\"\"\"asdict / astuple。\"\"\"\nfrom dataclasses import asdict, astuple, dataclass\n\n@dataclass\nclass Row:\n    user: str\n    score: int\n\ndef main() -> None:\n    r = Row(\"u\", 1)\n    d = asdict(r)\n    t = astuple(r)\n    print(d)\n    assert d == {\"user\": \"u\", \"score\": 1} and t == (\"u\", 1)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "basic-dataclass",
+      "domain": "define",
+      "group": "basic",
+      "level": "basic",
+      "title": "基本 dataclass：自动生成 init/repr/eq",
+      "goal": "定义 Point(x,y)，验证 repr 与相等比较。",
+      "result": {
+        "summary": "两同坐标点相等。",
+        "sample": "Point(x=1, y=2) equal=True\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/basic_dataclass.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "@dataclass",
+          "text": "生成 __init__/__repr__/__eq__ 等样板方法。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 order=True",
+          "how": "可比较大小。"
+        }
+      ],
+      "limits": "可变默认值必须用 default_factory。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "dataclass"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "field-default-factory"
+      ],
+      "code": "\"\"\"基本 dataclass。\"\"\"\nfrom dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n    y: int\n\ndef main() -> None:\n    a = Point(1, 2)\n    b = Point(1, 2)\n    print(a, f\"equal={a == b}\")\n    assert a == b and repr(a).startswith(\"Point\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "field-default-factory",
+      "domain": "define",
+      "group": "factory",
+      "level": "basic",
+      "title": "field(default_factory)：可变默认列表",
+      "goal": "用 default_factory=list 避免共享同一列表。",
+      "result": {
+        "summary": "两个实例 tags 互不影响。",
+        "sample": "ok isolated\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/field_default_factory.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "default_factory",
+          "text": "每次实例化调用工厂，得到新对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "dict 默认",
+          "how": "default_factory=dict。"
+        }
+      ],
+      "limits": "不要写 tags: list = []。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "field"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "basic-dataclass"
+      ],
+      "code": "\"\"\"default_factory 避免共享可变默认值。\"\"\"\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass Item:\n    name: str\n    tags: list[str] = field(default_factory=list)\n\ndef main() -> None:\n    a, b = Item(\"a\"), Item(\"b\")\n    a.tags.append(\"x\")\n    assert b.tags == []\n    print(\"ok isolated\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "frozen-immutable",
+      "domain": "immutable",
+      "group": "frozen",
+      "level": "basic",
+      "title": "frozen=True：创建后禁止改字段",
+      "goal": "frozen 实例赋值抛 FrozenInstanceError。",
+      "result": {
+        "summary": "捕获 FrozenInstanceError。",
+        "sample": "frozen ok\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/frozen_immutable.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "frozen=True",
+          "text": "生成带 __setattr__ 限制的不可变实例，可作 dict 键（若字段可哈希）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "作字典键",
+          "how": "d[Point(1,2)] = 'v'。"
+        }
+      ],
+      "limits": "字段若含 list 仍可能被原地修改。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "frozen"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "replace-copy"
+      ],
+      "code": "\"\"\"frozen dataclass。\"\"\"\nfrom dataclasses import FrozenInstanceError, dataclass\n\n@dataclass(frozen=True)\nclass Point:\n    x: int\n    y: int\n\ndef main() -> None:\n    p = Point(1, 2)\n    try:\n        p.x = 9  # type: ignore[misc]\n        raise AssertionError(\"should freeze\")\n    except FrozenInstanceError:\n        print(\"frozen ok\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "inheritance-fields",
+      "domain": "inherit",
+      "group": "inherit",
+      "level": "basic",
+      "title": "继承：基类字段 + 子类新字段",
+      "goal": "Animal 基类加 Dog.breed，验证 init 参数顺序。",
+      "result": {
+        "summary": "子类实例字段齐全。",
+        "sample": "Dog(name='n', breed='lab')\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/inheritance_fields.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "继承",
+          "text": "字段按基类→子类顺序进入 __init__。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多级继承",
+          "how": "再加一层 Puppy。"
+        }
+      ],
+      "limits": "与非 dataclass 混继要小心。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "inheritance"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "basic-dataclass"
+      ],
+      "code": "\"\"\"dataclass 继承。\"\"\"\nfrom dataclasses import dataclass\n\n@dataclass\nclass Animal:\n    name: str\n\n@dataclass\nclass Dog(Animal):\n    breed: str\n\ndef main() -> None:\n    d = Dog(\"n\", \"lab\")\n    print(d)\n    assert d.name == \"n\" and d.breed == \"lab\"\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "kw-only-fields",
+      "domain": "define",
+      "group": "kwonly",
+      "level": "basic",
+      "title": "kw_only=True：强制关键字参数",
+      "goal": "Positional 传参失败；关键字传参成功。",
+      "result": {
+        "summary": "关键字构造成功。",
+        "sample": "Cfg(host='h', port=80)\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/kw_only_fields.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "kw_only",
+          "text": "3.10+；字段只能用关键字传入，避免参数错位。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "单字段 kw_only",
+          "how": "field(kw_only=True)。"
+        }
+      ],
+      "limits": "与继承混用时注意字段排序规则。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "kw_only"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "basic-dataclass"
+      ],
+      "code": "\"\"\"kw_only dataclass。\"\"\"\nfrom dataclasses import dataclass\n\n@dataclass(kw_only=True)\nclass Cfg:\n    host: str\n    port: int = 80\n\ndef main() -> None:\n    c = Cfg(host=\"h\")\n    print(c)\n    try:\n        Cfg(\"h\")  # type: ignore[misc,call-arg]\n        raise AssertionError(\"should require kwargs\")\n    except TypeError:\n        pass\n    assert c.port == 80\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "make-dataclass-dynamic",
+      "domain": "define",
+      "group": "dynamic",
+      "level": "basic",
+      "title": "make_dataclass：运行时动态生成类",
+      "goal": "按字段名列表动态创建类并实例化。",
+      "result": {
+        "summary": "动态实例属性正确。",
+        "sample": "Row(a=1, b=2)\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/make_dataclass_dynamic.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "make_dataclass",
+          "text": "程序化生成 dataclass 类型，适合插件化 schema。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 namespace 方法",
+          "how": "namespace={'total': lambda self: self.a+self.b}。"
+        }
+      ],
+      "limits": "静态类型检查器难以推断动态类。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "make_dataclass"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "basic-dataclass"
+      ],
+      "code": "\"\"\"make_dataclass 动态类。\"\"\"\nfrom dataclasses import make_dataclass\n\ndef main() -> None:\n    Row = make_dataclass(\"Row\", [(\"a\", int), (\"b\", int)])\n    r = Row(1, 2)\n    print(r)\n    assert r.a == 1 and r.b == 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "post-init-validate",
+      "domain": "convert",
+      "group": "post-init",
+      "level": "basic",
+      "title": "__post_init__：初始化后校验字段",
+      "goal": "score 为负时抛 ValueError。",
+      "result": {
+        "summary": "非法值被拒绝；合法值通过。",
+        "sample": "validated\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/post_init_validate.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "__post_init__",
+          "text": "在生成的 __init__ 末尾调用，适合校验与派生字段。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "InitVar",
+          "how": "临时入参不存字段，见官方 InitVar。"
+        }
+      ],
+      "limits": "与 default_factory 的交互需读文档。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "post_init"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "basic-dataclass"
+      ],
+      "code": "\"\"\"__post_init__ 校验。\"\"\"\nfrom dataclasses import dataclass\n\n@dataclass\nclass Score:\n    value: int\n\n    def __post_init__(self) -> None:\n        if self.value < 0:\n            raise ValueError(\"score >= 0\")\n\ndef main() -> None:\n    assert Score(3).value == 3\n    try:\n        Score(-1)\n        raise AssertionError\n    except ValueError:\n        pass\n    print(\"validated\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "replace-copy",
+      "domain": "immutable",
+      "group": "replace",
+      "level": "basic",
+      "title": "replace：基于旧实例改部分字段得新实例",
+      "goal": "frozen Point 用 replace 改 x，原实例不变。",
+      "result": {
+        "summary": "新旧实例字段符合预期。",
+        "sample": "old=1 new=9\\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip 安装第三方包"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/replace_copy.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "replace",
+          "text": "浅拷贝并覆盖指定字段；frozen 友好。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改多个字段",
+          "how": "replace(p, x=1, y=2)。"
+        }
+      ],
+      "limits": "嵌套对象默认共享引用。",
+      "refs": [
+        "py-dc"
+      ],
+      "tags": [
+        "replace"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "frozen-immutable"
+      ],
+      "code": "\"\"\"dataclasses.replace。\"\"\"\nfrom dataclasses import dataclass, replace\n\n@dataclass(frozen=True)\nclass Point:\n    x: int\n    y: int\n\ndef main() -> None:\n    p = Point(1, 2)\n    q = replace(p, x=9)\n    print(f\"old={p.x} new={q.x}\")\n    assert p.x == 1 and q == Point(9, 2)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0
+  }
+}

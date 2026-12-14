@@ -1,0 +1,71 @@
+{
+  "id": "nl-filter-sql",
+  "domain": "data",
+  "group": "nl2sql",
+  "level": "standard",
+  "title": "用自然语言选出已发货订单（受控条件）",
+  "goal": "把「哪些订单已经发货」解析为封闭枚举筛选条件，再执行参数化 SQL，避免自由拼 SQL。",
+  "result": {
+    "summary": "模型输出 status=sent，SQL 返回已发货订单 id。",
+    "sample": "{\"filter\": {\"status\": \"sent\"}, \"rows\": [[\"B23\"]]}"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-openai pydantic"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "fixtures/nl-filter-sql/seed.sql"
+    ]
+  },
+  "packages": [
+    "langchain-openai",
+    "pydantic"
+  ],
+  "run": "python examples/nl_filter_sql.py",
+  "input": "中文问题「哪些订单已经发货？」；库内 A17=pending、B23=sent。",
+  "explain": [
+    {
+      "target": "OrderFilter + with_structured_output",
+      "text": "用 Literal 枚举约束模型只能输出 pending/sent/unsupported。"
+    },
+    {
+      "target": "参数化 SQL",
+      "text": "用解析出的 status 绑定查询，从不把自然语言拼进 SQL。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加按城市筛选",
+      "how": "扩展 Pydantic 字段与 WHERE 子句，并保持封闭枚举/白名单。"
+    }
+  ],
+  "limits": "只覆盖发货状态一类意图；不是自由 SQL Agent。依赖本地 Ollama 结构化输出能力。",
+  "refs": [
+    "sql",
+    "models",
+    "structured-output"
+  ],
+  "tags": [
+    "NL2SQL",
+    "structured-output",
+    "SQLite",
+    "筛选"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "Ollama qwen3.5:9b-mlx structured output → status=sent, rows=[('B23',)] exit=0",
+    "evidence": "python examples/nl_filter_sql.py → {'filter': {'status': 'sent'}, 'rows': [('B23',)]}"
+  },
+  "related": [
+    "sqlite-fixed-query",
+    "sqlite-order-tool",
+    "sql-agent-chinook"
+  ]
+}

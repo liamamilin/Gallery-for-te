@@ -1,0 +1,69 @@
+{
+  "id": "nested-models-order",
+  "domain": "define-parse",
+  "group": "nested",
+  "level": "basic",
+  "title": "把嵌套订单 JSON 解析为多层强类型对象",
+  "goal": "Order 包含 Address 与 Item 列表，一次解析整棵树，并通过 loc 定位深层错误。",
+  "result": {
+    "summary": "得到可直接调用方法的 Order 对象；错误路径形如 items.0.qty。",
+    "sample": "城市      : Shanghai\n第二项    : sku='B2' qty=3 unit_price=20.0\n订单总额  : 79.0\n错误路径  : address.zip_code -> Field required\n错误路径  : items.0.qty -> Input should be a valid integer, unable to parse string as an integer"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/nested_models_order.py",
+  "input": "脚本内置 JSON 字符串 PAYLOAD 与一份缺字段的 dict。",
+  "explain": [
+    {
+      "target": "address: Address / items: list[Item]",
+      "text": "子模型作为类型注解即自动递归校验。"
+    },
+    {
+      "target": "err['loc']",
+      "text": "元组路径，整数表示列表下标。"
+    },
+    {
+      "target": "Order.total()",
+      "text": "校验后的对象可放业务方法。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "更深层嵌套",
+      "how": "继续把字段类型写成其他 BaseModel。"
+    },
+    {
+      "change": "可选子对象",
+      "how": "用 Address | None = None。"
+    }
+  ],
+  "limits": "超大嵌套数据校验开销与深度成正比；循环引用需使用前向引用与 model_rebuild。",
+  "refs": [
+    "models",
+    "fields"
+  ],
+  "tags": [
+    "嵌套",
+    "list",
+    "loc"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#nested-models-order"
+  },
+  "related": [
+    "basic-model-parse-dict-json",
+    "generic-api-response"
+  ]
+}

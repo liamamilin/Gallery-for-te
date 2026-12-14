@@ -1,0 +1,58 @@
+{
+  "id": "sqlite-order-tool",
+  "domain": "data",
+  "group": "query",
+  "level": "basic",
+  "title": "用参数化 @tool 按 SKU 查订单行",
+  "goal": "把订单查询封成 LangChain @tool，无模型即可 invoke，验证工具参数绑定与返回行。",
+  "result": {
+    "summary": "find_orders.invoke({sku: coffee}) 返回匹配行列表。",
+    "sample": "[(1, 'coffee', 2)]"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain"
+    ],
+    "env": [],
+    "files": [
+      "fixtures/sqlite-order-tool/seed.sql"
+    ]
+  },
+  "packages": [
+    "langchain"
+  ],
+  "run": "python examples/sqlite_order_tool.py",
+  "input": "内存库含 coffee×2、filter×1；脚本 invoke sku=coffee。",
+  "explain": [
+    {
+      "target": "@tool find_orders",
+      "text": "工具内部用参数化 SELECT；invoke 传入 {sku: ...} 得到行列表。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "按 id 查询",
+      "how": "增加 order_id 参数与对应 WHERE，或另写一个 tool。"
+    }
+  ],
+  "limits": "示例为固定 SQL 模板；不要把原始用户输入拼进语句。未接 Agent，仅测 tool.invoke。",
+  "refs": [
+    "tools"
+  ],
+  "tags": [
+    "SQLite",
+    "tool",
+    "查询"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "无模型；tool.invoke → [(1, 'coffee', 2)] exit=0",
+    "evidence": "python examples/sqlite_order_tool.py → [(1, 'coffee', 2)]"
+  },
+  "related": [
+    "sqlite-fixed-query",
+    "nl-filter-sql"
+  ]
+}

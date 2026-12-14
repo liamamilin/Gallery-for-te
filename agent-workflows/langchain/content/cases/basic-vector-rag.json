@@ -1,0 +1,83 @@
+{
+  "id": "basic-vector-rag",
+  "domain": "rag",
+  "group": "basic",
+  "level": "basic",
+  "title": "从本地 Markdown 构建向量 RAG 并用本地 9B 作答",
+  "goal": "把 fixtures 里的售后政策 Markdown 切分、嵌入、写入 InMemoryVectorStore，检索后交给本地聊天模型生成答案。",
+  "result": {
+    "summary": "打印检索到的 chunk_id/source，以及基于上下文的简明答案（退货窗口等）。",
+    "sample": "=== retrieved ===\n- c0 (returns.md): ...\n=== answer ===\nYou have 30 days..."
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U langchain-openai langchain-text-splitters langchain-core"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx",
+      "OPENAI_EMBED_MODEL=bge-m3:latest"
+    ],
+    "files": [
+      "fixtures/basic-vector-rag/*.md",
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain-openai",
+    "langchain-text-splitters",
+    "langchain-core"
+  ],
+  "run": "python examples/basic_vector_rag.py",
+  "input": "固定查询：How many days do I have to return an unused item？语料为 fixtures/basic-vector-rag 下三份政策 Markdown。",
+  "explain": [
+    {
+      "target": "RecursiveCharacterTextSplitter",
+      "text": "把整篇 Markdown 切成带 overlap 的 chunk，并写入稳定 chunk_id。"
+    },
+    {
+      "target": "OpenAIEmbeddings + InMemoryVectorStore",
+      "text": "经 OpenAI 兼容接口调用本地 bge-m3 嵌入，进程内向量库做 similarity_search。"
+    },
+    {
+      "target": "ChatOpenAI",
+      "text": "把命中片段拼进 prompt，用本地 qwen3.5:9b-mlx 仅依据上下文作答。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的知识库目录",
+      "how": "改 FIXTURES 路径或往 fixtures/basic-vector-rag 放入更多 .md。"
+    },
+    {
+      "change": "换查询",
+      "how": "修改脚本顶部 QUERY 字符串后重跑。"
+    }
+  ],
+  "limits": "InMemoryVectorStore 不持久化；更换 embedding 模型必须重建索引；中文切分质量依赖 chunk_size。",
+  "refs": [
+    "knowledge-base",
+    "vectorstores",
+    "text-splitters"
+  ],
+  "tags": [
+    "RAG",
+    "embedding",
+    "InMemoryVectorStore",
+    "Ollama"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本机 Ollama qwen3.5:9b-mlx + bge-m3 实跑通过；命中 returns.md 并答 30 days。",
+    "evidence": "research/build-b/VERIFY.md"
+  },
+  "related": [
+    "rag-answer-citations",
+    "hybrid-bm25-vector-rrf",
+    "bm25-keyword-hit",
+    "agentic-rag-retrieve-tool"
+  ]
+}

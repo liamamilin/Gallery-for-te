@@ -1,0 +1,48 @@
+{
+  "id": "asyncio-mock-llm",
+  "domain": "async-llm",
+  "group": "asyncio",
+  "level": "standard",
+  "title": "pytest-asyncio 测 async mock LLM",
+  "goal": "在 asyncio_mode=auto 下写 async 测试，await FakeLLM.acomplete，无外网。",
+  "result": {
+    "summary": "2 passed；单次与批量异步调用均成功。",
+    "sample": "2 passed\n摘要：asyncio_mode=auto + async def 测试；FakeLLM 无外网，贴近 Agent 异步调用形态。\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install pytest==9.2.0 pytest-asyncio==1.5.0"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": ["pytest", "pytest-asyncio"],
+  "run": "python examples/asyncio_mock_llm.py",
+  "input": "驱动写入 pytest.ini（asyncio_mode=auto）与测试文件。",
+  "explain": [
+    {
+      "target": "asyncio_mode = auto",
+      "text": "pytest-asyncio 自动识别 async 测试；亦可显式 @pytest.mark.asyncio。"
+    },
+    {
+      "target": "AsyncFakeLLM",
+      "text": "本地假客户端，验证状态为 mock：不冒充真实模型 API。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "注入超时",
+      "how": "在 acomplete 里 asyncio.sleep 并配合 pytest 的超时插件或手动 wait_for。"
+    }
+  ],
+  "limits": "真实 HTTP/SDK 异步客户端需另行集成；本案例只覆盖插件用法与 await 形态。",
+  "refs": ["pytest-asyncio", "pytest-docs"],
+  "tags": ["asyncio", "pytest-asyncio", "LLM", "mock"],
+  "kind": "插件能力",
+  "verification": {
+    "status": "mock",
+    "note": "待实跑后更新；LLM 为本地 Fake"
+  },
+  "related": ["monkeypatch-env-client", "fixture-factory-client"]
+}

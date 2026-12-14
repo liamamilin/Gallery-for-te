@@ -1,0 +1,61 @@
+{
+  "id": "extract-basic-user-info",
+  "domain": "extract",
+  "group": "single",
+  "level": "basic",
+  "title": "从一句自我介绍抽取 UserInfo（姓名/年龄/城市）",
+  "goal": "用 instructor.from_openai + response_model=UserInfo，把一句中文自我介绍变成已校验的 Pydantic 实例，而不是手写 JSON 解析。",
+  "result": {
+    "summary": "返回 UserInfo(name='李雷', age=28, city='杭州')；请求里注入名为 UserInfo 的 tool，必填字段为 age、name。",
+    "sample": "[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\n类型: UserInfo\n{\n  \"name\": \"李雷\",\n  \"age\": 28,\n  \"city\": \"杭州\"\n}\n发给模型的 tool 名: UserInfo | 必填字段: ['age', 'name']\nOK: instructor 把 UserInfo 的 JSON Schema 注入为 tool，并把返回解析成 Pydantic 对象"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install instructor openai pydantic"
+    ],
+    "env": [
+      "OPENAI_API_KEY（可选；未设置则走 Mock）",
+      "OPENAI_API_BASE 或 OPENAI_BASE_URL（可选）",
+      "OPENAI_MODEL（可选，默认 gpt-4o-mini）"
+    ],
+    "files": []
+  },
+  "packages": ["instructor", "openai", "pydantic"],
+  "run": "python examples/extract_basic_user_info.py",
+  "input": "脚本内置文本：「我叫李雷，今年 28 岁，目前住在杭州。」",
+  "explain": [
+    {
+      "target": "instructor.from_openai(OpenAI(...))",
+      "text": "给 OpenAI 客户端包一层；之后 chat.completions.create 多出 response_model / max_retries 等参数。"
+    },
+    {
+      "target": "response_model=UserInfo",
+      "text": "返回值直接是 UserInfo 实例。默认 Mode.TOOLS 会把模型 JSON Schema 写成 function/tool，强制模型按 schema 填参。"
+    },
+    {
+      "target": "Optional[city]",
+      "text": "文本没提到城市时应为 null；Field(description=...) 会进入 schema，帮助模型理解字段语义。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "增加邮箱字段",
+      "how": "在 UserInfo 加 email: Optional[str] = None，并改提示词与（Mock 时）MOCK_REPLIES。"
+    },
+    {
+      "change": "换成自己的网关",
+      "how": "export OPENAI_API_KEY=... OPENAI_API_BASE=https://your-gateway/v1 OPENAI_MODEL=..."
+    }
+  ],
+  "limits": "无 API Key 时只有 Mock：能验证 schema 注入与解析，不能证明真实 LLM 抽取质量。",
+  "refs": ["instructor-quickstart", "instructor-openai", "instructor-home"],
+  "tags": ["from_openai", "response_model", "UserInfo", "基础抽取", "TOOLS"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "partial",
+    "note": "2026-12-14 无 OPENAI_API_KEY；MockTransport 下 instructor 1.18.0 管线实跑通过（exit 0）。未做真实 LLM 验证。",
+    "evidence": "reports/logs/extract_basic_user_info.log：类型 UserInfo，字段 李雷/28/杭州，tool 名 UserInfo"
+  },
+  "related": ["extract-nested-invoice", "openai-compatible-env", "validation-retry-feedback"]
+}

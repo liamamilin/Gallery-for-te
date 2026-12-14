@@ -1,0 +1,876 @@
+{
+  "generated": true,
+  "title": "LangGraph Gallery",
+  "taxonomy": [
+    {
+      "id": "graphs",
+      "name": "StateGraph 基础",
+      "description": "用 StateGraph 定义状态、节点与固定边，搭出可 invoke 的线性或可扩展流水线。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basics",
+          "线性图与节点"
+        ],
+        [
+          "state",
+          "状态通道与更新"
+        ]
+      ]
+    },
+    {
+      "id": "routing",
+      "name": "条件边与路由",
+      "description": "按状态字段或规则在运行时选择下一条边，含意图路由、循环与 Command 跳转。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "conditional",
+          "条件边"
+        ],
+        [
+          "command",
+          "Command 路由"
+        ]
+      ]
+    },
+    {
+      "id": "parallel",
+      "name": "并行与聚合",
+      "description": "固定多出边 fan-out/join，或用 Send 动态 map-reduce 再 reducer 合并结果。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "fanout",
+          "固定并行 join"
+        ],
+        [
+          "mapreduce",
+          "Send map-reduce"
+        ]
+      ]
+    },
+    {
+      "id": "persistence",
+      "name": "Checkpoint 与记忆",
+      "description": "用 checkpointer 与 thread_id 跨多次 invoke 保留状态，支持恢复与多轮上下文。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "memory",
+          "线程记忆"
+        ],
+        [
+          "resume",
+          "断点恢复"
+        ]
+      ]
+    },
+    {
+      "id": "hitl",
+      "name": "人工介入 HITL",
+      "description": "用 interrupt 暂停图执行，经人工决策后用 Command(resume=…) 继续并触发副作用。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "interrupt",
+          "interrupt 暂停"
+        ],
+        [
+          "approve",
+          "审批后执行"
+        ]
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "ToolNode 与工具循环",
+      "description": "把工具绑到 ToolNode，与模型/决策节点组成调用→执行→结束的工具循环。",
+      "color": "lime",
+      "kind": "outcome",
+      "groups": [
+        [
+          "toolnode",
+          "ToolNode 模式"
+        ],
+        [
+          "agents",
+          "工具 Agent"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "跨域复用的完整操作：流式更新、错误与重试边界等。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "streaming",
+          "流式输出"
+        ],
+        [
+          "errors",
+          "错误与边界"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "langgraph": "1.x",
+    "langchain-core": "aligned with langgraph 1.x",
+    "langchain-openai": "optional, for Ollama OpenAI-compat cases",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "langgraph": {
+      "title": "LangGraph overview",
+      "url": "https://docs.langchain.com/oss/python/langgraph/overview"
+    },
+    "graph-api": {
+      "title": "LangGraph Graph API",
+      "url": "https://docs.langchain.com/oss/python/langgraph/graph-api"
+    },
+    "workflows-agents": {
+      "title": "Workflows and agents",
+      "url": "https://docs.langchain.com/oss/python/langgraph/workflows-agents"
+    },
+    "persistence": {
+      "title": "Persistence",
+      "url": "https://docs.langchain.com/oss/python/langgraph/persistence"
+    },
+    "interrupts": {
+      "title": "Interrupts / HITL",
+      "url": "https://docs.langchain.com/oss/python/langgraph/interrupts"
+    },
+    "send-command": {
+      "title": "Send and Command",
+      "url": "https://docs.langchain.com/oss/python/langgraph/use-send"
+    },
+    "streaming": {
+      "title": "LangGraph streaming",
+      "url": "https://docs.langchain.com/oss/python/langgraph/streaming"
+    },
+    "prebuilt-toolnode": {
+      "title": "ToolNode (prebuilt)",
+      "url": "https://docs.langchain.com/oss/python/langgraph/prebuilt"
+    },
+    "use-graph-api": {
+      "title": "How to use the graph API",
+      "url": "https://docs.langchain.com/oss/python/langgraph/use-graph-api"
+    },
+    "openai-compat": {
+      "title": "OpenAI-compatible chat models",
+      "url": "https://docs.langchain.com/oss/python/integrations/chat/openai"
+    }
+  },
+  "cases": [
+    {
+      "id": "basic-linear-graph",
+      "domain": "graphs",
+      "group": "basics",
+      "level": "basic",
+      "title": "搭一条三节点订单处理流水线并打印最终摘要",
+      "goal": "从零用 StateGraph 串起 validate → enrich → summarize，理解节点只返回增量、固定边与一次 invoke。",
+      "result": {
+        "summary": "合法订单输出 OK|#订单号|等级；非法订单输出 FAIL 摘要。",
+        "sample": "OK|#42|VIP"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/basic_linear_graph.py",
+      "input": "默认 order_id=42、raw_tier=vip；无交互输入。",
+      "explain": [
+        {
+          "target": "StateGraph + TypedDict",
+          "text": "OrderState 声明通道；每个节点函数只返回要更新的字段字典。"
+        },
+        {
+          "target": "add_edge 线性链",
+          "text": "START→validate→enrich→summarize→END，同 super-step 内顺序推进。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加计费节点",
+          "how": "在 enrich 与 summarize 之间 add_node('bill', ...)，并改边串联。"
+        },
+        {
+          "change": "校验失败提前结束",
+          "how": "在 validate 后用 add_conditional_edges：valid 为假直接 END。"
+        }
+      ],
+      "limits": "纯规则演示，不含 LLM、checkpoint 或分支；适合作为第一个 StateGraph 入口。",
+      "refs": [
+        "langgraph",
+        "graph-api"
+      ],
+      "tags": [
+        "StateGraph",
+        "线性流水线",
+        "基础",
+        "无 Key"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "无模型；纯规则 invoke 通过 → OK|#42|VIP"
+      },
+      "related": [
+        "conditional-intent-router",
+        "parallel-fan-out-join"
+      ],
+      "code": "\"\"\"basic-linear-graph — 三节点线性订单流水线（无 LLM）。\n\nvalidate → enrich → summarize，一次 invoke 打印最终 summary。\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import TypedDict\n\nfrom langgraph.graph import END, START, StateGraph\n\n\nclass OrderState(TypedDict):\n    order_id: int\n    raw_tier: str\n    valid: bool\n    tier: str\n    summary: str\n\n\ndef validate(state: OrderState) -> dict:\n    oid = state[\"order_id\"]\n    ok = isinstance(oid, int) and oid > 0\n    return {\"valid\": ok}\n\n\ndef enrich(state: OrderState) -> dict:\n    if not state[\"valid\"]:\n        return {\"tier\": \"INVALID\"}\n    raw = (state.get(\"raw_tier\") or \"\").strip().upper()\n    tier = raw if raw in {\"VIP\", \"STD\"} else \"STD\"\n    return {\"tier\": tier}\n\n\ndef summarize(state: OrderState) -> dict:\n    if not state[\"valid\"]:\n        return {\"summary\": f\"FAIL|#{state['order_id']}|INVALID\"}\n    return {\"summary\": f\"OK|#{state['order_id']}|{state['tier']}\"}\n\n\ndef build_graph():\n    g = StateGraph(OrderState)\n    g.add_node(\"validate\", validate)\n    g.add_node(\"enrich\", enrich)\n    g.add_node(\"summarize\", summarize)\n    g.add_edge(START, \"validate\")\n    g.add_edge(\"validate\", \"enrich\")\n    g.add_edge(\"enrich\", \"summarize\")\n    g.add_edge(\"summarize\", END)\n    return g.compile()\n\n\ndef main() -> None:\n    app = build_graph()\n    out = app.invoke(\n        {\n            \"order_id\": 42,\n            \"raw_tier\": \"vip\",\n            \"valid\": False,\n            \"tier\": \"\",\n            \"summary\": \"\",\n        }\n    )\n    print(out[\"summary\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "checkpoint-thread-memory",
+      "domain": "persistence",
+      "group": "memory",
+      "level": "basic",
+      "title": "用 InMemorySaver 在同一 thread 跨两次 invoke 记住笔记",
+      "goal": "演示 checkpointer + thread_id：第一次写入事实，第二次「回忆」读到累加的 notes。",
+      "result": {
+        "summary": "第一行确认记住；第二行回忆出已存事实；notes 列表含该事实。",
+        "sample": "已记住:用户叫林沫\\n回忆:用户叫林沫\\nnotes=['用户叫林沫']"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/checkpoint_thread_memory.py",
+      "input": "固定两轮：记住:用户叫林沫 → 请回忆；同一 thread_id。",
+      "explain": [
+        {
+          "target": "InMemorySaver",
+          "text": "compile(checkpointer=InMemorySaver()) 后，状态按 thread_id 持久在进程内。"
+        },
+        {
+          "target": "Annotated + operator.add",
+          "text": "notes 用 reducer 累加；第二次 invoke 传入 notes=[] 不会抹掉 checkpoint 中已有列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "跨进程持久化",
+          "how": "换成 SqliteSaver / PostgresSaver，并固定同一 thread_id。"
+        },
+        {
+          "change": "对话消息记忆",
+          "how": "状态改为 messages + add_messages，节点追加 Human/AI 消息。"
+        }
+      ],
+      "limits": "InMemorySaver 仅进程内有效，重启即丢；本例无 LLM。",
+      "refs": [
+        "langgraph",
+        "persistence"
+      ],
+      "tags": [
+        "checkpoint",
+        "InMemorySaver",
+        "thread_id",
+        "记忆"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "InMemorySaver 同 thread 两轮通过"
+      },
+      "related": [
+        "interrupt-approve-refund",
+        "stream-updates"
+      ],
+      "code": "\"\"\"checkpoint-thread-memory — InMemorySaver 同 thread 多轮累加。\n\n无 LLM：同一 thread_id 两次 invoke，第二次读到第一次写入的 notes。\n\"\"\"\n\nfrom __future__ import annotations\n\nimport operator\nfrom typing import Annotated, TypedDict\n\nfrom langgraph.checkpoint.memory import InMemorySaver\nfrom langgraph.graph import END, START, StateGraph\n\n\nclass MemoryState(TypedDict):\n    turn: str\n    notes: Annotated[list[str], operator.add]\n    reply: str\n\n\ndef remember(state: MemoryState) -> dict:\n    turn = (state.get(\"turn\") or \"\").strip()\n    notes = list(state.get(\"notes\") or [])\n    if turn.startswith(\"记住:\"):\n        fact = turn.split(\":\", 1)[1].strip()\n        return {\"notes\": [fact], \"reply\": f\"已记住:{fact}\"}\n    if \"回忆\" in turn:\n        joined = \"；\".join(notes) if notes else \"(空)\"\n        return {\"notes\": [], \"reply\": f\"回忆:{joined}\"}\n    return {\"notes\": [], \"reply\": f\"回声:{turn}\"}\n\n\ndef build_graph():\n    g = StateGraph(MemoryState)\n    g.add_node(\"remember\", remember)\n    g.add_edge(START, \"remember\")\n    g.add_edge(\"remember\", END)\n    return g.compile(checkpointer=InMemorySaver())\n\n\ndef main() -> None:\n    app = build_graph()\n    cfg = {\"configurable\": {\"thread_id\": \"mem-demo-1\"}}\n\n    first = app.invoke({\"turn\": \"记住:用户叫林沫\", \"notes\": [], \"reply\": \"\"}, cfg)\n    print(first[\"reply\"])\n\n    second = app.invoke({\"turn\": \"请回忆\", \"notes\": [], \"reply\": \"\"}, cfg)\n    print(second[\"reply\"])\n    print(f\"notes={second['notes']}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "command-goto-update",
+      "domain": "routing",
+      "group": "command",
+      "level": "standard",
+      "title": "在节点内用 Command(goto, update) 跳转高低分路径",
+      "goal": "triage 节点根据 score 返回 Command：同时更新 tag 并 goto high_path 或 low_path。",
+      "result": {
+        "summary": "高分走 HIGH，低分走 LOW，两行结果。",
+        "sample": "HIGH|high|92\\nLOW|low|40"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/command_goto_update.py",
+      "input": "两次 invoke：score=92 与 score=40。",
+      "explain": [
+        {
+          "target": "Command(goto=..., update=...)",
+          "text": "节点可不经静态条件边，直接声明下一跳并附带状态增量。"
+        },
+        {
+          "target": "无 triage 出边",
+          "text": "triage 只靠 Command.goto；high_path/low_path 再连到 END。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加中档路径",
+          "how": "score 区间再分 mid_path，扩展 Command Literal。"
+        },
+        {
+          "change": "与 interrupt 组合",
+          "how": "高分路径前先 interrupt 审批，再 Command(resume) 继续。"
+        }
+      ],
+      "limits": "goto 目标必须是已注册节点名；复杂图仍可用条件边与 Command 混用。",
+      "refs": [
+        "langgraph",
+        "send-command",
+        "graph-api"
+      ],
+      "tags": [
+        "Command",
+        "goto",
+        "路由",
+        "无 Key"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "Command(goto,update) 高低分路径通过"
+      },
+      "related": [
+        "conditional-intent-router",
+        "interrupt-approve-refund"
+      ],
+      "code": "\"\"\"command-goto-update — 节点返回 Command(goto=…, update=…) 动态路由。\n\n无 LLM：按 score 决定 goto high_path 或 low_path，并写入 tag。\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import Literal, TypedDict\n\nfrom langgraph.graph import END, START, StateGraph\nfrom langgraph.types import Command\n\n\nclass ScoreState(TypedDict):\n    score: int\n    tag: str\n    result: str\n\n\ndef triage(state: ScoreState) -> Command[Literal[\"high_path\", \"low_path\"]]:\n    score = int(state.get(\"score\") or 0)\n    if score >= 80:\n        return Command(goto=\"high_path\", update={\"tag\": \"high\"})\n    return Command(goto=\"low_path\", update={\"tag\": \"low\"})\n\n\ndef high_path(state: ScoreState) -> dict:\n    return {\"result\": f\"HIGH|{state['tag']}|{state['score']}\"}\n\n\ndef low_path(state: ScoreState) -> dict:\n    return {\"result\": f\"LOW|{state['tag']}|{state['score']}\"}\n\n\ndef build_graph():\n    g = StateGraph(ScoreState)\n    g.add_node(\"triage\", triage)\n    g.add_node(\"high_path\", high_path)\n    g.add_node(\"low_path\", low_path)\n    g.add_edge(START, \"triage\")\n    # Command.goto 目标须声明为图中节点；从 triage 出发无静态边\n    g.add_edge(\"high_path\", END)\n    g.add_edge(\"low_path\", END)\n    return g.compile()\n\n\ndef main() -> None:\n    app = build_graph()\n    hi = app.invoke({\"score\": 92, \"tag\": \"\", \"result\": \"\"})\n    lo = app.invoke({\"score\": 40, \"tag\": \"\", \"result\": \"\"})\n    print(hi[\"result\"])\n    print(lo[\"result\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "conditional-intent-router",
+      "domain": "routing",
+      "group": "conditional",
+      "level": "basic",
+      "title": "按关键字意图路由到 FAQ 或人工工单并打印结果",
+      "goal": "用 add_conditional_edges 根据用户文本选择 faq 或 ticket 节点，无需 LLM。",
+      "result": {
+        "summary": "含「政策」走 FAQ；否则创建人工工单。两次 invoke 各打一行。",
+        "sample": "FAQ: 签收后 30 天可退货\\nTICKET: 已创建人工工单"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/conditional_intent_router.py",
+      "input": "两路固定文本：「退货政策是什么？」与「我要投诉」。",
+      "explain": [
+        {
+          "target": "add_conditional_edges",
+          "text": "从 START 出发，route_intent 返回路径名，映射表把名字接到具体节点。"
+        },
+        {
+          "target": "route_intent",
+          "text": "纯规则：文本含「政策」→ faq，否则 → ticket。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加第三路意图",
+          "how": "扩展 Literal 与映射，例如含「物流」→ shipping 节点。"
+        },
+        {
+          "change": "换成模型分类",
+          "how": "在路由前加 classify 节点写入 intent 字段，路由函数读该字段。"
+        }
+      ],
+      "limits": "关键字路由仅适合演示；生产意图分类需模型或更完整规则表。",
+      "refs": [
+        "langgraph",
+        "graph-api",
+        "use-graph-api"
+      ],
+      "tags": [
+        "条件边",
+        "路由",
+        "意图",
+        "无 Key"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "无模型；两路路由通过"
+      },
+      "related": [
+        "command-goto-update",
+        "retry-until-pass"
+      ],
+      "code": "\"\"\"conditional-intent-router — 按关键字意图路由到 FAQ 或人工工单。\n\n无 LLM：含「政策」→ FAQ；否则 → ticket。打印两路结果。\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import Literal, TypedDict\n\nfrom langgraph.graph import END, START, StateGraph\n\n\nclass TicketState(TypedDict):\n    text: str\n    result: str\n\n\ndef route_intent(state: TicketState) -> Literal[\"faq\", \"ticket\"]:\n    return \"faq\" if \"政策\" in state[\"text\"] else \"ticket\"\n\n\ndef faq_node(state: TicketState) -> dict:\n    return {\"result\": \"FAQ: 签收后 30 天可退货\"}\n\n\ndef ticket_node(state: TicketState) -> dict:\n    return {\"result\": \"TICKET: 已创建人工工单\"}\n\n\ndef build_graph():\n    g = StateGraph(TicketState)\n    g.add_node(\"faq\", faq_node)\n    g.add_node(\"ticket\", ticket_node)\n    g.add_conditional_edges(\n        START,\n        route_intent,\n        {\"faq\": \"faq\", \"ticket\": \"ticket\"},\n    )\n    g.add_edge(\"faq\", END)\n    g.add_edge(\"ticket\", END)\n    return g.compile()\n\n\ndef main() -> None:\n    app = build_graph()\n    faq_out = app.invoke({\"text\": \"退货政策是什么？\", \"result\": \"\"})\n    ticket_out = app.invoke({\"text\": \"我要投诉\", \"result\": \"\"})\n    print(faq_out[\"result\"])\n    print(ticket_out[\"result\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "interrupt-approve-refund",
+      "domain": "hitl",
+      "group": "approve",
+      "level": "standard",
+      "title": "用 interrupt 暂停退款审批并用 Command(resume) 继续执行",
+      "goal": "第一次 invoke 在 ask_approval 暂停并暴露 payload；人工批准后 resume 进入 execute 写退款状态。",
+      "result": {
+        "summary": "先打印 paused_payload，再打印最终 status=refunded:金额。",
+        "sample": "paused_payload {'action': 'refund', 'amount': 500}\\n{'amount': 500, 'status': 'refunded:500'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/interrupt_approve_refund.py",
+      "input": "amount=500；脚本内自动 Command(resume='approve')，无人工键盘输入。",
+      "explain": [
+        {
+          "target": "interrupt(...)",
+          "text": "节点内调用 interrupt 抛出可恢复中断；返回值出现在 state['__interrupt__']。"
+        },
+        {
+          "target": "Command(resume=...)",
+          "text": "同一 thread_id 再次 invoke(Command(resume='approve'))，interrupt 调用点得到该值。"
+        },
+        {
+          "target": "副作用位置",
+          "text": "resume 后中断节点会从头重跑；真正退款放在后续 execute 节点并保持幂等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "拒绝路径",
+          "how": "resume='reject'，execute 返回 rejected。"
+        },
+        {
+          "change": "真实审批通道",
+          "how": "把 payload 推到 UI/工单，用户点击后再 resume；换 SqliteSaver 跨进程。"
+        }
+      ],
+      "limits": "演示用 InMemorySaver，进程退出后不可恢复；真实审批需鉴权与幂等副作用。",
+      "refs": [
+        "langgraph",
+        "interrupts",
+        "persistence"
+      ],
+      "tags": [
+        "HITL",
+        "interrupt",
+        "Command",
+        "审批"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "interrupt + Command(resume) 通过 → refunded:500"
+      },
+      "related": [
+        "checkpoint-thread-memory",
+        "command-goto-update"
+      ],
+      "code": "\"\"\"interrupt-approve-refund — interrupt 审批后退款副作用。\n\n第一次 invoke 暂停并暴露 payload；Command(resume=\"approve\") 后执行退款。\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import Any, TypedDict\n\nfrom langgraph.checkpoint.memory import InMemorySaver\nfrom langgraph.graph import END, START, StateGraph\nfrom langgraph.types import Command, interrupt\n\n\nclass RefundState(TypedDict):\n    amount: int\n    status: str\n\n\ndef ask_approval(state: RefundState) -> dict:\n    # 被中断节点 resume 后会从开头重跑；副作用应放在后续节点并保持幂等\n    decision = interrupt({\"action\": \"refund\", \"amount\": state[\"amount\"]})\n    return {\"status\": str(decision)}\n\n\ndef execute_refund(state: RefundState) -> dict:\n    if state[\"status\"] != \"approve\":\n        return {\"status\": \"rejected\"}\n    return {\"status\": f\"refunded:{state['amount']}\"}\n\n\ndef build_graph():\n    g = StateGraph(RefundState)\n    g.add_node(\"ask_approval\", ask_approval)\n    g.add_node(\"execute\", execute_refund)\n    g.add_edge(START, \"ask_approval\")\n    g.add_edge(\"ask_approval\", \"execute\")\n    g.add_edge(\"execute\", END)\n    return g.compile(checkpointer=InMemorySaver())\n\n\ndef _interrupt_payload(paused: dict[str, Any]) -> Any:\n    items = paused.get(\"__interrupt__\") or []\n    if not items:\n        return None\n    first = items[0]\n    return getattr(first, \"value\", first)\n\n\ndef main() -> None:\n    app = build_graph()\n    cfg = {\"configurable\": {\"thread_id\": \"refund-demo-1\"}}\n\n    paused = app.invoke({\"amount\": 500, \"status\": \"\"}, cfg)\n    payload = _interrupt_payload(paused)\n    print(\"paused_payload\", payload)\n\n    final = app.invoke(Command(resume=\"approve\"), cfg)\n    print(final)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "map-reduce-send",
+      "domain": "parallel",
+      "group": "mapreduce",
+      "level": "standard",
+      "title": "对主题列表动态 Send 并行生成并用 reducer 合并后选优",
+      "goal": "运行时按 topics 长度 fan-out 多个 worker；Annotated list + operator.add 合并 jokes，再选出 best_joke。",
+      "result": {
+        "summary": "jokes 长度等于主题数，并打印一条 best_joke。",
+        "sample": "jokes_len=3\\n- 猫为什么上网？因为抓包。\\n- 狗写代码总过不了 review：太爱咬人。\\n- 鱼学游泳？它说：我已经在生产环境了。\\nbest_joke=猫为什么上网？因为抓包。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/map_reduce_send.py",
+      "input": "默认 topics=['猫','狗','鱼']；无交互、无 Key。",
+      "explain": [
+        {
+          "target": "Send",
+          "text": "条件边函数返回 [Send('generate_joke', {topic})] 列表，在同一 super-step 动态启动多个 worker。"
+        },
+        {
+          "target": "reducer",
+          "text": "jokes: Annotated[list[str], operator.add]；并行写同一 key 必须 reducer，否则 InvalidUpdateError。"
+        },
+        {
+          "target": "WorkerState",
+          "text": "Send 的 payload 可以是局部 schema（仅 topic），不必等于 OverallState。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成真实生成模型",
+          "how": "在 generate_joke 内调用 chat model；保留 Send + reducer 结构。"
+        },
+        {
+          "change": "改选优规则",
+          "how": "pick_best 改为按评分字段或外部评委节点。"
+        }
+      ],
+      "limits": "本例用查表 mock 笑话，不冒充模型端到端；固定边并行见 parallel-fan-out-join。",
+      "refs": [
+        "langgraph",
+        "graph-api",
+        "send-command",
+        "workflows-agents"
+      ],
+      "tags": [
+        "Send",
+        "map-reduce",
+        "reducer",
+        "并行"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "Send + reducer 通过；笑话为查表"
+      },
+      "related": [
+        "parallel-fan-out-join",
+        "basic-linear-graph"
+      ],
+      "code": "\"\"\"map-reduce-send — StateGraph Send 动态 fan-out + reducer 合并。\n\n对主题列表每个元素 Send 一个 worker；Annotated[..., operator.add] 合并 jokes；\n汇聚节点选出 best_joke。无 LLM：查表 mock。\n\"\"\"\n\nfrom __future__ import annotations\n\nimport operator\nfrom typing import Annotated, TypedDict\n\nfrom langgraph.graph import END, START, StateGraph\nfrom langgraph.types import Send\n\n# 确定性「笑话」查表，避免外部 Key\nJOKE_TABLE = {\n    \"猫\": \"猫为什么上网？因为抓包。\",\n    \"狗\": \"狗写代码总过不了 review：太爱咬人。\",\n    \"鱼\": \"鱼学游泳？它说：我已经在生产环境了。\",\n}\n\n\nclass OverallState(TypedDict):\n    topics: list[str]\n    jokes: Annotated[list[str], operator.add]\n    best_joke: str\n\n\nclass WorkerState(TypedDict):\n    topic: str\n\n\ndef continue_to_workers(state: OverallState) -> list[Send]:\n    \"\"\"运行时按 topics 长度动态 fan-out。\"\"\"\n    return [Send(\"generate_joke\", {\"topic\": t}) for t in state[\"topics\"]]\n\n\ndef generate_joke(state: WorkerState) -> dict:\n    topic = state[\"topic\"]\n    joke = JOKE_TABLE.get(topic, f\"（占位）关于{topic}的一句冷笑话。\")\n    return {\"jokes\": [joke]}\n\n\ndef pick_best(state: OverallState) -> dict:\n    jokes = state.get(\"jokes\") or []\n    # 规则选优：取最短（演示用；生产可换评分模型）\n    best = min(jokes, key=len) if jokes else \"\"\n    return {\"best_joke\": best}\n\n\ndef build_graph():\n    g = StateGraph(OverallState)\n    g.add_node(\"generate_joke\", generate_joke)\n    g.add_node(\"pick_best\", pick_best)\n    # 条件边返回 Send 列表；勿再给 generate_joke 加静态多出边\n    g.add_conditional_edges(START, continue_to_workers, [\"generate_joke\"])\n    g.add_edge(\"generate_joke\", \"pick_best\")\n    g.add_edge(\"pick_best\", END)\n    return g.compile()\n\n\ndef main() -> None:\n    app = build_graph()\n    topics = [\"猫\", \"狗\", \"鱼\"]\n    out = app.invoke({\"topics\": topics, \"jokes\": [], \"best_joke\": \"\"})\n    print(f\"jokes_len={len(out['jokes'])}\")\n    for j in out[\"jokes\"]:\n        print(f\"- {j}\")\n    print(f\"best_joke={out['best_joke']}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parallel-fan-out-join",
+      "domain": "parallel",
+      "group": "fanout",
+      "level": "basic",
+      "title": "并行检查库存与配送后合并成一条摘要",
+      "goal": "用 StateGraph 固定多出边让 stock 与 delivery 同超步并行，再多入边 join 合并笔记。",
+      "result": {
+        "summary": "合并后的 summary 同时含库存与配送结论。",
+        "sample": "缺货；配送较慢"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/parallel_fan_out_join.py",
+      "input": "stock=0、days=7；无交互。",
+      "explain": [
+        {
+          "target": "START 多出边",
+          "text": "对 stock 与 delivery 各 add_edge(START, ...)，同一 super-step 并行执行。"
+        },
+        {
+          "target": "多入边 join",
+          "text": "add_edge(['stock','delivery'], 'join') 等待两边都完成后进入 join。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增加第三路并行检查",
+          "how": "新增 risk 节点，START 再连一条边，join 入边列表加上 risk。"
+        },
+        {
+          "change": "动态数量并行",
+          "how": "改用 Send map-reduce（见 map-reduce-send），不要硬编码多出边。"
+        }
+      ],
+      "limits": "固定并行边适合已知分支数；动态列表请用 Send。勿用 RunnableParallel 冒充图并行。",
+      "refs": [
+        "langgraph",
+        "graph-api",
+        "workflows-agents"
+      ],
+      "tags": [
+        "并行",
+        "fan-out",
+        "join",
+        "StateGraph"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "无模型；并行 join 通过 → 缺货；配送较慢"
+      },
+      "related": [
+        "map-reduce-send",
+        "basic-linear-graph"
+      ],
+      "code": "\"\"\"parallel-fan-out-join — StateGraph 固定多出边并行再 join。\n\nSTART 同时连 stock 与 delivery；二者汇入 join。禁止用 RunnableParallel 冒充。\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import TypedDict\n\nfrom langgraph.graph import END, START, StateGraph\n\n\nclass CheckState(TypedDict, total=False):\n    stock: int\n    days: int\n    stock_note: str\n    shipping_note: str\n    summary: str\n\n\ndef check_stock(state: CheckState) -> dict:\n    return {\"stock_note\": \"缺货\" if state.get(\"stock\", 0) == 0 else \"有货\"}\n\n\ndef check_delivery(state: CheckState) -> dict:\n    days = state.get(\"days\", 0)\n    return {\"shipping_note\": \"配送较慢\" if days > 5 else \"配送正常\"}\n\n\ndef join_notes(state: CheckState) -> dict:\n    return {\n        \"summary\": f\"{state.get('stock_note', '')}；{state.get('shipping_note', '')}\"\n    }\n\n\ndef build_graph():\n    g = StateGraph(CheckState)\n    g.add_node(\"stock\", check_stock)\n    g.add_node(\"delivery\", check_delivery)\n    g.add_node(\"join\", join_notes)\n    # 同一 super-step：START 多出边 → 并行；再多入边 join\n    g.add_edge(START, \"stock\")\n    g.add_edge(START, \"delivery\")\n    g.add_edge([\"stock\", \"delivery\"], \"join\")\n    g.add_edge(\"join\", END)\n    return g.compile()\n\n\ndef main() -> None:\n    app = build_graph()\n    out = app.invoke({\"stock\": 0, \"days\": 7})\n    print(out[\"summary\"])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "retry-until-pass",
+      "domain": "routing",
+      "group": "conditional",
+      "level": "standard",
+      "title": "用条件边在生成与评审之间循环直到通过或达上限",
+      "goal": "generate→evaluate→条件边：未通过且未达 max_attempts 则回到 generate，否则 END。",
+      "result": {
+        "summary": "打印最终 draft、attempts、passed、critique。",
+        "sample": "draft=草稿1草稿2完成\\nattempts=3\\npassed=True\\ncritique=pass"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/retry_until_pass.py",
+      "input": "空草稿起步；无交互。",
+      "explain": [
+        {
+          "target": "有限循环",
+          "text": "route_after_eval 在 passed 或 attempts>=MAX 时返回 __end__，防止无限循环。"
+        },
+        {
+          "target": "质量门",
+          "text": "草稿须含「完成」且长度≥8；第 3 次 generate 才追加「完成」。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成模型生成与评审",
+          "how": "generate/evaluate 内调用 LLM；保留 attempts 与条件边结构。"
+        },
+        {
+          "change": "调整上限",
+          "how": "修改 MAX_ATTEMPTS 与质量门条件。"
+        }
+      ],
+      "limits": "规则版质量门仅演示循环控制；真实评审需模型或外部校验器。",
+      "refs": [
+        "langgraph",
+        "graph-api",
+        "workflows-agents"
+      ],
+      "tags": [
+        "循环",
+        "重试",
+        "条件边",
+        "质量门"
+      ],
+      "kind": "组合模式",
+      "verification": {
+        "status": "local",
+        "note": "有限循环质量门通过 → attempts=3 passed=True"
+      },
+      "related": [
+        "conditional-intent-router",
+        "basic-linear-graph"
+      ],
+      "code": "\"\"\"retry-until-pass — 生成→评审有限循环，直到通过或达 max_attempts。\n\n规则版质量门：草稿须含「完成」且长度≥8；每次 generate 追加改进片段。\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import Literal, TypedDict\n\nfrom langgraph.graph import END, START, StateGraph\n\nMAX_ATTEMPTS = 4\n\n\nclass LoopState(TypedDict):\n    draft: str\n    attempts: int\n    passed: bool\n    critique: str\n\n\ndef generate(state: LoopState) -> dict:\n    attempts = int(state.get(\"attempts\") or 0) + 1\n    draft = state.get(\"draft\") or \"\"\n    if attempts >= 3:\n        piece = \"完成\"\n    else:\n        piece = f\"草稿{attempts}\"\n    return {\"draft\": draft + piece, \"attempts\": attempts, \"passed\": False}\n\n\ndef evaluate(state: LoopState) -> dict:\n    draft = state.get(\"draft\") or \"\"\n    attempts = int(state.get(\"attempts\") or 0)\n    ok = (\"完成\" in draft) and (len(draft) >= 8)\n    if ok:\n        return {\"passed\": True, \"critique\": \"pass\"}\n    if attempts >= MAX_ATTEMPTS:\n        return {\"passed\": False, \"critique\": \"max_attempts\"}\n    return {\"passed\": False, \"critique\": \"need_more\"}\n\n\ndef route_after_eval(state: LoopState) -> Literal[\"generate\", \"__end__\"]:\n    if state.get(\"passed\") or int(state.get(\"attempts\") or 0) >= MAX_ATTEMPTS:\n        return \"__end__\"\n    return \"generate\"\n\n\ndef build_graph():\n    g = StateGraph(LoopState)\n    g.add_node(\"generate\", generate)\n    g.add_node(\"evaluate\", evaluate)\n    g.add_edge(START, \"generate\")\n    g.add_edge(\"generate\", \"evaluate\")\n    g.add_conditional_edges(\n        \"evaluate\",\n        route_after_eval,\n        {\"generate\": \"generate\", \"__end__\": END},\n    )\n    return g.compile()\n\n\ndef main() -> None:\n    app = build_graph()\n    out = app.invoke(\n        {\"draft\": \"\", \"attempts\": 0, \"passed\": False, \"critique\": \"\"}\n    )\n    print(f\"draft={out['draft']}\")\n    print(f\"attempts={out['attempts']}\")\n    print(f\"passed={out['passed']}\")\n    print(f\"critique={out['critique']}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stream-updates",
+      "domain": "common",
+      "group": "streaming",
+      "level": "basic",
+      "title": "用 stream_mode=updates 逐步打印每个节点的状态增量",
+      "goal": "对线性三节点图调用 stream，观察每次节点完成后返回的 updates 字典，并对照最终 invoke。",
+      "result": {
+        "summary": "依次打印 a/b/c 三个 updates 块，以及 final value/trace。",
+        "sample": "stream_mode=updates\\n{'a': {'value': 6, 'trace': 'A'}}\\n{'b': {'value': 12, 'trace': 'A→B'}}\\n{'c': {'value': 9, 'trace': 'A→B→C'}}\\nfinal={'value': 9, 'trace': 'A→B→C'}"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph"
+      ],
+      "run": "python examples/stream_updates.py",
+      "input": "初始 value=5；无交互。",
+      "explain": [
+        {
+          "target": "stream_mode=\"updates\"",
+          "text": "每个 chunk 是 {节点名: 该节点返回的增量}，适合调试图推进。"
+        },
+        {
+          "target": "与 invoke 对照",
+          "text": "stream 只展示过程；最终状态仍可用 invoke 一次拿到。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "同时看 values",
+          "how": "stream_mode=['updates','values']，对照完整状态快照。"
+        },
+        {
+          "change": "流式消息 token",
+          "how": "接入聊天模型后用 stream_mode='messages' 收集 token。"
+        }
+      ],
+      "limits": "本例无 LLM token 流；仅演示图节点级 updates。",
+      "refs": [
+        "langgraph",
+        "streaming"
+      ],
+      "tags": [
+        "stream",
+        "updates",
+        "调试",
+        "无 Key"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "stream_mode=updates 三步通过"
+      },
+      "related": [
+        "basic-linear-graph",
+        "parallel-fan-out-join"
+      ],
+      "code": "\"\"\"stream-updates — stream_mode=\\\"updates\\\" 逐步打印节点增量。\n\n无 LLM：线性三节点，每个节点完成后打印一次 updates 块。\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import TypedDict\n\nfrom langgraph.graph import END, START, StateGraph\n\n\nclass PipeState(TypedDict):\n    value: int\n    trace: str\n\n\ndef step_a(state: PipeState) -> dict:\n    return {\"value\": state[\"value\"] + 1, \"trace\": \"A\"}\n\n\ndef step_b(state: PipeState) -> dict:\n    return {\"value\": state[\"value\"] * 2, \"trace\": state[\"trace\"] + \"→B\"}\n\n\ndef step_c(state: PipeState) -> dict:\n    return {\"value\": state[\"value\"] - 3, \"trace\": state[\"trace\"] + \"→C\"}\n\n\ndef build_graph():\n    g = StateGraph(PipeState)\n    g.add_node(\"a\", step_a)\n    g.add_node(\"b\", step_b)\n    g.add_node(\"c\", step_c)\n    g.add_edge(START, \"a\")\n    g.add_edge(\"a\", \"b\")\n    g.add_edge(\"b\", \"c\")\n    g.add_edge(\"c\", END)\n    return g.compile()\n\n\ndef main() -> None:\n    app = build_graph()\n    print(\"stream_mode=updates\")\n    for chunk in app.stream({\"value\": 5, \"trace\": \"\"}, stream_mode=\"updates\"):\n        print(chunk)\n    final = app.invoke({\"value\": 5, \"trace\": \"\"})\n    print(f\"final={final}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tool-node-weather",
+      "domain": "tools",
+      "group": "toolnode",
+      "level": "standard",
+      "title": "用 ToolNode 执行天气工具并完成一轮工具循环",
+      "goal": "决策节点发出 AIMessage.tool_calls，ToolNode 调用 get_weather，再回到决策给出最终中文答复。",
+      "result": {
+        "summary": "最终消息含「天气结果：北京…」；并打印 tool 行。",
+        "sample": "天气结果：晴，15°C\\ntool:get_weather=晴，15°C"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -U 'langgraph>=1.3,<2' 'langchain-core'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langgraph",
+        "langchain-core"
+      ],
+      "run": "python examples/tool_node_weather.py",
+      "input": "HumanMessage：「帮我查一下北京的天气」。",
+      "explain": [
+        {
+          "target": "ToolNode(tools)",
+          "text": "prebuilt.ToolNode 根据 AIMessage.tool_calls 调用同名 @tool，写回 ToolMessage。"
+        },
+        {
+          "target": "decide 规则节点",
+          "text": "本例用规则「假模型」生成 tool_calls，诚实演示 ToolNode 循环，非真实 LLM。"
+        },
+        {
+          "target": "条件边",
+          "text": "有 tool_calls → tools；否则 END。tools 执行完再边回 decide。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成真实聊天模型",
+          "how": "用 ChatOpenAI(base_url=Ollama) bind_tools(tools) 替换 decide；见 LOCAL_MODEL.md。"
+        },
+        {
+          "change": "增加第二个工具",
+          "how": "再定义 @tool，加入 tools 列表；决策逻辑或模型自行选择。"
+        }
+      ],
+      "limits": "决策节点为确定性 Mock，不冒充模型端到端；天气为查表。若改接 Ollama，需模型支持 tool calling。",
+      "refs": [
+        "langgraph",
+        "prebuilt-toolnode",
+        "workflows-agents",
+        "openai-compat"
+      ],
+      "tags": [
+        "ToolNode",
+        "工具循环",
+        "tool_calls",
+        "Mock"
+      ],
+      "kind": "组合模式",
+      "verification": {
+        "status": "mock",
+        "note": "ToolNode 实跑通过；decide 为规则假模型，不冒充 LLM"
+      },
+      "related": [
+        "conditional-intent-router",
+        "interrupt-approve-refund"
+      ],
+      "code": "\"\"\"tool-node-weather — ToolNode 工具循环（规则决策节点，非真实 LLM）。\n\n决策节点按用户文本发出 tool_calls；ToolNode 执行 get_weather；\n再经条件边回到决策或结束。诚实标注：模型节点为规则 Mock。\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom typing import Annotated, Literal, TypedDict\n\nfrom langchain_core.messages import AIMessage, HumanMessage, ToolMessage\nfrom langchain_core.tools import tool\nfrom langgraph.graph import END, START, StateGraph\nfrom langgraph.graph.message import add_messages\nfrom langgraph.prebuilt import ToolNode\n\n\n@tool\ndef get_weather(city: str) -> str:\n    \"\"\"查询指定城市的天气（演示用确定性查表）。\"\"\"\n    table = {\n        \"北京\": \"晴，15°C\",\n        \"上海\": \"多云，18°C\",\n        \"深圳\": \"小雨，24°C\",\n    }\n    key = city.strip()\n    return table.get(key, f\"{key}: 暂无数据\")\n\n\nclass AgentState(TypedDict):\n    messages: Annotated[list, add_messages]\n\n\ntools = [get_weather]\ntool_node = ToolNode(tools)\n\n\ndef decide(state: AgentState) -> dict:\n    \"\"\"规则「假模型」：若尚未调用工具且用户提到城市，则发 tool_calls。\"\"\"\n    messages = state[\"messages\"]\n    # 已有 ToolMessage → 给出最终答复\n    if any(isinstance(m, ToolMessage) for m in messages):\n        last_tool = next(m for m in reversed(messages) if isinstance(m, ToolMessage))\n        return {\n            \"messages\": [\n                AIMessage(content=f\"天气结果：{last_tool.content}\")\n            ]\n        }\n\n    # 从最近 HumanMessage 抽城市\n    human = next(\n        (m for m in reversed(messages) if isinstance(m, HumanMessage)),\n        None,\n    )\n    text = (human.content if human else \"\") or \"\"\n    city = None\n    for name in (\"北京\", \"上海\", \"深圳\"):\n        if name in text:\n            city = name\n            break\n    if city is None:\n        return {\"messages\": [AIMessage(content=\"请说明城市名（北京/上海/深圳）\")]}\n\n    return {\n        \"messages\": [\n            AIMessage(\n                content=\"\",\n                tool_calls=[\n                    {\n                        \"name\": \"get_weather\",\n                        \"args\": {\"city\": city},\n                        \"id\": \"call_weather_1\",\n                        \"type\": \"tool_call\",\n                    }\n                ],\n            )\n        ]\n    }\n\n\ndef route_after_decide(state: AgentState) -> Literal[\"tools\", \"__end__\"]:\n    last = state[\"messages\"][-1]\n    if isinstance(last, AIMessage) and last.tool_calls:\n        return \"tools\"\n    return \"__end__\"\n\n\ndef build_graph():\n    g = StateGraph(AgentState)\n    g.add_node(\"decide\", decide)\n    g.add_node(\"tools\", tool_node)\n    g.add_edge(START, \"decide\")\n    g.add_conditional_edges(\n        \"decide\",\n        route_after_decide,\n        {\"tools\": \"tools\", \"__end__\": END},\n    )\n    g.add_edge(\"tools\", \"decide\")\n    return g.compile()\n\n\ndef main() -> None:\n    app = build_graph()\n    out = app.invoke(\n        {\"messages\": [HumanMessage(content=\"帮我查一下北京的天气\")]}\n    )\n    last = out[\"messages\"][-1]\n    print(getattr(last, \"content\", last))\n    # 打印工具中间结果便于核对\n    for m in out[\"messages\"]:\n        if isinstance(m, ToolMessage):\n            print(f\"tool:{m.name}={m.content}\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "mock"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 1,
+    "partial": 0
+  }
+}

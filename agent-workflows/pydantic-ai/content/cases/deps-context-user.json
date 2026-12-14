@@ -1,0 +1,68 @@
+{
+  "id": "deps-context-user",
+  "domain": "deps",
+  "group": "context",
+  "level": "basic",
+  "title": "通过 deps 注入用户资料并回答身份",
+  "goal": "用 deps_type=UserDeps 与 RunContext 在工具内读取当前用户，避免把密钥写进 prompt。",
+  "result": {
+    "summary": "终端打印含用户名与套餐的中文确认句。",
+    "sample": "你好，米林。你的套餐是 Pro，用户 ID 为 u-42。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -U pydantic-ai"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "pydantic-ai"
+  ],
+  "run": "python examples/deps_context_user.py",
+  "input": "deps=UserDeps(u-42, 米林, Pro)；用户问「我是谁？套餐是什么？」",
+  "explain": [
+    {
+      "target": "deps_type=UserDeps",
+      "text": "声明依赖类型；run_sync(..., deps=...) 注入实例。"
+    },
+    {
+      "target": "ctx.deps",
+      "text": "工具内通过 RunContext[UserDeps] 读取依赖，适合接 DB/HTTP 客户端。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成数据库查询",
+      "how": "把 UserDeps 改成持有连接的服务类，在 lookup_profile 内查询。"
+    }
+  ],
+  "limits": "演示依赖为内存 dataclass；生产需自行处理鉴权与隐私。",
+  "refs": [
+    "dependencies",
+    "tools",
+    "agents"
+  ],
+  "tags": [
+    "deps",
+    "RunContext",
+    "依赖注入"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 Ollama 9b 经 lookup_profile 正确提到米林与 Pro",
+    "evidence": "research/VERIFY.md#deps-context-user"
+  },
+  "related": [
+    "tool-weather-agent",
+    "system-prompt-dynamic"
+  ]
+}

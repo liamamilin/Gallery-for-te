@@ -1,0 +1,75 @@
+{
+  "id": "stdio-echo-tool-server",
+  "domain": "transport",
+  "group": "stdio",
+  "level": "basic",
+  "title": "用 stdio 启动 Echo Server 并调用 echo 工具",
+  "goal": "演示桌面 Host 最常见的本地连接方式：Client 以子进程启动 Server，通过 stdin/stdout 交换 JSON-RPC，再调用工具。",
+  "result": {
+    "summary": "打印 Server 名称、工具列表，以及 echo 返回的中文原文。",
+    "sample": "server: EchoServer\ntools: ['echo']\necho: 你好，MCP\nis_error: False"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install mcp==2.3.0"
+    ],
+    "env": [],
+    "files": [
+      "examples/_servers/echo_server.py"
+    ]
+  },
+  "packages": [
+    "mcp"
+  ],
+  "run": "python examples/stdio_echo_tool_server.py",
+  "input": "固定调用 echo(message='你好，MCP')。",
+  "explain": [
+    {
+      "target": "StdioServerParameters",
+      "text": "描述如何启动 Server 子进程：command 为当前 Python，args 指向 echo_server.py。"
+    },
+    {
+      "target": "Client(params)",
+      "text": "async with 进入时 spawn 子进程并完成协议握手；退出时关闭 stdin 并回收进程。"
+    },
+    {
+      "target": "mcp.run(transport='stdio')",
+      "text": "Server 侧默认/显式以 stdio 监听；不得向 stdout 打印调试信息，以免污染协议流。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成自己的工具",
+      "how": "编辑 examples/_servers/echo_server.py，用 @mcp.tool() 注册新函数，再在主脚本 call_tool。"
+    },
+    {
+      "change": "传入环境变量",
+      "how": "StdioServerParameters(..., env={'API_KEY': '...'})；子进程默认不继承完整父环境。"
+    }
+  ],
+  "limits": "stdio Server 的 stdout 专供协议；调试请写 stderr。不涉及云端 LLM。",
+  "refs": [
+    "client-transports",
+    "first-steps",
+    "sdk-home"
+  ],
+  "tags": [
+    "stdio",
+    "Client",
+    "MCPServer",
+    "echo",
+    "子进程"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 mcp==2.3.0（.venv / python3.12）实跑通过；无 LLM",
+    "evidence": "research/VERIFY.md#stdio-echo-tool-server"
+  },
+  "related": [
+    "client-list-tools",
+    "client-call-tool",
+    "session-lifecycle"
+  ]
+}

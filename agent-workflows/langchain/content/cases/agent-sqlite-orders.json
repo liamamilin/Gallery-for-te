@@ -1,0 +1,81 @@
+{
+  "id": "agent-sqlite-orders",
+  "domain": "agents",
+  "group": "compose",
+  "level": "standard",
+  "title": "自然语言问订单，Agent 调 SQLite 只读工具作答",
+  "goal": "种子库 + 参数化 @tool + create_agent 完整循环：用中文问客户订单，工具查库后给出含 order_id/status 的答复。",
+  "result": {
+    "summary": "最终中文答复提到林沫的 A100（shipped）与 A102（delivered）。",
+    "sample": "林沫有两笔订单：A100 已发货（coffee×2），A102 已送达（mug×1）。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langgraph"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1（本地 Ollama，可选）",
+      "OPENAI_API_KEY=ollama（本地）或云端 Key",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认，可覆盖）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py",
+      "fixtures/agent-sqlite-orders/seed.sql"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langgraph"
+  ],
+  "run": "python examples/agent_sqlite_orders.py",
+  "input": "固定用户消息：「林沫有哪些订单？各自状态是什么？」",
+  "explain": [
+    {
+      "target": "seed.sql + :memory:",
+      "text": "启动时加载 fixtures/agent-sqlite-orders/seed.sql 到内存库，案例自包含。"
+    },
+    {
+      "target": "参数化 @tool",
+      "text": "find_order_by_id / find_orders_by_customer 使用 ? 占位符，禁止拼接 SQL。"
+    },
+    {
+      "target": "create_agent 工具循环",
+      "text": "相对仅 tool.invoke 的 sqlite-order-tool，本案例补齐「自然语言 → Agent → 工具 → 中文结论」闭环。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "按状态筛选",
+      "how": "新增 find_orders_by_status(status: str) 工具，并更新 system_prompt。"
+    },
+    {
+      "change": "换持久化文件库",
+      "how": "sqlite3.connect(\"orders.db\") 并保留同一 seed。"
+    }
+  ],
+  "limits": "只读演示库；未做 SQL Agent 通用 NL→SQL。内存连接使用 check_same_thread=False 以适配 ToolNode 线程池。模型需正确选择工具与客户名参数。",
+  "refs": [
+    "create-agent",
+    "tools",
+    "sqlite"
+  ],
+  "tags": [
+    "Agent",
+    "SQLite",
+    "订单",
+    "compose"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 用本机 Ollama qwen3.5:9b-mlx 实跑通过；答复含 A100 shipped 与 A102 delivered",
+    "evidence": "research/build-w2a/VERIFY.md#agent-sqlite-orders"
+  },
+  "related": [
+    "sqlite-order-tool",
+    "multi-tool-agent",
+    "agent-structured-ticket"
+  ]
+}

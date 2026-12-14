@@ -1,0 +1,74 @@
+{
+  "id": "async-retry",
+  "domain": "async-blocks",
+  "group": "async",
+  "level": "standard",
+  "title": "asyncio 重试：@retry 装饰协程，等待不阻塞事件循环",
+  "goal": "对 async def 使用 @retry；等待期间其他协程继续运行；用 AsyncRetrying 重试代码块；并发任务各自独立重试。",
+  "result": {
+    "summary": "async_fetch 前 2 次 TimeoutError、第 3 次成功；重试等待期间后台心跳协程累计 ≥2 次运行；AsyncRetrying 块 3 次后抛 RetryError；5 个并发任务各调用 2 次。",
+    "sample": "== @retry 装饰 async def，同时后台协程继续运行 ==\n结果: job-1: ok | 调用次数: 3 | 重试等待期间后台心跳次数 >= 2: True\n== AsyncRetrying 代码块 ==\n  代码块第 1 次\n  代码块第 2 次\n  代码块第 3 次\n放弃: RuntimeError('块内失败') 次数 3\n== 并发多个任务各自重试 ==\n全部完成: ['t0', 't1', 't2', 't3', 't4'] 每个任务调用次数: [2, 2, 2, 2, 2]\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/async_retry.py",
+  "input": "无。",
+  "explain": [
+    {
+      "target": "@retry 作用于 async def",
+      "text": "官方文档：retry 同样适用于 asyncio 协程，且睡眠也是异步的。"
+    },
+    {
+      "target": "heartbeat 协程",
+      "text": "用于证明重试等待没有阻塞事件循环：等待期间心跳仍累计。"
+    },
+    {
+      "target": "async for attempt in AsyncRetrying(...)",
+      "text": "异步代码块写法，with attempt 内抛异常即触发重试。"
+    },
+    {
+      "target": "asyncio.gather",
+      "text": "每个协程调用有各自的重试状态，互不影响。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "使用 trio 等其他事件循环",
+      "how": "官方文档：@retry(sleep=trio.sleep)。"
+    },
+    {
+      "change": "给异步 HTTP 调用加重试",
+      "how": "把 async_fetch 的函数体换成 httpx.AsyncClient 请求，并只对 httpx.TransportError 重试。"
+    }
+  ],
+  "limits": "Python 3.10 下以 asyncio.run 运行；trio / tornado 路径本库未实跑。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-api"
+  ],
+  "tags": [
+    "asyncio",
+    "AsyncRetrying",
+    "协程",
+    "并发"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 实跑通过（asyncio）；trio/tornado 未验证。"
+  },
+  "related": [
+    "retry-code-block",
+    "http-local-server-flaky",
+    "exponential-backoff"
+  ]
+}

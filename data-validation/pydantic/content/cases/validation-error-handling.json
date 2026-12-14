@@ -1,0 +1,68 @@
+{
+  "id": "validation-error-handling",
+  "domain": "constrain",
+  "group": "errors",
+  "level": "basic",
+  "title": "把 ValidationError 转成 API 友好的错误结构",
+  "goal": "遍历 errors()，输出 field/code/message/input，并按 error type 映射中文提示。",
+  "result": {
+    "summary": "得到可直接作为 HTTP 400 响应体的 JSON 错误列表；非法 JSON 也被统一为 ValidationError。",
+    "sample": "[{\"field\": \"username\", \"code\": \"string_too_short\", \"message\": \"长度太短\", \"input\": \"ab\"}, ...]\n非法 JSON   : json_invalid"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install pydantic"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "pydantic"
+  ],
+  "run": "python examples/validation_error_handling.py",
+  "input": "脚本内置多组非法输入。",
+  "explain": [
+    {
+      "target": "exc.errors()",
+      "text": "list[dict]，含 type/loc/msg/input。"
+    },
+    {
+      "target": "exc.json()",
+      "text": "直接得到 JSON 字符串。"
+    },
+    {
+      "target": "error type",
+      "text": "稳定的机器可读码，适合做 i18n 映射。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "接入 FastAPI/Flask",
+      "how": "在异常处理器中调用 to_api_errors。"
+    },
+    {
+      "change": "隐藏 input",
+      "how": "输出时去掉 input 防止泄露敏感值。"
+    }
+  ],
+  "limits": "错误 input 可能包含敏感数据，对外返回前需评估。",
+  "refs": [
+    "errors",
+    "validation-errors"
+  ],
+  "tags": [
+    "ValidationError",
+    "errors",
+    "i18n"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "本地 Python 3.12.14 + pydantic 2.14.4 实际运行，退出码 0；输出已核对。无需网络/API Key。",
+    "evidence": "reports/VERIFY.md#validation-error-handling"
+  },
+  "related": [
+    "field-constraints-ge-le-pattern"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "statistics-retry-with",
+  "domain": "common",
+  "group": "runtime",
+  "level": "standard",
+  "title": "读重试统计、用 retry_with 临时改策略",
+  "goal": "通过 func.retry.statistics 读取尝试次数等统计；用 func.retry_with(...) 得到改了策略的新包装函数而不影响原函数。",
+  "result": {
+    "summary": "失败函数统计 attempt_number=3，成功路径为 2；retry_with(stop=stop_after_attempt(4)) 得到的新函数尝试 4 次，原函数仍为 3 次。",
+    "sample": "== statistics（最近一次调用） ==\nattempt_number: 3\nkeys: ['attempt_number', 'delay_since_first_attempt', 'idle_for', 'start_time']\n== 成功路径的 statistics ==\nattempt_number: 2\n== retry_with：得到一个改了 stop 的新包装函数 ==\n新包装函数 attempt_number: 4\n== 原函数策略不变 ==\n原函数仍为 3 次\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install tenacity==9.2.1"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "tenacity"
+  ],
+  "run": "python examples/statistics_retry_with.py",
+  "input": "无。",
+  "explain": [
+    {
+      "target": "func.retry.statistics",
+      "text": "官方文档的统计入口；9.2.1 中包含 attempt_number、delay_since_first_attempt、idle_for、start_time。"
+    },
+    {
+      "target": "func.retry_with(stop=...)",
+      "text": "返回覆盖了指定参数的新包装函数，原函数不变。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "把统计上报到监控",
+      "how": "在调用后读取 statistics['attempt_number'] 发送到指标系统。"
+    }
+  ],
+  "limits": "statistics 是线程局部（thread-local）语义的最近一次调用统计，并发场景下请在同一线程读取。该示例在 tenacity 8.5.0 下 KeyError，版本差异见 VERIFY。",
+  "refs": [
+    "tenacity-docs",
+    "tenacity-github"
+  ],
+  "tags": [
+    "statistics",
+    "retry_with",
+    "运行时",
+    "统计"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 9.2.1 实跑通过；8.5.0 下 KeyError。"
+  },
+  "related": [
+    "before-after-logging",
+    "fixed-attempts-basic",
+    "reraise-behavior"
+  ]
+}

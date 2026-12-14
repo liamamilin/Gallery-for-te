@@ -1,0 +1,72 @@
+{
+  "id": "custom-tool-decorator",
+  "domain": "tools",
+  "group": "decorator",
+  "level": "basic",
+  "title": "用 @tool 定义 SKU 查询并交给 CodeAgent",
+  "goal": "把业务查询函数变成 Tool，让 CodeAgent 以函数调用形式查询 SKU-2002。",
+  "result": {
+    "summary": "输出机械键盘价格与库存，并判断可下单。",
+    "sample": "机械键盘，399 元，库存 12，可下单。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -r requirements.txt"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "smolagents",
+    "openai"
+  ],
+  "run": "python examples/custom_tool_decorator.py",
+  "input": "固定任务：查询 SKU-2002 并判断库存是否可下单。",
+  "explain": [
+    {
+      "target": "@tool",
+      "text": "从带类型注解与 Args 文档的函数动态生成 Tool；名称与描述会写入 Agent system prompt。"
+    },
+    {
+      "target": "CodeAgent(tools=[sku_lookup])",
+      "text": "工具在代码动作中作为可调用函数出现，例如 sku_lookup(sku=\"SKU-2002\")。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成真实库存 API",
+      "how": "改 sku_lookup 内部实现，保持签名。"
+    },
+    {
+      "change": "增加更多工具",
+      "how": "再写一个 @tool 函数并加入 tools 列表。"
+    }
+  ],
+  "limits": "文档字符串质量直接影响工具选择正确率；目录为内存假数据。",
+  "refs": [
+    "guided-tour",
+    "tools-ref"
+  ],
+  "tags": [
+    "@tool",
+    "CodeAgent",
+    "SKU"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 查询 SKU-2002：机械键盘 399 元 库存 12 可下单",
+    "evidence": "research/runs/custom_tool_decorator.txt"
+  },
+  "related": [
+    "toolcalling-agent-weather",
+    "multi-step-research"
+  ]
+}

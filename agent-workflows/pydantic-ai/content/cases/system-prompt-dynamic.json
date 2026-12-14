@@ -1,0 +1,67 @@
+{
+  "id": "system-prompt-dynamic",
+  "domain": "agents",
+  "group": "prompts",
+  "level": "standard",
+  "title": "用动态 system_prompt 注入顾客名与 weekday",
+  "goal": "静态 system_prompt + @agent.system_prompt 函数，按 deps 生成运行时提示。",
+  "result": {
+    "summary": "回复中应称呼 deps 给出的名字，并可提到周五。",
+    "sample": "小明，今天是周五，适合收尾本周任务。"
+  },
+  "setup": {
+    "python": ">=3.12",
+    "install": [
+      "pip install -U pydantic-ai"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx（默认；可改 2b）"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "pydantic-ai"
+  ],
+  "run": "python examples/system_prompt_dynamic.py",
+  "input": "deps=\"小明\"；用户：「给我一句鼓励。」",
+  "explain": [
+    {
+      "target": "system_prompt=",
+      "text": "构造时静态系统提示。"
+    },
+    {
+      "target": "@agent.system_prompt",
+      "text": "运行时函数；可读取 RunContext.deps。官方也推荐多数场景改用 instructions。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改用 @agent.instructions",
+      "how": "把动态函数迁到 instructions 装饰器，避免历史消息里残留旧 system prompt。"
+    }
+  ],
+  "limits": "动态 system prompt 会进入消息历史；多 Agent 续聊时需理解与 instructions 的差异。",
+  "refs": [
+    "agents",
+    "dependencies"
+  ],
+  "tags": [
+    "system_prompt",
+    "动态提示",
+    "instructions"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 Ollama 9b 回复称呼小明并提到周五",
+    "evidence": "research/VERIFY.md#system-prompt-dynamic"
+  },
+  "related": [
+    "deps-context-user",
+    "first-agent-hello"
+  ]
+}

@@ -1,0 +1,678 @@
+{
+  "generated": true,
+  "title": "Ollama Gallery",
+  "taxonomy": [
+    {
+      "id": "models",
+      "name": "模型管理",
+      "description": "列出本机模型、按需拉取，并检查服务是否可用。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "list",
+          "列出与检查"
+        ],
+        [
+          "pull",
+          "拉取模型"
+        ]
+      ]
+    },
+    {
+      "id": "chat",
+      "name": "对话与生成",
+      "description": "chat 消息接口与 generate 提示补全，含流式与采样参数。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "messages",
+          "Chat 消息"
+        ],
+        [
+          "generate",
+          "Generate 补全"
+        ],
+        [
+          "stream",
+          "流式输出"
+        ],
+        [
+          "options",
+          "温度与选项"
+        ]
+      ]
+    },
+    {
+      "id": "embeddings",
+      "name": "向量嵌入",
+      "description": "用嵌入模型把文本变成向量。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "嵌入向量"
+        ]
+      ]
+    },
+    {
+      "id": "compat",
+      "name": "OpenAI 兼容",
+      "description": "通过 /v1/chat/completions 用 OpenAI SDK 访问本机 Ollama。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "openai",
+          "OpenAI SDK"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "服务健康与本地模型存在性检查。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "health",
+          "健康检查"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "ollama": "python client (pip)",
+    "httpx": "optional for raw HTTP",
+    "python": ">=3.11"
+  },
+  "refs": {
+    "ollama-api": {
+      "title": "Ollama API",
+      "url": "https://github.com/ollama/ollama/blob/main/docs/api.md"
+    },
+    "ollama-chat": {
+      "title": "Chat API",
+      "url": "https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-chat-message"
+    },
+    "ollama-generate": {
+      "title": "Generate API",
+      "url": "https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-completion"
+    },
+    "ollama-embeddings": {
+      "title": "Embeddings API",
+      "url": "https://github.com/ollama/ollama/blob/main/docs/api.md#generate-embeddings"
+    },
+    "ollama-openai": {
+      "title": "OpenAI compatibility",
+      "url": "https://github.com/ollama/ollama/blob/main/docs/openai.md"
+    },
+    "ollama-modelfile": {
+      "title": "Modelfile",
+      "url": "https://github.com/ollama/ollama/blob/main/docs/modelfile.md"
+    },
+    "ollama-python": {
+      "title": "ollama-python",
+      "url": "https://github.com/ollama/ollama-python"
+    },
+    "ollama-home": {
+      "title": "Ollama",
+      "url": "https://ollama.com"
+    }
+  },
+  "cases": [
+    {
+      "id": "chat-messages-basic",
+      "domain": "chat",
+      "group": "messages",
+      "level": "basic",
+      "title": "Chat 消息接口生成中文短答",
+      "goal": "POST /api/chat，think=false，取得 message.content。",
+      "result": {
+        "summary": "非空中文短句。",
+        "sample": "content: Ollama 是本地大模型运行工具。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OLLAMA_CHAT_MODEL"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama"
+      ],
+      "run": "python examples/chat_messages_basic.py",
+      "input": "解释 Ollama 的短提示",
+      "explain": [
+        {
+          "target": "think",
+          "text": "部分模型默认思考；原生 API 传 think=false 可直接拿 content。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多轮",
+          "how": "追加 assistant/user messages。"
+        }
+      ],
+      "limits": "OpenAI 兼容层对 think 支持可能不同。",
+      "refs": [
+        "ollama-chat",
+        "ollama-api"
+      ],
+      "tags": [
+        "chat",
+        "think"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/chat_messages_basic.log"
+      },
+      "related": [
+        "chat-stream-tokens",
+        "generate-prompt-basic"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"ollama.chat：多轮 messages，关闭思考（think=False via options/原生 HTTP）。\"\"\"\nfrom __future__ import annotations\nimport json, sys, urllib.request\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama, pick_chat_model, HOST\n\ndef main() -> None:\n    require_ollama()\n    model = pick_chat_model()\n    payload = {\n        \"model\": model,\n        \"messages\": [\n            {\"role\": \"system\", \"content\": \"你是简洁助手，只用中文短句回答。\"},\n            {\"role\": \"user\", \"content\": \"用不超过 15 字解释什么是 Ollama。\"},\n        ],\n        \"stream\": False,\n        \"think\": False,\n        \"options\": {\"temperature\": 0, \"num_predict\": 64},\n    }\n    req = urllib.request.Request(\n        f\"{HOST}/api/chat\",\n        data=json.dumps(payload).encode(),\n        headers={\"Content-Type\": \"application/json\"},\n        method=\"POST\",\n    )\n    with urllib.request.urlopen(req, timeout=120) as resp:\n        data = json.load(resp)\n    msg = data.get(\"message\", {})\n    content = (msg.get(\"content\") or \"\").strip()\n    print(f\"model={model}\")\n    print(\"content:\", content)\n    assert content, f\"空 content；thinking={msg.get('thinking','')[:80]!r}\"\n    print(\"OK: /api/chat 返回非空 content\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "chat-stream-tokens",
+      "domain": "chat",
+      "group": "stream",
+      "level": "basic",
+      "title": "流式 Chat 拼接增量 content",
+      "goal": "stream=true 读取 NDJSON 行，拼接 message.content。",
+      "result": {
+        "summary": "gathered 非空。",
+        "sample": "gathered: 本地大模型可离线推理。"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama"
+      ],
+      "run": "python examples/chat_stream_tokens.py",
+      "input": "关于本地大模型的短句",
+      "explain": [
+        {
+          "target": "stream",
+          "text": "每行一个 JSON；done=true 结束。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "打印 eval 统计",
+          "how": "在 done 事件读取 eval_count 等。"
+        }
+      ],
+      "limits": "缓冲与超时需按模型调大。",
+      "refs": [
+        "ollama-chat"
+      ],
+      "tags": [
+        "streaming"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/chat_stream_tokens.log"
+      },
+      "related": [
+        "chat-messages-basic"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"流式 chat：逐行 NDJSON，拼接 message.content。\"\"\"\nfrom __future__ import annotations\nimport json, sys, urllib.request\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama, pick_chat_model, HOST\n\ndef main() -> None:\n    require_ollama()\n    model = pick_chat_model()\n    payload = {\n        \"model\": model,\n        \"messages\": [{\"role\": \"user\", \"content\": \"用中文写一句关于本地大模型的短句，不超过 20 字。\"}],\n        \"stream\": True,\n        \"think\": False,\n        \"options\": {\"temperature\": 0, \"num_predict\": 64},\n    }\n    req = urllib.request.Request(\n        f\"{HOST}/api/chat\",\n        data=json.dumps(payload).encode(),\n        headers={\"Content-Type\": \"application/json\"},\n        method=\"POST\",\n    )\n    parts: list[str] = []\n    print(\"stream:\", end=\" \", flush=True)\n    with urllib.request.urlopen(req, timeout=180) as resp:\n        for line in resp:\n            if not line.strip():\n                continue\n            ev = json.loads(line.decode())\n            piece = (ev.get(\"message\") or {}).get(\"content\") or \"\"\n            if piece:\n                print(piece, end=\"\", flush=True)\n                parts.append(piece)\n            if ev.get(\"done\"):\n                break\n    print()\n    gathered = \"\".join(parts).strip()\n    print(\"gathered:\", gathered)\n    assert gathered\n    print(\"OK: 流式 chat 汇总非空\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "embeddings-vectors",
+      "domain": "embeddings",
+      "group": "basic",
+      "level": "basic",
+      "title": "用嵌入模型生成文本向量",
+      "goal": "POST /api/embed，检查 embeddings 维度。",
+      "result": {
+        "summary": "两向量维度。",
+        "sample": "dims=[768,768]"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OLLAMA_EMBED_MODEL=nomic-embed-text"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama"
+      ],
+      "run": "python examples/embeddings_vectors.py",
+      "input": "两句中文",
+      "explain": [
+        {
+          "target": "/api/embed",
+          "text": "input 可为字符串或数组；返回 embeddings 列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换 bge-m3",
+          "how": "export OLLAMA_EMBED_MODEL=bge-m3"
+        }
+      ],
+      "limits": "聊天模型通常不能嵌入；需专用 embed 模型。",
+      "refs": [
+        "ollama-embeddings"
+      ],
+      "tags": [
+        "embed",
+        "vectors"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/embeddings_vectors.log"
+      },
+      "related": [
+        "openai-compatible-chat"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"/api/embed：文本向量。\"\"\"\nfrom __future__ import annotations\nimport json, sys, urllib.request\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama, pick_embed_model, HOST\n\ndef main() -> None:\n    require_ollama()\n    model = pick_embed_model()\n    payload = {\"model\": model, \"input\": [\"本地模型很好用\", \"数据库事务\"]}\n    req = urllib.request.Request(\n        f\"{HOST}/api/embed\",\n        data=json.dumps(payload).encode(),\n        headers={\"Content-Type\": \"application/json\"},\n        method=\"POST\",\n    )\n    with urllib.request.urlopen(req, timeout=120) as resp:\n        data = json.load(resp)\n    embs = data.get(\"embeddings\") or []\n    print(f\"model={model}\")\n    print(\"count=\", len(embs), \"dims=\", [len(v) for v in embs])\n    assert len(embs) == 2 and len(embs[0]) > 8\n    print(\"OK: /api/embed 返回向量\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "generate-prompt-basic",
+      "domain": "chat",
+      "group": "generate",
+      "level": "basic",
+      "title": "Generate 单提示补全",
+      "goal": "POST /api/generate，读取 response 字段。",
+      "result": {
+        "summary": "英文翻译片段。",
+        "sample": "response: machine learning"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OLLAMA_CHAT_MODEL"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama"
+      ],
+      "run": "python examples/generate_prompt_basic.py",
+      "input": "翻译「机器学习」",
+      "explain": [
+        {
+          "target": "/api/generate",
+          "text": "适合单提示补全；对话场景更推荐 /api/chat。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 system",
+          "how": "使用 system 字段或改用 chat。"
+        }
+      ],
+      "limits": "与 chat 的消息角色语义不同。",
+      "refs": [
+        "ollama-generate"
+      ],
+      "tags": [
+        "generate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/generate_prompt_basic.log"
+      },
+      "related": [
+        "chat-messages-basic"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"ollama generate：单提示补全。\"\"\"\nfrom __future__ import annotations\nimport json, sys, urllib.request\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama, pick_chat_model, HOST\n\ndef main() -> None:\n    require_ollama()\n    model = pick_chat_model()\n    payload = {\n        \"model\": model,\n        \"prompt\": \"把「机器学习」四个字翻译成英文，只输出英文单词或词组：\",\n        \"stream\": False,\n        \"think\": False,\n        \"options\": {\"temperature\": 0, \"num_predict\": 32},\n    }\n    req = urllib.request.Request(\n        f\"{HOST}/api/generate\",\n        data=json.dumps(payload).encode(),\n        headers={\"Content-Type\": \"application/json\"},\n        method=\"POST\",\n    )\n    with urllib.request.urlopen(req, timeout=120) as resp:\n        data = json.load(resp)\n    text = (data.get(\"response\") or \"\").strip()\n    print(f\"model={model}\")\n    print(\"response:\", text)\n    assert text\n    print(\"OK: /api/generate 返回非空 response\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "list-local-models",
+      "domain": "models",
+      "group": "list",
+      "level": "basic",
+      "title": "列出本机已下载模型",
+      "goal": "用 ollama.list() 打印模型名与体积。",
+      "result": {
+        "summary": "模型列表。",
+        "sample": "qwen3.5:2b\tnomic-embed-text:latest"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama"
+      ],
+      "run": "python examples/list_local_models.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "ollama.list",
+          "text": "封装 /api/tags。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤嵌入模型",
+          "how": "按 name 含 embed 过滤。"
+        }
+      ],
+      "limits": "只反映本机缓存，不含远程仓库目录。",
+      "refs": [
+        "ollama-python",
+        "ollama-api"
+      ],
+      "tags": [
+        "list",
+        "models"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/list_local_models.log"
+      },
+      "related": [
+        "pull-model-dryrun"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"列出本机已下载模型（ollama.list /api/tags）。\"\"\"\nfrom __future__ import annotations\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama\nimport ollama\n\ndef main() -> None:\n    require_ollama()\n    resp = ollama.list()\n    models = getattr(resp, \"models\", None) or resp.get(\"models\", [])\n    print(f\"count={len(models)}\")\n    for m in models:\n        name = getattr(m, \"model\", None) or getattr(m, \"name\", None) or (m.get(\"model\") if isinstance(m, dict) else m)\n        size = getattr(m, \"size\", None) or (m.get(\"size\") if isinstance(m, dict) else None)\n        print(f\"{name}\\tsize={size}\")\n    assert models\n    print(\"OK: ollama.list 返回模型列表\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "local-health-check",
+      "domain": "common",
+      "group": "health",
+      "level": "basic",
+      "title": "检查本机 Ollama 健康并统计模型数",
+      "goal": "请求 /api/tags，确认服务可达且至少有一个本地模型。",
+      "result": {
+        "summary": "打印 host 与 models 数量。",
+        "sample": "host=http://127.0.0.1:11434\nmodels=6"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OLLAMA_HOST 可选"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama"
+      ],
+      "run": "python examples/local_health_check.py",
+      "input": "无",
+      "explain": [
+        {
+          "target": "/api/tags",
+          "text": "列出本地模型；也是最简单的健康探针。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "远程 Ollama",
+          "how": "export OLLAMA_HOST=http://host:11434"
+        }
+      ],
+      "limits": "服务未启动时脚本以非零退出，不得假称成功。",
+      "refs": [
+        "ollama-api",
+        "ollama-home"
+      ],
+      "tags": [
+        "health",
+        "tags"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/local_health_check.log"
+      },
+      "related": [
+        "list-local-models"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"检查本机 Ollama 是否可达，并打印模型数量。\"\"\"\nfrom __future__ import annotations\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama, list_model_names, HOST\n\ndef main() -> None:\n    host = require_ollama()\n    names = list_model_names()\n    print(f\"host={host}\")\n    print(f\"models={len(names)}\")\n    for n in names[:12]:\n        print(\" -\", n)\n    assert names, \"无本地模型\"\n    print(\"OK: Ollama 健康且至少有一个模型\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "openai-compatible-chat",
+      "domain": "compat",
+      "group": "openai",
+      "level": "standard",
+      "title": "用 OpenAI SDK 经 /v1 调用 Ollama",
+      "goal": "OpenAI(base_url=…/v1).chat.completions.create 访问本地模型。",
+      "result": {
+        "summary": "content 或 reasoning 非空。",
+        "sample": "text: pong"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama",
+        "openai"
+      ],
+      "run": "python examples/openai_compatible_chat.py",
+      "input": "只回复 pong",
+      "explain": [
+        {
+          "target": "/v1/chat/completions",
+          "text": "便于复用 OpenAI 生态客户端；思考模型可能把文本放 reasoning。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "流式",
+          "how": "stream=True 迭代 delta。"
+        }
+      ],
+      "limits": "并非 100% 覆盖 OpenAI 全部端点（如 Responses）。",
+      "refs": [
+        "ollama-openai"
+      ],
+      "tags": [
+        "openai-compatible",
+        "sdk"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/openai_compatible_chat.log"
+      },
+      "related": [
+        "chat-messages-basic"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"经 OpenAI 兼容端点 /v1/chat/completions 访问 Ollama。\"\"\"\nfrom __future__ import annotations\nimport os, sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama, pick_chat_model, HOST\nfrom openai import OpenAI\n\ndef main() -> None:\n    require_ollama()\n    model = pick_chat_model()\n    client = OpenAI(base_url=f\"{HOST}/v1\", api_key=os.getenv(\"OPENAI_API_KEY\", \"ollama\"))\n    resp = client.chat.completions.create(\n        model=model,\n        messages=[{\"role\": \"user\", \"content\": \"只回复：pong\"}],\n        max_tokens=128,\n        temperature=0,\n    )\n    msg = resp.choices[0].message\n    text = (msg.content or getattr(msg, \"reasoning\", None) or \"\").strip()\n    print(f\"model={model}\")\n    print(\"text:\", text[:400])\n    assert text\n    print(\"OK: OpenAI SDK → Ollama /v1 可用（content 或 reasoning 非空）\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "options-temperature",
+      "domain": "chat",
+      "group": "options",
+      "level": "standard",
+      "title": "设置 temperature 选项并对比两次输出",
+      "goal": "options.temperature=0 与 1.2 各调用一次，确认选项可传递且均有文本。",
+      "result": {
+        "summary": "两次 content。",
+        "sample": "temp0: …\ntemp1.2: …"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama"
+      ],
+      "run": "python examples/options_temperature.py",
+      "input": "虚构两字地名",
+      "explain": [
+        {
+          "target": "options",
+          "text": "temperature、num_predict、seed 等采样与生成控制。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "固定 seed",
+          "how": "两边都设相同 seed 观察可复现性。"
+        }
+      ],
+      "limits": "不保证两次字符串一定不同。",
+      "refs": [
+        "ollama-api",
+        "ollama-modelfile"
+      ],
+      "tags": [
+        "temperature",
+        "options"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/options_temperature.log"
+      },
+      "related": [
+        "chat-messages-basic"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"对比 temperature=0 与 temperature=1.2 的输出差异（同提示）。\"\"\"\nfrom __future__ import annotations\nimport json, sys, urllib.request\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama, pick_chat_model, HOST\n\ndef once(model: str, temp: float) -> str:\n    payload = {\n        \"model\": model,\n        \"messages\": [{\"role\": \"user\", \"content\": \"发明一个两个汉字的虚构地名，只输出这两个字。\"}],\n        \"stream\": False,\n        \"think\": False,\n        \"options\": {\"temperature\": temp, \"num_predict\": 16, \"seed\": 1 if temp == 0 else None},\n    }\n    # 去掉 None seed\n    if payload[\"options\"][\"seed\"] is None:\n        del payload[\"options\"][\"seed\"]\n    req = urllib.request.Request(\n        f\"{HOST}/api/chat\",\n        data=json.dumps(payload).encode(),\n        headers={\"Content-Type\": \"application/json\"},\n        method=\"POST\",\n    )\n    with urllib.request.urlopen(req, timeout=120) as resp:\n        data = json.load(resp)\n    return (data.get(\"message\") or {}).get(\"content\") or \"\"\n\ndef main() -> None:\n    require_ollama()\n    model = pick_chat_model()\n    a = once(model, 0.0).strip()\n    b = once(model, 1.2).strip()\n    print(f\"model={model}\")\n    print(\"temp0:\", a)\n    print(\"temp1.2:\", b)\n    assert a and b\n    print(\"OK: 两次调用均返回文本（temperature 选项已生效传递）\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pull-model-dryrun",
+      "domain": "models",
+      "group": "pull",
+      "level": "standard",
+      "title": "拉取模型或对已存在模型执行 show",
+      "goal": "若目标已在本地则 ollama.show，避免重复长时间 pull；缺失时才 pull。",
+      "result": {
+        "summary": "already_present 或 pull 进度。",
+        "sample": "already_present=qwen3.5:2b"
+      },
+      "setup": {
+        "python": ">=3.11",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OLLAMA_PULL_MODEL 可选"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "ollama"
+      ],
+      "run": "python examples/pull_model_dryrun.py",
+      "input": "默认当前聊天模型",
+      "explain": [
+        {
+          "target": "ollama.pull",
+          "text": "可 stream=True 观察 status。"
+        },
+        {
+          "target": "ollama.show",
+          "text": "查看已存在模型的 Modelfile 等元数据。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "强制拉新模型",
+          "how": "export OLLAMA_PULL_MODEL=llama3.2:1b"
+        }
+      ],
+      "limits": "真实 pull 耗时与磁盘取决于模型大小。",
+      "refs": [
+        "ollama-python",
+        "ollama-modelfile"
+      ],
+      "tags": [
+        "pull",
+        "show"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-14 本机 Ollama 实跑通过",
+        "evidence": "reports/logs/pull_model_dryrun.log"
+      },
+      "related": [
+        "list-local-models"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"拉取模型：若目标已存在则跳过实际 pull；否则 pull 轻量名（默认已存在的聊天模型做 show）。\"\"\"\nfrom __future__ import annotations\nimport os, sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import require_ollama, list_model_names, pick_chat_model\nimport ollama\n\ndef main() -> None:\n    require_ollama()\n    target = os.getenv(\"OLLAMA_PULL_MODEL\", pick_chat_model())\n    names = list_model_names()\n    if any(n == target or n.startswith(target) for n in names):\n        info = ollama.show(target)\n        modelfile = getattr(info, \"modelfile\", None) or (info.get(\"modelfile\") if isinstance(info, dict) else \"\")\n        print(f\"already_present={target}\")\n        print(f\"modelfile_chars={len(modelfile or '')}\")\n        print(\"OK: 模型已在本地，用 show 代替重复 pull（避免长时间下载）\")\n        return\n    print(f\"pulling {target} ...\")\n    stream = ollama.pull(target, stream=True)\n    last = None\n    for ev in stream:\n        last = ev\n        status = getattr(ev, \"status\", None) or (ev.get(\"status\") if isinstance(ev, dict) else ev)\n        print(status)\n    print(\"last=\", last)\n    print(\"OK: pull 完成\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

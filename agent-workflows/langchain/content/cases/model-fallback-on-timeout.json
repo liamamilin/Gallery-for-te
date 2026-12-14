@@ -1,0 +1,73 @@
+{
+  "id": "model-fallback-on-timeout",
+  "domain": "common",
+  "group": "models",
+  "level": "standard",
+  "title": "主链超时时 with_fallbacks 回退到本地模型",
+  "goal": "演示主 Runnable 抛 TimeoutError 后仍通过备用本地聊天模型拿到可用业务字符串。",
+  "result": {
+    "summary": "打印以 [fallback] 开头的本地模型回复。",
+    "sample": "A: [fallback] 服务调用超时无响应，自动降级保障系统可用性。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langchain[openai]' langchain-openai langchain-core"
+    ],
+    "env": [
+      "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
+      "OPENAI_API_KEY=ollama",
+      "OPENAI_MODEL=qwen3.5:9b-mlx"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
+  },
+  "packages": [
+    "langchain",
+    "langchain-openai",
+    "langchain-core"
+  ],
+  "run": "python examples/model_fallback_on_timeout.py",
+  "input": "固定问题：什么是超时回退？主链故意 raise TimeoutError。",
+  "explain": [
+    {
+      "target": "with_fallbacks",
+      "text": "主 Runnable 抛出 exceptions_to_handle 中的异常时，按顺序尝试 fallbacks 列表。"
+    },
+    {
+      "target": "backup_local",
+      "text": "备用路径调用真实本地 Ollama 模型，证明回退后仍能产出业务文本，而非仅返回占位符。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "主备都换成真实模型",
+      "how": "primary 用短 timeout 的云模型，backup 用本地或另一提供商；按需扩展 exceptions_to_handle。"
+    },
+    {
+      "change": "多级回退",
+      "how": "在 with_fallbacks([...]) 中追加第二条、第三条 Runnable。"
+    }
+  ],
+  "limits": "示例用故意失败模拟超时；真实超时异常类型因客户端而异，需按集成包调整 exceptions_to_handle。备用本地模型需足够 CHAT_TIMEOUT（默认 180）。",
+  "refs": [
+    "runnables",
+    "models"
+  ],
+  "tags": [
+    "fallback",
+    "timeout",
+    "容错",
+    "with_fallbacks"
+  ],
+  "kind": "组合模式",
+  "verification": {
+    "status": "local",
+    "note": "主链 TimeoutError + 本地备用模型；本机 Ollama 实跑 EXIT:0",
+    "evidence": "research/build-f/VERIFY.md"
+  },
+  "related": [
+    "init-chat-model-timeout"
+  ]
+}

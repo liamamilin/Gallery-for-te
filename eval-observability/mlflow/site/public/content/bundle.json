@@ -1,0 +1,568 @@
+{
+  "generated": true,
+  "title": "MLflow Gallery",
+  "taxonomy": [
+    {
+      "id": "tracking",
+      "name": "实验跟踪",
+      "description": "用 Tracking URI（本地 file store）记录 run、参数与指标。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "uri",
+          "Tracking URI"
+        ],
+        [
+          "run",
+          "Run 生命周期"
+        ],
+        [
+          "params",
+          "参数与指标"
+        ]
+      ]
+    },
+    {
+      "id": "artifacts",
+      "name": "产物与模型",
+      "description": "把文件、指标图或模型 artifact 写入 run。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "files",
+          "Artifact 文件"
+        ],
+        [
+          "model",
+          "log_model"
+        ]
+      ]
+    },
+    {
+      "id": "query",
+      "name": "查询与比较",
+      "description": "按 experiment 搜索 run、读回指标。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "search",
+          "search_runs"
+        ]
+      ]
+    },
+    {
+      "id": "nested",
+      "name": "嵌套 Run",
+      "description": "父/子 run 组织超参网格或分阶段训练。",
+      "color": "lilac",
+      "kind": "outcome",
+      "groups": [
+        [
+          "child",
+          "nested runs"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "设置 experiment 与本地目录约定。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "setup",
+          "环境与 experiment"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "mlflow": "3.18.1",
+    "scikit-learn": "pip",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "mlflow-docs": {
+      "title": "MLflow Docs",
+      "url": "https://mlflow.org/docs/latest/index.html"
+    },
+    "mlflow-tracking": {
+      "title": "Tracking",
+      "url": "https://mlflow.org/docs/latest/tracking.html"
+    },
+    "mlflow-artifacts": {
+      "title": "Artifacts",
+      "url": "https://mlflow.org/docs/latest/tracking.html#logging-artifacts"
+    },
+    "mlflow-models": {
+      "title": "Models",
+      "url": "https://mlflow.org/docs/latest/models.html"
+    },
+    "mlflow-search": {
+      "title": "Search Runs",
+      "url": "https://mlflow.org/docs/latest/search-runs.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "log-artifact-text",
+      "domain": "artifacts",
+      "group": "files",
+      "level": "basic",
+      "title": "log_artifact 上传文本文件",
+      "goal": "把 fixtures 文本挂到 notes/ 产物路径。",
+      "result": {
+        "summary": "list_artifacts 可见 tmp_note.txt。",
+        "sample": "artifacts=['notes/tmp_note.txt']"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "mlflow"
+      ],
+      "run": "python examples/log_artifact_text.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "mlflow.log_artifact",
+          "text": "本地路径 → run artifact store。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "子目录",
+          "how": "改 artifact_path"
+        }
+      ],
+      "limits": "大文件会占磁盘。",
+      "refs": [
+        "mlflow-artifacts"
+      ],
+      "tags": [
+        "artifact"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/log_artifact_text.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import configure\nimport mlflow\n\ndef main():\n    configure()\n    mlflow.set_experiment(\"gallery-mlflow\")\n    out = Path(__file__).resolve().parents[1] / \"fixtures\" / \"tmp_note.txt\"\n    out.parent.mkdir(parents=True, exist_ok=True)\n    out.write_text(\"hello-mlflow\\n\", encoding=\"utf-8\")\n    with mlflow.start_run(run_name=\"artifact\") as run:\n        mlflow.log_artifact(str(out), artifact_path=\"notes\")\n        arts = mlflow.artifacts.list_artifacts(run_id=run.info.run_id, artifact_path=\"notes\")\n        names = [a.path for a in arts]\n        print(\"artifacts=\", names)\n        assert any(\"tmp_note.txt\" in n for n in names)\n    print(\"OK: log_artifact\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "log-dict-as-json-artifact",
+      "domain": "artifacts",
+      "group": "files",
+      "level": "basic",
+      "title": "log_dict 写成 JSON 产物",
+      "goal": "把 prompt 配置字典落成 config.json。",
+      "result": {
+        "summary": "artifact 列表含 config.json。",
+        "sample": "config.json"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "mlflow"
+      ],
+      "run": "python examples/log_dict_as_json_artifact.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "mlflow.log_dict",
+          "text": "字典 → JSON artifact。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "yaml",
+          "how": "改用 log_dict(..., 'cfg.yaml') 视版本支持"
+        }
+      ],
+      "limits": "键需可 JSON 序列化。",
+      "refs": [
+        "mlflow-artifacts"
+      ],
+      "tags": [
+        "json"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/log_dict_as_json_artifact.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import configure\nimport mlflow\n\ndef main():\n    configure()\n    mlflow.set_experiment(\"gallery-mlflow\")\n    with mlflow.start_run(run_name=\"dict-json\") as run:\n        mlflow.log_dict({\"prompt\": \"你好\", \"temp\": 0.2}, \"config.json\")\n        arts = mlflow.artifacts.list_artifacts(run_id=run.info.run_id)\n        print(\"artifacts=\", [a.path for a in arts])\n        assert any(a.path.endswith(\"config.json\") for a in arts)\n    print(\"OK: log_dict → config.json\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "nested-child-runs",
+      "domain": "nested",
+      "group": "child",
+      "level": "basic",
+      "title": "嵌套子 Run 扫超参",
+      "goal": "父 run 下开两个 nested child 记不同 lr。",
+      "result": {
+        "summary": "children 长度=2。",
+        "sample": "children=[id1,id2]"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "mlflow"
+      ],
+      "run": "python examples/nested_child_runs.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "nested=True",
+          "text": "子 run 挂在父 run 树下。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更多 lr",
+          "how": "扩展循环"
+        }
+      ],
+      "limits": "结束父 run 前勿手动结束子 run。",
+      "refs": [
+        "mlflow-tracking"
+      ],
+      "tags": [
+        "nested"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/nested_child_runs.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import configure\nimport mlflow\n\ndef main():\n    configure()\n    mlflow.set_experiment(\"gallery-mlflow\")\n    with mlflow.start_run(run_name=\"parent\") as parent:\n        mlflow.log_param(\"grid\", \"lr\")\n        child_ids = []\n        for lr in (0.1, 0.01):\n            with mlflow.start_run(run_name=f\"child-lr-{lr}\", nested=True) as child:\n                mlflow.log_param(\"lr\", lr)\n                mlflow.log_metric(\"score\", 1.0 - lr)\n                child_ids.append(child.info.run_id)\n        print(\"parent=\", parent.info.run_id)\n        print(\"children=\", child_ids)\n        assert len(child_ids) == 2\n    print(\"OK: nested child runs\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "search-runs-by-metric",
+      "domain": "query",
+      "group": "search",
+      "level": "basic",
+      "title": "search_runs 按指标排序",
+      "goal": "写入多条 acc 后 DESC 排序取最优。",
+      "result": {
+        "summary": "第一条 acc≥0.9。",
+        "sample": "metrics.acc 降序"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "mlflow"
+      ],
+      "run": "python examples/search_runs_by_metric.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "mlflow.search_runs",
+          "text": "返回 DataFrame，可 order_by metrics.*。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤",
+          "how": "filter_string=\"metrics.acc > 0.8\""
+        }
+      ],
+      "limits": "需 pandas。",
+      "refs": [
+        "mlflow-search"
+      ],
+      "tags": [
+        "search"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/search_runs_by_metric.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import configure\nimport mlflow\nfrom mlflow.tracking import MlflowClient\n\ndef main():\n    configure()\n    mlflow.set_experiment(\"gallery-mlflow-search\")\n    for i, acc in enumerate((0.7, 0.85, 0.92)):\n        with mlflow.start_run(run_name=f\"cand-{i}\"):\n            mlflow.log_metric(\"acc\", acc)\n            mlflow.log_param(\"i\", i)\n    exp = mlflow.get_experiment_by_name(\"gallery-mlflow-search\")\n    df = mlflow.search_runs(experiment_ids=[exp.experiment_id], order_by=[\"metrics.acc DESC\"], max_results=3)\n    print(df[[\"run_id\", \"metrics.acc\"]].to_string(index=False))\n    assert float(df.iloc[0][\"metrics.acc\"]) >= 0.9\n    print(\"OK: search_runs 按 metric 排序\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sklearn-autolog-tiny",
+      "domain": "artifacts",
+      "group": "model",
+      "level": "intermediate",
+      "title": "sklearn.autolog 自动记指标",
+      "goal": "Iris 上 LogisticRegression + autolog（不存大模型文件）。",
+      "result": {
+        "summary": "test score>0.8。",
+        "sample": "score≈0.9+"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "mlflow",
+        "scikit-learn"
+      ],
+      "run": "python examples/sklearn_autolog_tiny.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "mlflow.sklearn.autolog",
+          "text": "拟合过程自动 log 参数/指标。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "log_models=True",
+          "how": "会写入 model artifact，体积更大"
+        }
+      ],
+      "limits": "需 sklearn；关闭 log_models 以加快演示。",
+      "refs": [
+        "mlflow-models"
+      ],
+      "tags": [
+        "autolog",
+        "sklearn"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/sklearn_autolog_tiny.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"用 sklearn 小模型演示 mlflow.sklearn.autolog（不启 UI）。\"\"\"\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import configure\nimport mlflow\nimport mlflow.sklearn\nfrom sklearn.datasets import load_iris\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.model_selection import train_test_split\n\ndef main():\n    configure()\n    mlflow.set_experiment(\"gallery-mlflow-autolog\")\n    X, y = load_iris(return_X_y=True)\n    Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=0)\n    mlflow.sklearn.autolog(log_models=False)\n    with mlflow.start_run(run_name=\"iris-lr\") as run:\n        clf = LogisticRegression(max_iter=200)\n        clf.fit(Xtr, ytr)\n        score = float(clf.score(Xte, yte))\n        print(\"score=\", score)\n        print(\"run_id=\", run.info.run_id)\n        assert score > 0.8\n    print(\"OK: sklearn.autolog 记录指标\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "start-run-log-params",
+      "domain": "tracking",
+      "group": "params",
+      "level": "basic",
+      "title": "start_run 记录 param/metric",
+      "goal": "一次 run 写入学习率与 loss/acc。",
+      "result": {
+        "summary": "run_id 非空且 params 可读回。",
+        "sample": "params={'lr':'0.01','batch':'32'}"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "mlflow"
+      ],
+      "run": "python examples/start_run_log_params.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "mlflow.log_param",
+          "text": "参数以字符串形式持久化。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多 step",
+          "how": "对 log_metric 传入不同 step"
+        }
+      ],
+      "limits": "metric 名勿含空格。",
+      "refs": [
+        "mlflow-tracking"
+      ],
+      "tags": [
+        "params",
+        "metrics"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/start_run_log_params.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import configure\nimport mlflow\n\ndef main():\n    configure()\n    mlflow.set_experiment(\"gallery-mlflow\")\n    with mlflow.start_run(run_name=\"log-params\") as run:\n        mlflow.log_param(\"lr\", 0.01)\n        mlflow.log_param(\"batch\", 32)\n        mlflow.log_metric(\"loss\", 0.42)\n        mlflow.log_metric(\"acc\", 0.91, step=1)\n        print(\"run_id=\", run.info.run_id)\n        print(\"params=\", mlflow.get_run(run.info.run_id).data.params)\n    print(\"OK: start_run + log_param/metric\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tags-and-end-run",
+      "domain": "tracking",
+      "group": "run",
+      "level": "basic",
+      "title": "set_tags 并正常结束 Run",
+      "goal": "给 run 打 stage/owner 标签后退出 with 块。",
+      "result": {
+        "summary": "tags.stage=dev。",
+        "sample": "tags={'stage':'dev',...}"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "mlflow"
+      ],
+      "run": "python examples/tags_and_end_run.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "mlflow.set_tags",
+          "text": "标签便于 UI 过滤。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "动态标签",
+          "how": "按 git sha 写入"
+        }
+      ],
+      "limits": "系统标签以 mlflow. 开头勿覆盖。",
+      "refs": [
+        "mlflow-tracking"
+      ],
+      "tags": [
+        "tags"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/tags_and_end_run.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import configure\nimport mlflow\nfrom mlflow.tracking import MlflowClient\n\ndef main():\n    configure()\n    mlflow.set_experiment(\"gallery-mlflow\")\n    with mlflow.start_run(run_name=\"tags\") as run:\n        mlflow.set_tags({\"stage\": \"dev\", \"owner\": \"gallery\"})\n        rid = run.info.run_id\n    client = MlflowClient()\n    data = client.get_run(rid).data\n    print(\"tags=\", data.tags)\n    assert data.tags.get(\"stage\") == \"dev\"\n    print(\"OK: set_tags + end_run\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tracking-uri-file-store",
+      "domain": "tracking",
+      "group": "uri",
+      "level": "basic",
+      "title": "设置本地 file store Tracking URI",
+      "goal": "MLFLOW_ALLOW_FILE_STORE=true + file:///fixtures/mlruns（MLflow 3）。",
+      "result": {
+        "summary": "uri 以 file: 开头。",
+        "sample": "tracking_uri=file:///.../mlruns"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "mlflow"
+      ],
+      "run": "python examples/tracking_uri_file_store.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "MLFLOW_ALLOW_FILE_STORE",
+          "text": "MLflow 3 默认禁用 FileStore，需显式允许。"
+        },
+        {
+          "target": "mlflow.set_tracking_uri",
+          "text": "file URI 本地落盘，无需 Tracking Server。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改用 sqlite",
+          "how": "export MLFLOW_GALLERY_BACKEND=sqlite"
+        }
+      ],
+      "limits": "不启动 mlflow ui。",
+      "refs": [
+        "mlflow-tracking"
+      ],
+      "tags": [
+        "tracking"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机 file store 实跑通过",
+        "evidence": "reports/logs/tracking_uri_file_store.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"演示本地 file store Tracking URI（MLflow 3 需 ALLOW_FILE_STORE）。\"\"\"\nimport os\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import STORE_DIR, configure\nimport mlflow\n\n\ndef main():\n    os.environ[\"MLFLOW_GALLERY_BACKEND\"] = \"file\"\n    uri = configure()\n    print(\"tracking_uri=\", uri)\n    print(\"allow_file_store=\", os.environ.get(\"MLFLOW_ALLOW_FILE_STORE\"))\n    assert uri.startswith(\"file:\")\n    assert STORE_DIR.exists()\n    assert mlflow.get_tracking_uri().startswith(\"file:\")\n    print(\"OK: 本地 file store Tracking URI 生效\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

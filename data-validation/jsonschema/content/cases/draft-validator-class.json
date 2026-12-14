@@ -1,0 +1,46 @@
+{
+  "id": "draft-validator-class",
+  "domain": "validate-data",
+  "group": "draft",
+  "level": "basic",
+  "title": "Draft202012Validator：编译一次 Schema，is_valid / validate 复用",
+  "goal": "显式选用 Draft 2020-12 的 Validator 类，对多份实例做 is_valid 判断与 validate 抛错。",
+  "result": {
+    "summary": "合法 score 通过 is_valid；120 超出 maximum；同一 Validator 可批量复用。",
+    "sample": "Validator 类: Draft202012Validator\n== is_valid ==\n合法: True 非法: False\n== validate 抛错 ==\n异常类型: ValidationError | 120 is greater than the maximum of 100\n== 同一 Validator 复用 ==\n批量结果: [True, True, True]\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": ["pip install jsonschema==4.26.0"],
+    "env": [],
+    "files": []
+  },
+  "packages": ["jsonschema"],
+  "run": "python examples/draft_validator_class.py",
+  "input": "无；Schema 含 $schema draft/2020-12。",
+  "explain": [
+    {
+      "target": "Draft202012Validator(SCHEMA)",
+      "text": "把 Schema 编译成可复用对象；热路径上比反复调用 validate() 更合适。"
+    },
+    {
+      "target": "is_valid",
+      "text": "返回 bool，不抛异常；适合过滤/门禁。需要细节时用 validate 或 iter_errors。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改用 Draft-07",
+      "how": "换成 Draft7Validator，并把 $schema 改为 http://json-schema.org/draft-07/schema#。"
+    }
+  ],
+  "limits": "未声明 $schema 时 validate() 会按实现默认 Draft 推断；生产建议显式指定 Validator 类。",
+  "refs": ["jsonschema-docs", "jsonschema-validate", "json-schema-org"],
+  "tags": ["Draft202012Validator", "is_valid", "Draft"],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
+  },
+  "related": ["validate-dict-basic", "iter-all-errors", "check-schema-itself"]
+}

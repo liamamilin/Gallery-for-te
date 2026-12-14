@@ -1,0 +1,72 @@
+{
+  "id": "send-map-reduce",
+  "domain": "workflows",
+  "group": "parallel",
+  "level": "standard",
+  "title": "对主题列表动态 Send 并行生成并 reducer 合并后选优",
+  "goal": "运行时按 topics 长度 fan-out 多个 worker；用 Annotated list + operator.add 合并 jokes，再选出 best_joke。演示 LangGraph Send map-reduce，而非固定多出边。",
+  "result": {
+    "summary": "jokes 长度等于主题数，并打印一条 best_joke。",
+    "sample": "jokes_len=3\\n- 猫为什么上网？因为抓包。\\n- 狗写代码总过不了 review：太爱咬人。\\n- 鱼学游泳？它说：我已经在生产环境了。\\nbest_joke=猫为什么上网？因为抓包。"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -U 'langgraph>=1.3,<2'"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "langgraph"
+  ],
+  "run": "python examples/send_map_reduce.py",
+  "input": "默认 topics=['猫','狗','鱼']；无交互、无 Key。",
+  "explain": [
+    {
+      "target": "Send",
+      "text": "条件边函数返回 [Send('generate_joke', {topic})] 列表，在同一 super-step 动态启动多个 worker。"
+    },
+    {
+      "target": "reducer",
+      "text": "jokes: Annotated[list[str], operator.add]；并行写同一 key 必须 reducer，否则 InvalidUpdateError。"
+    },
+    {
+      "target": "WorkerState",
+      "text": "Send 的 payload 可以是局部 schema（仅 topic），不必等于 OverallState。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "换成真实生成模型",
+      "how": "在 generate_joke 内调用 chat model；保留 Send + reducer 结构。"
+    },
+    {
+      "change": "改选优规则",
+      "how": "pick_best 改为按评分字段或外部评委节点。"
+    }
+  ],
+  "limits": "本例用查表 mock，不冒充模型端到端；并行写非 reducer 字段仍会冲突。固定边并行见 graph-parallel-join。",
+  "refs": [
+    "langgraph",
+    "graph-api",
+    "send-command",
+    "workflows-agents"
+  ],
+  "tags": [
+    "Send",
+    "map-reduce",
+    "reducer",
+    "并行",
+    "StateGraph"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "local",
+    "note": "无模型；Send + reducer 通过"
+  },
+  "related": [
+    "graph-parallel-join",
+    "basic-linear-workflow"
+  ]
+}

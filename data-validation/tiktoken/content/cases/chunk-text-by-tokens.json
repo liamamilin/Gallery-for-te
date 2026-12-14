@@ -1,0 +1,74 @@
+{
+  "id": "chunk-text-by-tokens",
+  "domain": "budget",
+  "group": "chunk",
+  "level": "advanced",
+  "title": "按 token 数切块（带重叠），保证不劈开 UTF-8 字符",
+  "goal": "把长文本按 token 窗口切成带重叠的块，切点只落在字符边界上，无重叠时拼接可还原原文。",
+  "result": {
+    "summary": "136 字符 / 135 tokens 的文本以 max_tokens=24、overlap=4 切成 7 块；每块都是完整字符，overlap=0 时拼接等于原文。",
+    "sample": "#0 tokens[0:23] 切片=23 重新编码=23  '第一章 为什么要按 token 切块。大模型的上下文'\n#1 tokens[19:43] 切片=24 重新编码=24  '的上下文窗口以 token 计量，…'\noverlap=0 时 6 块，拼接后与原文完全一致"
+  },
+  "setup": {
+    "python": ">=3.9",
+    "install": [
+      "pip install -U tiktoken"
+    ],
+    "env": [
+      "首次加载每个编码需联网下载 BPE 文件，之后读本地缓存（见「运行环境与缓存」案例）"
+    ],
+    "files": []
+  },
+  "packages": [
+    "tiktoken"
+  ],
+  "run": "python examples/chunk_text_by_tokens.py",
+  "input": "一段约 136 字符的中文说明（含英文与 🙂🙂）。",
+  "explain": [
+    {
+      "target": "ok = [not (0x80 <= p[0] < 0xC0) for p in pieces] + [True]",
+      "text": "第 i 个 token 的首字节若是 UTF-8 续字节，则在它前面切会劈开字符；据此得到所有合法切点。"
+    },
+    {
+      "target": "while end > start and not ok[end]: end -= 1",
+      "text": "窗口末端若不是合法切点，向前回退到最近的字符边界。"
+    },
+    {
+      "target": "nxt = max(end - overlap, start + 1)",
+      "text": "下一块起点回退 overlap 个 token，并保证必须前进，再前移到合法切点。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "调整块大小与重叠",
+      "how": "改 max_tokens、overlap；overlap 必须小于 max_tokens。"
+    },
+    {
+      "change": "按句子切更自然",
+      "how": "先用标点或段落切分，再用本函数处理超长句。"
+    }
+  ],
+  "limits": "token 窗口切块可能切在词中间；块文本单独重新编码的 token 数在本样例与切片数一致，但一般不保证（BPE 合并可能不同）。需要硬预算时请对每块重新计数复核。",
+  "refs": [
+    "tiktoken-core"
+  ],
+  "tags": [
+    "切块",
+    "chunk",
+    "重叠",
+    "overlap",
+    "UTF-8 边界",
+    "RAG",
+    "decode_tokens_bytes"
+  ],
+  "kind": "工程实践",
+  "verification": {
+    "status": "local",
+    "note": "2026-12-14 本机 Python 3.10.13 + tiktoken 0.14.0 实跑通过，exit 0。",
+    "evidence": "7 块（max_tokens=24, overlap=4），各块切片数 ≤ 24 且无 U+FFFD；重新编码计数与切片一致；overlap=0 拼接等于原文"
+  },
+  "related": [
+    "truncate-to-budget",
+    "batch-count-documents"
+  ]
+}

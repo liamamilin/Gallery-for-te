@@ -1,0 +1,57 @@
+{
+  "id": "error-retry-backoff",
+  "domain": "reliability",
+  "group": "retry",
+  "level": "standard",
+  "title": "模拟 429 后指数退避重试",
+  "goal": "MockTransport 前两次返回 429，客户端循环退避后第三次成功。",
+  "result": {
+    "summary": "第三次拿到 ok-after-retry。",
+    "sample": "attempt=3 reply=ok-after-retry"
+  },
+  "setup": {
+    "python": ">=3.11",
+    "install": [
+      "pip install -r requirements.txt"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "openai",
+    "httpx"
+  ],
+  "run": "python examples/error_retry_backoff.py",
+  "input": "无；内置 Mock 429。",
+  "explain": [
+    {
+      "target": "RateLimitError",
+      "text": "捕获 SDK 异常后 sleep 再重试；生产可接 Retry-After。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改最大次数",
+      "how": "调整 max_retries 与 delay。"
+    }
+  ],
+  "limits": "这是可控 Mock，不是真实 OpenAI 429 流量验证。",
+  "refs": [
+    "error-codes",
+    "python-sdk"
+  ],
+  "tags": [
+    "retry",
+    "429",
+    "backoff"
+  ],
+  "kind": "官方能力",
+  "verification": {
+    "status": "mock",
+    "note": "故意 Mock 429",
+    "evidence": "reports/logs/error_retry_backoff.log"
+  },
+  "related": [
+    "chat-basic-completion"
+  ]
+}
