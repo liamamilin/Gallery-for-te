@@ -9,7 +9,7 @@
 
 ## 工具与结构化
 - ✅ Function / Tool Calling 两轮 → `tools-function-calling`
-- ✅ `response_format=json_object` → `structured-json-schema`
+- ✅ `response_format=json_object` → `structured-json-object`
 - ⬜ 严格 `json_schema` + strict（依赖云端模型能力）
 
 ## 向量与多模态

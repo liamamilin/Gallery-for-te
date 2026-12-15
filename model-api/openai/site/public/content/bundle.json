@@ -527,12 +527,12 @@
       "verification_status": "mock"
     },
     {
-      "id": "structured-json-schema",
+      "id": "structured-json-object",
       "domain": "tools",
       "group": "json",
       "level": "standard",
       "title": "response_format=json_object 解析结构化天气",
-      "goal": "要求模型只输出 JSON，用 json.loads 得到 city/temp/unit。",
+      "goal": "用 response_format=json_object 让模型输出可 json.loads 的对象（非严格 json_schema）。",
       "result": {
         "summary": "解析后的 dict。",
         "sample": "{\"city\":\"杭州\",\"temp\":26,\"unit\":\"C\"}"
@@ -552,7 +552,7 @@
       "packages": [
         "openai"
       ],
-      "run": "python examples/structured_json_schema.py",
+      "run": "python examples/structured_json_object.py",
       "input": "系统约束 JSON 键；用户提供杭州 26℃。",
       "explain": [
         {
@@ -579,7 +579,7 @@
       "verification": {
         "status": "local",
         "note": "2026-12-14 Ollama 返回可解析 JSON",
-        "evidence": "reports/logs/structured_json_schema.log"
+        "evidence": "reports/logs/structured_json_object.log"
       },
       "related": [
         "tools-function-calling"
@@ -647,7 +647,7 @@
         "evidence": "reports/logs/tools_function_calling.log"
       },
       "related": [
-        "structured-json-schema"
+        "structured-json-object"
       ],
       "code": "#!/usr/bin/env python3\n\"\"\"Tool / Function Calling：模型选择 get_weather(city)，本地执行后再二次补全。\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import make_client, chat_model, message_text\n\nTOOLS = [\n    {\n        \"type\": \"function\",\n        \"function\": {\n            \"name\": \"get_weather\",\n            \"description\": \"查询城市当前天气\",\n            \"parameters\": {\n                \"type\": \"object\",\n                \"properties\": {\"city\": {\"type\": \"string\", \"description\": \"城市名\"}},\n                \"required\": [\"city\"],\n            },\n        },\n    }\n]\n\ndef get_weather(city: str) -> dict:\n    return {\"city\": city, \"temp_c\": 26, \"cond\": \"晴\"}\n\ndef main() -> None:\n    client, mode = make_client()\n    model = chat_model()\n    print(f\"[mode={mode}] model={model}\")\n    messages = [{\"role\": \"user\", \"content\": \"杭州现在天气怎么样？请调用工具查询。\"}]\n    first = client.chat.completions.create(\n        model=model,\n        messages=messages,\n        tools=TOOLS,\n        tool_choice=\"auto\",\n        max_tokens=256,\n        temperature=0,\n    )\n    msg = first.choices[0].message\n    tool_calls = msg.tool_calls or []\n    print(\"tool_calls:\", tool_calls)\n    if not tool_calls:\n        # 部分本地模型不返回 tool_calls：仍断言 SDK 调用成功，记为可观察失败点\n        text = message_text(msg)\n        print(\"no tool_calls; assistant text:\", text[:300])\n        print(\"PARTIAL: 网关未返回 tool_calls（常见于部分本地模型）\")\n        return\n\n    messages.append(msg.model_dump(exclude_none=True))\n    for call in tool_calls:\n        args = json.loads(call.function.arguments or \"{}\")\n        result = get_weather(**args)\n        print(\"tool result:\", result)\n        messages.append(\n            {\n                \"role\": \"tool\",\n                \"tool_call_id\": call.id,\n                \"content\": json.dumps(result, ensure_ascii=False),\n            }\n        )\n    second = client.chat.completions.create(model=model, messages=messages, max_tokens=256, temperature=0)\n    final = message_text(second.choices[0].message)\n    print(\"final:\", final[:500])\n    assert \"杭州\" in final or \"26\" in final or mode == \"mock\"\n    print(\"OK: function calling 两轮补全完成\")\n\nif __name__ == \"__main__\":\n    main()\n",
       "verification_status": "local"

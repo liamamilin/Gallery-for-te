@@ -32,7 +32,7 @@ python examples/embeddings_cosine_similarity.py
 | `chat-basic-completion` | Chat Completions |
 | `chat-stream-tokens` | 流式 token |
 | `tools-function-calling` | Function calling |
-| `structured-json-schema` | json_object |
+| `structured-json-object` | json_object |
 | `embeddings-cosine-similarity` | 嵌入相似度 |
 | `vision-describe-local-image` | 本地图 Vision |
 | `error-retry-backoff` | 429 退避（Mock） |

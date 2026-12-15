@@ -22,7 +22,7 @@
 
 ## data-collator-completion
 
-- 状态：`local`
+- 状态：`external`
 - 命令：`python3 examples/data_collator_completion.py`
 - 退出码：0
 - 日志：`reports/logs/data_collator_completion.log`

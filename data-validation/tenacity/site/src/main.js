@@ -69,22 +69,20 @@ function vStatus(c) {
 
 function verificationBadge(c) {
   const v = vStatus(c);
-  const label =
-    v === "local"
-      ? "本地已跑通"
-      : v === "mock"
-        ? "本地模拟 · 已跑通"
-        : v === "partial"
-          ? "部分验证"
-          : v === "external"
-            ? "需 API · 未端到端实测"
-            : "未验证";
+  const labels = {
+    local: "本地已跑通",
+    external: "需 API · 未端到端实测",
+    partial: "部分验证",
+    mock: "模拟验证",
+    unverified: "未验证",
+  };
+  const label = labels[v] || "未验证";
   return `<span class="badge ${escapeHtml(v)}">${label}</span>`;
 }
 
 function levelBadge(level) {
   if (!level) return "";
-  const map = { basic: "基础", standard: "标准", variant: "变体", advanced: "进阶" };
+  const map = { basic: "基础", standard: "标准", intermediate: "中级", variant: "变体", advanced: "进阶" };
   return `<span class="badge">${map[level] || level}</span>`;
 }
 
@@ -96,7 +94,7 @@ function shell(content, { active } = {}) {
         <a class="brand-mark" href="#/">${escapeHtml((state.bundle?.title || "Operation Gallery").replace(/ Gallery.*/, ""))} <span>Gallery</span></a>
         <nav class="nav-links">
           <a href="#/" class="${current === "home" ? "is-active" : ""}">首页</a>
-          <a href="#/common" class="${state.route.domainId === "common" ? "is-active" : ""}">通用操作</a>
+          ${state.bundle?.taxonomy?.some((d) => d.id === "common") && casesForDomain("common").length ? `<a href="#/common" class="${state.route.domainId === "common" ? "is-active" : ""}">通用操作</a>` : ""}
           <a href="#/search?q=" class="${current === "search" ? "is-active" : ""}">搜索</a>
         </nav>
       </div>

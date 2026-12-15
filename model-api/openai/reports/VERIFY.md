@@ -19,7 +19,7 @@
 | chat-basic-completion | local | 非空文本（reasoning 回退） |
 | chat-stream-tokens | local | 流式汇总非空 |
 | tools-function-calling | local | tool_calls + 两轮补全 |
-| structured-json-schema | local | 解析 city/temp/unit |
+| structured-json-object | local | 解析 city/temp/unit |
 | embeddings-cosine-similarity | local | 同义 0.80 > 无关 0.59 |
 | vision-describe-local-image | local | 「纯红色背景图」 |
 | error-retry-backoff | mock | 故意 Mock 429 |
