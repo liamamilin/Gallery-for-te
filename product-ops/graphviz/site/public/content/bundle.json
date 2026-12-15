@@ -1,0 +1,647 @@
+{
+  "generated": true,
+  "title": "Graphviz Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "basic",
+      "name": "基础图",
+      "description": "Digraph 节点边。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "digraph",
+          "有向图"
+        ],
+        [
+          "attrs",
+          "属性"
+        ]
+      ]
+    },
+    {
+      "id": "layout",
+      "name": "布局",
+      "description": "rankdir / subgraph / unflatten-like。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "rank",
+          "方向"
+        ],
+        [
+          "cluster",
+          "子图"
+        ],
+        [
+          "unflatten",
+          "展开布局"
+        ]
+      ]
+    },
+    {
+      "id": "render",
+      "name": "渲染",
+      "description": "输出 SVG/PNG/DOT。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "svg",
+          "SVG"
+        ],
+        [
+          "png",
+          "PNG"
+        ],
+        [
+          "source",
+          "DOT 源"
+        ]
+      ]
+    },
+    {
+      "id": "labels",
+      "name": "标签",
+      "description": "HTML-like 标签。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "html",
+          "HTML 标签"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "graphviz": ">=0.20",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "gv-docs": {
+      "title": "graphviz Python",
+      "url": "https://graphviz.readthedocs.io/"
+    },
+    "gv-attrs": {
+      "title": "Attributes",
+      "url": "https://graphviz.org/doc/info/attrs.html"
+    },
+    "gv-dot": {
+      "title": "DOT language",
+      "url": "https://graphviz.org/doc/info/lang.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "digraph-nodes-edges",
+      "domain": "basic",
+      "group": "digraph",
+      "level": "basic",
+      "title": "Digraph 添加节点与边",
+      "goal": "A→B→C 并打印 source。",
+      "result": {
+        "summary": "DOT 含边。",
+        "sample": "A -> B"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/digraph_nodes_edges.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Digraph.edge",
+          "text": "有向边。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "节点",
+          "how": "加更多 edge"
+        }
+      ],
+      "limits": "需 graphviz 包。",
+      "refs": [
+        "gv-docs"
+      ],
+      "tags": [
+        "digraph"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（需系统 graphviz 引擎；缺则 SKIP）",
+        "evidence": "reports/logs/digraph_nodes_edges.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nOUT = Path(__file__).resolve().parents[1] / \"fixtures\" / \"out\"\nOUT.mkdir(parents=True, exist_ok=True)\ndef require_engine():\n    import graphviz\n    try:\n        graphviz.version()\n    except Exception as e:\n        print(\"SKIP: graphviz system engine missing:\", e)\n        return False\n    return True\n\ndef main():\n    import graphviz\n    g = graphviz.Digraph(\"G\")\n    g.edge(\"A\", \"B\")\n    g.edge(\"B\", \"C\")\n    print(g.source)\n    assert \"A -> B\" in g.source\n    print(\"OK: digraph\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "html-like-labels",
+      "domain": "labels",
+      "group": "html",
+      "level": "intermediate",
+      "title": "HTML-like 节点标签",
+      "goal": "用 <> 标签表格式标签。",
+      "result": {
+        "summary": "源含 TABLE。",
+        "sample": "<TABLE>"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/html_like_labels.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "label=<...>",
+          "text": "HTML-like 标签。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "单元格",
+          "how": "加 TR/TD"
+        }
+      ],
+      "limits": "需严格尖括号语法。",
+      "refs": [
+        "gv-attrs"
+      ],
+      "tags": [
+        "html"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（需系统 graphviz 引擎；缺则 SKIP）",
+        "evidence": "reports/logs/html_like_labels.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import graphviz\n    g = graphviz.Digraph()\n    g.node(\"n\", label=\"<<TABLE><TR><TD>Hi</TD></TR></TABLE>>\")\n    print(g.source)\n    assert \"TABLE\" in g.source\n    print(\"OK: html label\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "layout-attrs-unflatten",
+      "domain": "layout",
+      "group": "unflatten",
+      "level": "intermediate",
+      "title": "用布局属性近似 unflatten",
+      "goal": "LR + newrank + constraint=false 展开长链。",
+      "result": {
+        "summary": "DOT 含 newrank 与跨边 constraint=false。",
+        "sample": "rankdir=LR newrank=true"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/layout_attrs_unflatten.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "newrank / constraint",
+          "text": "不调用 unflatten 命令行，用属性控制细长图展开。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "链长",
+          "how": "调整 range(8)"
+        }
+      ],
+      "limits": "属性近似，非 graphviz unflatten 工具本身。",
+      "refs": [
+        "gv-attrs"
+      ],
+      "tags": [
+        "layout",
+        "unflatten"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/layout_attrs_unflatten.log"
+      },
+      "related": [
+        "rankdir-lr-layout"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"用 rankdir/newrank/constraint 属性近似 unflatten 展开长链。\"\"\"\n\n\ndef main():\n    import graphviz\n    g = graphviz.Digraph(\"wide\")\n    g.graph_attr.update(rankdir=\"LR\", newrank=\"true\", splines=\"ortho\")\n    nodes = [f\"n{i}\" for i in range(8)]\n    for n in nodes:\n        g.node(n, shape=\"box\")\n    for a, b in zip(nodes, nodes[1:]):\n        g.edge(a, b, constraint=\"true\")\n    g.edge(\"n0\", \"n4\", style=\"dashed\", constraint=\"false\", label=\"skip\")\n    src = g.source\n    print(\"source=\")\n    print(src)\n    assert \"newrank\" in src and \"constraint\" in src\n    print(\"OK: layout attrs unflatten-like\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "node-edge-attributes",
+      "domain": "basic",
+      "group": "attrs",
+      "level": "basic",
+      "title": "设置节点形状与边颜色",
+      "goal": "node shape=box，edge color=blue。",
+      "result": {
+        "summary": "属性写入 DOT。",
+        "sample": "shape=box"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/node_edge_attributes.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "node/edge attrs",
+          "text": "字典式属性。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "颜色",
+          "how": "改 color"
+        }
+      ],
+      "limits": "属性名需合法。",
+      "refs": [
+        "gv-attrs"
+      ],
+      "tags": [
+        "attrs"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（需系统 graphviz 引擎；缺则 SKIP）",
+        "evidence": "reports/logs/node_edge_attributes.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import graphviz\n    g = graphviz.Digraph()\n    g.node(\"A\", shape=\"box\", style=\"filled\", fillcolor=\"lightgrey\")\n    g.edge(\"A\", \"B\", color=\"blue\", label=\"go\")\n    print(g.source)\n    assert \"shape=box\" in g.source or 'shape=\"box\"' in g.source or \"shape = box\" in g.source.replace(\" \", \"\")\n    print(\"OK: attrs\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pipe-dot-bytes",
+      "domain": "render",
+      "group": "svg",
+      "level": "advanced",
+      "title": "pipe 获取渲染字节流",
+      "goal": "format=plain 或 svg 的 pipe()。",
+      "result": {
+        "summary": "返回 bytes/str 或 SKIP。",
+        "sample": "b'...'"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/pipe_dot_bytes.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "pipe",
+          "text": "不写文件拿输出。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "format",
+          "how": "svg/png"
+        }
+      ],
+      "limits": "需系统引擎。",
+      "refs": [
+        "gv-docs"
+      ],
+      "tags": [
+        "pipe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（需系统 graphviz 引擎；缺则 SKIP）",
+        "evidence": "reports/logs/pipe_dot_bytes.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nOUT = Path(__file__).resolve().parents[1] / \"fixtures\" / \"out\"\nOUT.mkdir(parents=True, exist_ok=True)\ndef require_engine():\n    import graphviz\n    try:\n        graphviz.version()\n    except Exception as e:\n        print(\"SKIP: graphviz system engine missing:\", e)\n        return False\n    return True\n\ndef main():\n    import graphviz\n    if not require_engine():\n        return 0\n    g = graphviz.Digraph()\n    g.edge(\"a\", \"b\")\n    data = g.pipe(format=\"svg\")\n    print(\"type=\", type(data), \"n=\", len(data))\n    assert data and (b\"svg\" in data.lower() or \"svg\" in str(data).lower())\n    print(\"OK: pipe\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rankdir-lr-layout",
+      "domain": "layout",
+      "group": "rank",
+      "level": "basic",
+      "title": "rankdir=LR 左右布局",
+      "goal": "图属性 rankdir=LR。",
+      "result": {
+        "summary": "源含 rankdir。",
+        "sample": "rankdir=LR"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/rankdir_lr_layout.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "graph_attr",
+          "text": "影响整体布局方向。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "方向",
+          "how": "TB/BT/RL"
+        }
+      ],
+      "limits": "最终几何由引擎决定。",
+      "refs": [
+        "gv-attrs"
+      ],
+      "tags": [
+        "rankdir"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（需系统 graphviz 引擎；缺则 SKIP）",
+        "evidence": "reports/logs/rankdir_lr_layout.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import graphviz\n    g = graphviz.Digraph(graph_attr={\"rankdir\": \"LR\"})\n    g.edges([(\"1\", \"2\"), (\"2\", \"3\")])\n    print(g.source)\n    assert \"LR\" in g.source\n    print(\"OK: rankdir\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "render-png-file",
+      "domain": "render",
+      "group": "png",
+      "level": "basic",
+      "title": "渲染 Digraph 为 PNG 文件",
+      "goal": "写出 fixtures/out/render_png.png。",
+      "result": {
+        "summary": "生成非空 PNG；无系统引擎则 SKIP。",
+        "sample": "out=.../render_png.png"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "系统安装 Graphviz（dot）"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/render_png_file.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Digraph.render(format='png')",
+          "text": "调用系统 dot 写出位图。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "输出路径",
+          "how": "改 OUT / 文件名"
+        }
+      ],
+      "limits": "无系统 Graphviz 时诚实 SKIP。",
+      "refs": [
+        "gv-docs"
+      ],
+      "tags": [
+        "PNG",
+        "render"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/render_png_file.log"
+      },
+      "related": [
+        "render-svg-file"
+      ],
+      "code": "#!/usr/bin/env python3\n\"\"\"将 Digraph render 为 PNG，写入 fixtures/out。\"\"\"\nfrom pathlib import Path\n\nOUT = Path(__file__).resolve().parents[1] / \"fixtures\" / \"out\"\nOUT.mkdir(parents=True, exist_ok=True)\n\n\ndef require_engine():\n    import graphviz\n    try:\n        graphviz.version()\n    except Exception as e:\n        print(\"SKIP: graphviz system engine missing:\", e)\n        return False\n    return True\n\n\ndef main():\n    import graphviz\n    if not require_engine():\n        return 0\n    g = graphviz.Digraph(format=\"png\")\n    g.node(\"A\", \"Start\")\n    g.node(\"B\", \"End\")\n    g.edge(\"A\", \"B\")\n    out = g.render(filename=str(OUT / \"render_png\"), cleanup=True)\n    p = Path(out)\n    print(\"out=\", out)\n    print(\"size=\", p.stat().st_size if p.exists() else 0)\n    assert p.exists() and p.stat().st_size > 0\n    print(\"OK: render png\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "render-svg-file",
+      "domain": "render",
+      "group": "svg",
+      "level": "intermediate",
+      "title": "render 输出 SVG 文件",
+      "goal": "渲染到 fixtures/out/simple.svg。",
+      "result": {
+        "summary": "生成 SVG 或诚实 SKIP。",
+        "sample": "simple.svg"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/out/"
+        ]
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/render_svg_file.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Digraph.render",
+          "text": "调用系统 dot。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "format",
+          "how": "png/pdf"
+        }
+      ],
+      "limits": "需安装 graphviz 系统包。",
+      "refs": [
+        "gv-docs"
+      ],
+      "tags": [
+        "render"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（需系统 graphviz 引擎；缺则 SKIP）",
+        "evidence": "reports/logs/render_svg_file.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nOUT = Path(__file__).resolve().parents[1] / \"fixtures\" / \"out\"\nOUT.mkdir(parents=True, exist_ok=True)\ndef require_engine():\n    import graphviz\n    try:\n        graphviz.version()\n    except Exception as e:\n        print(\"SKIP: graphviz system engine missing:\", e)\n        return False\n    return True\n\ndef main():\n    import graphviz\n    if not require_engine():\n        return 0\n    g = graphviz.Digraph(format=\"svg\")\n    g.edge(\"start\", \"end\")\n    out = g.render(filename=str(OUT / \"simple\"), cleanup=True)\n    print(\"out=\", out)\n    assert Path(out).exists()\n    print(\"OK: render svg\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "source-from-dot-string",
+      "domain": "render",
+      "group": "source",
+      "level": "basic",
+      "title": "Source 从 DOT 字符串构建",
+      "goal": "graphviz.Source 解析并打印。",
+      "result": {
+        "summary": "Source 可用。",
+        "sample": "hello"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/source_from_dot_string.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Source",
+          "text": "已有 DOT 文本时用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "DOT",
+          "how": "改节点名"
+        }
+      ],
+      "limits": "语法错误会在 render 时暴露。",
+      "refs": [
+        "gv-dot"
+      ],
+      "tags": [
+        "source"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（需系统 graphviz 引擎；缺则 SKIP）",
+        "evidence": "reports/logs/source_from_dot_string.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import graphviz\n    src = graphviz.Source(\"digraph { hello -> world }\")\n    print(src.source)\n    assert \"hello\" in src.source\n    print(\"OK: Source\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "subgraph-cluster",
+      "domain": "layout",
+      "group": "cluster",
+      "level": "intermediate",
+      "title": "cluster 子图分组",
+      "goal": "cluster_0 包裹两个节点。",
+      "result": {
+        "summary": "subgraph cluster。",
+        "sample": "subgraph cluster_0"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "graphviz"
+      ],
+      "run": "python examples/subgraph_cluster.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "subgraph",
+          "text": "名称以 cluster 开头可画框。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "标签",
+          "how": "subgraph attr label"
+        }
+      ],
+      "limits": "嵌套层数过多可读性差。",
+      "refs": [
+        "gv-dot"
+      ],
+      "tags": [
+        "cluster"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（需系统 graphviz 引擎；缺则 SKIP）",
+        "evidence": "reports/logs/subgraph_cluster.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import graphviz\n    g = graphviz.Digraph()\n    with g.subgraph(name=\"cluster_0\") as c:\n        c.attr(label=\"group\")\n        c.node(\"A\")\n        c.node(\"B\")\n        c.edge(\"A\", \"B\")\n    g.edge(\"B\", \"C\")\n    print(g.source)\n    assert \"cluster_0\" in g.source\n    print(\"OK: cluster\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

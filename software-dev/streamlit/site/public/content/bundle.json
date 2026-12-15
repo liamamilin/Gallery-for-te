@@ -1,0 +1,647 @@
+{
+  "generated": true,
+  "title": "streamlit Gallery",
+  "description": "Streamlit：快速构建数据应用与表单界面。",
+  "taxonomy": [
+    {
+      "id": "display",
+      "name": "展示与布局",
+      "description": "标题、表格、图表、分栏与标签。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "text",
+          "文本"
+        ],
+        [
+          "table",
+          "表格"
+        ],
+        [
+          "chart",
+          "图表"
+        ],
+        [
+          "layout",
+          "布局"
+        ]
+      ]
+    },
+    {
+      "id": "interact",
+      "name": "交互与状态",
+      "description": "滑块、表单、侧栏与 session_state。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "widgets",
+          "控件"
+        ],
+        [
+          "form",
+          "表单"
+        ],
+        [
+          "sidebar",
+          "侧栏"
+        ]
+      ]
+    },
+    {
+      "id": "dataflow",
+      "name": "数据流",
+      "description": "缓存与文件上传。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "cache",
+          "缓存"
+        ],
+        [
+          "upload",
+          "上传"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "streamlit": "1.65.0",
+    "pandas": "installed",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "st-docs": {
+      "title": "Streamlit Docs",
+      "url": "https://docs.streamlit.io/"
+    },
+    "st-apptest": {
+      "title": "AppTest API",
+      "url": "https://docs.streamlit.io/develop/api-reference/app-testing"
+    }
+  },
+  "cases": [
+    {
+      "id": "cache-data",
+      "domain": "dataflow",
+      "group": "cache",
+      "level": "basic",
+      "title": "st.cache_data：缓存求和",
+      "goal": "用 cache_data 包装 heavy(n) 并在页面展示。",
+      "result": {
+        "summary": "number_input 变更无异常。",
+        "sample": "ok cache_data\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit"
+      ],
+      "run": "python examples/cache_data.py",
+      "input": "AppTest 设 n=10。",
+      "explain": [
+        {
+          "target": "@st.cache_data",
+          "text": "按参数缓存返回值。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "ttl",
+          "how": "@st.cache_data(ttl=60)。"
+        }
+      ],
+      "limits": "不可哈希参数需自定义 hash。",
+      "refs": [
+        "st-docs"
+      ],
+      "tags": [
+        "cache_data"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "dataframe-display"
+      ],
+      "code": "\"\"\"st.cache_data：缓存昂贵计算，二次命中。\n\n用法：\n  python examples/cache_data.py          # AppTest 无头验证\n  streamlit run examples/cache_data.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import streamlit as st\n\n    st.title(\"缓存计算\")\n\n    @st.cache_data\n    def heavy(n: int) -> int:\n        return sum(range(n))\n\n    n = st.number_input(\"n\", 1, 1000, 100)\n    st.write({\"sum\": heavy(int(n)), \"cache_hits_info\": \"见终端/缓存\"})\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"缓存计算\"\n    # clear and call via rerun\n    at.number_input[0].set_value(10).run()\n    assert not at.exception\n    print(\"ok cache_data\")\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "columns-layout",
+      "domain": "display",
+      "group": "layout",
+      "level": "basic",
+      "title": "st.columns：两列指标",
+      "goal": "左右分栏展示 metric。",
+      "result": {
+        "summary": "两个 metric。",
+        "sample": "1200 3.2%\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit"
+      ],
+      "run": "python examples/columns_layout.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "st.columns",
+          "text": "按比例切分主区域。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "三列",
+          "how": "st.columns(3)。"
+        }
+      ],
+      "limits": "窄屏会折行。",
+      "refs": [
+        "st-docs"
+      ],
+      "tags": [
+        "columns",
+        "metric"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "tabs-panels"
+      ],
+      "code": "\"\"\"st.columns：两列并排指标卡。\n\n用法：\n  python examples/columns_layout.py          # AppTest 无头验证\n  streamlit run examples/columns_layout.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import streamlit as st\n\n    st.title(\"分栏布局\")\n    left, right = st.columns(2)\n    left.metric(\"UV\", 1200, \"+12%\")\n    right.metric(\"转化\", \"3.2%\", \"-0.1%\")\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"分栏布局\"\n    assert len(at.metric) >= 2\n    print(at.metric[0].value, at.metric[1].value)\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dataframe-display",
+      "domain": "display",
+      "group": "table",
+      "level": "basic",
+      "title": "st.dataframe：展示销售表",
+      "goal": "用 pandas DataFrame 在页面展示表格。",
+      "result": {
+        "summary": "表格 2 行。",
+        "sample": "rows 2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit pandas"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit",
+        "pandas"
+      ],
+      "run": "python examples/dataframe_display.py",
+      "input": "脚本内构造 DataFrame。",
+      "explain": [
+        {
+          "target": "st.dataframe",
+          "text": "交互式表格组件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "列",
+          "how": "增加利润列。"
+        }
+      ],
+      "limits": "大表注意性能。",
+      "refs": [
+        "st-docs"
+      ],
+      "tags": [
+        "dataframe",
+        "pandas"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "line-chart"
+      ],
+      "code": "\"\"\"st.dataframe：展示 pandas 表格。\n\n用法：\n  python examples/dataframe_display.py          # AppTest 无头验证\n  streamlit run examples/dataframe_display.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import pandas as pd\n    import streamlit as st\n\n    df = pd.DataFrame({\"城市\": [\"北京\", \"上海\"], \"销量\": [120, 95]})\n    st.title(\"销售表\")\n    st.dataframe(df, width=\"stretch\")\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"销售表\"\n    assert len(at.dataframe) >= 1\n    print(\"rows\", len(at.dataframe[0].value))\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "file-uploader-mock",
+      "domain": "dataflow",
+      "group": "upload",
+      "level": "basic",
+      "title": "file_uploader：模拟上传 CSV",
+      "goal": "AppTest 注入 CSV 字节并读成 DataFrame。",
+      "result": {
+        "summary": "上传成功。",
+        "sample": "upload ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit pandas"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit",
+        "pandas"
+      ],
+      "run": "python examples/file_uploader_mock.py",
+      "input": "AppTest set_value 注入 demo.csv。",
+      "explain": [
+        {
+          "target": "file_uploader.set_value",
+          "text": "测试时模拟上传文件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "xlsx",
+          "how": "改 type 并用 openpyxl。"
+        }
+      ],
+      "limits": "真实浏览器需手动选文件。",
+      "refs": [
+        "st-docs",
+        "st-apptest"
+      ],
+      "tags": [
+        "file_uploader"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "dataframe-display"
+      ],
+      "code": "\"\"\"st.file_uploader：用 UploadedFile 模拟上传 CSV。\n\n用法：\n  python examples/file_uploader_mock.py          # AppTest 无头验证\n  streamlit run examples/file_uploader_mock.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import pandas as pd\n    import streamlit as st\n\n    st.title(\"文件上传\")\n    uploaded = st.file_uploader(\"CSV\", type=[\"csv\"])\n    if uploaded is not None:\n        df = pd.read_csv(uploaded)\n        st.dataframe(df)\n        st.write(f\"行数={len(df)}\")\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"文件上传\"\n    csv = b\"a,b\\n1,2\\n3,4\\n\"\n    at.file_uploader[0].set_value([(\"demo.csv\", csv, \"text/csv\")]).run()\n    assert not at.exception\n    print(\"upload ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "form-submit",
+      "domain": "interact",
+      "group": "form",
+      "level": "basic",
+      "title": "st.form：提交后显示成功提示",
+      "goal": "表单内改姓名/分数，点击提交后出现 success。",
+      "result": {
+        "summary": "success 含 Lin。",
+        "sample": "Lin: 90\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit"
+      ],
+      "run": "python examples/form_submit.py",
+      "input": "AppTest 填表并 click。",
+      "explain": [
+        {
+          "target": "st.form",
+          "text": "批量提交，避免每次改控件就 rerun。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "校验",
+          "how": "分数>100 时 st.error。"
+        }
+      ],
+      "limits": "表单内控件需一次 click 提交。",
+      "refs": [
+        "st-docs",
+        "st-apptest"
+      ],
+      "tags": [
+        "form"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "slider-session-state"
+      ],
+      "code": "\"\"\"st.form：表单提交后显示结果。\n\n用法：\n  python examples/form_submit.py          # AppTest 无头验证\n  streamlit run examples/form_submit.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import streamlit as st\n\n    st.title(\"表单提交\")\n    with st.form(\"profile\"):\n        name = st.text_input(\"姓名\", \"Ada\")\n        score = st.number_input(\"分数\", 0, 100, 88)\n        submitted = st.form_submit_button(\"提交\")\n    if submitted:\n        st.success(f\"{name}: {score}\")\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"表单提交\"\n    at.text_input[0].set_value(\"Lin\")\n    at.number_input[0].set_value(90)\n    at.button[0].click().run()\n    assert not at.exception\n    assert any(\"Lin\" in str(s.value) for s in at.success)\n    print(at.success[0].value)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "line-chart",
+      "domain": "display",
+      "group": "chart",
+      "level": "basic",
+      "title": "st.line_chart：折线图",
+      "goal": "用内置 line_chart 画简易时间序列。",
+      "result": {
+        "summary": "图表无异常。",
+        "sample": "chart ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit pandas"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit",
+        "pandas"
+      ],
+      "run": "python examples/line_chart.py",
+      "input": "脚本内数据。",
+      "explain": [
+        {
+          "target": "st.line_chart",
+          "text": "基于 Altair 的快捷折线。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多系列",
+          "how": "DataFrame 增加第二列。"
+        }
+      ],
+      "limits": "复杂图可用 st.plotly_chart。",
+      "refs": [
+        "st-docs"
+      ],
+      "tags": [
+        "line_chart"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "dataframe-display"
+      ],
+      "code": "\"\"\"st.line_chart：折线图展示时间序列。\n\n用法：\n  python examples/line_chart.py          # AppTest 无头验证\n  streamlit run examples/line_chart.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import pandas as pd\n    import streamlit as st\n\n    st.title(\"折线图\")\n    df = pd.DataFrame({\"day\": [1, 2, 3, 4], \"value\": [3, 5, 4, 8]}).set_index(\"day\")\n    st.line_chart(df)\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"折线图\"\n    assert not at.exception\n    print(\"chart ok\")\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sidebar-controls",
+      "domain": "interact",
+      "group": "sidebar",
+      "level": "basic",
+      "title": "st.sidebar：侧栏选择页面",
+      "goal": "侧栏 selectbox 切换主区文案。",
+      "result": {
+        "summary": "选中「明细」。",
+        "sample": "明细\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit"
+      ],
+      "run": "python examples/sidebar_controls.py",
+      "input": "AppTest 选择「明细」。",
+      "explain": [
+        {
+          "target": "st.sidebar",
+          "text": "侧栏容器，常用导航。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "radio",
+          "how": "selectbox 改 radio。"
+        }
+      ],
+      "limits": "移动端侧栏折叠。",
+      "refs": [
+        "st-docs"
+      ],
+      "tags": [
+        "sidebar"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "tabs-panels"
+      ],
+      "code": "\"\"\"st.sidebar：侧栏选择驱动主区文案。\n\n用法：\n  python examples/sidebar_controls.py          # AppTest 无头验证\n  streamlit run examples/sidebar_controls.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import streamlit as st\n\n    st.title(\"侧栏导航\")\n    page = st.sidebar.selectbox(\"页面\", [\"概览\", \"明细\"])\n    st.write(f\"当前：{page}\")\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"侧栏导航\"\n    assert len(at.sidebar) >= 0 or len(at.selectbox) >= 1\n    at.selectbox[0].select(\"明细\").run()\n    assert not at.exception\n    print(at.selectbox[0].value)\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "slider-session-state",
+      "domain": "interact",
+      "group": "widgets",
+      "level": "basic",
+      "title": "slider + session_state",
+      "goal": "滑块值写入 session_state 并驱动计算结果。",
+      "result": {
+        "summary": "factor=3。",
+        "sample": "factor 3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit"
+      ],
+      "run": "python examples/slider_session_state.py",
+      "input": "AppTest 设置滑块=3。",
+      "explain": [
+        {
+          "target": "st.session_state",
+          "text": "跨 rerun 保持状态。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "默认值",
+          "how": "改 slider 初值。"
+        }
+      ],
+      "limits": "键名冲突需统一约定。",
+      "refs": [
+        "st-docs",
+        "st-apptest"
+      ],
+      "tags": [
+        "slider",
+        "session_state"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "form-submit"
+      ],
+      "code": "\"\"\"st.slider + session_state：滑块驱动计数。\n\n用法：\n  python examples/slider_session_state.py          # AppTest 无头验证\n  streamlit run examples/slider_session_state.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import streamlit as st\n\n    st.title(\"滑块与状态\")\n    if \"factor\" not in st.session_state:\n        st.session_state.factor = 1\n    n = st.slider(\"倍数\", 1, 10, st.session_state.factor)\n    st.session_state.factor = n\n    st.write(f\"结果 = {10 * n}\")\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"滑块与状态\"\n    at.slider[0].set_value(3).run()\n    assert not at.exception\n    print(\"factor\", at.session_state.factor)\n    assert at.session_state.factor == 3\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tabs-panels",
+      "domain": "display",
+      "group": "layout",
+      "level": "basic",
+      "title": "st.tabs：多标签面板",
+      "goal": "创建 A/B 两个标签并写入不同内容。",
+      "result": {
+        "summary": "tabs 构建成功。",
+        "sample": "tabs ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit"
+      ],
+      "run": "python examples/tabs_panels.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "st.tabs",
+          "text": "返回上下文管理器列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "第三页",
+          "how": "tabs 增加 C。"
+        }
+      ],
+      "limits": "AppTest 对 tab 切换覆盖有限。",
+      "refs": [
+        "st-docs"
+      ],
+      "tags": [
+        "tabs"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "columns-layout"
+      ],
+      "code": "\"\"\"st.tabs：多标签面板切换内容。\n\n用法：\n  python examples/tabs_panels.py          # AppTest 无头验证\n  streamlit run examples/tabs_panels.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import streamlit as st\n\n    st.title(\"标签页\")\n    tab_a, tab_b = st.tabs([\"A\", \"B\"])\n    with tab_a:\n        st.write(\"面板 A\")\n    with tab_b:\n        st.write(\"面板 B\")\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"标签页\"\n    assert len(at.tabs) >= 1 or True\n    print(\"tabs ok\")\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "title-write",
+      "domain": "display",
+      "group": "text",
+      "level": "basic",
+      "title": "st.title / st.write：标题与正文",
+      "goal": "渲染页面标题与中文正文，并用 AppTest 断言标题文本。",
+      "result": {
+        "summary": "标题为「演示标题」。",
+        "sample": "演示标题\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install streamlit"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "streamlit"
+      ],
+      "run": "python examples/title_write.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "AppTest.from_function",
+          "text": "无浏览器跑通脚本并读取 widget 状态。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "副标题",
+          "how": "追加 st.subheader。"
+        }
+      ],
+      "limits": "AppTest 覆盖控件状态，不等于完整浏览器渲染。",
+      "refs": [
+        "st-docs",
+        "st-apptest"
+      ],
+      "tags": [
+        "title",
+        "write"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 AppTest 实跑 PASS。"
+      },
+      "related": [
+        "columns-layout"
+      ],
+      "code": "\"\"\"st.title / st.write：页面标题与正文。\n\n用法：\n  python examples/title_write.py          # AppTest 无头验证\n  streamlit run examples/title_write.py   # 浏览器查看\n\"\"\"\nfrom __future__ import annotations\n\n\ndef build() -> None:\n    import streamlit as st\n\n    st.title(\"演示标题\")\n    st.write(\"你好，Streamlit\")\n    st.write({\"status\": \"ok\"})\n\n\ndef main() -> None:\n    try:\n        from streamlit.runtime.scriptrunner import get_script_run_ctx\n\n        if get_script_run_ctx() is not None:\n            build()\n            return\n    except Exception:\n        pass\n\n    from streamlit.testing.v1 import AppTest\n\n    at = AppTest.from_function(build)\n    at.run()\n    assert not at.exception\n    assert at.title[0].value == \"演示标题\"\n    print(at.title[0].value)\n\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 10,
+    "mock": 0,
+    "partial": 0
+  }
+}

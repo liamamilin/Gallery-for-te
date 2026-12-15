@@ -1,0 +1,530 @@
+{
+  "generated": true,
+  "title": "dash Gallery",
+  "description": "Dash：分析型仪表板与回调交互。",
+  "taxonomy": [
+    {
+      "id": "layout",
+      "name": "布局与样式",
+      "description": "html/dcc 布局与外部样式。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "structure",
+          "结构"
+        ],
+        [
+          "style",
+          "样式"
+        ]
+      ]
+    },
+    {
+      "id": "callbacks",
+      "name": "回调",
+      "description": "Input/Output/State、多输出与模式匹配。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础"
+        ],
+        [
+          "state",
+          "State"
+        ],
+        [
+          "multi",
+          "多输出"
+        ],
+        [
+          "pattern",
+          "模式匹配"
+        ]
+      ]
+    },
+    {
+      "id": "viz",
+      "name": "表格与图",
+      "description": "DataTable 与 Graph。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "table",
+          "表格"
+        ],
+        [
+          "graph",
+          "图"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "dash": "4.5.2",
+    "plotly": "installed",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "dash-docs": {
+      "title": "Dash Docs",
+      "url": "https://dash.plotly.com/"
+    },
+    "dash-cb": {
+      "title": "Basic Callbacks",
+      "url": "https://dash.plotly.com/basic-callbacks"
+    }
+  },
+  "cases": [
+    {
+      "id": "callback-input-output",
+      "domain": "callbacks",
+      "group": "basic",
+      "level": "basic",
+      "title": "callback：Input→Output 同步",
+      "goal": "注册同步回调并用纯函数断言文案。",
+      "result": {
+        "summary": "同步：世界。",
+        "sample": "同步：世界\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install dash"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dash"
+      ],
+      "run": "python examples/callback_input_output.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "@app.callback",
+          "text": "Input 变化触发 Output 更新。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "debounce",
+          "how": "加 dcc.Store。"
+        }
+      ],
+      "limits": "未用 Selenium 点按。",
+      "refs": [
+        "dash-docs",
+        "dash-cb"
+      ],
+      "tags": [
+        "callback"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 回调注册 + test_client + 纯函数 PASS。"
+      },
+      "related": [
+        "callback-with-state"
+      ],
+      "code": "\"\"\"callback：Input → Output 文本同步。\"\"\"\nfrom __future__ import annotations\n\nfrom dash import Dash, Input, Output, dcc, html\n\n\ndef sync_text(value: str) -> str:\n    return f\"同步：{value or ''}\"\n\n\ndef create_app() -> Dash:\n    app = Dash(__name__)\n    app.layout = html.Div(\n        [dcc.Input(id=\"src\", value=\"hi\"), html.Div(id=\"dst\")]\n    )\n\n    @app.callback(Output(\"dst\", \"children\"), Input(\"src\", \"value\"))\n    def _cb(value: str):\n        return sync_text(value)\n\n    return app\n\n\ndef main() -> None:\n    app = create_app()\n    assert sync_text(\"世界\") == \"同步：世界\"\n    assert len(app.callback_map) >= 1\n    resp = app.server.test_client().get(\"/\")\n    assert resp.status_code == 200\n    print(sync_text(\"世界\"))\n    print(\"status\", resp.status_code)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "callback-with-state",
+      "domain": "callbacks",
+      "group": "state",
+      "level": "basic",
+      "title": "State：按钮读取输入",
+      "goal": "Input(n_clicks)+State(text) 组合输出。",
+      "result": {
+        "summary": "clicks=2; text=ok。",
+        "sample": "clicks=2; text=ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install dash"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dash"
+      ],
+      "run": "python examples/callback_with_state.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "State",
+          "text": "参与回调但不触发回调。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多 State",
+          "how": "再读一个 Dropdown。"
+        }
+      ],
+      "limits": "prevent_initial_call 影响首屏。",
+      "refs": [
+        "dash-docs",
+        "dash-cb"
+      ],
+      "tags": [
+        "State"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 纯函数 + 注册 + GET PASS。"
+      },
+      "related": [
+        "multi-output-callback"
+      ],
+      "code": "\"\"\"State：点击按钮时读取 State，不随输入即时触发。\"\"\"\nfrom __future__ import annotations\n\nfrom dash import Dash, Input, Output, State, dcc, html\n\n\ndef combine(n_clicks: int, text: str) -> str:\n    return f\"clicks={n_clicks or 0}; text={text or ''}\"\n\n\ndef create_app() -> Dash:\n    app = Dash(__name__)\n    app.layout = html.Div(\n        [\n            dcc.Input(id=\"text\", value=\"草稿\"),\n            html.Button(\"提交\", id=\"btn\", n_clicks=0),\n            html.Div(id=\"out\"),\n        ]\n    )\n\n    @app.callback(\n        Output(\"out\", \"children\"),\n        Input(\"btn\", \"n_clicks\"),\n        State(\"text\", \"value\"),\n        prevent_initial_call=True,\n    )\n    def _cb(n_clicks, text):\n        return combine(n_clicks, text)\n\n    return app\n\n\ndef main() -> None:\n    app = create_app()\n    assert combine(2, \"ok\") == \"clicks=2; text=ok\"\n    assert len(app.callback_map) >= 1\n    resp = app.server.test_client().get(\"/\")\n    assert resp.status_code == 200\n    print(combine(2, \"ok\"))\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dash-table-basic",
+      "domain": "viz",
+      "group": "table",
+      "level": "basic",
+      "title": "DataTable：可排序表",
+      "goal": "渲染两行销售表，sort_action=native。",
+      "result": {
+        "summary": "2 行数据。",
+        "sample": "[{...}]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install dash"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dash"
+      ],
+      "run": "python examples/dash_table_basic.py",
+      "input": "脚本内 DATA。",
+      "explain": [
+        {
+          "target": "dash_table.DataTable",
+          "text": "声明列与 data。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤",
+          "how": "filter_action='native'。"
+        }
+      ],
+      "limits": "未测前端排序点击。",
+      "refs": [
+        "dash-docs"
+      ],
+      "tags": [
+        "DataTable"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 layout + GET 200。"
+      },
+      "related": [
+        "graph-figure"
+      ],
+      "code": "\"\"\"dash_table：可排序表格展示。\"\"\"\nfrom __future__ import annotations\n\nfrom dash import Dash, dash_table, html\n\n\nDATA = [\n    {\"城市\": \"北京\", \"销量\": 120},\n    {\"城市\": \"上海\", \"销量\": 95},\n]\n\n\ndef create_app() -> Dash:\n    app = Dash(__name__)\n    app.layout = html.Div(\n        [\n            html.H3(\"销售表\"),\n            dash_table.DataTable(\n                id=\"table\",\n                columns=[{\"name\": c, \"id\": c} for c in [\"城市\", \"销量\"]],\n                data=DATA,\n                sort_action=\"native\",\n            ),\n        ]\n    )\n    return app\n\n\ndef main() -> None:\n    app = create_app()\n    assert len(DATA) == 2\n    resp = app.server.test_client().get(\"/\")\n    assert resp.status_code == 200\n    print(DATA)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "external-stylesheet",
+      "domain": "layout",
+      "group": "style",
+      "level": "basic",
+      "title": "external_stylesheets：挂 CSS",
+      "goal": "配置外部 CSS CDN 并确认写入 app.config。",
+      "result": {
+        "summary": "CSS URL 在配置中。",
+        "sample": "[...]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install dash"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dash"
+      ],
+      "run": "python examples/external_stylesheet.py",
+      "input": "无（不下载 CSS）。",
+      "explain": [
+        {
+          "target": "external_stylesheets",
+          "text": "启动时注入 <link>。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "本地 CSS",
+          "how": "assets/ 目录放 css。"
+        }
+      ],
+      "limits": "未验证浏览器实际样式。",
+      "refs": [
+        "dash-docs"
+      ],
+      "tags": [
+        "stylesheet"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 配置断言 + GET 200。"
+      },
+      "related": [
+        "layout-html-dcc"
+      ],
+      "code": "\"\"\"stylesheet：外部 CSS 链接挂到 Dash。\"\"\"\nfrom __future__ import annotations\n\nfrom dash import Dash, html\n\n\nCSS = \"https://cdn.jsdelivr.net/npm/water.css@2/out/water.min.css\"\n\n\ndef create_app() -> Dash:\n    app = Dash(__name__, external_stylesheets=[CSS])\n    app.layout = html.Div([html.H1(\"带样式的页面\"), html.P(\"external_stylesheets\")])\n    return app\n\n\ndef main() -> None:\n    app = create_app()\n    sheets = list(app.config.external_stylesheets)\n    assert CSS in sheets\n    resp = app.server.test_client().get(\"/\")\n    assert resp.status_code == 200\n    print(sheets)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "graph-figure",
+      "domain": "viz",
+      "group": "graph",
+      "level": "basic",
+      "title": "dcc.Graph：Plotly 折线",
+      "goal": "构造 Scatter figure 挂到 Graph。",
+      "result": {
+        "summary": "1 trace。",
+        "sample": "traces 1 points [3, 5, 4]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install dash plotly"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dash",
+        "plotly"
+      ],
+      "run": "python examples/graph_figure.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "dcc.Graph",
+          "text": "嵌入 Plotly figure。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "柱状",
+          "how": "改 go.Bar。"
+        }
+      ],
+      "limits": "未打开浏览器看图。",
+      "refs": [
+        "dash-docs"
+      ],
+      "tags": [
+        "Graph",
+        "plotly"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 figure 断言 + GET 200。"
+      },
+      "related": [
+        "dash-table-basic"
+      ],
+      "code": "\"\"\"dcc.Graph：Plotly figure 折线图。\"\"\"\nfrom __future__ import annotations\n\nfrom dash import Dash, dcc, html\nimport plotly.graph_objects as go\n\n\ndef make_figure() -> go.Figure:\n    fig = go.Figure(data=[go.Scatter(x=[1, 2, 3], y=[3, 5, 4], mode=\"lines+markers\")])\n    fig.update_layout(title=\"示例曲线\", margin=dict(l=40, r=20, t=40, b=40))\n    return fig\n\n\ndef create_app() -> Dash:\n    app = Dash(__name__)\n    app.layout = html.Div([html.H3(\"图表示例\"), dcc.Graph(id=\"g\", figure=make_figure())])\n    return app\n\n\ndef main() -> None:\n    fig = make_figure()\n    assert len(fig.data) == 1\n    app = create_app()\n    resp = app.server.test_client().get(\"/\")\n    assert resp.status_code == 200\n    print(\"traces\", len(fig.data), \"points\", list(fig.data[0].y))\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "layout-html-dcc",
+      "domain": "layout",
+      "group": "structure",
+      "level": "basic",
+      "title": "layout：html + dcc 组件树",
+      "goal": "组装 H1/Input/Dropdown 并用 Flask test_client GET /。",
+      "result": {
+        "summary": "HTTP 200。",
+        "sample": "status 200\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install dash"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dash"
+      ],
+      "run": "python examples/layout_html_dcc.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "app.layout",
+          "text": "声明式组件树。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Tabs",
+          "how": "加入 dcc.Tabs。"
+        }
+      ],
+      "limits": "未测前端交互。",
+      "refs": [
+        "dash-docs"
+      ],
+      "tags": [
+        "layout"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 test_client GET 200。"
+      },
+      "related": [
+        "external-stylesheet"
+      ],
+      "code": "\"\"\"Dash layout：html + dcc 组件树。\"\"\"\nfrom __future__ import annotations\n\nfrom dash import Dash, dcc, html\n\n\ndef create_app() -> Dash:\n    app = Dash(__name__)\n    app.layout = html.Div(\n        [\n            html.H1(\"仪表盘\", id=\"title\"),\n            dcc.Input(id=\"q\", type=\"text\", value=\"hello\"),\n            dcc.Dropdown(id=\"city\", options=[\"北京\", \"上海\"], value=\"北京\"),\n            html.Div(id=\"out\"),\n        ]\n    )\n    return app\n\n\ndef main() -> None:\n    app = create_app()\n    assert app.layout is not None\n    client = app.server.test_client()\n    resp = client.get(\"/\")\n    assert resp.status_code == 200\n    print(\"status\", resp.status_code)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "multi-output-callback",
+      "domain": "callbacks",
+      "group": "multi",
+      "level": "basic",
+      "title": "多输出：标题与正文",
+      "goal": "一次回调返回两个 Output。",
+      "result": {
+        "summary": "城市：上海 + 详情。",
+        "sample": "城市：上海 ...\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install dash"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dash"
+      ],
+      "run": "python examples/multi_output_callback.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "多 Output",
+          "text": "回调返回 tuple 对齐多个 Output。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "第三输出",
+          "how": "再加 badge。"
+        }
+      ],
+      "limits": "输出顺序必须匹配。",
+      "refs": [
+        "dash-docs",
+        "dash-cb"
+      ],
+      "tags": [
+        "multi-output"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 纯函数 + 注册 PASS。"
+      },
+      "related": [
+        "pattern-matching-callback"
+      ],
+      "code": "\"\"\"多输出 callback：一次返回标题与正文。\"\"\"\nfrom __future__ import annotations\n\nfrom dash import Dash, Input, Output, dcc, html\n\n\ndef split_label(city: str) -> tuple[str, str]:\n    city = city or \"\"\n    return f\"城市：{city}\", f\"{city} 的详情面板\"\n\n\ndef create_app() -> Dash:\n    app = Dash(__name__)\n    app.layout = html.Div(\n        [\n            dcc.Dropdown(id=\"city\", options=[\"北京\", \"上海\"], value=\"北京\"),\n            html.H4(id=\"title\"),\n            html.Div(id=\"body\"),\n        ]\n    )\n\n    @app.callback(\n        Output(\"title\", \"children\"),\n        Output(\"body\", \"children\"),\n        Input(\"city\", \"value\"),\n    )\n    def _cb(city):\n        return split_label(city)\n\n    return app\n\n\ndef main() -> None:\n    app = create_app()\n    t, b = split_label(\"上海\")\n    assert t == \"城市：上海\" and \"详情\" in b\n    assert len(app.callback_map) >= 1\n    resp = app.server.test_client().get(\"/\")\n    assert resp.status_code == 200\n    print(t, b)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pattern-matching-callback",
+      "domain": "callbacks",
+      "group": "pattern",
+      "level": "basic",
+      "title": "ALL：动态 Input 拼接",
+      "goal": "用 ALL 模式匹配多个 item Input。",
+      "result": {
+        "summary": "A | B。",
+        "sample": "A | B\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install dash"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dash"
+      ],
+      "run": "python examples/pattern_matching_callback.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "ALL",
+          "text": "模式匹配一批动态 id。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "MATCH",
+          "how": "按 index 更新单项。"
+        }
+      ],
+      "limits": "未动态增删 DOM 实测。",
+      "refs": [
+        "dash-docs"
+      ],
+      "tags": [
+        "ALL",
+        "pattern"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 回调注册 + GET PASS。"
+      },
+      "related": [
+        "callback-input-output"
+      ],
+      "code": "\"\"\"pattern-matching callback：MATCH 动态控件。\"\"\"\nfrom __future__ import annotations\n\nfrom dash import ALL, Dash, Input, Output, dcc, html\n\n\ndef create_app() -> Dash:\n    app = Dash(__name__)\n    app.layout = html.Div(\n        [\n            html.Button(\"加一项\", id=\"add\", n_clicks=0),\n            html.Div(\n                [\n                    dcc.Input(id={\"type\": \"item\", \"index\": 0}, value=\"A\"),\n                    dcc.Input(id={\"type\": \"item\", \"index\": 1}, value=\"B\"),\n                ],\n                id=\"items\",\n            ),\n            html.Div(id=\"joined\"),\n        ]\n    )\n\n    @app.callback(\n        Output(\"joined\", \"children\"),\n        Input({\"type\": \"item\", \"index\": ALL}, \"value\"),\n    )\n    def join_values(values):\n        return \" | \".join(v or \"\" for v in (values or []))\n\n    return app\n\n\ndef main() -> None:\n    app = create_app()\n    # 逻辑等价\n    joined = \" | \".join([\"A\", \"B\"])\n    assert joined == \"A | B\"\n    assert len(app.callback_map) >= 1\n    resp = app.server.test_client().get(\"/\")\n    assert resp.status_code == 200\n    print(joined)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

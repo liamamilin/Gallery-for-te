@@ -1,0 +1,610 @@
+{
+  "generated": true,
+  "title": "markdown-it-py Gallery",
+  "description": "markdown-it-py：Markdown 解析与渲染为 HTML。",
+  "taxonomy": [
+    {
+      "id": "render",
+      "name": "渲染 HTML",
+      "description": "常见 Markdown 转 HTML。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础渲染"
+        ],
+        [
+          "gfm",
+          "GFM 表"
+        ]
+      ]
+    },
+    {
+      "id": "tokens",
+      "name": "Token 与遍历",
+      "description": "解析 token、提取标题。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "parse",
+          "解析"
+        ],
+        [
+          "headings",
+          "提取标题"
+        ]
+      ]
+    },
+    {
+      "id": "config",
+      "name": "规则配置",
+      "description": "启用/禁用规则、链接、代码高亮钩子。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "rules",
+          "规则开关"
+        ],
+        [
+          "linkify",
+          "自动链接"
+        ],
+        [
+          "fence",
+          "围栏代码"
+        ]
+      ]
+    },
+    {
+      "id": "plugins",
+      "name": "插件扩展",
+      "description": "anchors / attrs 等插件能力。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "plugin",
+          "插件"
+        ],
+        [
+          "html-out",
+          "写文件"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "markdown-it-py": "3.0.0（本库）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "md-docs": {
+      "title": "markdown-it-py 文档",
+      "url": "https://markdown-it-py.readthedocs.io/"
+    },
+    "md-api": {
+      "title": "MarkdownIt API",
+      "url": "https://markdown-it-py.readthedocs.io/en/latest/using.html"
+    },
+    "md-plugins": {
+      "title": "Plugins",
+      "url": "https://markdown-it-py.readthedocs.io/en/latest/plugins.html"
+    },
+    "md-pypi": {
+      "title": "PyPI",
+      "url": "https://pypi.org/project/markdown-it-py/"
+    }
+  },
+  "cases": [
+    {
+      "id": "disable-emphasis",
+      "domain": "config",
+      "group": "rules",
+      "level": "basic",
+      "title": "禁用 emphasis 使 * 不再斜体",
+      "goal": "disable(['emphasis']) 后渲染。",
+      "result": {
+        "summary": "输出保留字面 * 或非 <em>。",
+        "sample": "emphasis disabled\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py"
+      ],
+      "run": "python examples/disable_emphasis.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "disable",
+          "text": "关闭指定规则名。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "禁 link",
+          "how": "disable(['link'])。"
+        }
+      ],
+      "limits": "规则名需与内置一致。",
+      "refs": [
+        "md-api"
+      ],
+      "tags": [
+        "disable"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "enable-linkify"
+      ],
+      "code": "from markdown_it import MarkdownIt\ndef main():\n    md = MarkdownIt().disable([\"emphasis\"])\n    html = md.render(\"这是 *不是斜体* 文本\")\n    assert \"<em>\" not in html\n    print(\"emphasis disabled\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "enable-linkify",
+      "domain": "config",
+      "group": "linkify",
+      "level": "standard",
+      "title": "自动把裸 URL 变成链接",
+      "goal": "linkify 选项 + enable linkify。",
+      "result": {
+        "summary": "HTML 含 <a href。",
+        "sample": "linkified\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0",
+          "pip install linkify-it-py"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py",
+        "linkify-it-py"
+      ],
+      "run": "python examples/enable_linkify.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "linkify=True",
+          "text": "构造时打开自动链接。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "关 linkify",
+          "how": "去掉选项。"
+        }
+      ],
+      "limits": "依赖 linkify-it-py。",
+      "refs": [
+        "md-api"
+      ],
+      "tags": [
+        "linkify"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "disable-emphasis"
+      ],
+      "code": "from markdown_it import MarkdownIt\n\n\ndef main():\n    md = MarkdownIt(\"commonmark\", {\"linkify\": True}).enable(\"linkify\")\n    html = md.render(\"访问 https://example.com 了解更多\")\n    assert \"<a\" in html and \"https://example.com\" in html\n    print(\"linkified\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "extract-headings",
+      "domain": "tokens",
+      "group": "headings",
+      "level": "basic",
+      "title": "从 token 提取二级标题文本",
+      "goal": "找 heading_open level=2 后取 inline。",
+      "result": {
+        "summary": "得到标题列表。",
+        "sample": "headings=['小节A','小节B']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py"
+      ],
+      "run": "python examples/extract_headings.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "heading_open",
+          "text": "标题开标签 token，tag 为 h2 等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只取 h1",
+          "how": "过滤 tag=='h1'。"
+        }
+      ],
+      "limits": "依赖 token 相邻结构。",
+      "refs": [
+        "md-api"
+      ],
+      "tags": [
+        "heading"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "parse-tokens"
+      ],
+      "code": "from markdown_it import MarkdownIt\ndef main():\n    src = \"# 忽略\\n\\n## 小节A\\n\\nx\\n\\n## 小节B\\n\"\n    tokens = MarkdownIt().parse(src)\n    headings = []\n    for i, t in enumerate(tokens):\n        if t.type == \"heading_open\" and t.tag == \"h2\":\n            inline = tokens[i + 1]\n            headings.append(inline.content)\n    assert headings == [\"小节A\", \"小节B\"]\n    print(f\"headings={headings}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fence-code-block",
+      "domain": "config",
+      "group": "fence",
+      "level": "basic",
+      "title": "渲染围栏代码块并保留语言信息",
+      "goal": "```python 代码 → <pre><code>。",
+      "result": {
+        "summary": "HTML 含 code 与语言 class。",
+        "sample": "fence ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py"
+      ],
+      "run": "python examples/fence_code_block.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "fence",
+          "text": "围栏代码规则。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换语言",
+          "how": "改 info 字符串。"
+        }
+      ],
+      "limits": "高亮需自行接 highlighter。",
+      "refs": [
+        "md-docs"
+      ],
+      "tags": [
+        "fence"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "render-to-file"
+      ],
+      "code": "from markdown_it import MarkdownIt\ndef main():\n    md = MarkdownIt()\n    src = \"```python\\nprint(1)\\n```\\n\"\n    html = md.render(src)\n    assert \"<code\" in html and \"language-python\" in html\n    print(\"fence ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "inline-render",
+      "domain": "plugins",
+      "group": "plugin",
+      "level": "basic",
+      "title": "仅渲染行内 Markdown",
+      "goal": "renderInline 得到无块级包装的 HTML。",
+      "result": {
+        "summary": "输出含 <strong> 且无 <p>。",
+        "sample": "inline ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py"
+      ],
+      "run": "python examples/inline_render.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "renderInline",
+          "text": "适合嵌入已有段落。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加链接",
+          "how": "源文写 [t](url)。"
+        }
+      ],
+      "limits": "不处理块级结构。",
+      "refs": [
+        "md-api"
+      ],
+      "tags": [
+        "renderInline"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "render-basic-html"
+      ],
+      "code": "from markdown_it import MarkdownIt\ndef main():\n    html = MarkdownIt().renderInline(\"加 **粗** 文本\")\n    assert \"<strong>\" in html and \"<p>\" not in html\n    print(\"inline ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parse-tokens",
+      "domain": "tokens",
+      "group": "parse",
+      "level": "basic",
+      "title": "解析 Markdown 得到 token 流",
+      "goal": "parse 返回 Token 列表并统计类型。",
+      "result": {
+        "summary": "含 heading_open。",
+        "sample": "tokens has heading_open\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py"
+      ],
+      "run": "python examples/parse_tokens.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "parse",
+          "text": "得到 token 列表而非 HTML。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "打印 content",
+          "how": "遍历 t.content。"
+        }
+      ],
+      "limits": "token 结构偏底层。",
+      "refs": [
+        "md-api"
+      ],
+      "tags": [
+        "parse",
+        "Token"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "extract-headings"
+      ],
+      "code": "from markdown_it import MarkdownIt\ndef main():\n    tokens = MarkdownIt().parse(\"## Hello\\n\\nbody\")\n    types = [t.type for t in tokens]\n    assert \"heading_open\" in types\n    print(\"tokens has heading_open\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "render-basic-html",
+      "domain": "render",
+      "group": "basic",
+      "level": "basic",
+      "title": "将标题与段落渲染为 HTML",
+      "goal": "MarkdownIt().render 输出 h1/p。",
+      "result": {
+        "summary": "HTML 含 <h1>。",
+        "sample": "has h1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py"
+      ],
+      "run": "python examples/render_basic_html.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "MarkdownIt()",
+          "text": "默认 commonmark 配置。"
+        },
+        {
+          "target": "render",
+          "text": "Markdown → HTML 字符串。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加列表",
+          "how": "源文加 - item。"
+        }
+      ],
+      "limits": "默认不启用 GFM 表。",
+      "refs": [
+        "md-docs",
+        "md-api"
+      ],
+      "tags": [
+        "render"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "render-gfm-table"
+      ],
+      "code": "from markdown_it import MarkdownIt\ndef main():\n    md = MarkdownIt()\n    html = md.render(\"# 标题\\n\\n一段正文。\")\n    assert \"<h1>\" in html and \"标题\" in html\n    print(\"has h1\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "render-gfm-table",
+      "domain": "render",
+      "group": "gfm",
+      "level": "basic",
+      "title": "启用 table 插件渲染 GFM 表格",
+      "goal": "enable('table') 后渲染。",
+      "result": {
+        "summary": "HTML 含 <table>。",
+        "sample": "has table\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py"
+      ],
+      "run": "python examples/render_gfm_table.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "enable('table')",
+          "text": "打开表格规则。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加对齐",
+          "how": "表头分隔行用 :---。"
+        }
+      ],
+      "limits": "需显式 enable。",
+      "refs": [
+        "md-api"
+      ],
+      "tags": [
+        "table"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "render-basic-html"
+      ],
+      "code": "from markdown_it import MarkdownIt\ndef main():\n    md = MarkdownIt(\"commonmark\").enable(\"table\")\n    src = \"| A | B |\\n|---|---|\\n| 1 | 2 |\\n\"\n    html = md.render(src)\n    assert \"<table>\" in html\n    print(\"has table\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "render-to-file",
+      "domain": "plugins",
+      "group": "html-out",
+      "level": "basic",
+      "title": "渲染结果写入 HTML 文件",
+      "goal": "render 后写 fixtures/out.html。",
+      "result": {
+        "summary": "文件含文章标题。",
+        "sample": "wrote html\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install markdown-it-py==3.0.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "markdown-it-py"
+      ],
+      "run": "python examples/render_to_file.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Path.write_text",
+          "text": "落盘 HTML。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 CSS 链接",
+          "how": "包一层完整 HTML 模板。"
+        }
+      ],
+      "limits": "本案例不做 XSS 清洗。",
+      "refs": [
+        "md-docs",
+        "md-pypi"
+      ],
+      "tags": [
+        "render",
+        "file"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "render-basic-html"
+      ],
+      "code": "from pathlib import Path\nfrom markdown_it import MarkdownIt\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"out.html\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    html = MarkdownIt().render(\"# 文章标题\\n\\n正文。\")\n    OUT.write_text(html, encoding=\"utf-8\")\n    assert \"文章标题\" in OUT.read_text(encoding=\"utf-8\")\n    print(\"wrote html\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

@@ -1,0 +1,519 @@
+{
+  "generated": true,
+  "title": "matplotlib Gallery",
+  "description": "Matplotlib：折线/散点/柱/直方、子图、双轴、注释与 imshow，Agg 导出 PNG。",
+  "taxonomy": [
+    {
+      "id": "basic",
+      "name": "基础图",
+      "description": "折线、散点、柱、直方。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "line",
+          "折线"
+        ],
+        [
+          "scatter",
+          "散点"
+        ],
+        [
+          "bar",
+          "柱状"
+        ],
+        [
+          "hist",
+          "直方"
+        ]
+      ]
+    },
+    {
+      "id": "layout",
+      "name": "布局与坐标",
+      "description": "子图与双轴。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "subplot",
+          "子图"
+        ],
+        [
+          "twin",
+          "双轴"
+        ]
+      ]
+    },
+    {
+      "id": "annotate",
+      "name": "注释与图像",
+      "description": "标注与 imshow。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "text",
+          "注释"
+        ],
+        [
+          "image",
+          "图像"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "保存文件。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "save",
+          "导出"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "matplotlib": "3.10.9",
+    "numpy": "2.2.6",
+    "python": "3.10.13"
+  },
+  "refs": {
+    "mpl": {
+      "title": "Matplotlib",
+      "url": "https://matplotlib.org/stable/"
+    }
+  },
+  "cases": [
+    {
+      "id": "annotate-point",
+      "domain": "annotate",
+      "group": "text",
+      "level": "standard",
+      "title": "annotate 标注峰值点",
+      "goal": "在最大点加箭头注释。",
+      "result": {
+        "summary": "含注释 PNG。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install matplotlib>=3.8"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "matplotlib"
+      ],
+      "run": "python examples/annotate_point.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "annotate",
+          "text": "文本+箭头指向数据点。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "偏移",
+          "how": "xytext。"
+        }
+      ],
+      "limits": "坐标变换需注意 xycoords。",
+      "refs": [
+        "mpl"
+      ],
+      "tags": [
+        "annotate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport matplotlib; matplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\ndef main() -> None:\n    y = [1, 5, 2]; fig, ax = plt.subplots(); ax.plot([0, 1, 2], y)\n    ax.annotate(\"peak\", xy=(1, 5), xytext=(1.2, 5.5), arrowprops=dict(arrowstyle=\"->\"))\n    p = Path(\"_tmp_ann.png\"); fig.savefig(p); plt.close(fig); assert p.exists(); p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "bar-chart",
+      "domain": "basic",
+      "group": "bar",
+      "level": "basic",
+      "title": "柱状图比较类别销量",
+      "goal": "三类销量柱状图。",
+      "result": {
+        "summary": "PNG 生成。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install matplotlib>=3.8"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "matplotlib"
+      ],
+      "run": "python examples/bar_chart.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "bar",
+          "text": "类别位置与高度。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "横向",
+          "how": "barh。"
+        }
+      ],
+      "limits": "类别过多需旋转刻度。",
+      "refs": [
+        "mpl"
+      ],
+      "tags": [
+        "bar"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport matplotlib; matplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\ndef main() -> None:\n    plt.figure(); plt.bar([\"A\", \"B\", \"C\"], [3, 7, 2])\n    p = Path(\"_tmp_bar.png\"); plt.savefig(p); plt.close(); assert p.exists(); p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "hist-bins",
+      "domain": "basic",
+      "group": "hist",
+      "level": "basic",
+      "title": "直方图指定 bins",
+      "goal": "对正态样本画直方图。",
+      "result": {
+        "summary": "PNG 生成。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install matplotlib>=3.8"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "matplotlib"
+      ],
+      "run": "python examples/hist_bins.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "hist",
+          "text": "频数分布。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "密度",
+          "how": "density=True。"
+        }
+      ],
+      "limits": "bins 影响观感。",
+      "refs": [
+        "mpl"
+      ],
+      "tags": [
+        "hist"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\nimport matplotlib; matplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\ndef main() -> None:\n    rng = np.random.default_rng(0)\n    plt.figure(); plt.hist(rng.normal(size=200), bins=15)\n    p = Path(\"_tmp_hist.png\"); plt.savefig(p); plt.close(); assert p.exists(); p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "imshow-heatmap",
+      "domain": "annotate",
+      "group": "image",
+      "level": "basic",
+      "title": "imshow 显示矩阵热力",
+      "goal": "显示 2D 数组并加 colorbar。",
+      "result": {
+        "summary": "热力 PNG。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install matplotlib>=3.8"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "matplotlib"
+      ],
+      "run": "python examples/imshow_heatmap.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "imshow",
+          "text": "把矩阵当图像。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "cmap",
+          "how": "cmap='viridis'。"
+        }
+      ],
+      "limits": "origin 默认上下。",
+      "refs": [
+        "mpl"
+      ],
+      "tags": [
+        "imshow"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\nimport matplotlib; matplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\ndef main() -> None:\n    fig, ax = plt.subplots(); im = ax.imshow(np.arange(16).reshape(4, 4)); fig.colorbar(im)\n    p = Path(\"_tmp_im.png\"); fig.savefig(p); plt.close(fig); assert p.exists(); p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "line-plot-savefig",
+      "domain": "basic",
+      "group": "line",
+      "level": "basic",
+      "title": "折线图并保存 PNG",
+      "goal": "绘制 y=x^2 并 savefig。",
+      "result": {
+        "summary": "生成 PNG 文件。",
+        "sample": "exists True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install matplotlib>=3.8"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "matplotlib"
+      ],
+      "run": "python examples/line_plot_savefig.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "plot",
+          "text": "二维折线。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "样式",
+          "how": "linestyle='--'。"
+        }
+      ],
+      "limits": "交互后端在无显示环境需 Agg。",
+      "refs": [
+        "mpl"
+      ],
+      "tags": [
+        "plot"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\ndef main() -> None:\n    x = list(range(6)); y = [i * i for i in x]\n    plt.figure(); plt.plot(x, y); path = Path(\"_tmp_line.png\"); plt.savefig(path); plt.close()\n    assert path.exists() and path.stat().st_size > 0; path.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "scatter-colors",
+      "domain": "basic",
+      "group": "scatter",
+      "level": "basic",
+      "title": "散点图按类别着色",
+      "goal": "两组点不同颜色散点。",
+      "result": {
+        "summary": "保存散点 PNG。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install matplotlib>=3.8"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "matplotlib"
+      ],
+      "run": "python examples/scatter_colors.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "scatter",
+          "text": "x/y 散点，c 控制颜色。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "大小",
+          "how": "s=50。"
+        }
+      ],
+      "limits": "大数据可考虑 rasterized。",
+      "refs": [
+        "mpl"
+      ],
+      "tags": [
+        "scatter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport matplotlib; matplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\ndef main() -> None:\n    plt.figure(); plt.scatter([0, 1], [0, 1], c=\"C0\"); plt.scatter([0, 1], [1, 0], c=\"C1\")\n    p = Path(\"_tmp_sc.png\"); plt.savefig(p); plt.close(); assert p.stat().st_size > 0; p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "subplots-grid",
+      "domain": "layout",
+      "group": "subplot",
+      "level": "standard",
+      "title": "2×1 子图共享 x 轴",
+      "goal": "上下两图共享 xlabel。",
+      "result": {
+        "summary": "双子图 PNG。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install matplotlib>=3.8"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "matplotlib"
+      ],
+      "run": "python examples/subplots_grid.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "subplots",
+          "text": "一次创建多 Axes。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "2x2",
+          "how": "nrows=2,ncols=2。"
+        }
+      ],
+      "limits": "紧凑布局用 tight_layout/constrained。",
+      "refs": [
+        "mpl"
+      ],
+      "tags": [
+        "subplots"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport matplotlib; matplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\ndef main() -> None:\n    fig, axes = plt.subplots(2, 1, sharex=True)\n    axes[0].plot([1, 2, 3], [1, 4, 9]); axes[1].plot([1, 2, 3], [1, 2, 3])\n    p = Path(\"_tmp_sub.png\"); fig.savefig(p); plt.close(fig); assert p.exists(); p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "twinx-dual-axis",
+      "domain": "layout",
+      "group": "twin",
+      "level": "standard",
+      "title": "twinx 双 y 轴",
+      "goal": "左轴销量右轴价格。",
+      "result": {
+        "summary": "双轴 PNG。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install matplotlib>=3.8"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "matplotlib"
+      ],
+      "run": "python examples/twinx_dual_axis.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "twinx",
+          "text": "共享 x 的第二 y 轴。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "颜色",
+          "how": "分别 set_ylabel 颜色。"
+        }
+      ],
+      "limits": "双轴易误导比例。",
+      "refs": [
+        "mpl"
+      ],
+      "tags": [
+        "twinx"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport matplotlib; matplotlib.use(\"Agg\")\nimport matplotlib.pyplot as plt\ndef main() -> None:\n    fig, ax = plt.subplots(); ax.plot([1, 2, 3], [10, 20, 15], color=\"C0\")\n    ax2 = ax.twinx(); ax2.plot([1, 2, 3], [3, 2, 4], color=\"C1\")\n    p = Path(\"_tmp_twin.png\"); fig.savefig(p); plt.close(fig); assert p.exists(); p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

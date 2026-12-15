@@ -1,0 +1,659 @@
+{
+  "generated": true,
+  "title": "build Gallery",
+  "description": "PyPA build：从 pyproject.toml 构建 sdist/wheel（CLI 与 ProjectBuilder）。",
+  "taxonomy": [
+    {
+      "id": "cli",
+      "name": "命令行构建",
+      "description": "python -m build 产出 sdist / wheel。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sdist",
+          "源码包"
+        ],
+        [
+          "wheel",
+          "轮子"
+        ],
+        [
+          "both",
+          "同时产出"
+        ]
+      ]
+    },
+    {
+      "id": "api",
+      "name": "Python API",
+      "description": "ProjectBuilder 与 get_requires。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "builder",
+          "构建器"
+        ],
+        [
+          "requires",
+          "依赖查询"
+        ]
+      ]
+    },
+    {
+      "id": "isolation",
+      "name": "隔离模式",
+      "description": "默认隔离 vs --no-isolation。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "isolated",
+          "隔离"
+        ],
+        [
+          "inplace",
+          "非隔离"
+        ]
+      ]
+    },
+    {
+      "id": "inspect",
+      "name": "产物检查",
+      "description": "校验 dist 文件名与元数据。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "artifacts",
+          "产物"
+        ],
+        [
+          "meta",
+          "元数据"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "build": "1.2.2.post1",
+    "setuptools": "84.0.0",
+    "wheel": "0.48.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "build-docs": {
+      "title": "build 文档",
+      "url": "https://build.pypa.io/"
+    },
+    "build-api": {
+      "title": "Python API",
+      "url": "https://build.pypa.io/en/stable/api.html"
+    },
+    "pyproject": {
+      "title": "pyproject.toml 规范",
+      "url": "https://packaging.python.org/en/latest/guides/writing-pyproject-toml/"
+    }
+  },
+  "cases": [
+    {
+      "id": "cli-build-both",
+      "domain": "cli",
+      "group": "both",
+      "level": "basic",
+      "title": "CLI：同时构建 sdist 与 wheel",
+      "goal": "默认 python -m build，断言两类产物都在。",
+      "result": {
+        "summary": "一次命令产出 sdist+wheel。",
+        "sample": "both ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/cli_build_both.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "python -m build",
+          "text": "默认同时构建 sdist 与 wheel。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "跳过清理",
+          "how": "查阅当前 CLI 的 --no-isolation 等开关。"
+        }
+      ],
+      "limits": "产物写入 -o 指定目录；重复运行应可覆盖/并存。",
+      "refs": [
+        "build-docs"
+      ],
+      "tags": [
+        "cli",
+        "sdist",
+        "wheel"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "inspect-dist-artifacts"
+      ],
+      "code": "\"\"\"CLI：默认同时构建 sdist 与 wheel。\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"build\", \"--outdir\", str(out), str(src)],\n        capture_output=True,\n        text=True,\n    )\n    if proc.returncode != 0:\n        print(proc.stdout)\n        print(proc.stderr)\n        raise SystemExit(proc.returncode)\n    assert list(out.glob(\"*.tar.gz\")), \"sdist missing\"\n    assert list(out.glob(\"*.whl\")), \"wheel missing\"\n    print(\"both ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cli-build-sdist",
+      "domain": "cli",
+      "group": "sdist",
+      "level": "basic",
+      "title": "CLI：仅构建 sdist",
+      "goal": "对 tiny_pkg 执行 python -m build --sdist，断言 .tar.gz 存在。",
+      "result": {
+        "summary": "dist 下出现源码分发包。",
+        "sample": "sdist ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/cli_build_sdist.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "--sdist",
+          "text": "只构建源码分发包。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "输出目录",
+          "how": "加 -o /tmp/outdist。"
+        }
+      ],
+      "limits": "需要可用的 build-system.requires（本例为 setuptools）。",
+      "refs": [
+        "build-docs"
+      ],
+      "tags": [
+        "cli",
+        "sdist"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "cli-build-wheel",
+        "cli-build-both"
+      ],
+      "code": "\"\"\"CLI：python -m build --sdist。\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"build\", \"--sdist\", \"--outdir\", str(out), str(src)],\n        capture_output=True,\n        text=True,\n    )\n    if proc.returncode != 0:\n        print(proc.stdout)\n        print(proc.stderr)\n        raise SystemExit(proc.returncode)\n    sdists = list(out.glob(\"*.tar.gz\"))\n    print(\"sdist\", sdists[0].name if sdists else \"MISSING\")\n    assert sdists, \"expected sdist\"\n    print(\"sdist ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cli-build-wheel",
+      "domain": "cli",
+      "group": "wheel",
+      "level": "basic",
+      "title": "CLI：仅构建 wheel",
+      "goal": "执行 python -m build --wheel，断言 .whl 存在。",
+      "result": {
+        "summary": "dist 下出现 wheel。",
+        "sample": "wheel ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/cli_build_wheel.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "--wheel",
+          "text": "只构建二进制轮子（此处为纯 Python）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "配置设置",
+          "how": "--config-setting=... 传给后端。"
+        }
+      ],
+      "limits": "隔离构建会临时装 backend；离线环境需 --no-isolation。",
+      "refs": [
+        "build-docs"
+      ],
+      "tags": [
+        "cli",
+        "wheel"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "cli-build-sdist",
+        "no-isolation-wheel"
+      ],
+      "code": "\"\"\"CLI：python -m build --wheel。\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"build\", \"--wheel\", \"--outdir\", str(out), str(src)],\n        capture_output=True,\n        text=True,\n    )\n    if proc.returncode != 0:\n        print(proc.stdout)\n        print(proc.stderr)\n        raise SystemExit(proc.returncode)\n    wheels = list(out.glob(\"*.whl\"))\n    print(\"wheel\", wheels[0].name if wheels else \"MISSING\")\n    assert wheels, \"expected wheel\"\n    print(\"wheel ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "get-requires-for-build",
+      "domain": "api",
+      "group": "requires",
+      "level": "basic",
+      "title": "build_system_requires / get_requires：查询构建依赖",
+      "goal": "读取 ProjectBuilder.build_system_requires（含 setuptools）并打印 get_requires_for_build。",
+      "result": {
+        "summary": "build_system_requires 含 setuptools；动态 requires 可为空。",
+        "sample": "requires ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/get_requires_for_build.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "build_system_requires",
+          "text": "来自 pyproject [build-system].requires，创建 builder 即需满足。"
+        },
+        {
+          "target": "get_requires_for_build",
+          "text": "询问后端构建某一产物前的额外动态依赖（本 fixture 常为空）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "对比",
+          "how": "分别查 wheel 与 sdist 的 get_requires_for_build。"
+        }
+      ],
+      "limits": "返回的是需求字符串集合，不是已安装保证；动态 requires 可能为空。",
+      "refs": [
+        "build-api"
+      ],
+      "tags": [
+        "get_requires_for_build",
+        "build_system_requires"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "project-builder-wheel"
+      ],
+      "code": "\"\"\"get_requires_for_build / build_system_requires：查询构建依赖。\"\"\"\nfrom __future__ import annotations\n\nfrom build import ProjectBuilder\n\nfrom _util import prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    builder = ProjectBuilder(str(src))\n    system = sorted(builder.build_system_requires)\n    req_wheel = sorted(builder.get_requires_for_build(\"wheel\"))\n    req_sdist = sorted(builder.get_requires_for_build(\"sdist\"))\n    print(\"build_system_requires\", system)\n    print(\"wheel_requires\", req_wheel)\n    print(\"sdist_requires\", req_sdist)\n    # pyproject [build-system].requires 在 build_system_requires；\n    # 额外动态依赖由 get_requires_for_build 返回（本 fixture 为空）。\n    blob = \" \".join(system).lower()\n    assert \"setuptools\" in blob\n    assert isinstance(req_wheel, list) and isinstance(req_sdist, list)\n    print(\"requires ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "inspect-dist-artifacts",
+      "domain": "inspect",
+      "group": "artifacts",
+      "level": "basic",
+      "title": "检查 dist：文件名符合 tiny-pkg 版本",
+      "goal": "构建后断言 sdist/wheel 文件名包含 name 与 version。",
+      "result": {
+        "summary": "产物命名符合预期。",
+        "sample": "artifacts ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/inspect_dist_artifacts.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "dist/",
+          "text": "默认输出目录，含 sdist 与 wheel。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "解析 METADATA",
+          "how": "用 zipfile 读 .whl 内 METADATA。"
+        }
+      ],
+      "limits": "规范化名字可能把下划线变成连字符（tiny_pkg → tiny_pkg/tiny-pkg 视配置）。",
+      "refs": [
+        "build-docs",
+        "pyproject"
+      ],
+      "tags": [
+        "dist",
+        "artifacts"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "cli-build-both",
+        "read-wheel-metadata"
+      ],
+      "code": "\"\"\"检查 dist 产物命名。\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"build\", \"--outdir\", str(out), str(src)],\n        capture_output=True,\n        text=True,\n    )\n    if proc.returncode != 0:\n        print(proc.stdout)\n        print(proc.stderr)\n        raise SystemExit(proc.returncode)\n    names = [p.name for p in out.iterdir()]\n    print(\"files\", names)\n    assert any(\"0.1.0\" in n and n.endswith(\".tar.gz\") for n in names)\n    assert any(\"0.1.0\" in n and n.endswith(\".whl\") for n in names)\n    assert any(\"tiny\" in n.lower() for n in names)\n    print(\"artifacts ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "no-isolation-wheel",
+      "domain": "isolation",
+      "group": "inplace",
+      "level": "intermediate",
+      "title": "--no-isolation：使用当前环境构建",
+      "goal": "在已安装 setuptools/wheel 的环境用 --no-isolation 构建。",
+      "result": {
+        "summary": "非隔离构建成功。",
+        "sample": "no-isolation ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/no_isolation_wheel.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "--no-isolation",
+          "text": "不创建临时 env，直接用当前解释器环境。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "对比隔离",
+          "how": "去掉该旗标，观察临时依赖安装。"
+        }
+      ],
+      "limits": "当前环境缺少 backend 时会失败；CI 常用隔离保证可复现。",
+      "refs": [
+        "build-docs"
+      ],
+      "tags": [
+        "no-isolation"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "cli-build-wheel"
+      ],
+      "code": "\"\"\"--no-isolation：当前环境构建 wheel。\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    proc = subprocess.run(\n        [\n            sys.executable,\n            \"-m\",\n            \"build\",\n            \"--wheel\",\n            \"--no-isolation\",\n            \"--outdir\",\n            str(out),\n            str(src),\n        ],\n        capture_output=True,\n        text=True,\n    )\n    if proc.returncode != 0:\n        print(proc.stdout)\n        print(proc.stderr)\n        raise SystemExit(proc.returncode)\n    assert list(out.glob(\"*.whl\"))\n    print(\"no-isolation ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "project-builder-sdist",
+      "domain": "api",
+      "group": "builder",
+      "level": "intermediate",
+      "title": "ProjectBuilder：API 构建 sdist",
+      "goal": "ProjectBuilder.build('sdist') 产出 tar.gz。",
+      "result": {
+        "summary": "API 产出 sdist。",
+        "sample": "api sdist ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/project_builder_sdist.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "build('sdist')",
+          "text": "请求后端构建源码包。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "元数据目录",
+          "how": "检查 builder.metadata_path。"
+        }
+      ],
+      "limits": "srcdir 必须含合法 pyproject.toml。",
+      "refs": [
+        "build-api"
+      ],
+      "tags": [
+        "ProjectBuilder",
+        "sdist"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "project-builder-wheel"
+      ],
+      "code": "\"\"\"ProjectBuilder API：构建 sdist。\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nfrom build import ProjectBuilder\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    builder = ProjectBuilder(str(src))\n    name = builder.build(\"sdist\", str(out))\n    cand = list(Path(out).glob(\"*.tar.gz\"))\n    assert cand, name\n    print(\"api sdist\", cand[0].name)\n    print(\"api sdist ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "project-builder-wheel",
+      "domain": "api",
+      "group": "builder",
+      "level": "intermediate",
+      "title": "ProjectBuilder：API 构建 wheel",
+      "goal": "用 build.ProjectBuilder 在指定 outdir 构建 wheel。",
+      "result": {
+        "summary": "API 路径产出 .whl。",
+        "sample": "api wheel ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/project_builder_wheel.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ProjectBuilder",
+          "text": "程序化调用 PEP 517 后端。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "build_sdist",
+          "how": "调用 builder.build('sdist', ...) 。"
+        }
+      ],
+      "limits": "从名为 build 的目录外运行；examples 脚本用绝对路径导入 site-packages 的 build。",
+      "refs": [
+        "build-api"
+      ],
+      "tags": [
+        "ProjectBuilder",
+        "wheel"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "get-requires-for-build",
+        "project-builder-sdist"
+      ],
+      "code": "\"\"\"ProjectBuilder API：构建 wheel。\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nfrom build import ProjectBuilder\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    builder = ProjectBuilder(str(src))\n    wheel_name = builder.build(\"wheel\", str(out))\n    path = Path(out) / Path(wheel_name).name if not Path(wheel_name).is_absolute() else Path(wheel_name)\n    if not path.exists():\n        # build() may return absolute path or filename\n        cand = list(Path(out).glob(\"*.whl\"))\n        assert cand, wheel_name\n        path = cand[0]\n    print(\"api wheel\", path.name)\n    assert path.suffix == \".whl\" or path.name.endswith(\".whl\")\n    print(\"api wheel ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "read-wheel-metadata",
+      "domain": "inspect",
+      "group": "meta",
+      "level": "intermediate",
+      "title": "读取 wheel METADATA：Name/Version",
+      "goal": "构建 wheel 后用 zipfile 读取 METADATA 字段。",
+      "result": {
+        "summary": "METADATA 含 Name 与 Version。",
+        "sample": "meta ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install build setuptools wheel"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/tiny_pkg/pyproject.toml",
+          "fixtures/tiny_pkg/src/tiny_pkg/__init__.py"
+        ]
+      },
+      "packages": [
+        "build",
+        "setuptools",
+        "wheel"
+      ],
+      "run": "python examples/read_wheel_metadata.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "METADATA",
+          "text": "wheel 内的包元数据文件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Requires-Python",
+          "how": "断言字段存在。"
+        }
+      ],
+      "limits": "不同 backend 对字段细节可能略有差异。",
+      "refs": [
+        "build-docs"
+      ],
+      "tags": [
+        "METADATA",
+        "wheel"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "inspect-dist-artifacts"
+      ],
+      "code": "\"\"\"读取 wheel 内 METADATA。\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nimport zipfile\nfrom email.parser import Parser\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"build\", \"--wheel\", \"--outdir\", str(out), str(src)],\n        capture_output=True,\n        text=True,\n    )\n    if proc.returncode != 0:\n        print(proc.stdout)\n        print(proc.stderr)\n        raise SystemExit(proc.returncode)\n    whl = next(out.glob(\"*.whl\"))\n    with zipfile.ZipFile(whl) as zf:\n        meta_name = next(n for n in zf.namelist() if n.endswith(\".dist-info/METADATA\"))\n        raw = zf.read(meta_name).decode(\"utf-8\")\n    msg = Parser().parsestr(raw)\n    print(\"Name\", msg.get(\"Name\"))\n    print(\"Version\", msg.get(\"Version\"))\n    assert msg.get(\"Name\", \"\").replace(\"_\", \"-\").lower() in {\"tiny-pkg\", \"tiny_pkg\"}\n    assert msg.get(\"Version\") == \"0.1.0\"\n    print(\"meta ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

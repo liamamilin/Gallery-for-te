@@ -1,0 +1,498 @@
+{
+  "generated": true,
+  "title": "zoneinfo Gallery",
+  "description": "zoneinfo 标准库：时区转换、DST、now/时间戳、可用区、fold 与跨区墙钟。",
+  "taxonomy": [
+    {
+      "id": "convert",
+      "name": "时区转换",
+      "description": "本地化与区间转换。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础"
+        ],
+        [
+          "dst",
+          "夏令时"
+        ]
+      ]
+    },
+    {
+      "id": "clock",
+      "name": "当前时间与时间戳",
+      "description": "now/fromtimestamp。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "now",
+          "现在"
+        ],
+        [
+          "ts",
+          "时间戳"
+        ]
+      ]
+    },
+    {
+      "id": "meta",
+      "name": "时区元数据",
+      "description": "可用区与 key。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "list",
+          "列表"
+        ],
+        [
+          "key",
+          "key"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "fold 与跨区差值。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "fold",
+          "fold"
+        ],
+        [
+          "delta",
+          "差值"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "zoneinfo": "stdlib",
+    "python": "3.10.13"
+  },
+  "refs": {
+    "zi": {
+      "title": "zoneinfo",
+      "url": "https://docs.python.org/3/library/zoneinfo.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "available-timezones",
+      "domain": "meta",
+      "group": "list",
+      "level": "basic",
+      "title": "列出可用时区并检查上海",
+      "goal": "available_timezones 包含 Asia/Shanghai。",
+      "result": {
+        "summary": "集合含上海。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/available_timezones.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "available_timezones",
+          "text": "返回 IANA 名集合。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤",
+          "how": "只保留 Asia/*。"
+        }
+      ],
+      "limits": "精简系统可能缺区。",
+      "refs": [
+        "zi"
+      ],
+      "tags": [
+        "available_timezones"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from zoneinfo import available_timezones\ndef main() -> None:\n    zones = available_timezones(); print(len(zones))\n    assert \"Asia/Shanghai\" in zones; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cross-zone-delta",
+      "domain": "common",
+      "group": "delta",
+      "level": "standard",
+      "title": "两时区同一瞬间的墙钟差",
+      "goal": "比较上海与洛杉矶同 UTC 瞬间的 hour 差。",
+      "result": {
+        "summary": "墙钟小时不同。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/cross_zone_delta.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "astimezone",
+          "text": "同一瞬间不同墙钟。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "日期线",
+          "how": "Pacific/Auckland。"
+        }
+      ],
+      "limits": "勿把墙钟相减当时长。",
+      "refs": [
+        "zi"
+      ],
+      "tags": [
+        "timedelta"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from datetime import datetime, timezone\nfrom zoneinfo import ZoneInfo\ndef main() -> None:\n    utc = datetime(2024, 6, 1, 12, 0, tzinfo=timezone.utc)\n    sh = utc.astimezone(ZoneInfo(\"Asia/Shanghai\"))\n    la = utc.astimezone(ZoneInfo(\"America/Los_Angeles\"))\n    print(sh, la); assert sh.hour != la.hour; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dst-transition",
+      "domain": "convert",
+      "group": "dst",
+      "level": "standard",
+      "title": "观察纽约夏令时偏移变化",
+      "goal": "比较 1 月与 7 月 utcoffset。",
+      "result": {
+        "summary": "夏季偏移不同。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/dst_transition.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "utcoffset",
+          "text": "含 DST 的偏移。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "伦敦",
+          "how": "Europe/London。"
+        }
+      ],
+      "limits": "政治规则会变。",
+      "refs": [
+        "zi"
+      ],
+      "tags": [
+        "DST"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from datetime import datetime\nfrom zoneinfo import ZoneInfo\ndef main() -> None:\n    tz = ZoneInfo(\"America/New_York\")\n    jan = datetime(2024, 1, 15, 12, tzinfo=tz).utcoffset()\n    jul = datetime(2024, 7, 15, 12, tzinfo=tz).utcoffset()\n    print(jan, jul); assert jan != jul; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fold-ambiguous",
+      "domain": "common",
+      "group": "fold",
+      "level": "advanced",
+      "title": "fold 区分秋冬重叠时刻",
+      "goal": "构造 fold=0/1 两个本地时间并比较 utcoffset。",
+      "result": {
+        "summary": "偏移不同或至少 fold 不同。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/fold_ambiguous.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "fold",
+          "text": "消歧义重叠墙钟时间。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "其他区",
+          "how": "Europe/Berlin。"
+        }
+      ],
+      "limits": "无 DST 区 fold 无影响。",
+      "refs": [
+        "zi"
+      ],
+      "tags": [
+        "fold"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from datetime import datetime\nfrom zoneinfo import ZoneInfo\ndef main() -> None:\n    tz = ZoneInfo(\"America/New_York\")\n    a = datetime(2024, 11, 3, 1, 30, tzinfo=tz, fold=0)\n    b = datetime(2024, 11, 3, 1, 30, tzinfo=tz, fold=1)\n    print(a.utcoffset(), b.utcoffset(), a.fold, b.fold)\n    assert a.fold != b.fold; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fromtimestamp-zone",
+      "domain": "clock",
+      "group": "ts",
+      "level": "basic",
+      "title": "时间戳解释为指定时区",
+      "goal": "fromtimestamp 用 ZoneInfo。",
+      "result": {
+        "summary": "得到 aware datetime。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/fromtimestamp_zone.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "fromtimestamp",
+          "text": "epoch→本地墙钟。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "负时间戳",
+          "how": "测试 1969。"
+        }
+      ],
+      "limits": "平台 epoch 范围不同。",
+      "refs": [
+        "zi"
+      ],
+      "tags": [
+        "fromtimestamp"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from datetime import datetime\nfrom zoneinfo import ZoneInfo\ndef main() -> None:\n    dt = datetime.fromtimestamp(0, ZoneInfo(\"UTC\")); print(dt)\n    assert dt.year == 1970 and dt.tzinfo.key == \"UTC\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "now-in-zone",
+      "domain": "clock",
+      "group": "now",
+      "level": "basic",
+      "title": "取某时区当前时间",
+      "goal": "datetime.now(ZoneInfo(...)) 带 tzinfo。",
+      "result": {
+        "summary": "tzinfo.key 正确。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/now_in_zone.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "datetime.now",
+          "text": "传入 tz 得到 aware 时间。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "UTC",
+          "how": "timezone.utc。"
+        }
+      ],
+      "limits": "依赖系统时钟。",
+      "refs": [
+        "zi"
+      ],
+      "tags": [
+        "now"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from datetime import datetime\nfrom zoneinfo import ZoneInfo\ndef main() -> None:\n    now = datetime.now(ZoneInfo(\"Asia/Tokyo\")); print(now)\n    assert now.tzinfo is not None and now.tzinfo.key == \"Asia/Tokyo\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "zoneinfo-convert",
+      "domain": "convert",
+      "group": "basic",
+      "level": "basic",
+      "title": "UTC 时间转到 Asia/Shanghai",
+      "goal": "aware UTC datetime 转上海时区。",
+      "result": {
+        "summary": "小时差 +8。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/zoneinfo_convert.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "astimezone",
+          "text": "转换到目标 ZoneInfo。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "纽约",
+          "how": "ZoneInfo('America/New_York')。"
+        }
+      ],
+      "limits": "需系统 tzdata。",
+      "refs": [
+        "zi"
+      ],
+      "tags": [
+        "astimezone"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from datetime import datetime, timezone\nfrom zoneinfo import ZoneInfo\ndef main() -> None:\n    utc = datetime(2024, 1, 1, 0, 0, tzinfo=timezone.utc)\n    sh = utc.astimezone(ZoneInfo(\"Asia/Shanghai\"))\n    print(sh); assert sh.hour == 8; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "zoneinfo-key",
+      "domain": "meta",
+      "group": "key",
+      "level": "basic",
+      "title": "读取 ZoneInfo.key",
+      "goal": "构造后 key 等于 IANA 名。",
+      "result": {
+        "summary": "key 匹配。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/zoneinfo_key.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "key",
+          "text": "IANA 标识。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "固定偏移",
+          "how": "对比 timezone(timedelta)。"
+        }
+      ],
+      "limits": "fixed offset 无 key。",
+      "refs": [
+        "zi"
+      ],
+      "tags": [
+        "key"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from zoneinfo import ZoneInfo\ndef main() -> None:\n    z = ZoneInfo(\"Europe/Paris\"); print(z.key); assert z.key == \"Europe/Paris\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

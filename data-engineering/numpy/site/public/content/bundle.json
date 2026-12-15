@@ -1,0 +1,515 @@
+{
+  "generated": true,
+  "title": "numpy Gallery",
+  "description": "NumPy：数组创建、广播、索引、线性代数、随机与 npy 存取。",
+  "taxonomy": [
+    {
+      "id": "array",
+      "name": "数组构造与变形",
+      "description": "创建、reshape、堆叠。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "create",
+          "创建"
+        ],
+        [
+          "shape",
+          "形状"
+        ]
+      ]
+    },
+    {
+      "id": "ops",
+      "name": "运算与索引",
+      "description": "广播、切片、通用函数。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "broadcast",
+          "广播"
+        ],
+        [
+          "index",
+          "索引"
+        ],
+        [
+          "ufunc",
+          "ufunc"
+        ]
+      ]
+    },
+    {
+      "id": "linalg",
+      "name": "线性代数与随机",
+      "description": "求解与随机数。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "solve",
+          "求解"
+        ],
+        [
+          "random",
+          "随机"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "保存加载。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "io",
+          "存取"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "numpy": "2.2.6",
+    "python": "3.10.13"
+  },
+  "refs": {
+    "np-docs": {
+      "title": "NumPy 文档",
+      "url": "https://numpy.org/doc/stable/"
+    }
+  },
+  "cases": [
+    {
+      "id": "array-create-dtype",
+      "domain": "array",
+      "group": "create",
+      "level": "basic",
+      "title": "array 指定 dtype 创建向量",
+      "goal": "创建 float64 向量并检查 dtype。",
+      "result": {
+        "summary": "dtype=float64。",
+        "sample": "float64\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "numpy"
+      ],
+      "run": "python examples/array_create_dtype.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "dtype",
+          "text": "控制元素存储类型。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "int32",
+          "how": "dtype=np.int32。"
+        }
+      ],
+      "limits": "溢出静默截断需当心。",
+      "refs": [
+        "np-docs"
+      ],
+      "tags": [
+        "array"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\ndef main() -> None:\n    a = np.array([1, 2, 3], dtype=np.float64); print(a.dtype, a)\n    assert a.dtype == np.float64 and a.sum() == 6.0; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "broadcast-add",
+      "domain": "ops",
+      "group": "broadcast",
+      "level": "basic",
+      "title": "广播：矩阵加行向量",
+      "goal": "(3,3)+(3,) 按列对齐相加。",
+      "result": {
+        "summary": "第一行变为 1,2,3。",
+        "sample": "[[1 2 3]...]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "numpy"
+      ],
+      "run": "python examples/broadcast_add.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "broadcasting",
+          "text": "扩展较低维数组以匹配形状。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "列向量",
+          "how": "加 shape (3,1)。"
+        }
+      ],
+      "limits": "不兼容形状会 ValueError。",
+      "refs": [
+        "np-docs"
+      ],
+      "tags": [
+        "broadcast"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\ndef main() -> None:\n    m = np.zeros((3, 3)); v = np.array([1.0, 2.0, 3.0]); out = m + v\n    print(out); assert np.allclose(out[0], [1, 2, 3]); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fancy-index-mask",
+      "domain": "ops",
+      "group": "index",
+      "level": "standard",
+      "title": "布尔掩码筛选正数",
+      "goal": "取出数组中 >0 的元素。",
+      "result": {
+        "summary": "[1 3]。",
+        "sample": "[1 3]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "numpy"
+      ],
+      "run": "python examples/fancy_index_mask.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "boolean index",
+          "text": "True 位置被选出。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "赋值",
+          "how": "a[a<0]=0。"
+        }
+      ],
+      "limits": "高级索引常返回拷贝。",
+      "refs": [
+        "np-docs"
+      ],
+      "tags": [
+        "mask"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\ndef main() -> None:\n    a = np.array([-2, 1, 0, 3]); pos = a[a > 0]; print(pos)\n    assert np.array_equal(pos, [1, 3]); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "linalg-solve",
+      "domain": "linalg",
+      "group": "solve",
+      "level": "basic",
+      "title": "linalg.solve 解线性方程组",
+      "goal": "解 Ax=b 得到精确解。",
+      "result": {
+        "summary": "x=[1,2]。",
+        "sample": "[1. 2.]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "numpy"
+      ],
+      "run": "python examples/linalg_solve.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "solve",
+          "text": "比 inv@b 更稳定。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "最小二乘",
+          "how": "lstsq。"
+        }
+      ],
+      "limits": "奇异矩阵会报错。",
+      "refs": [
+        "np-docs"
+      ],
+      "tags": [
+        "linalg"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\ndef main() -> None:\n    A = np.array([[2.0, 0.0], [0.0, 1.0]]); b = np.array([2.0, 2.0])\n    x = np.linalg.solve(A, b); print(x); assert np.allclose(x, [1.0, 2.0]); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "random-generator",
+      "domain": "linalg",
+      "group": "random",
+      "level": "basic",
+      "title": "Generator 可复现采样",
+      "goal": "用 SeedSequence 固定正态样本均值符号。",
+      "result": {
+        "summary": "可复现序列。",
+        "sample": "same=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "numpy"
+      ],
+      "run": "python examples/random_generator.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "default_rng",
+          "text": "新式 Generator API。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "均匀",
+          "how": "rng.random。"
+        }
+      ],
+      "limits": "旧 RandomState 不推荐。",
+      "refs": [
+        "np-docs"
+      ],
+      "tags": [
+        "random"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\ndef main() -> None:\n    a = np.random.default_rng(0).normal(size=5)\n    b = np.random.default_rng(0).normal(size=5)\n    print(a); assert np.allclose(a, b); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "reshape-stack",
+      "domain": "array",
+      "group": "shape",
+      "level": "basic",
+      "title": "reshape 与 vstack 拼矩阵",
+      "goal": "把长度 6 向量变成 2×3 再纵向堆叠。",
+      "result": {
+        "summary": "得到 4×3。",
+        "sample": "shape=(4, 3)\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "numpy"
+      ],
+      "run": "python examples/reshape_stack.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "reshape",
+          "text": "不改数据顺序改视图形状。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "hstack",
+          "how": "横向拼接。"
+        }
+      ],
+      "limits": "元素总数必须匹配。",
+      "refs": [
+        "np-docs"
+      ],
+      "tags": [
+        "reshape"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\ndef main() -> None:\n    a = np.arange(6).reshape(2, 3); b = np.arange(6, 12).reshape(2, 3)\n    m = np.vstack([a, b]); print(m.shape); assert m.shape == (4, 3); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "save-load-npy",
+      "domain": "common",
+      "group": "io",
+      "level": "basic",
+      "title": "save/load .npy 往返",
+      "goal": "保存数组再加载相等。",
+      "result": {
+        "summary": "往返成功。",
+        "sample": "True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "numpy"
+      ],
+      "run": "python examples/save_load_npy.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "np.save",
+          "text": "二进制数组格式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "npz",
+          "how": "savez 多数组。"
+        }
+      ],
+      "limits": "跨版本协议通常兼容。",
+      "refs": [
+        "np-docs"
+      ],
+      "tags": [
+        "npy"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\ndef main() -> None:\n    path = Path(\"_tmp.npy\"); a = np.arange(4)\n    np.save(path, a); b = np.load(path); path.unlink(missing_ok=True)\n    assert np.array_equal(a, b); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ufunc-clip-where",
+      "domain": "ops",
+      "group": "ufunc",
+      "level": "standard",
+      "title": "clip 与 where 限幅替换",
+      "goal": "把数组限制在 [0,1] 并用 where 标记。",
+      "result": {
+        "summary": "限幅后最大值 1。",
+        "sample": "max=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "numpy"
+      ],
+      "run": "python examples/ufunc_clip_where.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "np.clip",
+          "text": "按上下界截断。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "out=",
+          "how": "就地写入。"
+        }
+      ],
+      "limits": "where 与 if 不同，是向量化。",
+      "refs": [
+        "np-docs"
+      ],
+      "tags": [
+        "clip",
+        "where"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\ndef main() -> None:\n    a = np.array([-0.2, 0.5, 1.7]); b = np.clip(a, 0, 1)\n    flag = np.where(b >= 1, \"hi\", \"ok\"); print(b, flag)\n    assert b.max() == 1.0 and flag[-1] == \"hi\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

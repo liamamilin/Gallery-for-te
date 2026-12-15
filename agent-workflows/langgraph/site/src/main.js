@@ -69,11 +69,14 @@ function vStatus(c) {
 
 function verificationBadge(c) {
   const v = vStatus(c);
-  const labels = {
+    const labels = {
     local: "本地已跑通",
-    external: "需 API",
-    mock: "Mock",
+    external: "需 API · 未端到端实测",
     partial: "部分验证",
+    mock: "模拟验证",
+    formal: "形式验证",
+    analysis: "分析验证",
+    unverified: "未验证",
   };
   const label = labels[v] || "未验证";
   return `<span class="badge ${escapeHtml(v)}">${label}</span>`;

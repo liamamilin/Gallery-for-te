@@ -1,0 +1,698 @@
+{
+  "generated": true,
+  "title": "python-pptx Gallery",
+  "description": "python-pptx：创建与编辑 PowerPoint 演示文稿。",
+  "taxonomy": [
+    {
+      "id": "create-slides",
+      "name": "创建演示与幻灯片",
+      "description": "新建 Presentation、追加版式页。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "create",
+          "新建演示"
+        ],
+        [
+          "layout",
+          "版式幻灯片"
+        ]
+      ]
+    },
+    {
+      "id": "text-shapes",
+      "name": "文本框与形状",
+      "description": "占位符、文本框、矩形。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "placeholder",
+          "占位符"
+        ],
+        [
+          "textbox",
+          "文本框"
+        ],
+        [
+          "shape",
+          "形状"
+        ]
+      ]
+    },
+    {
+      "id": "table-chart",
+      "name": "表格与图表",
+      "description": "幻灯片表格与柱状图。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "table",
+          "表格"
+        ],
+        [
+          "chart",
+          "图表"
+        ]
+      ]
+    },
+    {
+      "id": "media-notes",
+      "name": "图片备注与打开",
+      "description": "图片、备注、打开已有文件。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "image",
+          "图片"
+        ],
+        [
+          "notes",
+          "备注"
+        ],
+        [
+          "open",
+          "打开"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "python-pptx": "1.0.2（本库）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "pptx-docs": {
+      "title": "python-pptx 文档",
+      "url": "https://python-pptx.readthedocs.io/"
+    },
+    "pptx-api": {
+      "title": "Presentation API",
+      "url": "https://python-pptx.readthedocs.io/en/latest/api/presentation.html"
+    },
+    "pptx-shapes": {
+      "title": "Shapes",
+      "url": "https://python-pptx.readthedocs.io/en/latest/user/shapes.html"
+    },
+    "pptx-tables": {
+      "title": "Tables",
+      "url": "https://python-pptx.readthedocs.io/en/latest/user/table.html"
+    },
+    "pptx-charts": {
+      "title": "Charts",
+      "url": "https://python-pptx.readthedocs.io/en/latest/user/charts.html"
+    },
+    "pptx-pypi": {
+      "title": "PyPI",
+      "url": "https://pypi.org/project/python-pptx/"
+    }
+  },
+  "cases": [
+    {
+      "id": "add-barchart",
+      "domain": "table-chart",
+      "group": "chart",
+      "level": "standard",
+      "title": "添加簇状柱形图",
+      "goal": "CategoryChartData + COLUMN_CLUSTERED。",
+      "result": {
+        "summary": "存在 chart 且系列名可读。",
+        "sample": "chart series=销量\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/add_barchart.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "CategoryChartData",
+          "text": "类别与系列数据。"
+        },
+        {
+          "target": "add_chart",
+          "text": "插入图表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改折线",
+          "how": "XL_CHART_TYPE.LINE。"
+        }
+      ],
+      "limits": "不覆盖组合图。",
+      "refs": [
+        "pptx-charts"
+      ],
+      "tags": [
+        "add_chart"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "add-table-slide"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\nfrom pptx.chart.data import CategoryChartData\nfrom pptx.enum.chart import XL_CHART_TYPE\nfrom pptx.util import Inches\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"chart.pptx\"\ndef pick_blank(prs):\n    for layout in prs.slide_layouts:\n        if \"blank\" in (layout.name or \"\").lower():\n            return layout\n    return prs.slide_layouts[min(6, len(prs.slide_layouts) - 1)]\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    slide = prs.slides.add_slide(pick_blank(prs))\n    data = CategoryChartData()\n    data.categories = [\"Q1\", \"Q2\", \"Q3\"]\n    data.add_series(\"销量\", (12, 18, 15))\n    slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(1), Inches(1), Inches(7), Inches(4.5), data)\n    prs.save(OUT)\n    chart = next(s.chart for s in Presentation(str(OUT)).slides[-1].shapes if s.has_chart)\n    print(f\"chart series={chart.series[0].name}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "add-blank-slide",
+      "domain": "create-slides",
+      "group": "layout",
+      "level": "basic",
+      "title": "按空白版式追加一张幻灯片",
+      "goal": "按名称找 Blank 版式并 add_slide。",
+      "result": {
+        "summary": "slides 数 +1。",
+        "sample": "slides=2 layout=Blank\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/add_blank_slide.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "slide_layouts",
+          "text": "主题版式列表。"
+        },
+        {
+          "target": "add_slide",
+          "text": "按版式追加一页。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用标题版式",
+          "how": "按 name 含 Title 选择。"
+        }
+      ],
+      "limits": "版式索引随主题变化。",
+      "refs": [
+        "pptx-docs",
+        "pptx-api"
+      ],
+      "tags": [
+        "add_slide"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "create-blank-pptx"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"blank_slide.pptx\"\ndef pick_blank(prs):\n    for layout in prs.slide_layouts:\n        if \"blank\" in (layout.name or \"\").lower() or \"空白\" in (layout.name or \"\"):\n            return layout\n    return prs.slide_layouts[min(6, len(prs.slide_layouts) - 1)]\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    before = len(prs.slides)\n    layout = pick_blank(prs)\n    prs.slides.add_slide(layout)\n    assert len(prs.slides) == before + 1\n    prs.save(OUT)\n    print(f\"slides={len(prs.slides)} layout={layout.name}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "add-rectangle-shape",
+      "domain": "text-shapes",
+      "group": "shape",
+      "level": "basic",
+      "title": "添加填充色矩形",
+      "goal": "MSO_SHAPE.RECTANGLE + solid 填充。",
+      "result": {
+        "summary": "至少 1 个 shape。",
+        "sample": "shapes_auto>=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/add_rectangle_shape.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "add_shape",
+          "text": "自动形状。"
+        },
+        {
+          "target": "fill.solid",
+          "text": "纯色填充。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改椭圆",
+          "how": "MSO_SHAPE.OVAL。"
+        }
+      ],
+      "limits": "不覆盖组合形状。",
+      "refs": [
+        "pptx-shapes"
+      ],
+      "tags": [
+        "add_shape"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "add-textbox"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\nfrom pptx.dml.color import RGBColor\nfrom pptx.enum.shapes import MSO_SHAPE\nfrom pptx.util import Inches\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"rect.pptx\"\ndef pick_blank(prs):\n    for layout in prs.slide_layouts:\n        if \"blank\" in (layout.name or \"\").lower():\n            return layout\n    return prs.slide_layouts[min(6, len(prs.slide_layouts) - 1)]\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    slide = prs.slides.add_slide(pick_blank(prs))\n    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(2), Inches(2), Inches(3), Inches(1.5))\n    shape.fill.solid()\n    shape.fill.fore_color.rgb = RGBColor(0x2A, 0x6F, 0xDB)\n    prs.save(OUT)\n    assert len(list(Presentation(str(OUT)).slides[-1].shapes)) >= 1\n    print(\"shapes_auto>=1\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "add-table-slide",
+      "domain": "table-chart",
+      "group": "table",
+      "level": "basic",
+      "title": "插入 3x2 表格并填单元格",
+      "goal": "add_table 写表头与数据。",
+      "result": {
+        "summary": "3x2 且 cell00=项目。",
+        "sample": "table 3x2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/add_table_slide.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "add_table",
+          "text": "返回含 .table 的图形。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加列",
+          "how": "改 cols。"
+        }
+      ],
+      "limits": "不演示合并单元格。",
+      "refs": [
+        "pptx-tables"
+      ],
+      "tags": [
+        "add_table"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "add-barchart"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\nfrom pptx.util import Inches\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"table.pptx\"\ndef pick_blank(prs):\n    for layout in prs.slide_layouts:\n        if \"blank\" in (layout.name or \"\").lower():\n            return layout\n    return prs.slide_layouts[min(6, len(prs.slide_layouts) - 1)]\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    slide = prs.slides.add_slide(pick_blank(prs))\n    table = slide.shapes.add_table(3, 2, Inches(1), Inches(1.5), Inches(6), Inches(2)).table\n    table.cell(0, 0).text = \"项目\"\n    table.cell(0, 1).text = \"状态\"\n    table.cell(1, 0).text = \"调研\"\n    table.cell(1, 1).text = \"完成\"\n    table.cell(2, 0).text = \"案例\"\n    table.cell(2, 1).text = \"进行中\"\n    prs.save(OUT)\n    t = next(s.table for s in Presentation(str(OUT)).slides[-1].shapes if s.has_table)\n    assert len(t.rows) == 3 and t.cell(0, 0).text == \"项目\"\n    print(\"table 3x2 cell00=项目\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "add-textbox",
+      "domain": "text-shapes",
+      "group": "textbox",
+      "level": "basic",
+      "title": "在空白页添加文本框",
+      "goal": "Inches 定位 add_textbox 写中文。",
+      "result": {
+        "summary": "文本框含目标字符串。",
+        "sample": "textbox text ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/add_textbox.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "add_textbox",
+          "text": "自由文本框。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加大字号",
+          "how": "font.size = Pt(24)。"
+        }
+      ],
+      "limits": "不演示项目符号。",
+      "refs": [
+        "pptx-shapes"
+      ],
+      "tags": [
+        "add_textbox"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "add-rectangle-shape"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\nfrom pptx.util import Inches, Pt\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"textbox.pptx\"\ndef pick_blank(prs):\n    for layout in prs.slide_layouts:\n        if \"blank\" in (layout.name or \"\").lower():\n            return layout\n    return prs.slide_layouts[min(6, len(prs.slide_layouts) - 1)]\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    slide = prs.slides.add_slide(pick_blank(prs))\n    box = slide.shapes.add_textbox(Inches(1), Inches(1.5), Inches(7), Inches(1))\n    box.text_frame.text = \"这是文本框中的说明文字\"\n    box.text_frame.paragraphs[0].font.size = Pt(18)\n    prs.save(OUT)\n    texts = [s.text_frame.text for s in Presentation(str(OUT)).slides[-1].shapes if s.has_text_frame]\n    assert any(\"文本框\" in t for t in texts)\n    print(\"textbox text ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-blank-pptx",
+      "domain": "create-slides",
+      "group": "create",
+      "level": "basic",
+      "title": "从零创建空白演示并保存 pptx",
+      "goal": "Presentation() 新建并 save。",
+      "result": {
+        "summary": "写出 fixtures/blank.pptx，slides>=1。",
+        "sample": "wrote ... slides=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/create_blank_pptx.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Presentation()",
+          "text": "内存空白演示；1.x 默认 0 张幻灯片，需 add_slide。"
+        },
+        {
+          "target": "save",
+          "text": "写出 OOXML .pptx。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改输出路径",
+          "how": "改 OUT 变量。"
+        }
+      ],
+      "limits": "不覆盖主题/母版。",
+      "refs": [
+        "pptx-docs",
+        "pptx-api"
+      ],
+      "tags": [
+        "Presentation",
+        "save"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "add-blank-slide"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"blank.pptx\"\n\n\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    # python-pptx 1.x：新建后 slides 为空，需显式 add_slide\n    prs.slides.add_slide(prs.slide_layouts[6] if len(prs.slide_layouts) > 6 else prs.slide_layouts[0])\n    prs.save(OUT)\n    re = Presentation(str(OUT))\n    assert len(re.slides) >= 1\n    print(f\"wrote {OUT} slides={len(re.slides)}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "insert-picture",
+      "domain": "media-notes",
+      "group": "image",
+      "level": "basic",
+      "title": "插入 PNG 图片",
+      "goal": "Pillow 生成 PNG 后 add_picture。",
+      "result": {
+        "summary": "picture 宽高 > 0。",
+        "sample": "picture ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx",
+        "pillow"
+      ],
+      "run": "python examples/insert_picture.py",
+      "input": "脚本生成 fixtures/demo.png。",
+      "explain": [
+        {
+          "target": "add_picture",
+          "text": "按路径插入图片。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "限制宽度",
+          "how": "width=Inches(2)。"
+        }
+      ],
+      "limits": "不演示裁剪。",
+      "refs": [
+        "pptx-shapes"
+      ],
+      "tags": [
+        "add_picture"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "speaker-notes"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\nfrom pptx.util import Inches\nfrom PIL import Image\nROOT = Path(__file__).resolve().parents[1]\nPNG = ROOT / \"fixtures\" / \"demo.png\"\nOUT = ROOT / \"fixtures\" / \"picture.pptx\"\ndef pick_blank(prs):\n    for layout in prs.slide_layouts:\n        if \"blank\" in (layout.name or \"\").lower():\n            return layout\n    return prs.slide_layouts[min(6, len(prs.slide_layouts) - 1)]\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    Image.new(\"RGB\", (120, 80), (40, 120, 200)).save(PNG)\n    prs = Presentation()\n    slide = prs.slides.add_slide(pick_blank(prs))\n    pic = slide.shapes.add_picture(str(PNG), Inches(1), Inches(1.5), width=Inches(3))\n    assert pic.width > 0\n    prs.save(OUT)\n    print(\"picture ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "open-existing-pptx",
+      "domain": "media-notes",
+      "group": "open",
+      "level": "basic",
+      "title": "打开已有 pptx 并统计",
+      "goal": "Presentation(path) 加载后统计 slides/shapes。",
+      "result": {
+        "summary": "slides>=1。",
+        "sample": "slides=1 shapes=N\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/open_existing_pptx.py",
+      "input": "自建 fixtures/open_me.pptx。",
+      "explain": [
+        {
+          "target": "Presentation(path)",
+          "text": "从磁盘加载。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "打印标题",
+          "how": "遍历 shapes.title。"
+        }
+      ],
+      "limits": "不演示损坏修复。",
+      "refs": [
+        "pptx-api",
+        "pptx-pypi"
+      ],
+      "tags": [
+        "open"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "create-blank-pptx"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\n\nROOT = Path(__file__).resolve().parents[1]\nSRC = ROOT / \"fixtures\" / \"open_me.pptx\"\n\n\ndef main():\n    SRC.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    slide = prs.slides.add_slide(prs.slide_layouts[0])\n    slide.shapes.title.text = \"可打开的文件\"\n    prs.save(SRC)\n    loaded = Presentation(str(SRC))\n    n_slides = len(loaded.slides)\n    n_shapes = sum(len(s.shapes) for s in loaded.slides)\n    assert n_slides >= 1\n    print(f\"slides={n_slides} shapes={n_shapes}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "speaker-notes",
+      "domain": "media-notes",
+      "group": "notes",
+      "level": "basic",
+      "title": "写入演讲者备注",
+      "goal": "notes_slide.notes_text_frame 写文本。",
+      "result": {
+        "summary": "备注含目标句。",
+        "sample": "notes=请强调进度风险\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/speaker_notes.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "notes_slide",
+          "text": "备注页。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "追加段落",
+          "how": "add_paragraph。"
+        }
+      ],
+      "limits": "备注对观众不可见。",
+      "refs": [
+        "pptx-api"
+      ],
+      "tags": [
+        "notes_slide"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "open-existing-pptx"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"notes.pptx\"\n\n\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    slide = prs.slides.add_slide(prs.slide_layouts[0])\n    slide.shapes.title.text = \"有备注的页\"\n    slide.notes_slide.notes_text_frame.text = \"请强调进度风险\"\n    prs.save(OUT)\n    text = Presentation(str(OUT)).slides[0].notes_slide.notes_text_frame.text\n    assert \"进度风险\" in text\n    print(f\"notes={text}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "title-placeholder-text",
+      "domain": "text-shapes",
+      "group": "placeholder",
+      "level": "basic",
+      "title": "填写标题与副标题占位符",
+      "goal": "写 shapes.title 与 placeholders[1]。",
+      "result": {
+        "summary": "标题文本匹配。",
+        "sample": "title=季度汇报\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install python-pptx==1.0.2",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "python-pptx"
+      ],
+      "run": "python examples/title_placeholder_text.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "shapes.title",
+          "text": "标题占位符。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改标题文案",
+          "how": "改赋值字符串。"
+        }
+      ],
+      "limits": "依赖标题版式占位符。",
+      "refs": [
+        "pptx-shapes"
+      ],
+      "tags": [
+        "placeholder",
+        "title"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "add-textbox"
+      ],
+      "code": "from pathlib import Path\nfrom pptx import Presentation\n\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"title_slide.pptx\"\n\n\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    prs = Presentation()\n    # 标题版式通常是 layouts[0]\n    slide = prs.slides.add_slide(prs.slide_layouts[0])\n    slide.shapes.title.text = \"季度汇报\"\n    if len(slide.placeholders) > 1:\n        slide.placeholders[1].text = \"内容协作\"\n    prs.save(OUT)\n    re = Presentation(str(OUT))\n    assert re.slides[0].shapes.title.text == \"季度汇报\"\n    print(f\"title={re.slides[0].shapes.title.text}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

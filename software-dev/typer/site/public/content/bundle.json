@@ -1,0 +1,643 @@
+{
+  "generated": true,
+  "title": "typer Gallery",
+  "description": "Typer：基于类型注解的 CLI 框架。",
+  "taxonomy": [
+    {
+      "id": "commands",
+      "name": "命令与参数",
+      "description": "命令、Argument/Option、多值、Enum。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "hello",
+          "最小命令"
+        ],
+        [
+          "params",
+          "参数"
+        ],
+        [
+          "multi",
+          "多值"
+        ],
+        [
+          "enum",
+          "枚举"
+        ]
+      ]
+    },
+    {
+      "id": "app-structure",
+      "name": "应用结构",
+      "description": "子应用、callback、Context。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sub",
+          "子命令"
+        ],
+        [
+          "ctx",
+          "回调与上下文"
+        ]
+      ]
+    },
+    {
+      "id": "ux-test",
+      "name": "体验与测试",
+      "description": "帮助、退出码、CliRunner、prompt。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "help",
+          "帮助"
+        ],
+        [
+          "exit",
+          "退出码"
+        ],
+        [
+          "test",
+          "CliRunner"
+        ],
+        [
+          "prompt",
+          "交互提示"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "typer": ">=0.12",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "typer-docs": {
+      "title": "Typer 文档",
+      "url": "https://typer.tiangolo.com/"
+    }
+  },
+  "cases": [
+    {
+      "id": "callback-and-context",
+      "domain": "app-structure",
+      "group": "ctx",
+      "level": "advanced",
+      "title": "callback 与 Context.obj",
+      "goal": "全局 -v 写入 ctx.obj 供子命令读取。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "verbose=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/callback_and_context.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "typer.Context",
+          "text": "在 callback 里设置 ctx.obj，命令函数注入 ctx。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "callback",
+        "Context"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "subcommand-app"
+      ],
+      "code": "\"\"\"@app.callback 与 Context 传递配置。\"\"\"\nfrom __future__ import annotations\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\n\n\n@app.callback()\ndef main_callback(\n    ctx: typer.Context,\n    verbose: bool = typer.Option(False, \"--verbose\", \"-v\"),\n) -> None:\n    ctx.obj = {\"verbose\": verbose}\n\n\n@app.command()\ndef status(ctx: typer.Context) -> None:\n    verbose = ctx.obj[\"verbose\"]\n    typer.echo(f\"verbose={verbose}\")\n\n\ndef main() -> None:\n    runner = CliRunner()\n    r = runner.invoke(app, [\"-v\", \"status\"])\n    assert r.exit_code == 0, r.output\n    assert \"verbose=True\" in r.output\n    print(r.output.strip())\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "clirunner-invoke",
+      "domain": "ux-test",
+      "group": "test",
+      "level": "basic",
+      "title": "CliRunner 断言输出",
+      "goal": "测试 sum 命令 3+5=8。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "sum=8\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/clirunner_invoke.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "CliRunner.invoke",
+          "text": "进程内调用 CLI，便于单元测试。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "CliRunner"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "hello-command"
+      ],
+      "code": "\"\"\"CliRunner：单元测试式调用并检查输出。\"\"\"\nfrom __future__ import annotations\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\n\n\n@app.command()\ndef sum_cmd(a: int, b: int) -> None:\n    typer.echo(str(a + b))\n\n\ndef main() -> None:\n    runner = CliRunner()\n    r = runner.invoke(app, [\"3\", \"5\"])\n    assert r.exit_code == 0\n    assert r.output.strip() == \"8\"\n    print(f\"sum={r.output.strip()}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "enum-choices",
+      "domain": "commands",
+      "group": "enum",
+      "level": "intermediate",
+      "title": "Enum 选项取值",
+      "goal": "Color Enum 限制 --color。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "color=blue\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/enum_choices.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "Enum",
+          "text": "非法值导致非零退出码。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "Enum"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "hello-command"
+      ],
+      "code": "\"\"\"Enum 作为选项取值空间。\"\"\"\nfrom __future__ import annotations\n\nfrom enum import Enum\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\n\n\nclass Color(str, Enum):\n    red = \"red\"\n    green = \"green\"\n    blue = \"blue\"\n\n\n@app.command()\ndef paint(color: Color = Color.green) -> None:\n    typer.echo(f\"color={color.value}\")\n\n\ndef main() -> None:\n    runner = CliRunner()\n    r = runner.invoke(app, [\"--color\", \"blue\"])\n    assert r.exit_code == 0, r.output\n    assert \"color=blue\" in r.output\n    bad = runner.invoke(app, [\"--color\", \"yellow\"])\n    assert bad.exit_code != 0\n    print(r.output.strip())\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "exit-codes",
+      "domain": "ux-test",
+      "group": "exit",
+      "level": "basic",
+      "title": "typer.Exit 自定义退出码",
+      "goal": "--fail 时 Exit(code=3)。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "good=0 bad=3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/exit_codes.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "typer.Exit",
+          "text": "抛出后 CliRunner 报告对应 exit_code。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "Exit"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "clirunner-invoke"
+      ],
+      "code": "\"\"\"typer.Exit / Exit(code=...) 控制退出码。\"\"\"\nfrom __future__ import annotations\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\n\n\n@app.command()\ndef check(ok: bool = typer.Option(True, \"--ok/--fail\")) -> None:\n    if not ok:\n        typer.echo(\"failed\", err=True)\n        raise typer.Exit(code=3)\n    typer.echo(\"ok\")\n\n\ndef main() -> None:\n    runner = CliRunner()\n    good = runner.invoke(app, [\"--ok\"])\n    bad = runner.invoke(app, [\"--fail\"])\n    assert good.exit_code == 0 and \"ok\" in good.output\n    assert bad.exit_code == 3\n    print(f\"good={good.exit_code} bad={bad.exit_code}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "hello-command",
+      "domain": "commands",
+      "group": "hello",
+      "level": "basic",
+      "title": "最小 hello 命令",
+      "goal": "定义 hello NAME 并用 CliRunner 调用。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "Hello Ada\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/hello_command.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "typer.Typer",
+          "text": "创建 CLI 应用；@app.command 注册命令。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "Typer",
+        "command"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "option-and-argument"
+      ],
+      "code": "\"\"\"Typer 最小命令：hello NAME。\"\"\"\nfrom __future__ import annotations\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\n\n\n@app.command()\ndef hello(name: str = typer.Argument(\"World\", help=\"称呼\")) -> None:\n    \"\"\"打招呼。\"\"\"\n    typer.echo(f\"Hello {name}\")\n\n\ndef main() -> None:\n    runner = CliRunner()\n    r = runner.invoke(app, [\"Ada\"])\n    assert r.exit_code == 0, r.output\n    assert \"Hello Ada\" in r.output\n    print(r.output.strip())\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "multiple-values",
+      "domain": "commands",
+      "group": "multi",
+      "level": "intermediate",
+      "title": "重复 Option 收集列表",
+      "goal": "-n a -n b -n c → 列表。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "a,b,c\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/multiple_values.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "List[str] Option",
+          "text": "同一选项可重复出现并累积。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "List",
+        "Option"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "enum-choices"
+      ],
+      "code": "\"\"\"Option 多值：List[str] 收集重复选项。\"\"\"\nfrom __future__ import annotations\n\nfrom typing import List, Optional\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\n\n\n@app.command()\ndef tag(\n    names: Optional[List[str]] = typer.Option(None, \"--name\", \"-n\", help=\"可重复\"),\n) -> None:\n    typer.echo(\",\".join(names or []))\n\n\ndef main() -> None:\n    runner = CliRunner()\n    r = runner.invoke(app, [\"-n\", \"a\", \"-n\", \"b\", \"-n\", \"c\"])\n    assert r.exit_code == 0, r.output\n    assert r.output.strip() == \"a,b,c\"\n    print(r.output.strip())\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "option-and-argument",
+      "domain": "commands",
+      "group": "params",
+      "level": "basic",
+      "title": "Argument 与 Option",
+      "goal": "必选 src + --dest/--force。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "src=in.txt dest=out.bin force=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/option_and_argument.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "typer.Argument",
+          "text": "位置参数。"
+        },
+        {
+          "target": "typer.Option",
+          "text": "可选 flag/选项。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "Argument",
+        "Option"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "multiple-values"
+      ],
+      "code": "\"\"\"Argument 与 Option：必选路径 + 可选 flag。\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\nfrom typing import Optional\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\n\n\n@app.command()\ndef convert(\n    src: Path = typer.Argument(..., help=\"输入文件\"),\n    dest: Optional[Path] = typer.Option(None, \"--dest\", \"-d\", help=\"输出路径\"),\n    force: bool = typer.Option(False, \"--force\", help=\"覆盖\"),\n) -> None:\n    out = dest or src.with_suffix(\".out\")\n    typer.echo(f\"src={src.name} dest={out.name} force={force}\")\n\n\ndef main() -> None:\n    runner = CliRunner()\n    r = runner.invoke(app, [\"in.txt\", \"-d\", \"out.bin\", \"--force\"])\n    assert r.exit_code == 0, r.output\n    assert \"src=in.txt\" in r.output and \"dest=out.bin\" in r.output and \"force=True\" in r.output\n    print(r.output.strip())\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rich-help-text",
+      "domain": "ux-test",
+      "group": "help",
+      "level": "basic",
+      "title": "帮助文本与 epilog",
+      "goal": "invoke --help 检查描述与选项。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "help_ok=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/rich_help_text.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "help / epilog",
+          "text": "Typer/Click 生成帮助；可配合 rich 美化。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "help"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "exit-codes"
+      ],
+      "code": "\"\"\"富帮助：help / epilog，invoke --help。\"\"\"\nfrom __future__ import annotations\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(\n    add_completion=False,\n    help=\"演示 Typer 帮助文本。\",\n    epilog=\"更多见官方文档。\",\n)\n\n\n@app.command()\ndef run(\n    jobs: int = typer.Option(2, \"--jobs\", \"-j\", help=\"并行任务数\"),\n) -> None:\n    \"\"\"运行任务。\"\"\"\n    typer.echo(f\"jobs={jobs}\")\n\n\ndef main() -> None:\n    runner = CliRunner()\n    r = runner.invoke(app, [\"--help\"])\n    assert r.exit_code == 0, r.output\n    assert \"演示 Typer 帮助文本\" in r.output or \"jobs\" in r.output.lower()\n    assert \"--jobs\" in r.output or \"-j\" in r.output\n    print(\"help_ok=True\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "subcommand-app",
+      "domain": "app-structure",
+      "group": "sub",
+      "level": "intermediate",
+      "title": "add_typer 嵌套子应用",
+      "goal": "db init / db migrate。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "db-init | migrate=002\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/subcommand_app.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "add_typer",
+          "text": "把子 Typer 挂到父应用命名空间。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "add_typer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "callback-and-context"
+      ],
+      "code": "\"\"\"嵌套 Typer 子应用：db init / db migrate。\"\"\"\nfrom __future__ import annotations\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\ndb_app = typer.Typer(help=\"数据库命令\")\napp.add_typer(db_app, name=\"db\")\n\n\n@db_app.command(\"init\")\ndef db_init() -> None:\n    typer.echo(\"db-init\")\n\n\n@db_app.command(\"migrate\")\ndef db_migrate(revision: str = \"head\") -> None:\n    typer.echo(f\"migrate={revision}\")\n\n\ndef main() -> None:\n    runner = CliRunner()\n    a = runner.invoke(app, [\"db\", \"init\"])\n    b = runner.invoke(app, [\"db\", \"migrate\", \"--revision\", \"002\"])\n    assert a.exit_code == 0 and \"db-init\" in a.output\n    assert b.exit_code == 0 and \"migrate=002\" in b.output\n    print(f\"{a.output.strip()} | {b.output.strip()}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "typer-prompt-default",
+      "domain": "ux-test",
+      "group": "prompt",
+      "level": "intermediate",
+      "title": "Option prompt 交互输入",
+      "goal": "用 input 模拟 prompt。",
+      "result": {
+        "summary": "命令行为符合预期。",
+        "sample": "hi Neo\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install typer"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "typer"
+      ],
+      "run": "python examples/typer_prompt_default.py",
+      "input": "CliRunner 注入 argv。",
+      "explain": [
+        {
+          "target": "Option(..., prompt=...)",
+          "text": "缺省时向用户提问；测试可注入 input。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改选项名",
+          "how": "调整 Option 的长/短选项。"
+        }
+      ],
+      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "refs": [
+        "typer-docs"
+      ],
+      "tags": [
+        "prompt"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "option-and-argument"
+      ],
+      "code": "\"\"\"Option(prompt=True) 在测试中用 input 注入。\"\"\"\nfrom __future__ import annotations\n\nimport typer\nfrom typer.testing import CliRunner\n\napp = typer.Typer(add_completion=False)\n\n\n@app.command()\ndef greet(name: str = typer.Option(..., prompt=\"Your name\")) -> None:\n    typer.echo(f\"hi {name}\")\n\n\ndef main() -> None:\n    runner = CliRunner()\n    r = runner.invoke(app, [], input=\"Neo\\n\")\n    assert r.exit_code == 0, r.output\n    assert \"hi Neo\" in r.output\n    print(r.output.strip().splitlines()[-1])\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

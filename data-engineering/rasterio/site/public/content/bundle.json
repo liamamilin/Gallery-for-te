@@ -1,0 +1,528 @@
+{
+  "generated": true,
+  "title": "rasterio Gallery",
+  "description": "rasterio：GeoTIFF 读写、窗口、CRS、重投影、掩膜与坐标变换（HEAVY formal）。",
+  "taxonomy": [
+    {
+      "id": "io",
+      "name": "打开与写出",
+      "description": "dataset profile 与 GeoTIFF。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "open",
+          "打开"
+        ],
+        [
+          "write",
+          "写出"
+        ]
+      ]
+    },
+    {
+      "id": "read",
+      "name": "读取窗口",
+      "description": "波段与窗口读。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "band",
+          "波段"
+        ],
+        [
+          "window",
+          "窗口"
+        ]
+      ]
+    },
+    {
+      "id": "geo",
+      "name": "地理参考",
+      "description": "CRS、变换、重投影。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "crs",
+          "CRS"
+        ],
+        [
+          "reproject",
+          "重投影"
+        ],
+        [
+          "mask",
+          "掩膜"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "仿射变换。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "transform",
+          "变换"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "rasterio": ">=1.3",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "rio": {
+      "title": "rasterio",
+      "url": "https://rasterio.readthedocs.io/"
+    },
+    "gdal": {
+      "title": "GDAL",
+      "url": "https://gdal.org/"
+    }
+  },
+  "cases": [
+    {
+      "id": "crs-and-bounds",
+      "domain": "geo",
+      "group": "crs",
+      "level": "basic",
+      "title": "读取 CRS 与 bounds",
+      "goal": "打开后检查 CRS EPSG 与 bounds。",
+      "result": {
+        "summary": "EPSG:4326。",
+        "sample": "4326"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rasterio",
+          "# 通常需要 GDAL 系统库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rasterio"
+      ],
+      "run": "python examples/crs_and_bounds.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ds.crs / bounds",
+          "text": "地理参考范围。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "lc",
+          "how": "看 lc。"
+        }
+      ],
+      "limits": "无 CRS 时为 None。",
+      "refs": [
+        "rio"
+      ],
+      "tags": [
+        "crs"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 rasterio/GDAL 未在本环境安装；案例完整但仅形式/分析验证。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\nimport rasterio\nfrom rasterio.transform import from_origin\ndef main() -> None:\n    p = Path(\"_tmp_c.tif\")\n    profile = {\"driver\": \"GTiff\", \"height\": 8, \"width\": 8, \"count\": 1, \"dtype\": \"uint8\",\n               \"crs\": \"EPSG:4326\", \"transform\": from_origin(10, 20, 1, 1)}\n    with rasterio.open(p, \"w\", **profile) as ds: ds.write(np.zeros((8, 8), np.uint8), 1)\n    with rasterio.open(p) as ds:\n        assert ds.crs.to_epsg() == 4326 and ds.bounds.left == 10\n    p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "mask-raster",
+      "domain": "geo",
+      "group": "mask",
+      "level": "advanced",
+      "title": "mask 用几何裁剪栅格",
+      "goal": "多边形 mask 后得到裁剪数组。",
+      "result": {
+        "summary": "裁剪数组非空。",
+        "sample": "masked"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rasterio",
+          "# 通常需要 GDAL 系统库",
+          "pip install shapely"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rasterio",
+        "shapely"
+      ],
+      "run": "python examples/mask_raster.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "mask.mask",
+          "text": "几何裁剪/掩膜。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "crop",
+          "how": "crop=True。"
+        }
+      ],
+      "limits": "几何须同 CRS。",
+      "refs": [
+        "rio"
+      ],
+      "tags": [
+        "mask"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 rasterio/GDAL 未在本环境安装；案例完整但仅形式/分析验证。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\nimport rasterio\nfrom rasterio.mask import mask\nfrom rasterio.transform import from_origin\nfrom shapely.geometry import mapping, box\ndef main() -> None:\n    p = Path(\"_tmp_m.tif\")\n    profile = {\"driver\": \"GTiff\", \"height\": 8, \"width\": 8, \"count\": 1, \"dtype\": \"uint8\",\n               \"crs\": \"EPSG:4326\", \"transform\": from_origin(0, 8, 1, 1)}\n    with rasterio.open(p, \"w\", **profile) as ds: ds.write(np.full((8, 8), 5, np.uint8), 1)\n    with rasterio.open(p) as ds:\n        out, _ = mask(ds, [mapping(box(1, 1, 3, 3))], crop=True)\n    p.unlink(); assert out.size > 0; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "analysis"
+    },
+    {
+      "id": "open-profile",
+      "domain": "io",
+      "group": "open",
+      "level": "basic",
+      "title": "打开栅格读取 profile",
+      "goal": "写后打开检查 width/crs。",
+      "result": {
+        "summary": "width=8。",
+        "sample": "8"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rasterio",
+          "# 通常需要 GDAL 系统库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rasterio"
+      ],
+      "run": "python examples/open_profile.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "profile",
+          "text": "驱动元数据字典。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "tags",
+          "how": "读 tags。"
+        }
+      ],
+      "limits": "损坏文件会报错。",
+      "refs": [
+        "rio"
+      ],
+      "tags": [
+        "profile"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 rasterio/GDAL 未在本环境安装；案例完整但仅形式/分析验证。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\nimport rasterio\nfrom rasterio.transform import from_origin\ndef main() -> None:\n    p = Path(\"_tmp_p.tif\")\n    profile = {\"driver\": \"GTiff\", \"height\": 8, \"width\": 8, \"count\": 1, \"dtype\": \"uint8\",\n               \"crs\": \"EPSG:4326\", \"transform\": from_origin(0, 8, 1, 1)}\n    with rasterio.open(p, \"w\", **profile) as ds: ds.write(np.zeros((8, 8), np.uint8), 1)\n    with rasterio.open(p) as ds:\n        assert ds.width == 8 and ds.count == 1\n    p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "read-band",
+      "domain": "read",
+      "group": "band",
+      "level": "basic",
+      "title": "read(1) 读取第一波段数组",
+      "goal": "读回数组 shape 匹配。",
+      "result": {
+        "summary": "(8,8)。",
+        "sample": "(8, 8)"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rasterio",
+          "# 通常需要 GDAL 系统库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rasterio"
+      ],
+      "run": "python examples/read_band.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "read",
+          "text": "波段号从 1 开始。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多波段",
+          "how": "read([1,2])。"
+        }
+      ],
+      "limits": "大图勿一次全读。",
+      "refs": [
+        "rio"
+      ],
+      "tags": [
+        "read"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 rasterio/GDAL 未在本环境安装；案例完整但仅形式/分析验证。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\nimport rasterio\nfrom rasterio.transform import from_origin\ndef main() -> None:\n    p = Path(\"_tmp_b.tif\"); arr = np.ones((8, 8), np.uint8)\n    profile = {\"driver\": \"GTiff\", \"height\": 8, \"width\": 8, \"count\": 1, \"dtype\": \"uint8\",\n               \"crs\": \"EPSG:4326\", \"transform\": from_origin(0, 8, 1, 1)}\n    with rasterio.open(p, \"w\", **profile) as ds: ds.write(arr, 1)\n    with rasterio.open(p) as ds: data = ds.read(1)\n    p.unlink(); assert data.shape == (8, 8); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "reproject-array",
+      "domain": "geo",
+      "group": "reproject",
+      "level": "advanced",
+      "title": "reproject 数组到新变换",
+      "goal": "把源数组重投影到目标 transform。",
+      "result": {
+        "summary": "目标数组写满。",
+        "sample": "dst ok"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rasterio",
+          "# 通常需要 GDAL 系统库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rasterio"
+      ],
+      "run": "python examples/reproject_array.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "reproject",
+          "text": "按变换重采样。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "重采样",
+          "how": "Resampling.bilinear。"
+        }
+      ],
+      "limits": "CRS 不一致需 dest CRS。",
+      "refs": [
+        "rio"
+      ],
+      "tags": [
+        "reproject"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 rasterio/GDAL 未在本环境安装；案例完整但仅形式/分析验证。"
+      },
+      "related": [],
+      "code": "import numpy as np\nimport rasterio\nfrom rasterio.transform import from_origin\nfrom rasterio.warp import reproject, Resampling\ndef main() -> None:\n    src = np.ones((8, 8), np.float32); dst = np.zeros((4, 4), np.float32)\n    reproject(source=src, destination=dst,\n              src_transform=from_origin(0, 8, 1, 1), src_crs=\"EPSG:4326\",\n              dst_transform=from_origin(0, 8, 2, 2), dst_crs=\"EPSG:4326\",\n              resampling=Resampling.nearest)\n    assert dst.shape == (4, 4) and dst.sum() > 0; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "analysis"
+    },
+    {
+      "id": "windowed-read",
+      "domain": "read",
+      "group": "window",
+      "level": "standard",
+      "title": "Window 窗口读取子块",
+      "goal": "读取左上 2×2 窗口。",
+      "result": {
+        "summary": "shape (2,2)。",
+        "sample": "(2, 2)"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rasterio",
+          "# 通常需要 GDAL 系统库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rasterio"
+      ],
+      "run": "python examples/windowed_read.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Window",
+          "text": "行列偏移与大小。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "boundless",
+          "how": "boundless=True。"
+        }
+      ],
+      "limits": "窗口越界需处理。",
+      "refs": [
+        "rio"
+      ],
+      "tags": [
+        "Window"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 rasterio/GDAL 未在本环境安装；案例完整但仅形式/分析验证。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\nimport rasterio\nfrom rasterio.windows import Window\nfrom rasterio.transform import from_origin\ndef main() -> None:\n    p = Path(\"_tmp_w.tif\"); arr = np.arange(64, dtype=np.uint8).reshape(8, 8)\n    profile = {\"driver\": \"GTiff\", \"height\": 8, \"width\": 8, \"count\": 1, \"dtype\": \"uint8\",\n               \"crs\": \"EPSG:4326\", \"transform\": from_origin(0, 8, 1, 1)}\n    with rasterio.open(p, \"w\", **profile) as ds: ds.write(arr, 1)\n    with rasterio.open(p) as ds: block = ds.read(1, window=Window(0, 0, 2, 2))\n    p.unlink(); assert block.shape == (2, 2); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "write-geotiff",
+      "domain": "io",
+      "group": "write",
+      "level": "basic",
+      "title": "写出单波段 GeoTIFF",
+      "goal": "用 profile 写 8×8 uint8 栅格。",
+      "result": {
+        "summary": "文件生成。",
+        "sample": "exists"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rasterio",
+          "# 通常需要 GDAL 系统库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rasterio"
+      ],
+      "run": "python examples/write_geotiff.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "rasterio.open(w)",
+          "text": "按 profile 创建栅格。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "压缩",
+          "how": "compress='lzw'。"
+        }
+      ],
+      "limits": "需 GDAL。",
+      "refs": [
+        "rio"
+      ],
+      "tags": [
+        "GeoTIFF"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 rasterio/GDAL 未在本环境安装；案例完整但仅形式/分析验证。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport numpy as np\nimport rasterio\nfrom rasterio.transform import from_origin\ndef main() -> None:\n    p = Path(\"_tmp.tif\"); data = np.arange(64, dtype=np.uint8).reshape(8, 8)\n    profile = {\"driver\": \"GTiff\", \"height\": 8, \"width\": 8, \"count\": 1, \"dtype\": \"uint8\",\n               \"crs\": \"EPSG:4326\", \"transform\": from_origin(0, 8, 1, 1)}\n    with rasterio.open(p, \"w\", **profile) as ds: ds.write(data, 1)\n    assert p.exists(); p.unlink(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "xy-transform",
+      "domain": "common",
+      "group": "transform",
+      "level": "standard",
+      "title": "xy / index 像素与坐标互转",
+      "goal": "用 transform 把行列转到坐标再转回。",
+      "result": {
+        "summary": "往返行列一致。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install rasterio",
+          "# 通常需要 GDAL 系统库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "rasterio"
+      ],
+      "run": "python examples/xy_transform.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "xy / index",
+          "text": "仿射变换互转。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "中心",
+          "how": "offset='center'。"
+        }
+      ],
+      "limits": "旋转栅格更复杂。",
+      "refs": [
+        "rio"
+      ],
+      "tags": [
+        "transform"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 rasterio/GDAL 未在本环境安装；案例完整但仅形式/分析验证。"
+      },
+      "related": [],
+      "code": "import rasterio\nfrom rasterio.transform import from_origin\ndef main() -> None:\n    transform = from_origin(100, 200, 10, 10)\n    x, y = rasterio.transform.xy(transform, 0, 0, offset=\"ul\")\n    r, c = rasterio.transform.rowcol(transform, x, y)\n    assert (r, c) == (0, 0); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 4,
+    "mock": 0,
+    "partial": 0,
+    "formal": 6,
+    "analysis": 2
+  }
+}

@@ -1,0 +1,539 @@
+{
+  "generated": true,
+  "title": "pip-audit Gallery",
+  "description": "pip-audit：检查已安装依赖的已知漏洞。",
+  "taxonomy": [
+    {
+      "id": "cli-audit",
+      "name": "CLI 审计",
+      "description": "requirements / 本地路径。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "req",
+          "requirements"
+        ],
+        [
+          "path",
+          "本地路径"
+        ]
+      ]
+    },
+    {
+      "id": "output",
+      "name": "输出与忽略",
+      "description": "JSON、描述、忽略。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "fmt",
+          "格式"
+        ],
+        [
+          "ignore",
+          "忽略"
+        ]
+      ]
+    },
+    {
+      "id": "exit-api",
+      "name": "退出码与 API",
+      "description": "退出码与 Auditor。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "exit",
+          "退出码"
+        ],
+        [
+          "api",
+          "Python API"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pip-audit": ">=2.7,<3",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "pip-audit-gh": {
+      "title": "pypa/pip-audit",
+      "url": "https://github.com/pypa/pip-audit"
+    },
+    "pip-audit-pypi": {
+      "title": "pip-audit on PyPI",
+      "url": "https://pypi.org/project/pip-audit/"
+    }
+  },
+  "cases": [
+    {
+      "id": "audit-local-path",
+      "domain": "cli-audit",
+      "group": "path",
+      "title": "审计本地项目路径",
+      "goal": "审计 fixtures/local_proj（失败回退 -r）。",
+      "result": {
+        "summary": "输出含 jinja2。",
+        "sample": "...\nPASS"
+      },
+      "packages": [
+        "pip-audit"
+      ],
+      "run": "python examples/audit_local_path.py",
+      "input": "fixtures；需外网。",
+      "explain": [
+        {
+          "target": "路径参数",
+          "text": "不同版本对 pyproject 支持有差异。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "当前 venv",
+          "how": "省略 -r 审计已装包。"
+        }
+      ],
+      "limits": "版本差异。",
+      "refs": [
+        "pip-audit-gh",
+        "pip-audit-pypi"
+      ],
+      "tags": [
+        "path"
+      ],
+      "related": [
+        "audit-requirements-fixture"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/local_proj/pyproject.toml"
+        ]
+      },
+      "code": "\"\"\"对本地 pyproject 路径审计（必要时回退 -r）。\"\"\"\nimport subprocess, sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nPROJ = ROOT / \"fixtures\" / \"local_proj\"\n\ndef main() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"pip_audit\", str(PROJ), \"--progress-spinner\", \"off\"],\n        capture_output=True, text=True,\n    )\n    out = proc.stdout + proc.stderr\n    print(\"returncode\", proc.returncode)\n    print(out[:600])\n    if proc.returncode not in (0, 1) or \"jinja2\" not in out.lower():\n        # try --project / -r fallbacks across versions\n        for args in (\n            [\"--project\", str(PROJ)],\n            [\"-r\", str(ROOT / \"fixtures\" / \"requirements_vuln.txt\")],\n        ):\n            proc = subprocess.run(\n                [sys.executable, \"-m\", \"pip_audit\", *args, \"--progress-spinner\", \"off\"],\n                capture_output=True, text=True,\n            )\n            out = proc.stdout + proc.stderr\n            print(\"alt\", args[0], \"code\", proc.returncode)\n            if \"jinja2\" in out.lower():\n                break\n    assert \"jinja2\" in out.lower()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "audit-requirements-fixture",
+      "domain": "cli-audit",
+      "group": "req",
+      "title": "审计 requirements 夹具",
+      "goal": "对 requirements_vuln.txt 运行 pip-audit。",
+      "result": {
+        "summary": "发现 jinja2 漏洞。",
+        "sample": "returncode 1\nPASS"
+      },
+      "packages": [
+        "pip-audit"
+      ],
+      "run": "python examples/audit_requirements_fixture.py",
+      "input": "fixtures；需外网。",
+      "explain": [
+        {
+          "target": "-r",
+          "text": "指定 requirements 依赖源。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多文件",
+          "how": "多次 -r。"
+        }
+      ],
+      "limits": "需外网。",
+      "refs": [
+        "pip-audit-gh",
+        "pip-audit-pypi"
+      ],
+      "tags": [
+        "requirements"
+      ],
+      "related": [
+        "format-json-report"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/requirements_vuln.txt"
+        ]
+      },
+      "code": "\"\"\"对夹具 requirements 运行 pip-audit。\"\"\"\nimport subprocess, sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nREQ = ROOT / \"fixtures\" / \"requirements_vuln.txt\"\n\ndef main() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"pip_audit\", \"-r\", str(REQ), \"--progress-spinner\", \"off\"],\n        capture_output=True, text=True,\n    )\n    out = proc.stdout + proc.stderr\n    print(\"returncode\", proc.returncode)\n    print(out[:800])\n    assert proc.returncode != 0\n    assert \"jinja2\" in out.lower()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "desc-on-report",
+      "domain": "output",
+      "group": "fmt",
+      "title": "--desc on 含描述",
+      "goal": "打开描述输出。",
+      "result": {
+        "summary": "非零且输出更长。",
+        "sample": "...\nPASS"
+      },
+      "packages": [
+        "pip-audit"
+      ],
+      "run": "python examples/desc_on_report.py",
+      "input": "fixtures；需外网。",
+      "explain": [
+        {
+          "target": "--desc",
+          "text": "on/off；人类可读。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "markdown",
+          "how": "--format markdown。"
+        }
+      ],
+      "limits": "描述可能很长。",
+      "refs": [
+        "pip-audit-gh",
+        "pip-audit-pypi"
+      ],
+      "tags": [
+        "desc"
+      ],
+      "related": [
+        "format-json-report"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/requirements_vuln.txt"
+        ]
+      },
+      "code": "\"\"\"--desc on 输出含描述。\"\"\"\nimport subprocess, sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\n\ndef main() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"pip_audit\", \"-r\", str(ROOT / \"fixtures\" / \"requirements_vuln.txt\"),\n         \"--desc\", \"on\", \"--progress-spinner\", \"off\"],\n        capture_output=True, text=True,\n    )\n    out = proc.stdout + proc.stderr\n    print(out[:700])\n    assert proc.returncode != 0 and len(out) > 50\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "exit-code-clean",
+      "domain": "exit-api",
+      "group": "exit",
+      "title": "清洁夹具退出码 0",
+      "goal": "空 requirements 期望 0。",
+      "result": {
+        "summary": "exit 0。",
+        "sample": "exit 0\nPASS"
+      },
+      "packages": [
+        "pip-audit"
+      ],
+      "run": "python examples/exit_code_clean.py",
+      "input": "fixtures。",
+      "explain": [
+        {
+          "target": "空文件",
+          "text": "无包可审计视为通过。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "钉安全版",
+          "how": "写入已修复版本。"
+        }
+      ],
+      "limits": "空文件≠真实安全。",
+      "refs": [
+        "pip-audit-gh",
+        "pip-audit-pypi"
+      ],
+      "tags": [
+        "exit-code"
+      ],
+      "related": [
+        "exit-code-with-vulns"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/requirements_clean.txt"
+        ]
+      },
+      "code": "\"\"\"空 requirements 退出码 0。\"\"\"\nimport subprocess, sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\n\ndef main() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"pip_audit\", \"-r\", str(ROOT / \"fixtures\" / \"requirements_clean.txt\"),\n         \"--progress-spinner\", \"off\"],\n        capture_output=True, text=True,\n    )\n    print(\"exit\", proc.returncode)\n    print((proc.stdout or proc.stderr)[:400])\n    assert proc.returncode == 0\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "exit-code-with-vulns",
+      "domain": "exit-api",
+      "group": "exit",
+      "title": "有漏洞时退出码 1",
+      "goal": "断言漏洞夹具返回 1。",
+      "result": {
+        "summary": "exit 1。",
+        "sample": "exit 1\nPASS"
+      },
+      "packages": [
+        "pip-audit"
+      ],
+      "run": "python examples/exit_code_with_vulns.py",
+      "input": "fixtures；需外网。",
+      "explain": [
+        {
+          "target": "退出码",
+          "text": "CI 门禁用非零失败。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "--strict",
+          "how": "跳过项也失败。"
+        }
+      ],
+      "limits": "网络失败可能其它码。",
+      "refs": [
+        "pip-audit-gh",
+        "pip-audit-pypi"
+      ],
+      "tags": [
+        "exit-code"
+      ],
+      "related": [
+        "exit-code-clean"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/requirements_vuln.txt"
+        ]
+      },
+      "code": "\"\"\"有漏洞时退出码为 1。\"\"\"\nimport subprocess, sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\n\ndef main() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"pip_audit\", \"-r\", str(ROOT / \"fixtures\" / \"requirements_vuln.txt\"),\n         \"--progress-spinner\", \"off\"],\n        capture_output=True, text=True,\n    )\n    print(\"exit\", proc.returncode)\n    assert proc.returncode == 1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "format-json-report",
+      "domain": "output",
+      "group": "fmt",
+      "title": "--format json 报告",
+      "goal": "JSON 解析审计结果。",
+      "result": {
+        "summary": "JSON 含 jinja2。",
+        "sample": "list|dict\nPASS"
+      },
+      "packages": [
+        "pip-audit"
+      ],
+      "run": "python examples/format_json_report.py",
+      "input": "fixtures；需外网。",
+      "explain": [
+        {
+          "target": "--format json",
+          "text": "便于 CI；有漏洞仍非零退出。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "写文件",
+          "how": "重定向 stdout。"
+        }
+      ],
+      "limits": "schema 可能变。",
+      "refs": [
+        "pip-audit-gh",
+        "pip-audit-pypi"
+      ],
+      "tags": [
+        "json"
+      ],
+      "related": [
+        "desc-on-report"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/requirements_vuln.txt"
+        ]
+      },
+      "code": "\"\"\"pip-audit --format json。\"\"\"\nimport json, subprocess, sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nREQ = ROOT / \"fixtures\" / \"requirements_vuln.txt\"\n\ndef main() -> None:\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"pip_audit\", \"-r\", str(REQ), \"--format\", \"json\", \"--progress-spinner\", \"off\"],\n        capture_output=True, text=True,\n    )\n    data = json.loads(proc.stdout)\n    print(type(data).__name__)\n    assert \"jinja2\" in json.dumps(data).lower()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ignore-vuln-id",
+      "domain": "output",
+      "group": "ignore",
+      "title": "--ignore-vuln 忽略漏洞",
+      "goal": "忽略全部找到的漏洞 ID 后退出 0。",
+      "result": {
+        "summary": "ignored returncode 0。",
+        "sample": "...\nPASS"
+      },
+      "packages": [
+        "pip-audit"
+      ],
+      "run": "python examples/ignore_vuln_id.py",
+      "input": "fixtures；需外网。",
+      "explain": [
+        {
+          "target": "--ignore-vuln",
+          "text": "按 CVE/GHSA 忽略，可重复。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只忽略一条",
+          "how": "保留其余使失败。"
+        }
+      ],
+      "limits": "忽略需书面理由。",
+      "refs": [
+        "pip-audit-gh",
+        "pip-audit-pypi"
+      ],
+      "tags": [
+        "ignore-vuln"
+      ],
+      "related": [
+        "exit-code-with-vulns"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/requirements_vuln.txt"
+        ]
+      },
+      "code": "\"\"\"收集漏洞 ID 后全部 --ignore-vuln。\"\"\"\nimport json, subprocess, sys\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nREQ = ROOT / \"fixtures\" / \"requirements_vuln.txt\"\n\ndef run(extra):\n    return subprocess.run(\n        [sys.executable, \"-m\", \"pip_audit\", \"-r\", str(REQ), \"--format\", \"json\",\n         \"--progress-spinner\", \"off\", *extra],\n        capture_output=True, text=True,\n    )\n\ndef main() -> None:\n    data = json.loads(run([]).stdout)\n    vuln_ids = []\n    items = data if isinstance(data, list) else (data.get(\"dependencies\") or [])\n    for dep in items:\n        for v in dep.get(\"vulns\", []) or dep.get(\"vulnerabilities\", []) or []:\n            vid = v.get(\"id\")\n            if vid:\n                vuln_ids.append(vid)\n    print(\"found\", len(vuln_ids), vuln_ids[:3])\n    assert vuln_ids\n    flags = []\n    for vid in vuln_ids:\n        flags.extend([\"--ignore-vuln\", vid])\n    ignored = run(flags)\n    print(\"ignored returncode\", ignored.returncode)\n    assert ignored.returncode == 0\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "python-api-auditor",
+      "domain": "exit-api",
+      "group": "api",
+      "title": "Python Auditor API",
+      "goal": "RequirementSource + Auditor.audit。",
+      "result": {
+        "summary": "vulns>0。",
+        "sample": "vulns N\nPASS"
+      },
+      "packages": [
+        "pip-audit"
+      ],
+      "run": "python examples/python_api_auditor.py",
+      "input": "fixtures；需外网。",
+      "explain": [
+        {
+          "target": "Auditor.audit",
+          "text": "返回 (dep, vulns)；内部 API 可能变。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "OSV",
+          "how": "换 OsvService。"
+        }
+      ],
+      "limits": "_audit 非稳定公开 API。",
+      "refs": [
+        "pip-audit-gh",
+        "pip-audit-pypi"
+      ],
+      "tags": [
+        "Auditor"
+      ],
+      "related": [
+        "audit-requirements-fixture"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/requirements_vuln.txt"
+        ]
+      },
+      "code": "\"\"\"RequirementSource + Auditor 编程式审计。\"\"\"\nfrom pathlib import Path\n\nfrom pip_audit._audit import Auditor\nfrom pip_audit._service import PyPIService\nfrom pip_audit._dependency_source import RequirementSource\n\nROOT = Path(__file__).resolve().parents[1]\nREQ = ROOT / \"fixtures\" / \"requirements_vuln.txt\"\n\n\ndef main() -> None:\n    # 新版 RequirementSource 接受可迭代的路径\n    source = RequirementSource([REQ])\n    findings = list(Auditor(PyPIService()).audit(source))\n    total = 0\n    names = []\n    for dep, vulns in findings:\n        names.append(getattr(dep, \"canonical_name\", None) or str(dep))\n        total += len(list(vulns))\n    print(\"deps\", names)\n    print(\"vulns\", total)\n    assert total > 0\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,648 @@
+{
+  "generated": true,
+  "title": "Celery Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "env",
+      "name": "环境",
+      "description": "import / App。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "probe",
+          "探测"
+        ],
+        [
+          "app",
+          "App"
+        ]
+      ]
+    },
+    {
+      "id": "task",
+      "name": "任务结构",
+      "description": "装饰器与调用。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "decor",
+          "装饰"
+        ],
+        [
+          "call",
+          "本地调用"
+        ]
+      ]
+    },
+    {
+      "id": "canvas",
+      "name": "Canvas",
+      "description": "group/chain 结构。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sig",
+          "签名"
+        ]
+      ]
+    },
+    {
+      "id": "conf",
+      "name": "配置",
+      "description": "conf 键、include、eager。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "keys",
+          "配置键"
+        ],
+        [
+          "include",
+          "include"
+        ],
+        [
+          "eager",
+          "eager"
+        ]
+      ]
+    },
+    {
+      "id": "broker",
+      "name": "Broker",
+      "description": "需外部服务。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "send",
+          "发送"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "celery": ">=5.3",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "celery-docs": {
+      "title": "Celery",
+      "url": "https://docs.celeryq.dev/"
+    },
+    "celery-canvas": {
+      "title": "Canvas",
+      "url": "https://docs.celeryq.dev/en/stable/userguide/canvas.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "bind-task-self-request",
+      "domain": "task",
+      "group": "decor",
+      "level": "intermediate",
+      "title": "bind=True 任务 self.request 结构",
+      "goal": "本地 run 时看 request 属性存在。",
+      "result": {
+        "summary": "有 request。",
+        "sample": "request"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/bind_task_self_request.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "bind=True",
+          "text": "第一参 self。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "retries",
+          "how": "self.retry"
+        }
+      ],
+      "limits": "request 字段在 worker 更全。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "bind"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：无 broker 不伪造成功",
+        "evidence": "reports/logs/bind_task_self_request.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from celery import Celery\n    app = Celery(\"gallery\", broker=\"memory://\", backend=\"cache+memory://\")\n    @app.task(bind=True)\n    def ping(self, msg):\n        print(\"has_request=\", hasattr(self, \"request\"), \"msg=\", msg)\n        return msg\n    assert ping.run(\"hi\") == \"hi\"\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "canvas-signature-structure",
+      "domain": "canvas",
+      "group": "sig",
+      "level": "intermediate",
+      "title": "signature / group / chain 结构",
+      "goal": "构造 canvas 对象并看类型名。",
+      "result": {
+        "summary": "对象可创建。",
+        "sample": "group/chain"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/canvas_signature_structure.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "group/chain",
+          "text": "工作流原语，未必执行。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "chord",
+          "how": "试 chord"
+        }
+      ],
+      "limits": "执行需 worker。",
+      "refs": [
+        "celery-canvas"
+      ],
+      "tags": [
+        "canvas"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：无 broker 不伪造成功",
+        "evidence": "reports/logs/canvas_signature_structure.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from celery import Celery, group, chain, signature\n    app = Celery(\"gallery\", broker=\"memory://\", backend=\"cache+memory://\")\n    @app.task\n    def add(x, y):\n        return x + y\n    s = add.s(1, 2)\n    g = group(add.s(1, 1), add.s(2, 2))\n    c = chain(add.s(1, 2), add.s(3))\n    print(\"sig=\", type(s).__name__, \"group=\", type(g).__name__, \"chain=\", type(c).__name__)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "celery-app-structure",
+      "domain": "env",
+      "group": "app",
+      "level": "basic",
+      "title": "Celery App 结构",
+      "goal": "创建 App 并查看 main/conf。",
+      "result": {
+        "summary": "App 可用。",
+        "sample": "main=gallery"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/celery_app_structure.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Celery()",
+          "text": "应用入口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "broker",
+          "how": "改 URL 仍可不连"
+        }
+      ],
+      "limits": "未连 broker。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "app"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：无 broker 不伪造成功",
+        "evidence": "reports/logs/celery_app_structure.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from celery import Celery\n    app = Celery(\"gallery\", broker=\"memory://\", backend=\"cache+memory://\")\n    print(\"main=\", app.main)\n    print(\"broker_url=\", app.conf.broker_url)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "celery-import-probe",
+      "domain": "env",
+      "group": "probe",
+      "level": "basic",
+      "title": "import celery",
+      "goal": "打印版本。",
+      "result": {
+        "summary": "可导入。",
+        "sample": "celery=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/celery_import_probe.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "import celery",
+          "text": "先确认安装。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "升级",
+          "how": "pip install -U celery"
+        }
+      ],
+      "limits": "不含 broker。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "probe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：无 broker 不伪造成功",
+        "evidence": "reports/logs/celery_import_probe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import celery\n    print(\"celery=\", celery.__version__)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "conf-keys-inspection",
+      "domain": "conf",
+      "group": "keys",
+      "level": "basic",
+      "title": "检查 conf 关键键",
+      "goal": "打印 task_serializer 等。",
+      "result": {
+        "summary": "配置可读。",
+        "sample": "json"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/conf_keys_inspection.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "app.conf",
+          "text": "配置命名空间。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更新",
+          "how": "app.conf.update"
+        }
+      ],
+      "limits": "默认值随版本。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "conf"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：无 broker 不伪造成功",
+        "evidence": "reports/logs/conf_keys_inspection.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from celery import Celery\n    app = Celery(\"gallery\", broker=\"memory://\", backend=\"cache+memory://\")\n    keys = [\"task_serializer\", \"accept_content\", \"result_backend\", \"broker_url\", \"timezone\"]\n    for k in keys:\n        print(k, \"=\", app.conf.get(k))\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "delay-requires-broker-skip",
+      "domain": "broker",
+      "group": "send",
+      "level": "advanced",
+      "title": "broker 探测（无则 SKIP）",
+      "goal": "TCP 探测 Redis/RabbitMQ；不可达 exit 0，不伪造 delay 成功。",
+      "result": {
+        "summary": "诚实 SKIP 或仅探测。",
+        "sample": "SKIP"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "CELERY_BROKER_URL"
+        ],
+        "files": [
+          "examples/_gallery_runtime.py"
+        ]
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/delay_requires_broker_skip.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "broker probe",
+          "text": "缺 broker 时 exit 0 SKIP，不用 eager 伪装。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "broker",
+          "how": "启动 Redis 并设置 CELERY_BROKER_URL"
+        }
+      ],
+      "limits": "不做假 worker/broker 成功。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "broker",
+        "skip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "缺 broker 时 SKIP；不伪造成功",
+        "evidence": "reports/logs/delay_requires_broker_skip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"无 broker 时诚实 SKIP；禁用 eager，不伪装 worker 成功。\"\"\"\nimport sys\nfrom pathlib import Path\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom _gallery_runtime import broker_reachable, broker_url, require_broker_or_skip\n\n\ndef main() -> int:\n    ok, info = broker_reachable()\n    print(\"broker_url=\", broker_url())\n    print(\"reachable=\", ok)\n    print(\"info=\", info)\n    # 缺 Redis/RabbitMQ：exit 0 SKIP（verification=unverified）\n    require_broker_or_skip()\n    print(\"NOTE: TCP 可达 ≠ Celery worker 已验证；本案例不投递任务\")\n    print(\"OK: broker probe only\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "eager-mode-note",
+      "domain": "conf",
+      "group": "eager",
+      "level": "basic",
+      "title": "eager 模式说明",
+      "goal": "task_always_eager 下 delay().get()；注明非真实 worker。",
+      "result": {
+        "summary": "得 9；注明 ≠ broker 验证。",
+        "sample": "OK: eager mode note"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/eager_mode_note.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "task_always_eager",
+          "text": "开发便利，非正式 worker 验证。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "关闭 eager",
+          "how": "task_always_eager=False 并配置真实 broker"
+        }
+      ],
+      "limits": "eager ≠ 真实 broker/worker。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "eager"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机 eager 说明通过；非 broker 验证",
+        "evidence": "reports/logs/eager_mode_note.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"task_always_eager：进程内执行说明（≠ 真实 broker/worker 验证）。\"\"\"\nfrom celery import Celery\n\n\ndef main() -> int:\n    app = Celery(\"gallery_eager\", broker=\"memory://\", backend=\"cache+memory://\")\n    app.conf.task_always_eager = True\n    app.conf.task_eager_propagates = True\n\n    @app.task\n    def add(x, y):\n        return x + y\n\n    result = add.delay(4, 5).get()\n    print(\"eager=\", app.conf.task_always_eager)\n    print(\"result=\", result)\n    assert result == 9\n    print(\"NOTE: eager ≠ 真实 worker/broker 验证\")\n    print(\"OK: eager mode note\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "include-modules-pattern",
+      "domain": "conf",
+      "group": "include",
+      "level": "basic",
+      "title": "include 模块模式",
+      "goal": "Celery(..., include=[...]) 接受模块列表。",
+      "result": {
+        "summary": "App 接受 include。",
+        "sample": "OK: include modules pattern"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/include_modules_pattern.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "include",
+          "text": "声明任务模块路径列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模块名",
+          "how": "换成真实 tasks 包路径"
+        }
+      ],
+      "limits": "此处不实际 import 不存在的模块。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "include"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构分析",
+        "evidence": "reports/logs/include_modules_pattern.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"Celery(..., include=[...]) 模块包含模式。\"\"\"\nfrom celery import Celery\n\n\ndef main() -> int:\n    modules = [\"gallery_tasks.jobs\", \"gallery_tasks.reports\"]\n    app = Celery(\"gallery_include\", include=modules)\n    print(\"main=\", app.main)\n    print(\"include_arg=\", modules)\n    inc = getattr(app.conf, \"include\", None)\n    print(\"conf_include=\", list(inc) if inc else None)\n    assert app.main == \"gallery_include\"\n    print(\"OK: include modules pattern\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "task-decorator-signature",
+      "domain": "task",
+      "group": "decor",
+      "level": "basic",
+      "title": "@app.task 装饰器结构",
+      "goal": "定义任务看 name/run。",
+      "result": {
+        "summary": "任务对象字段。",
+        "sample": "name=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/task_decorator_signature.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "@app.task",
+          "text": "注册任务。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "bind=True",
+          "how": "self 参数"
+        }
+      ],
+      "limits": "未 delay 到 broker。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "task"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：无 broker 不伪造成功",
+        "evidence": "reports/logs/task_decorator_signature.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from celery import Celery\n    app = Celery(\"gallery\", broker=\"memory://\", backend=\"cache+memory://\")\n    @app.task\n    def add(x, y):\n        return x + y\n    print(\"name=\", add.name, \"type=\", type(add))\n    assert callable(add.run)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "task-local-call",
+      "domain": "task",
+      "group": "call",
+      "level": "basic",
+      "title": "任务本地 __call__/run",
+      "goal": "不经 worker 直接算 2+3。",
+      "result": {
+        "summary": "结果 5。",
+        "sample": "5"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "celery"
+      ],
+      "run": "python examples/task_local_call.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "task.run",
+          "text": "本地执行函数体。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "参数",
+          "how": "换数字"
+        }
+      ],
+      "limits": "不等于异步 delay。",
+      "refs": [
+        "celery-docs"
+      ],
+      "tags": [
+        "local"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：无 broker 不伪造成功",
+        "evidence": "reports/logs/task_local_call.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from celery import Celery\n    app = Celery(\"gallery\", broker=\"memory://\", backend=\"cache+memory://\")\n    @app.task\n    def add(x, y):\n        return x + y\n    print(\"run=\", add.run(2, 3), \"call=\", add(2, 3))\n    assert add.run(2, 3) == 5\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 9,
+    "external": 0,
+    "unverified": 1,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

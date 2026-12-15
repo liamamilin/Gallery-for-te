@@ -1,0 +1,554 @@
+{
+  "generated": true,
+  "title": "locust Gallery",
+  "description": "locust：HTTP 负载测试，HttpUser、任务集、负载形状与 LocalRunner 编程运行。",
+  "taxonomy": [
+    {
+      "id": "http-user",
+      "name": "HttpUser 请求",
+      "description": "对本地 HTTP 服务发 GET/POST，校验响应。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "get",
+          "GET 请求"
+        ],
+        [
+          "post",
+          "POST 请求"
+        ],
+        [
+          "catch",
+          "catch_response"
+        ]
+      ]
+    },
+    {
+      "id": "tasks",
+      "name": "任务组织",
+      "description": "task、tag、SequentialTaskSet 编排用户行为。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "tag",
+          "标签过滤"
+        ],
+        [
+          "sequential",
+          "顺序任务"
+        ]
+      ]
+    },
+    {
+      "id": "load",
+      "name": "负载与运行",
+      "description": "等待时间、负载形状、Environment + LocalRunner 无 UI 运行。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "wait",
+          "等待策略"
+        ],
+        [
+          "shape",
+          "负载形状"
+        ],
+        [
+          "runner",
+          "编程运行"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "locust": ">=2.20",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "locust-docs": {
+      "title": "Locust 官方文档",
+      "url": "https://docs.locust.io/"
+    },
+    "locust-writing": {
+      "title": "Writing a locustfile",
+      "url": "https://docs.locust.io/en/stable/writing-a-locustfile.html"
+    },
+    "locust-api": {
+      "title": "Locust API / Environment",
+      "url": "https://docs.locust.io/en/stable/api.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "catch-response-mark-fail",
+      "domain": "http-user",
+      "group": "catch",
+      "level": "basic",
+      "title": "catch_response：业务失败计 failure",
+      "goal": "HTTP 200 但 JSON ok=false 时手动 resp.failure。",
+      "result": {
+        "summary": "failures>=1。",
+        "sample": "requests=N failures=M\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install locust"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "locust"
+      ],
+      "run": "python examples/catch_response_mark_fail.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "catch_response=True",
+          "text": "进入 with 块后可 success()/failure() 覆盖默认按状态码判定。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "成功条件",
+          "how": "改为检查特定字段或耗时阈值。"
+        }
+      ],
+      "limits": "未进入 with 或未调用 failure 时，仍按 HTTP 状态码统计。",
+      "refs": [
+        "locust-writing"
+      ],
+      "tags": [
+        "catch_response",
+        "failure"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "httpuser-get-ok"
+      ],
+      "code": "\"\"\"catch_response：业务失败时手动 mark failure。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport gevent\nfrom locust import HttpUser, constant, task\nfrom locust.env import Environment\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    def do_GET(self) -> None:\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.end_headers()\n        self.wfile.write(b'{\"ok\": false, \"err\": \"quota\"}')\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    host = f\"http://127.0.0.1:{port}\"\n\n    class CheckUser(HttpUser):\n        wait_time = constant(0)\n\n        @task\n        def check(self) -> None:\n            with self.client.get(\"/status\", catch_response=True, name=\"/status\") as resp:\n                data = resp.json()\n                if not data.get(\"ok\"):\n                    resp.failure(data.get(\"err\", \"not ok\"))\n                else:\n                    resp.success()\n\n    env = Environment(user_classes=[CheckUser], host=host)\n    runner = env.create_local_runner()\n    runner.start(1, spawn_rate=1)\n    gevent.sleep(1.2)\n    runner.quit()\n    server.shutdown()\n\n    fails = env.stats.total.num_failures\n    print(f\"requests={env.stats.total.num_requests} failures={fails}\")\n    assert env.stats.total.num_requests >= 1\n    assert fails >= 1  # 业务失败被计入 failure\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "constant-wait-time",
+      "domain": "load",
+      "group": "wait",
+      "level": "basic",
+      "title": "constant：固定请求间隔",
+      "goal": "wait_time=constant(0.4)，相邻请求间隔落在合理区间。",
+      "result": {
+        "summary": "至少两请求且存在约 0.4s 间隔。",
+        "sample": "count=N gaps=[...]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install locust"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "locust"
+      ],
+      "run": "python examples/constant_wait_time.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "constant(t)",
+          "text": "每次任务后等待固定秒数；亦有 between / constant_pacing。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "节奏",
+          "how": "改为 constant_pacing(1) 控制吞吐上限。"
+        }
+      ],
+      "limits": "系统调度抖动会使间隔略偏。",
+      "refs": [
+        "locust-writing"
+      ],
+      "tags": [
+        "wait_time",
+        "constant"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "load-shape-stages"
+      ],
+      "code": "\"\"\"constant 等待：两次请求间隔约为设定 wait_time。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport gevent\nfrom locust import HttpUser, constant, task\nfrom locust.env import Environment\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    stamps: list[float] = []\n\n    def do_GET(self) -> None:\n        _Handler.stamps.append(time.monotonic())\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"ok\")\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    _Handler.stamps = []\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    host = f\"http://127.0.0.1:{port}\"\n\n    class PacedUser(HttpUser):\n        wait_time = constant(0.4)\n\n        @task\n        def ping(self) -> None:\n            self.client.get(\"/ping\")\n\n    env = Environment(user_classes=[PacedUser], host=host)\n    runner = env.create_local_runner()\n    runner.start(1, spawn_rate=1)\n    gevent.sleep(1.6)\n    runner.quit()\n    server.shutdown()\n\n    stamps = _Handler.stamps\n    print(f\"count={len(stamps)} stamps={[round(s, 3) for s in stamps]}\")\n    assert len(stamps) >= 2\n    gaps = [stamps[i + 1] - stamps[i] for i in range(len(stamps) - 1)]\n    # constant(0.4) + 请求时间，允许抖动\n    assert any(0.25 <= g <= 1.0 for g in gaps), gaps\n    print(f\"gaps={[round(g, 3) for g in gaps]}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "environment-local-runner",
+      "domain": "load",
+      "group": "runner",
+      "level": "basic",
+      "title": "Environment + LocalRunner 编程跑",
+      "goal": "启动 3 用户、收集 total 统计、无 Web UI。",
+      "result": {
+        "summary": "requests>=3 且 failures=0。",
+        "sample": "users_started=3 requests=N failures=0 rps=...\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install locust"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "locust"
+      ],
+      "run": "python examples/environment_local_runner.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "create_local_runner",
+          "text": "进程内 Runner，适合 CI 与短脚本。"
+        },
+        {
+          "target": "stats_printer",
+          "text": "可选后台打印中间统计。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "导出",
+          "how": "跑完后写 env.stats 到 CSV。"
+        }
+      ],
+      "limits": "不等同分布式 Master/Worker。",
+      "refs": [
+        "locust-api",
+        "locust-docs"
+      ],
+      "tags": [
+        "Environment",
+        "LocalRunner"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "httpuser-get-ok"
+      ],
+      "code": "\"\"\"Environment + LocalRunner：无 Web UI 编程启动并收集统计。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport gevent\nfrom locust import HttpUser, constant, task\nfrom locust.env import Environment\nfrom locust.stats import stats_printer\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    def do_GET(self) -> None:\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"pong\")\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    host = f\"http://127.0.0.1:{port}\"\n\n    class BenchUser(HttpUser):\n        wait_time = constant(0)\n\n        @task\n        def ping(self) -> None:\n            self.client.get(\"/ping\", name=\"/ping\")\n\n    env = Environment(user_classes=[BenchUser], host=host)\n    runner = env.create_local_runner()\n    # 可选：后台打印统计（短跑可忽略输出）\n    gevent.spawn(stats_printer(env.stats))\n\n    runner.start(user_count=3, spawn_rate=3)\n    gevent.sleep(1.0)\n    runner.quit()\n    server.shutdown()\n\n    total = env.stats.total\n    print(\n        f\"users_started=3 requests={total.num_requests} \"\n        f\"failures={total.num_failures} rps={total.total_rps:.1f}\"\n    )\n    assert total.num_requests >= 3\n    assert total.num_failures == 0\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "httpuser-get-ok",
+      "domain": "http-user",
+      "group": "get",
+      "level": "basic",
+      "title": "HttpUser：本地 GET 200",
+      "goal": "对线程内 http.server 发 GET，LocalRunner 统计无失败。",
+      "result": {
+        "summary": "至少 1 次成功请求。",
+        "sample": "host=http://127.0.0.1:PORT requests=N failures=0\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install locust"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "locust"
+      ],
+      "run": "python examples/httpuser_get_ok.py",
+      "input": "无外部输入；脚本内启动 HTTPServer。",
+      "explain": [
+        {
+          "target": "Environment.create_local_runner",
+          "text": "无 Web UI，编程驱动用户与统计。"
+        },
+        {
+          "target": "HttpUser.host",
+          "text": "通过 Environment(host=...) 注入，指向动态端口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "并发",
+          "how": "runner.start 的 user_count 改为 5。"
+        }
+      ],
+      "limits": "短跑样例；生产压测需更长时长与真实目标。",
+      "refs": [
+        "locust-docs",
+        "locust-writing"
+      ],
+      "tags": [
+        "HttpUser",
+        "GET",
+        "LocalRunner"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "httpuser-post-json",
+        "environment-local-runner"
+      ],
+      "code": "\"\"\"HttpUser：对本地 http.server 发 GET，期望 200。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport gevent\nfrom locust import HttpUser, constant, task\nfrom locust.env import Environment\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    def do_GET(self) -> None:\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"text/plain\")\n        self.end_headers()\n        self.wfile.write(b\"hello\")\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    host = f\"http://127.0.0.1:{port}\"\n\n    class WebsiteUser(HttpUser):\n        wait_time = constant(0)\n\n        @task\n        def index(self) -> None:\n            with self.client.get(\"/\", catch_response=True) as resp:\n                if resp.status_code != 200:\n                    resp.failure(f\"status={resp.status_code}\")\n                else:\n                    resp.success()\n\n    env = Environment(user_classes=[WebsiteUser], host=host)\n    runner = env.create_local_runner()\n    runner.start(1, spawn_rate=1)\n    gevent.sleep(1.5)\n    runner.quit()\n    server.shutdown()\n\n    total = env.stats.total.num_requests\n    fails = env.stats.total.num_failures\n    print(f\"host={host} requests={total} failures={fails}\")\n    assert total >= 1 and fails == 0\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "httpuser-post-json",
+      "domain": "http-user",
+      "group": "post",
+      "level": "basic",
+      "title": "HttpUser：POST JSON 回显",
+      "goal": "POST JSON 到本地 echo 服务，校验响应体一致。",
+      "result": {
+        "summary": "回显匹配且无失败。",
+        "sample": "payload={\"q\": \"负载\", \"n\": 3}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install locust"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "locust"
+      ],
+      "run": "python examples/httpuser_post_json.py",
+      "input": "脚本内构造 payload。",
+      "explain": [
+        {
+          "target": "client.post(..., json=)",
+          "text": "自动设置 Content-Type 并序列化。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "路径",
+          "how": "把 /echo 换成真实 API 路径。"
+        }
+      ],
+      "limits": "仅演示成功路径；可配合 catch_response 处理 4xx。",
+      "refs": [
+        "locust-writing"
+      ],
+      "tags": [
+        "POST",
+        "json"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "catch-response-mark-fail"
+      ],
+      "code": "\"\"\"HttpUser：POST JSON 到本地服务并校验回显。\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport gevent\nfrom locust import HttpUser, constant, task\nfrom locust.env import Environment\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    def do_POST(self) -> None:\n        length = int(self.headers.get(\"Content-Length\", 0))\n        body = self.rfile.read(length)\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"application/json\")\n        self.end_headers()\n        self.wfile.write(body)\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    host = f\"http://127.0.0.1:{port}\"\n    payload = {\"q\": \"负载\", \"n\": 3}\n\n    class ApiUser(HttpUser):\n        wait_time = constant(0)\n\n        @task\n        def create(self) -> None:\n            with self.client.post(\n                \"/echo\",\n                json=payload,\n                catch_response=True,\n                name=\"/echo\",\n            ) as resp:\n                if resp.status_code != 200:\n                    resp.failure(f\"status={resp.status_code}\")\n                    return\n                data = resp.json()\n                if data != payload:\n                    resp.failure(f\"echo mismatch: {data}\")\n                else:\n                    resp.success()\n\n    env = Environment(user_classes=[ApiUser], host=host)\n    runner = env.create_local_runner()\n    runner.start(1, spawn_rate=1)\n    gevent.sleep(1.5)\n    runner.quit()\n    server.shutdown()\n\n    print(f\"payload={json.dumps(payload, ensure_ascii=False)}\")\n    print(f\"requests={env.stats.total.num_requests} failures={env.stats.total.num_failures}\")\n    assert env.stats.total.num_requests >= 1\n    assert env.stats.total.num_failures == 0\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "load-shape-stages",
+      "domain": "load",
+      "group": "shape",
+      "level": "intermediate",
+      "title": "LoadTestShape：分阶段爬升",
+      "goal": "自定义 StagesShape.tick 驱动用户数，产生请求后结束。",
+      "result": {
+        "summary": "shape 运行期间有请求。",
+        "sample": "requests=N final_users=0\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install locust"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "locust"
+      ],
+      "run": "python examples/load_shape_stages.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "LoadTestShape.tick",
+          "text": "返回 (users, spawn_rate) 或 None 结束测试。"
+        },
+        {
+          "target": "runner.start_shape",
+          "text": "按 shape 调度，而非固定 user_count。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "阶段",
+          "how": "增加 duration/users 更长的压测阶梯。"
+        }
+      ],
+      "limits": "短演示阶段；真实压测需更长 duration。",
+      "refs": [
+        "locust-api"
+      ],
+      "tags": [
+        "LoadTestShape"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "environment-local-runner"
+      ],
+      "code": "\"\"\"LoadTestShape：两阶段用户数爬升后归零。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport gevent\nfrom locust import HttpUser, LoadTestShape, constant, task\nfrom locust.env import Environment\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    def do_GET(self) -> None:\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"ok\")\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\nclass StagesShape(LoadTestShape):\n    \"\"\"tick 返回 (user_count, spawn_rate) 或 None 结束。\"\"\"\n\n    stages = [\n        {\"duration\": 1, \"users\": 2, \"spawn_rate\": 2},\n        {\"duration\": 2, \"users\": 4, \"spawn_rate\": 2},\n    ]\n\n    def tick(self):\n        run_time = self.get_run_time()\n        for stage in self.stages:\n            if run_time < stage[\"duration\"]:\n                return (stage[\"users\"], stage[\"spawn_rate\"])\n        return None\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    host = f\"http://127.0.0.1:{port}\"\n\n    class ShapeUser(HttpUser):\n        wait_time = constant(0.1)\n\n        @task\n        def ping(self) -> None:\n            self.client.get(\"/\")\n\n    shape = StagesShape()\n    env = Environment(user_classes=[ShapeUser], shape_class=shape, host=host)\n    # shape 需要绑定 environment\n    shape.runner = None\n    runner = env.create_local_runner()\n    # Locust 2.x：通过 runner 启动 shape\n    env.shape_class = shape\n    runner.start_shape()\n    # 等到 shape 结束\n    deadline = gevent.get_hub().loop.now() + 5.0\n    while runner.user_count > 0 or runner.state != \"stopped\":\n        if gevent.get_hub().loop.now() > deadline:\n            break\n        gevent.sleep(0.2)\n        # shape 结束后 runner 可能仍在\n        if env.stats.total.num_requests >= 1 and runner.state in (\"stopping\", \"stopped\"):\n            break\n    gevent.sleep(0.5)\n    if runner.state != \"stopped\":\n        runner.quit()\n    server.shutdown()\n\n    print(f\"requests={env.stats.total.num_requests} final_users={runner.user_count}\")\n    assert env.stats.total.num_requests >= 1\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sequential-taskset-flow",
+      "domain": "tasks",
+      "group": "sequential",
+      "level": "basic",
+      "title": "SequentialTaskSet：登录→下单→登出",
+      "goal": "按声明顺序请求三条路径，interrupt 结束一轮。",
+      "result": {
+        "summary": "顺序子串 /login /order /logout 出现。",
+        "sample": "order=['/login', '/order', '/logout', ...]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install locust"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "locust"
+      ],
+      "run": "python examples/sequential_taskset_flow.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "SequentialTaskSet",
+          "text": "任务按定义顺序执行，而非按权重随机。"
+        },
+        {
+          "target": "interrupt",
+          "text": "结束当前 TaskSet，避免无限循环同一用户。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "步骤",
+          "how": "在 order 后插入 /pay 任务。"
+        }
+      ],
+      "limits": "适合固定流程；随机浏览用普通 TaskSet。",
+      "refs": [
+        "locust-writing"
+      ],
+      "tags": [
+        "SequentialTaskSet"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "task-tag-filter"
+      ],
+      "code": "\"\"\"SequentialTaskSet：按声明顺序执行登录→下单→登出。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport gevent\nfrom locust import HttpUser, SequentialTaskSet, constant, task\nfrom locust.env import Environment\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    order: list[str] = []\n\n    def do_GET(self) -> None:\n        path = self.path.split(\"?\", 1)[0]\n        _Handler.order.append(path)\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"ok\")\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    _Handler.order = []\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    host = f\"http://127.0.0.1:{port}\"\n\n    class Checkout(SequentialTaskSet):\n        @task\n        def login(self) -> None:\n            self.client.get(\"/login\")\n\n        @task\n        def order(self) -> None:\n            self.client.get(\"/order\")\n\n        @task\n        def logout(self) -> None:\n            self.client.get(\"/logout\")\n            self.interrupt(reschedule=False)\n\n    class ShopUser(HttpUser):\n        wait_time = constant(0)\n        tasks = [Checkout]\n\n    env = Environment(user_classes=[ShopUser], host=host)\n    runner = env.create_local_runner()\n    runner.start(1, spawn_rate=1)\n    gevent.sleep(1.5)\n    runner.quit()\n    server.shutdown()\n\n    print(f\"order={_Handler.order}\")\n    # 至少出现一次完整 login→order→logout 前缀\n    joined = \" \".join(_Handler.order)\n    assert \"/login /order /logout\" in joined\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "task-tag-filter",
+      "domain": "tasks",
+      "group": "tag",
+      "level": "basic",
+      "title": "@tag：只跑 read 标签任务",
+      "goal": "Environment(tags=['read']) 过滤，write 路径零命中。",
+      "result": {
+        "summary": "/read 有请求，/write 无。",
+        "sample": "hits={'/read': N}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install locust"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "locust"
+      ],
+      "run": "python examples/task_tag_filter.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "@tag(\"read\")",
+          "text": "给 task 打标签；CLI --tags 或 Environment.tags 过滤。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "排除",
+          "how": "改用 Environment(exclude_tags=['write'])。"
+        }
+      ],
+      "limits": "无标签任务在指定 tags 时默认不跑。",
+      "refs": [
+        "locust-writing"
+      ],
+      "tags": [
+        "tag",
+        "filter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "sequential-taskset-flow"
+      ],
+      "code": "\"\"\"@tag：Environment.tags 只跑带指定标签的任务。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nimport gevent\nfrom locust import HttpUser, constant, tag, task\nfrom locust.env import Environment\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    hits: dict[str, int] = {}\n\n    def do_GET(self) -> None:\n        path = self.path.split(\"?\", 1)[0]\n        _Handler.hits[path] = _Handler.hits.get(path, 0) + 1\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"ok\")\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    _Handler.hits = {}\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    host = f\"http://127.0.0.1:{port}\"\n\n    class TaggedUser(HttpUser):\n        wait_time = constant(0)\n\n        @tag(\"read\")\n        @task\n        def read(self) -> None:\n            self.client.get(\"/read\")\n\n        @tag(\"write\")\n        @task\n        def write(self) -> None:\n            self.client.get(\"/write\")\n\n    env = Environment(user_classes=[TaggedUser], host=host, tags=[\"read\"])\n    runner = env.create_local_runner()\n    runner.start(1, spawn_rate=1)\n    gevent.sleep(1.5)\n    runner.quit()\n    server.shutdown()\n\n    print(f\"hits={dict(_Handler.hits)}\")\n    assert _Handler.hits.get(\"/read\", 0) >= 1\n    assert _Handler.hits.get(\"/write\", 0) == 0\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0
+  }
+}

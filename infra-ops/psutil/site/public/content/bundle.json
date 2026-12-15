@@ -1,0 +1,542 @@
+{
+  "generated": true,
+  "title": "psutil Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "cpu",
+      "name": "CPU",
+      "description": "利用率与计数。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "usage",
+          "利用率"
+        ]
+      ]
+    },
+    {
+      "id": "mem",
+      "name": "内存",
+      "description": "virtual_memory。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "virt",
+          "虚拟内存"
+        ]
+      ]
+    },
+    {
+      "id": "disk",
+      "name": "磁盘",
+      "description": "disk_usage / io。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "usage",
+          "用量"
+        ],
+        [
+          "io",
+          "IO"
+        ]
+      ]
+    },
+    {
+      "id": "net",
+      "name": "网络",
+      "description": "net_io_counters。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "io",
+          "计数"
+        ]
+      ]
+    },
+    {
+      "id": "proc",
+      "name": "进程",
+      "description": "Process / pid。",
+      "color": "slate",
+      "kind": "outcome",
+      "groups": [
+        [
+          "list",
+          "列表"
+        ],
+        [
+          "self",
+          "当前"
+        ]
+      ]
+    },
+    {
+      "id": "sys",
+      "name": "系统",
+      "description": "boot_time 等。",
+      "color": "mint",
+      "kind": "common",
+      "groups": [
+        [
+          "boot",
+          "启动"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "psutil": "7.2.2",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "psutil-docs": {
+      "title": "psutil",
+      "url": "https://psutil.readthedocs.io/"
+    },
+    "psutil-proc": {
+      "title": "Process",
+      "url": "https://psutil.readthedocs.io/en/latest/#processes"
+    }
+  },
+  "cases": [
+    {
+      "id": "boot-time-epoch",
+      "domain": "sys",
+      "group": "boot",
+      "level": "basic",
+      "title": "boot_time 开机时间",
+      "goal": "打印 epoch 与可读时间。",
+      "result": {
+        "summary": "boot_time>0。",
+        "sample": "boot_time=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "psutil"
+      ],
+      "run": "python examples/boot_time_epoch.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "boot_time",
+          "text": "返回 epoch 秒。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "格式化",
+          "how": "datetime.fromtimestamp"
+        }
+      ],
+      "limits": "容器可能是宿主机时间。",
+      "refs": [
+        "psutil-docs"
+      ],
+      "tags": [
+        "boot"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/boot_time_epoch.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import psutil, datetime\n    bt = psutil.boot_time()\n    print(\"boot_time=\", bt, \"iso=\", datetime.datetime.fromtimestamp(bt).isoformat())\n    assert bt > 0\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cpu-percent-sample",
+      "domain": "cpu",
+      "group": "usage",
+      "level": "basic",
+      "title": "cpu_percent 采样",
+      "goal": "interval=0.1 采样 CPU%。",
+      "result": {
+        "summary": "打印 float。",
+        "sample": "cpu_percent=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "psutil"
+      ],
+      "run": "python examples/cpu_percent_sample.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "cpu_percent",
+          "text": "interval>0 阻塞采样。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "单核",
+          "how": "percpu=True"
+        }
+      ],
+      "limits": "虚拟机数值可能抖动。",
+      "refs": [
+        "psutil-docs"
+      ],
+      "tags": [
+        "cpu"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/cpu_percent_sample.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import psutil\n    v = psutil.cpu_percent(interval=0.1)\n    print(\"cpu_percent=\", v)\n    assert isinstance(v, float)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "disk-io-counters",
+      "domain": "disk",
+      "group": "io",
+      "level": "basic",
+      "title": "disk_io_counters",
+      "goal": "读读写字节计数。",
+      "result": {
+        "summary": "有 read_bytes 或 SKIP。",
+        "sample": "read_bytes=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "psutil"
+      ],
+      "run": "python examples/disk_io_counters.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "disk_io_counters",
+          "text": "部分平台返回 None。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "perdisk",
+          "how": "perdisk=True"
+        }
+      ],
+      "limits": "沙箱可能无权限。",
+      "refs": [
+        "psutil-docs"
+      ],
+      "tags": [
+        "io"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/disk_io_counters.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import psutil\n    c = psutil.disk_io_counters()\n    if c is None:\n        print(\"SKIP: disk_io_counters unavailable\")\n        return 0\n    print(\"read_bytes=\", c.read_bytes, \"write_bytes=\", c.write_bytes)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "disk-usage-root",
+      "domain": "disk",
+      "group": "usage",
+      "level": "basic",
+      "title": "disk_usage 根路径",
+      "goal": "统计 / 或当前盘用量。",
+      "result": {
+        "summary": "total>0。",
+        "sample": "disk_usage=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "psutil"
+      ],
+      "run": "python examples/disk_usage_root.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "disk_usage",
+          "text": "路径所在挂载点。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "路径",
+          "how": "换家目录"
+        }
+      ],
+      "limits": "无权限挂载点会报错。",
+      "refs": [
+        "psutil-docs"
+      ],
+      "tags": [
+        "disk"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/disk_usage_root.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import psutil, os\n    path = \"/\" if os.name != \"nt\" else \"C:\\\\\"\n    u = psutil.disk_usage(path)\n    print(\"path=\", path, \"total=\", u.total, \"used=\", u.used, \"percent=\", u.percent)\n    assert u.total > 0\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "net-io-counters",
+      "domain": "net",
+      "group": "io",
+      "level": "basic",
+      "title": "net_io_counters",
+      "goal": "打印 bytes_sent/recv。",
+      "result": {
+        "summary": "计数可读。",
+        "sample": "bytes_sent=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "psutil"
+      ],
+      "run": "python examples/net_io_counters.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "net_io_counters",
+          "text": "累计值。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "pernic",
+          "how": "pernic=True"
+        }
+      ],
+      "limits": "虚拟网卡噪声大。",
+      "refs": [
+        "psutil-docs"
+      ],
+      "tags": [
+        "net"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/net_io_counters.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import psutil\n    c = psutil.net_io_counters()\n    print(\"bytes_sent=\", c.bytes_sent, \"bytes_recv=\", c.bytes_recv)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "process-iter-top",
+      "domain": "proc",
+      "group": "list",
+      "level": "intermediate",
+      "title": "process_iter 取前几进程",
+      "goal": "列出最多 5 个 pid+name。",
+      "result": {
+        "summary": "可迭代。",
+        "sample": "pid=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "psutil"
+      ],
+      "run": "python examples/process_iter_top.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "process_iter",
+          "text": "attrs 减少调用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤",
+          "how": "按 name 过滤"
+        }
+      ],
+      "limits": "无权限进程会 AccessDenied。",
+      "refs": [
+        "psutil-proc"
+      ],
+      "tags": [
+        "process"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/process_iter_top.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import psutil\n    n = 0\n    for p in psutil.process_iter(attrs=[\"pid\", \"name\"]):\n        print(\"pid=\", p.info[\"pid\"], \"name=\", p.info.get(\"name\"))\n        n += 1\n        if n >= 5:\n            break\n    assert n > 0\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "process-self-rss",
+      "domain": "proc",
+      "group": "self",
+      "level": "basic",
+      "title": "当前进程 memory_info",
+      "goal": "打印自身 RSS。",
+      "result": {
+        "summary": "rss>0。",
+        "sample": "rss=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "psutil"
+      ],
+      "run": "python examples/process_self_rss.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Process",
+          "text": "默认当前进程。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "cpu_times",
+          "how": "p.cpu_times()"
+        }
+      ],
+      "limits": "RSS 定义因 OS 而异。",
+      "refs": [
+        "psutil-proc"
+      ],
+      "tags": [
+        "rss"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/process_self_rss.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import psutil\n    p = psutil.Process()\n    mi = p.memory_info()\n    print(\"pid=\", p.pid, \"rss=\", mi.rss, \"vms=\", mi.vms)\n    assert mi.rss > 0\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "virtual-memory-snapshot",
+      "domain": "mem",
+      "group": "virt",
+      "level": "basic",
+      "title": "virtual_memory 快照",
+      "goal": "打印 total/available/percent。",
+      "result": {
+        "summary": "字段齐全。",
+        "sample": "percent=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "psutil"
+      ],
+      "run": "python examples/virtual_memory_snapshot.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "virtual_memory",
+          "text": "命名元组。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "swap",
+          "how": "psutil.swap_memory()"
+        }
+      ],
+      "limits": "容器内 total 可能受限。",
+      "refs": [
+        "psutil-docs"
+      ],
+      "tags": [
+        "memory"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/virtual_memory_snapshot.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import psutil\n    m = psutil.virtual_memory()\n    print(\"total=\", m.total, \"available=\", m.available, \"percent=\", m.percent)\n    assert m.total > 0\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

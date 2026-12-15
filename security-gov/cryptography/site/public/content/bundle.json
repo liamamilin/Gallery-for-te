@@ -1,0 +1,520 @@
+{
+  "generated": true,
+  "title": "cryptography Gallery",
+  "description": "cryptography：签名、证书与加密原语。",
+  "taxonomy": [
+    {
+      "id": "symmetric",
+      "name": "对称加密",
+      "description": "Fernet 与 AESGCM。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "fernet",
+          "Fernet"
+        ],
+        [
+          "aes",
+          "AESGCM"
+        ]
+      ]
+    },
+    {
+      "id": "asymmetric",
+      "name": "非对称",
+      "description": "RSA/Ed25519。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "rsa",
+          "RSA"
+        ],
+        [
+          "ed",
+          "Ed25519"
+        ]
+      ]
+    },
+    {
+      "id": "primitives",
+      "name": "原语与序列化",
+      "description": "hashes 与 PEM。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "hash",
+          "哈希"
+        ],
+        [
+          "pem",
+          "PEM"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "cryptography": ">=42,<47",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "cryptography-docs": {
+      "title": "cryptography docs",
+      "url": "https://cryptography.io/en/latest/"
+    },
+    "cryptography-fernet": {
+      "title": "Fernet",
+      "url": "https://cryptography.io/en/latest/fernet/"
+    },
+    "cryptography-hazmat": {
+      "title": "Hazmat primitives",
+      "url": "https://cryptography.io/en/latest/hazmat/primitives/"
+    }
+  },
+  "cases": [
+    {
+      "id": "aesgcm-encrypt-decrypt",
+      "domain": "symmetric",
+      "group": "aes",
+      "title": "AESGCM 加密带 AAD",
+      "goal": "AESGCM.encrypt/decrypt，带 AAD。",
+      "result": {
+        "summary": "还原 payload。",
+        "sample": "<ct>...\nPASS"
+      },
+      "packages": [
+        "cryptography"
+      ],
+      "run": "python examples/aesgcm_encrypt_decrypt.py",
+      "input": "脚本内。",
+      "explain": [
+        {
+          "target": "nonce",
+          "text": "每次必须唯一；常用 12 字节。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "256-bit",
+          "how": "generate_key(bit_length=256)。"
+        }
+      ],
+      "limits": "nonce 重用极危险。",
+      "refs": [
+        "cryptography-hazmat"
+      ],
+      "tags": [
+        "AESGCM"
+      ],
+      "related": [
+        "fernet-encrypt-decrypt"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"用 AESGCM 加密带关联数据 (AAD) 的消息。\"\"\"\nimport os\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n\ndef main() -> None:\n    key = AESGCM.generate_key(bit_length=128)\n    aesgcm = AESGCM(key)\n    nonce = os.urandom(12)\n    ct = aesgcm.encrypt(nonce, b\"payload\", b\"header\")\n    pt = aesgcm.decrypt(nonce, ct, b\"header\")\n    print(ct.hex()[:32], \"...\")\n    assert pt == b\"payload\"\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ed25519-sign-verify",
+      "domain": "asymmetric",
+      "group": "ed",
+      "title": "Ed25519 签名验签",
+      "goal": "Ed25519 密钥对 sign/verify。",
+      "result": {
+        "summary": "签名长度 64。",
+        "sample": "64\nPASS"
+      },
+      "packages": [
+        "cryptography"
+      ],
+      "run": "python examples/ed25519_sign_verify.py",
+      "input": "脚本内。",
+      "explain": [
+        {
+          "target": "Ed25519",
+          "text": "快速定长签名。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "导出公钥",
+          "how": "public_bytes(...)。"
+        }
+      ],
+      "limits": "不用于直接加密消息。",
+      "refs": [
+        "cryptography-hazmat"
+      ],
+      "tags": [
+        "Ed25519"
+      ],
+      "related": [
+        "rsa-sign-verify"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"Ed25519 签名与验签。\"\"\"\nfrom cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey\n\ndef main() -> None:\n    private = Ed25519PrivateKey.generate()\n    msg = b\"ed25519-demo\"\n    sig = private.sign(msg)\n    private.public_key().verify(sig, msg)\n    print(len(sig))\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fernet-encrypt-decrypt",
+      "domain": "symmetric",
+      "group": "fernet",
+      "title": "Fernet 加密解密",
+      "goal": "generate_key 后 encrypt/decrypt。",
+      "result": {
+        "summary": "明文还原。",
+        "sample": "b'gallery-secret'\nPASS"
+      },
+      "packages": [
+        "cryptography"
+      ],
+      "run": "python examples/fernet_encrypt_decrypt.py",
+      "input": "脚本内明文。",
+      "explain": [
+        {
+          "target": "Fernet",
+          "text": "高层对称 API：AES-CBC+HMAC。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "TTL",
+          "how": "decrypt(token, ttl=60)。"
+        }
+      ],
+      "limits": "密钥丢失不可恢复。",
+      "refs": [
+        "cryptography-fernet"
+      ],
+      "tags": [
+        "Fernet"
+      ],
+      "related": [
+        "fernet-generate-key"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"用 Fernet 对称加密再解密还原明文。\"\"\"\nfrom cryptography.fernet import Fernet\n\ndef main() -> None:\n    f = Fernet(Fernet.generate_key())\n    token = f.encrypt(b\"gallery-secret\")\n    plain = f.decrypt(token)\n    print(token[:24], \"...\")\n    print(plain)\n    assert plain == b\"gallery-secret\"\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fernet-generate-key",
+      "domain": "symmetric",
+      "group": "fernet",
+      "title": "Fernet.generate_key",
+      "goal": "生成 urlsafe base64 32 字节密钥。",
+      "result": {
+        "summary": "解码长度 32。",
+        "sample": "<key>\nPASS"
+      },
+      "packages": [
+        "cryptography"
+      ],
+      "run": "python examples/fernet_generate_key.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "generate_key",
+          "text": "返回 bytes，可写入环境变量。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "写文件",
+          "how": "Path('key').write_bytes(key)。"
+        }
+      ],
+      "limits": "勿提交密钥。",
+      "refs": [
+        "cryptography-fernet"
+      ],
+      "tags": [
+        "generate_key"
+      ],
+      "related": [
+        "fernet-encrypt-decrypt"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"生成并校验 Fernet 密钥格式。\"\"\"\nfrom cryptography.fernet import Fernet\nimport base64\n\ndef main() -> None:\n    key = Fernet.generate_key()\n    print(key.decode())\n    assert len(base64.urlsafe_b64decode(key)) == 32\n    Fernet(key)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "hashes-sha256",
+      "domain": "primitives",
+      "group": "hash",
+      "title": "hazmat hashes.SHA256",
+      "goal": "Hash(SHA256) 分次 update。",
+      "result": {
+        "summary": "32 字节摘要。",
+        "sample": "<hex>\nPASS"
+      },
+      "packages": [
+        "cryptography"
+      ],
+      "run": "python examples/hashes_sha256.py",
+      "input": "脚本内。",
+      "explain": [
+        {
+          "target": "finalize()",
+          "text": "之后不可再 update。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "BLAKE2",
+          "how": "hashes.BLAKE2b(64)。"
+        }
+      ],
+      "limits": "也可直接用标准库 hashlib。",
+      "refs": [
+        "cryptography-hazmat"
+      ],
+      "tags": [
+        "SHA256"
+      ],
+      "related": [
+        "pem-private-serialize"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"用 hazmat.hashes.Hash(SHA256) 计算摘要。\"\"\"\nfrom cryptography.hazmat.primitives import hashes\n\ndef main() -> None:\n    digest = hashes.Hash(hashes.SHA256())\n    digest.update(b\"gallery\")\n    digest.update(b\"-demo\")\n    out = digest.finalize()\n    print(out.hex())\n    assert len(out) == 32\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pem-private-serialize",
+      "domain": "primitives",
+      "group": "pem",
+      "title": "RSA 私钥 PEM 序列化",
+      "goal": "private_bytes PEM 再 load。",
+      "result": {
+        "summary": "私钥指数一致。",
+        "sample": "-----BEGIN...\nPASS"
+      },
+      "packages": [
+        "cryptography"
+      ],
+      "run": "python examples/pem_private_serialize.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "NoEncryption",
+          "text": "演示用；生产应加密 PEM。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加密 PEM",
+          "how": "BestAvailableEncryption(b'pass')。"
+        }
+      ],
+      "limits": "未加密 PEM=明文私钥。",
+      "refs": [
+        "cryptography-hazmat"
+      ],
+      "tags": [
+        "PEM"
+      ],
+      "related": [
+        "rsa-sign-verify"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"把 RSA 私钥序列化为 PEM 再加载。\"\"\"\nfrom cryptography.hazmat.primitives import serialization\nfrom cryptography.hazmat.primitives.asymmetric import rsa\n\ndef main() -> None:\n    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n    pem = key.private_bytes(\n        encoding=serialization.Encoding.PEM,\n        format=serialization.PrivateFormat.PKCS8,\n        encryption_algorithm=serialization.NoEncryption(),\n    )\n    print(pem.splitlines()[0].decode())\n    loaded = serialization.load_pem_private_key(pem, password=None)\n    assert loaded.private_numbers().d == key.private_numbers().d\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rsa-oaep-small",
+      "domain": "asymmetric",
+      "group": "rsa",
+      "title": "RSA-OAEP 加密短消息",
+      "goal": "公钥 OAEP 加密，私钥解密。",
+      "result": {
+        "summary": "明文还原。",
+        "sample": "256 b'small-msg'\nPASS"
+      },
+      "packages": [
+        "cryptography"
+      ],
+      "run": "python examples/rsa_oaep_small.py",
+      "input": "短消息。",
+      "explain": [
+        {
+          "target": "OAEP",
+          "text": "RSA 加密推荐填充。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "混合加密",
+          "how": "OAEP 只封对称密钥。"
+        }
+      ],
+      "limits": "不可直接加密大文件。",
+      "refs": [
+        "cryptography-hazmat"
+      ],
+      "tags": [
+        "OAEP"
+      ],
+      "related": [
+        "rsa-sign-verify"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"RSA-OAEP 加密短消息并解密。\"\"\"\nfrom cryptography.hazmat.primitives import hashes\nfrom cryptography.hazmat.primitives.asymmetric import padding, rsa\n\ndef main() -> None:\n    private = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n    public = private.public_key()\n    message = b\"small-msg\"\n    pad = padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None)\n    ct = public.encrypt(message, pad)\n    pt = private.decrypt(ct, pad)\n    print(len(ct), pt)\n    assert pt == message\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rsa-sign-verify",
+      "domain": "asymmetric",
+      "group": "rsa",
+      "title": "RSA-PSS 签名验签",
+      "goal": "2048-bit RSA PSS+SHA256。",
+      "result": {
+        "summary": "验签成功。",
+        "sample": "256\nPASS"
+      },
+      "packages": [
+        "cryptography"
+      ],
+      "run": "python examples/rsa_sign_verify.py",
+      "input": "脚本内。",
+      "explain": [
+        {
+          "target": "PSS",
+          "text": "推荐 RSA 签名填充。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更大密钥",
+          "how": "key_size=3072。"
+        }
+      ],
+      "limits": "RSA 生成较慢。",
+      "refs": [
+        "cryptography-hazmat"
+      ],
+      "tags": [
+        "RSA",
+        "PSS"
+      ],
+      "related": [
+        "rsa-oaep-small"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"RSA-PSS 签名并验签。\"\"\"\nfrom cryptography.hazmat.primitives import hashes\nfrom cryptography.hazmat.primitives.asymmetric import padding, rsa\n\ndef main() -> None:\n    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n    message = b\"gallery-sign\"\n    pad = padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.MAX_LENGTH)\n    sig = key.sign(message, pad, hashes.SHA256())\n    key.public_key().verify(sig, message, pad, hashes.SHA256())\n    print(len(sig))\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,511 @@
+{
+  "generated": true,
+  "title": "sqlalchemy Gallery",
+  "description": "SQLAlchemy 2.0：SQLite 上的 Engine、ORM CRUD、Core Table 与事务回滚。",
+  "taxonomy": [
+    {
+      "id": "engine",
+      "name": "引擎与连接",
+      "description": "SQLite 引擎与连接上下文。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "connect",
+          "连接"
+        ]
+      ]
+    },
+    {
+      "id": "orm",
+      "name": "ORM 模型",
+      "description": "声明模型、增删改查。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "crud",
+          "CRUD"
+        ],
+        [
+          "query",
+          "查询"
+        ]
+      ]
+    },
+    {
+      "id": "core",
+      "name": "SQL Core",
+      "description": "Table 与 insert/select。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "table",
+          "Table"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "事务回滚。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "tx",
+          "事务"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "sqlalchemy": "2.0.59",
+    "python": "3.10.13"
+  },
+  "refs": {
+    "sa-docs": {
+      "title": "SQLAlchemy 2.0",
+      "url": "https://docs.sqlalchemy.org/en/20/"
+    },
+    "sa-orm": {
+      "title": "ORM Quick Start",
+      "url": "https://docs.sqlalchemy.org/en/20/orm/quickstart.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "core-table-insert-select",
+      "domain": "core",
+      "group": "table",
+      "level": "basic",
+      "title": "Core：Table insert 后 select",
+      "goal": "不写 ORM，用 Table/insert/select。",
+      "result": {
+        "summary": "查到 sku=A。",
+        "sample": "A\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'sqlalchemy>=2.0'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sqlalchemy"
+      ],
+      "run": "python examples/core_table_insert_select.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "insert",
+          "text": "Core SQL 表达式写入。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "批量",
+          "how": "insert().values([{...},{...}])。"
+        }
+      ],
+      "limits": "无 ORM 身份映射。",
+      "refs": [
+        "sa-docs"
+      ],
+      "tags": [
+        "Core",
+        "Table"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine, insert, select\ndef main() -> None:\n    eng = create_engine(\"sqlite+pysqlite:///:memory:\")\n    md = MetaData(); items = Table(\"items\", md, Column(\"id\", Integer, primary_key=True), Column(\"sku\", String(20)))\n    md.create_all(eng)\n    with eng.begin() as conn:\n        conn.execute(insert(items), {\"sku\": \"A\"})\n        sku = conn.execute(select(items.c.sku)).scalar_one()\n    print(sku); assert sku == \"A\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "engine-sqlite-connect",
+      "domain": "engine",
+      "group": "connect",
+      "level": "basic",
+      "title": "创建 SQLite 引擎并执行 SELECT 1",
+      "goal": "create_engine 后 connection.execute 取标量。",
+      "result": {
+        "summary": "返回 1。",
+        "sample": "1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'sqlalchemy>=2.0'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sqlalchemy"
+      ],
+      "run": "python examples/engine_sqlite_connect.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "create_engine",
+          "text": "连接池与方言入口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "文件库",
+          "how": "sqlite:///demo.db。"
+        }
+      ],
+      "limits": "生产勿用 :memory: 跨连接。",
+      "refs": [
+        "sa-docs"
+      ],
+      "tags": [
+        "create_engine"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from sqlalchemy import create_engine, text\ndef main() -> None:\n    eng = create_engine(\"sqlite+pysqlite:///:memory:\")\n    with eng.connect() as conn:\n        n = conn.execute(text(\"SELECT 1\")).scalar_one()\n    print(n); assert n == 1; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "orm-create-insert",
+      "domain": "orm",
+      "group": "crud",
+      "level": "basic",
+      "title": "ORM：建表并插入用户",
+      "goal": "DeclarativeBase 模型 create_all 后 add/commit。",
+      "result": {
+        "summary": "插入 1 行。",
+        "sample": "id=1 name=Ada\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'sqlalchemy>=2.0'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sqlalchemy"
+      ],
+      "run": "python examples/orm_create_insert.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Session.add",
+          "text": "把实例放入会话，commit 落库。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "批量",
+          "how": "add_all([...])。"
+        }
+      ],
+      "limits": "忘记 commit 不会持久化。",
+      "refs": [
+        "sa-orm"
+      ],
+      "tags": [
+        "ORM",
+        "Session"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from sqlalchemy import String, create_engine\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\nclass Base(DeclarativeBase): pass\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(50))\ndef main() -> None:\n    eng = create_engine(\"sqlite+pysqlite:///:memory:\")\n    Base.metadata.create_all(eng)\n    with Session(eng) as s:\n        s.add(User(name=\"Ada\")); s.commit()\n        u = s.get(User, 1); print(u.id, u.name); assert u.name == \"Ada\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "orm-get-by-pk",
+      "domain": "orm",
+      "group": "query",
+      "level": "basic",
+      "title": "Session.get 按主键取实体",
+      "goal": "插入后 get(User, 1) 返回同名用户。",
+      "result": {
+        "summary": "取到 Ada。",
+        "sample": "Ada\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'sqlalchemy>=2.0'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sqlalchemy"
+      ],
+      "run": "python examples/orm_get_by_pk.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Session.get",
+          "text": "主键加载，命中身份映射。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "缺失",
+          "how": "get 不存在返回 None。"
+        }
+      ],
+      "limits": "复合主键传元组。",
+      "refs": [
+        "sa-orm"
+      ],
+      "tags": [
+        "get"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from sqlalchemy import String, create_engine\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\nclass Base(DeclarativeBase): pass\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(50))\ndef main() -> None:\n    eng = create_engine(\"sqlite+pysqlite:///:memory:\"); Base.metadata.create_all(eng)\n    with Session(eng) as s:\n        s.add(User(name=\"Ada\")); s.commit()\n        u = s.get(User, 1); print(u.name); assert u and u.name == \"Ada\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "orm-join-orders",
+      "domain": "orm",
+      "group": "query",
+      "level": "standard",
+      "title": "用户与订单 relationship 联查",
+      "goal": "通过 relationship 取用户订单金额列表。",
+      "result": {
+        "summary": "Ada 有两笔订单。",
+        "sample": "[10,20]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'sqlalchemy>=2.0'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sqlalchemy"
+      ],
+      "run": "python examples/orm_join_orders.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "relationship",
+          "text": "映射一对多导航属性。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "显式 join",
+          "how": "select(Order).join(User)。"
+        }
+      ],
+      "limits": "N+1 查询需 joinedload。",
+      "refs": [
+        "sa-orm"
+      ],
+      "tags": [
+        "relationship",
+        "join"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from sqlalchemy import ForeignKey, String, create_engine\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship\nclass Base(DeclarativeBase): pass\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(50))\n    orders: Mapped[list[\"Order\"]] = relationship(back_populates=\"user\")\nclass Order(Base):\n    __tablename__ = \"orders\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    amount: Mapped[int]\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\"))\n    user: Mapped[User] = relationship(back_populates=\"orders\")\ndef main() -> None:\n    eng = create_engine(\"sqlite+pysqlite:///:memory:\"); Base.metadata.create_all(eng)\n    with Session(eng) as s:\n        u = User(name=\"Ada\", orders=[Order(amount=10), Order(amount=20)]); s.add(u); s.commit()\n        amounts = [o.amount for o in s.get(User, 1).orders]\n    print(amounts); assert amounts == [10, 20]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "orm-select-filter",
+      "domain": "orm",
+      "group": "query",
+      "level": "basic",
+      "title": "select + where 过滤活跃用户",
+      "goal": "查出 active=True 的用户名列表。",
+      "result": {
+        "summary": "仅 Ada。",
+        "sample": "['Ada']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'sqlalchemy>=2.0'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sqlalchemy"
+      ],
+      "run": "python examples/orm_select_filter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "select",
+          "text": "2.0 风格查询构造。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "排序",
+          "how": "order_by(User.name)。"
+        }
+      ],
+      "limits": "懒加载需会话未关闭。",
+      "refs": [
+        "sa-orm"
+      ],
+      "tags": [
+        "select",
+        "where"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from sqlalchemy import String, create_engine, select\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\nclass Base(DeclarativeBase): pass\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(50))\n    active: Mapped[bool] = mapped_column(default=True)\ndef main() -> None:\n    eng = create_engine(\"sqlite+pysqlite:///:memory:\"); Base.metadata.create_all(eng)\n    with Session(eng) as s:\n        s.add_all([User(name=\"Ada\", active=True), User(name=\"Bob\", active=False)]); s.commit()\n        names = list(s.scalars(select(User.name).where(User.active.is_(True))))\n    print(names); assert names == [\"Ada\"]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "orm-update-delete",
+      "domain": "orm",
+      "group": "crud",
+      "level": "standard",
+      "title": "更新用户名并删除停用账号",
+      "goal": "修改 name 后删除 active=False。",
+      "result": {
+        "summary": "剩 1 行 Ada2。",
+        "sample": "Ada2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'sqlalchemy>=2.0'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sqlalchemy"
+      ],
+      "run": "python examples/orm_update_delete.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Session.delete",
+          "text": "标记删除，commit 生效。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "bulk update",
+          "how": "update(User).where(...).values(...)。"
+        }
+      ],
+      "limits": "级联删除取决于 relationship。",
+      "refs": [
+        "sa-orm"
+      ],
+      "tags": [
+        "update",
+        "delete"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from sqlalchemy import String, create_engine, select\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column\nclass Base(DeclarativeBase): pass\nclass User(Base):\n    __tablename__ = \"users\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    name: Mapped[str] = mapped_column(String(50))\n    active: Mapped[bool]\ndef main() -> None:\n    eng = create_engine(\"sqlite+pysqlite:///:memory:\"); Base.metadata.create_all(eng)\n    with Session(eng) as s:\n        a, b = User(name=\"Ada\", active=True), User(name=\"Bob\", active=False)\n        s.add_all([a, b]); s.commit()\n        a.name = \"Ada2\"; s.delete(b); s.commit()\n        names = list(s.scalars(select(User.name)))\n    print(names); assert names == [\"Ada2\"]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "transaction-rollback",
+      "domain": "common",
+      "group": "tx",
+      "level": "standard",
+      "title": "事务失败后 rollback 不落库",
+      "goal": "begin 后插入再 rollback，表仍为空。",
+      "result": {
+        "summary": "回滚后 count=0。",
+        "sample": "0\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'sqlalchemy>=2.0'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "sqlalchemy"
+      ],
+      "run": "python examples/transaction_rollback.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "rollback",
+          "text": "撤销未提交变更。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "savepoint",
+          "how": "begin_nested。"
+        }
+      ],
+      "limits": "DDL 在部分方言自动提交。",
+      "refs": [
+        "sa-docs"
+      ],
+      "tags": [
+        "transaction"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine, insert, select, func\ndef main() -> None:\n    eng = create_engine(\"sqlite+pysqlite:///:memory:\")\n    md = MetaData(); t = Table(\"t\", md, Column(\"id\", Integer, primary_key=True), Column(\"v\", String(10)))\n    md.create_all(eng)\n    with eng.connect() as conn:\n        trans = conn.begin()\n        conn.execute(insert(t), {\"v\": \"x\"})\n        trans.rollback()\n        n = conn.execute(select(func.count()).select_from(t)).scalar_one()\n    print(n); assert n == 0; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

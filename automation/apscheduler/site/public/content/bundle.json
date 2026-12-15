@@ -1,0 +1,577 @@
+{
+  "generated": true,
+  "title": "APScheduler Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "sched",
+      "name": "调度器",
+      "description": "BackgroundScheduler。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "bg",
+          "后台"
+        ],
+        [
+          "jobs",
+          "任务"
+        ]
+      ]
+    },
+    {
+      "id": "trigger",
+      "name": "触发器",
+      "description": "date/interval/cron。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "date",
+          "date"
+        ],
+        [
+          "interval",
+          "interval"
+        ],
+        [
+          "cron",
+          "cron"
+        ]
+      ]
+    },
+    {
+      "id": "ctrl",
+      "name": "控制",
+      "description": "暂停/恢复/关闭。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "pause",
+          "暂停"
+        ],
+        [
+          "shutdown",
+          "关闭"
+        ]
+      ]
+    },
+    {
+      "id": "store",
+      "name": "存储",
+      "description": "MemoryJobStore。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "memory",
+          "内存"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "APScheduler": ">=3.10,<4",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "aps-docs": {
+      "title": "APScheduler",
+      "url": "https://apscheduler.readthedocs.io/"
+    },
+    "aps-triggers": {
+      "title": "Triggers",
+      "url": "https://apscheduler.readthedocs.io/en/3.x/modules/triggers/cron.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "add-cron-job",
+      "domain": "trigger",
+      "group": "cron",
+      "level": "intermediate",
+      "title": "cron 触发器结构",
+      "goal": "添加 cron job 并打印 next_run_time。",
+      "result": {
+        "summary": "有 next_run_time。",
+        "sample": "next=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/add_cron_job.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "cron",
+          "text": "类 crontab 字段。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "字段",
+          "how": "hour/minute"
+        }
+      ],
+      "limits": "不等待触发。",
+      "refs": [
+        "aps-triggers"
+      ],
+      "tags": [
+        "cron"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/add_cron_job.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from apscheduler.schedulers.background import BackgroundScheduler\n    sched = BackgroundScheduler()\n    sched.start()\n    job = sched.add_job(lambda: None, \"cron\", minute=\"*\", id=\"c1\")\n    print(\"next_run_time=\", job.next_run_time)\n    assert job.next_run_time is not None\n    sched.shutdown(wait=False)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "add-date-job",
+      "domain": "trigger",
+      "group": "date",
+      "level": "basic",
+      "title": "date 触发一次性任务",
+      "goal": "几乎立即执行的 date job。",
+      "result": {
+        "summary": "job 被调度。",
+        "sample": "fired"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/add_date_job.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "DateTrigger",
+          "text": "run_date。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "时区",
+          "how": "timezone="
+        }
+      ],
+      "limits": "过去时间可能立即或丢弃。",
+      "refs": [
+        "aps-triggers"
+      ],
+      "tags": [
+        "date"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/add_date_job.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport time\nfrom datetime import datetime, timedelta\ndef main():\n    from apscheduler.schedulers.background import BackgroundScheduler\n    box = []\n    sched = BackgroundScheduler()\n    sched.start()\n    run_date = datetime.now() + timedelta(seconds=0.2)\n    sched.add_job(lambda: box.append(\"fired\"), \"date\", run_date=run_date, id=\"d1\")\n    time.sleep(0.5)\n    print(\"box=\", box, \"jobs=\", sched.get_jobs())\n    sched.shutdown(wait=False)\n    assert box == [\"fired\"]\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "add-interval-job",
+      "domain": "trigger",
+      "group": "interval",
+      "level": "basic",
+      "title": "interval 周期任务",
+      "goal": "每 0.2s 触发两次以上。",
+      "result": {
+        "summary": "计数>=2。",
+        "sample": "n>=2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/add_interval_job.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "interval",
+          "text": "seconds=。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "max_instances",
+          "how": "限制并发"
+        }
+      ],
+      "limits": "精度非实时。",
+      "refs": [
+        "aps-triggers"
+      ],
+      "tags": [
+        "interval"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/add_interval_job.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport time\ndef main():\n    from apscheduler.schedulers.background import BackgroundScheduler\n    box = []\n    sched = BackgroundScheduler()\n    sched.start()\n    sched.add_job(lambda: box.append(1), \"interval\", seconds=0.2, id=\"i1\")\n    time.sleep(0.7)\n    sched.shutdown(wait=False)\n    print(\"n=\", len(box))\n    assert len(box) >= 2\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "background-scheduler-start",
+      "domain": "sched",
+      "group": "bg",
+      "level": "basic",
+      "title": "BackgroundScheduler 启停",
+      "goal": "start 后 shutdown。",
+      "result": {
+        "summary": "状态变化。",
+        "sample": "running"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/background_scheduler_start.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "BackgroundScheduler",
+          "text": "线程后台。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "BlockingScheduler",
+          "how": "阻塞主线程"
+        }
+      ],
+      "limits": "进程退出需 shutdown。",
+      "refs": [
+        "aps-docs"
+      ],
+      "tags": [
+        "scheduler"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/background_scheduler_start.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from apscheduler.schedulers.background import BackgroundScheduler\n    sched = BackgroundScheduler()\n    sched.start()\n    print(\"running=\", sched.running)\n    sched.shutdown(wait=False)\n    print(\"after=\", sched.running)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "list-remove-jobs",
+      "domain": "sched",
+      "group": "jobs",
+      "level": "basic",
+      "title": "get_jobs 与 remove_job",
+      "goal": "添加后删除。",
+      "result": {
+        "summary": "列表变空。",
+        "sample": "n=0"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/list_remove_jobs.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "remove_job",
+          "text": "按 id。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "modify_job",
+          "how": "改参数"
+        }
+      ],
+      "limits": "运行中任务另议。",
+      "refs": [
+        "aps-docs"
+      ],
+      "tags": [
+        "jobs"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/list_remove_jobs.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from apscheduler.schedulers.background import BackgroundScheduler\n    sched = BackgroundScheduler()\n    sched.start()\n    sched.add_job(lambda: None, \"interval\", seconds=60, id=\"x\")\n    print(\"before=\", [j.id for j in sched.get_jobs()])\n    sched.remove_job(\"x\")\n    print(\"after=\", sched.get_jobs())\n    assert sched.get_jobs() == []\n    sched.shutdown(wait=False)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "memory-jobstore",
+      "domain": "store",
+      "group": "memory",
+      "level": "basic",
+      "title": "MemoryJobStore 显式配置",
+      "goal": "自定义 jobstores 字典。",
+      "result": {
+        "summary": "store 类型正确。",
+        "sample": "MemoryJobStore"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/memory_jobstore.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "MemoryJobStore",
+          "text": "默认内存。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "SQLAlchemyJobStore",
+          "how": "持久化"
+        }
+      ],
+      "limits": "进程退出丢失。",
+      "refs": [
+        "aps-docs"
+      ],
+      "tags": [
+        "store"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/memory_jobstore.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from apscheduler.schedulers.background import BackgroundScheduler\n    from apscheduler.jobstores.memory import MemoryJobStore\n    store = MemoryJobStore()\n    sched = BackgroundScheduler(jobstores={\"default\": store})\n    sched.start()\n    sched.add_job(lambda: None, \"interval\", seconds=120, id=\"m1\")\n    print(\"jobs_in_store=\", store.get_all_jobs())\n    sched.shutdown(wait=False)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "misfire-grace-time",
+      "domain": "ctrl",
+      "group": "shutdown",
+      "level": "advanced",
+      "title": "misfire_grace_time",
+      "goal": "为 job 设置 misfire_grace_time。",
+      "result": {
+        "summary": "字段可读。",
+        "sample": "grace=5"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/misfire_grace_time.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "misfire_grace_time",
+          "text": "错过触发宽限。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "coalesce",
+          "how": "合并 misfire"
+        }
+      ],
+      "limits": "语义依赖触发器。",
+      "refs": [
+        "aps-docs"
+      ],
+      "tags": [
+        "misfire"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/misfire_grace_time.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from apscheduler.schedulers.background import BackgroundScheduler\n    sched = BackgroundScheduler()\n    sched.start()\n    job = sched.add_job(lambda: None, \"interval\", seconds=60, id=\"g1\", misfire_grace_time=5)\n    print(\"misfire_grace_time=\", job.misfire_grace_time)\n    assert job.misfire_grace_time == 5\n    sched.shutdown(wait=False)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pause-resume-job",
+      "domain": "ctrl",
+      "group": "pause",
+      "level": "intermediate",
+      "title": "pause/resume 任务",
+      "goal": "暂停后再恢复。",
+      "result": {
+        "summary": "状态切换。",
+        "sample": "paused/running"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/pause_resume_job.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "pause_job",
+          "text": "停止调度。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "pause 调度器",
+          "how": "sched.pause()"
+        }
+      ],
+      "limits": "已在跑的实例不打断。",
+      "refs": [
+        "aps-docs"
+      ],
+      "tags": [
+        "pause"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/pause_resume_job.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from apscheduler.schedulers.background import BackgroundScheduler\n    sched = BackgroundScheduler()\n    sched.start()\n    job = sched.add_job(lambda: None, \"interval\", seconds=60, id=\"p1\")\n    sched.pause_job(\"p1\")\n    print(\"after_pause=\", job.next_run_time)\n    sched.resume_job(\"p1\")\n    print(\"after_resume=\", job.next_run_time)\n    sched.shutdown(wait=False)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "shutdown-wait",
+      "domain": "ctrl",
+      "group": "shutdown",
+      "level": "basic",
+      "title": "shutdown(wait=True)",
+      "goal": "等待短任务完成再关闭调度器。",
+      "result": {
+        "summary": "done=True。",
+        "sample": "OK: shutdown wait"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "APScheduler"
+      ],
+      "run": "python examples/shutdown_wait.py",
+      "input": "",
+      "explain": [
+        {
+          "target": "shutdown(wait=True)",
+          "text": "阻塞直到运行中任务结束。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "不等待",
+          "how": "shutdown(wait=False)"
+        }
+      ],
+      "limits": "演示用短 sleep。",
+      "refs": [
+        "aps-docs"
+      ],
+      "tags": [
+        "shutdown"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/shutdown_wait.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"shutdown(wait=True)：等待短任务完成。\"\"\"\nimport time\nfrom datetime import datetime, timedelta\nfrom apscheduler.schedulers.background import BackgroundScheduler\n\n\ndef main() -> int:\n    done = {\"ok\": False}\n\n    def work():\n        time.sleep(0.25)\n        done[\"ok\"] = True\n\n    sched = BackgroundScheduler()\n    sched.start()\n    sched.add_job(work, \"date\", run_date=datetime.now() + timedelta(seconds=0.1), id=\"w\")\n    time.sleep(0.15)\n    sched.shutdown(wait=True)\n    print(\"done=\", done[\"ok\"])\n    assert done[\"ok\"] is True\n    print(\"OK: shutdown wait\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

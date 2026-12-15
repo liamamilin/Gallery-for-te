@@ -32,6 +32,7 @@ function navigate(to) {
 window.addEventListener("hashchange", () => {
   state.route = parseRoute();
   render();
+  window.scrollTo({ top: 0, behavior: "instant" });
 });
 
 function resolveBundleUrl() {
@@ -85,6 +86,8 @@ function verificationBadge(c) {
     external: "需 API · 未端到端实测",
     partial: "部分验证",
     mock: "模拟验证",
+    formal: "形式验证",
+    analysis: "分析验证",
     unverified: "未验证",
   };
   const label = labels[v] || "未验证";
@@ -99,11 +102,14 @@ function levelBadge(level) {
 
 function shell(content, { active } = {}) {
   const current = active || state.route.name;
+  const hasCatalog = new URLSearchParams(location.search).has("pkg");
+  const pkgLabel = (state.bundle?.title || "Operation Gallery").replace(/ Gallery.*/, "");
   return `
     <header class="topbar">
       <div class="shell topbar-inner">
-        <a class="brand-mark" href="../">${escapeHtml((state.bundle?.title || "Operation Gallery").replace(/ Gallery.*/, ""))} <span>Gallery</span></a>
-        <nav class="nav-links">
+        ${hasCatalog ? `<a class="back-catalog" href="../">← 总库</a>` : ""}
+        <a class="brand-mark" href="#/">${escapeHtml(pkgLabel)} <span>Gallery</span></a>
+        <nav class="nav-links" aria-label="包内导航">
           <a href="#/" class="${current === "home" ? "is-active" : ""}">首页</a>
           ${state.bundle?.taxonomy?.some((d) => d.id === "common") && casesForDomain("common").length ? `<a href="#/common" class="${state.route.domainId === "common" ? "is-active" : ""}">通用操作</a>` : ""}
           <a href="#/search?q=" class="${current === "search" ? "is-active" : ""}">搜索</a>
@@ -148,6 +154,25 @@ function renderHome() {
   const outcome = taxonomy.filter((d) => d.kind !== "common");
   const common = taxonomy.find((d) => d.id === "common");
 
+  const statusCounts = {};
+  for (const c of cases) {
+    const s = vStatus(c);
+    statusCounts[s] = (statusCounts[s] || 0) + 1;
+  }
+
+  const statChips = [
+    `<span class="chip">${cases.length} 个完整案例</span>`,
+    statusCounts.local ? `<span class="chip is-ok">${statusCounts.local} 本地已跑通</span>` : "",
+    statusCounts.formal ? `<span class="chip is-formal">${statusCounts.formal} 形式验证</span>` : "",
+    statusCounts.analysis ? `<span class="chip is-formal">${statusCounts.analysis} 分析验证</span>` : "",
+    statusCounts.external ? `<span class="chip is-ext">${statusCounts.external} 需 API</span>` : "",
+    statusCounts.mock ? `<span class="chip">${statusCounts.mock} 模拟验证</span>` : "",
+    statusCounts.partial ? `<span class="chip">${statusCounts.partial} 部分验证</span>` : "",
+    stats?.basic ? `<span class="chip">${stats.basic} 个基础入口</span>` : "",
+  ]
+    .filter(Boolean)
+    .join("");
+
   const cards = outcome
     .map((domain, index) => {
       const list = casesForDomain(domain.id);
@@ -156,7 +181,7 @@ function renderHome() {
         .sort((a, b) => {
           const ag = domain.groups.findIndex(([id]) => id === a.group);
           const bg = domain.groups.findIndex(([id]) => id === b.group);
-          return (ag - bg) || a.id.localeCompare(b.id);
+          return ag - bg || a.id.localeCompare(b.id);
         })
         .slice(0, 2);
       const presentGroups = new Set(list.map((c) => c.group));
@@ -164,9 +189,11 @@ function renderHome() {
         .filter(([id]) => presentGroups.has(id))
         .map(([, label]) => `<span>${escapeHtml(label)}</span>`)
         .join("");
-      const basics = basic.map((c) => `<li><a href="#/case/${escapeHtml(c.id)}">${escapeHtml(c.title)}</a></li>`).join("");
+      const basics = basic
+        .map((c) => `<li><a href="#/case/${escapeHtml(c.id)}">${escapeHtml(c.title)}</a></li>`)
+        .join("");
       return `
-        <article class="domain-card color-${escapeHtml(domain.color)}" style="animation-delay:${index * 40}ms">
+        <article class="domain-card color-${escapeHtml(domain.color)}" style="animation-delay:${index * 36}ms">
           <a href="#/domain/${escapeHtml(domain.id)}"><h3>${escapeHtml(domain.name)}</h3></a>
           <p>${escapeHtml(domain.description)}</p>
           <div class="domain-meta"><span>${list.length} 个案例</span>${groups}</div>
@@ -187,12 +214,7 @@ function renderHome() {
       <h1>${escapeHtml(state.bundle.title || "Operation Gallery")}</h1>
       <p>${escapeHtml(state.bundle.description || state.bundle.blurb || "按你要完成的事情组织完整案例：看结果、配环境、复制代码、本地跑通、改成自己的应用。")}</p>
       ${searchBox()}
-      <div class="stats">
-        <span class="chip">${stats.cases} 个完整案例</span>
-        <span class="chip">${stats.local} 本地已跑通</span>
-        <span class="chip">${stats.external} 需 API</span>
-        <span class="chip">${stats.basic || 0} 个基础入口</span>
-      </div>
+      <div class="stats">${statChips}</div>
     </section>
     <section class="shell section">
       <div class="section-head">
@@ -266,13 +288,15 @@ function renderDomain() {
   const sections = domain.groups
     .filter(([id]) => byGroup.has(id))
     .map(([groupId, label]) => {
-      const items = byGroup.get(groupId).slice().sort((a, b) => {
-        const order = { basic: 0, variant: 1, advanced: 2 };
-        return (order[a.level] ?? 9) - (order[b.level] ?? 9);
-      });
-      const open = true;
+      const items = byGroup
+        .get(groupId)
+        .slice()
+        .sort((a, b) => {
+          const order = { basic: 0, standard: 1, intermediate: 2, variant: 3, advanced: 4 };
+          return (order[a.level] ?? 9) - (order[b.level] ?? 9);
+        });
       return `
-        <details class="group-block" ${open ? "open" : ""}>
+        <details class="group-block" open>
           <summary>
             <span>${escapeHtml(label)}</span>
             <span class="chip">${items.length}</span>
@@ -282,27 +306,17 @@ function renderDomain() {
     })
     .join("");
 
-  const relatedCommon = state.bundle.cases
-    .filter((c) => c.domain === "common")
-    .filter((c) => (c.tags || []).some((t) => (domain.name + domain.description).includes(t)))
-    .slice(0, 0);
-
   return shell(`
     <div class="shell">
       <div class="breadcrumb">
         <a href="#/">首页</a><span>/</span><span>${escapeHtml(domain.name)}</span>
       </div>
-      <section class="hero" style="padding-top:1rem">
+      <section class="hero" style="padding-top:0.8rem">
         <h1>${escapeHtml(domain.name)}</h1>
         <p>${escapeHtml(domain.description)}</p>
         ${searchBox(q)}
       </section>
       ${sections || '<div class="empty">没有匹配的案例。</div>'}
-      ${
-        relatedCommon.length
-          ? `<section class="section"><h2>相关通用操作</h2><div class="case-list">${relatedCommon.map((c) => caseRow(c, "通用操作")).join("")}</div></section>`
-          : ""
-      }
     </div>
   `);
 }
@@ -318,7 +332,7 @@ function renderSearch() {
         <p>按想完成的事情、案例名、标签或 API 名称检索。</p>
         ${searchBox(q)}
       </section>
-      <div class="case-list">${
+      <div class="case-list" style="padding-bottom:3rem">${
         cases.length
           ? cases.map((c) => caseRow(c, domainById(c.domain)?.name)).join("")
           : '<div class="empty">没有匹配结果。</div>'
@@ -330,15 +344,24 @@ function renderSearch() {
 }
 
 function renderCase() {
-  const c = state.bundle.cases.find((x) => x.id === state.route.caseId);
+  const allCases = state.bundle.cases;
+  const idx = allCases.findIndex((x) => x.id === state.route.caseId);
+  const c = allCases[idx];
   if (!c) {
     return shell(`<div class="shell empty">未找到案例：${escapeHtml(state.route.caseId)}</div>`);
   }
+  const prevCase = idx > 0 ? allCases[idx - 1] : null;
+  const nextCase = idx >= 0 && idx < allCases.length - 1 ? allCases[idx + 1] : null;
+
   const domain = domainById(c.domain);
   const setup = c.setup || {};
-  const install = (setup.install || []).map((x) => `<code>${escapeHtml(x)}</code>`).join("<br>");
+  const installList = setup.install || [];
+  const install = installList.map((x) => `<code>${escapeHtml(x)}</code>`).join("<br>");
   const env = (setup.env || []).map((x) => `<li>${escapeHtml(x)}</li>`).join("") || "<li>无</li>";
   const files = (setup.files || []).map((x) => `<li>${escapeHtml(x)}</li>`).join("") || "<li>无额外文件</li>";
+  const runCmd = c.run || `python examples/${c.id.replaceAll("-", "_")}.py`;
+  const codeLines = (c.code || "").split("\n").length;
+
   const explain = (c.explain || [])
     .map(
       (e) => `
@@ -359,21 +382,21 @@ function renderCase() {
     .join("");
   const refs = (c.refs || [])
     .map((id) => {
-      const ref = state.bundle.refs[id];
+      const ref = state.bundle.refs?.[id];
       if (!ref) return "";
       return `<li><a href="${escapeHtml(ref.url)}" target="_blank" rel="noreferrer">${escapeHtml(ref.title)}</a></li>`;
     })
     .join("");
   const related = (c.related || [])
     .map((id) => {
-      const hit = state.bundle.cases.find((x) => x.id === id);
+      const hit = allCases.find((x) => x.id === id);
       if (!hit) return "";
       return `<li><a href="#/case/${escapeHtml(id)}">${escapeHtml(hit.title)}</a></li>`;
     })
     .join("");
   const packages = (c.packages || [])
     .map((p) => {
-      const ver = state.bundle.versions[p];
+      const ver = state.bundle.versions?.[p];
       return `<span class="chip">${escapeHtml(ver || p)}</span>`;
     })
     .join(" ");
@@ -388,10 +411,10 @@ function renderCase() {
       </div>
       <div class="detail-layout">
         <section class="panel stack">
-          <div class="badges">
+          <div class="badges" style="justify-content:start">
             ${levelBadge(c.level)}
             ${verificationBadge(c)}
-            <span class="badge">${escapeHtml(c.kind || "")}</span>
+            ${c.kind ? `<span class="badge">${escapeHtml(c.kind)}</span>` : ""}
           </div>
           <h1>${escapeHtml(c.title)}</h1>
           <p class="lede">${escapeHtml(c.goal || c.description || "")}</p>
@@ -405,18 +428,21 @@ function renderCase() {
           <div>
             <h2>环境与运行</h2>
             <div class="meta-grid">
-              <div><dt>Python</dt><dd>${escapeHtml(setup.python || ">=3.11")}</dd></div>
+              <div><dt>Python</dt><dd>${escapeHtml(setup.python || ">=3.10")}</dd></div>
               <div><dt>安装</dt><dd>${install || "见 requirements.txt"}</dd></div>
               <div><dt>环境变量</dt><dd><ul class="plain">${env}</ul></dd></div>
               <div><dt>附加文件</dt><dd><ul class="plain">${files}</ul></dd></div>
               <div><dt>依赖口径</dt><dd style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.35rem">${packages || "无"}</dd></div>
             </div>
-            <p class="run-hint">运行：<code>python examples/${escapeHtml(c.id.replaceAll("-", "_"))}.py</code></p>
+            <div class="cmd-bar">
+              <code>${escapeHtml(runCmd)}</code>
+              <button type="button" class="cmd-copy" data-copy-text="${escapeHtml(runCmd)}">复制命令</button>
+            </div>
           </div>
 
           <div class="code-wrap">
             <div class="code-toolbar">
-              <span>${escapeHtml(c.id)}.py</span>
+              <span>${escapeHtml(c.id.replaceAll("-", "_"))}.py · ${codeLines} 行</span>
               <button type="button" data-copy>复制完整代码</button>
             </div>
             <pre><code id="case-code">${escapeHtml(c.code || "")}</code></pre>
@@ -448,6 +474,29 @@ function renderCase() {
           </div>
         </aside>
       </div>
+
+      ${
+        prevCase || nextCase
+          ? `<nav class="case-pager" aria-label="案例翻页">
+              ${
+                prevCase
+                  ? `<a class="pager-link" href="#/case/${escapeHtml(prevCase.id)}">
+                      <span class="pager-dir">← 上一个案例</span>
+                      <span class="pager-title">${escapeHtml(prevCase.title)}</span>
+                    </a>`
+                  : ""
+              }
+              ${
+                nextCase
+                  ? `<a class="pager-link is-next" href="#/case/${escapeHtml(nextCase.id)}">
+                      <span class="pager-dir">下一个案例 →</span>
+                      <span class="pager-title">${escapeHtml(nextCase.title)}</span>
+                    </a>`
+                  : ""
+              }
+            </nav>`
+          : ""
+      }
     </div>
   `);
 }
@@ -473,7 +522,17 @@ function bindUi() {
       copyBtn.textContent = "已复制";
       setTimeout(() => {
         copyBtn.textContent = "复制完整代码";
-      }, 1200);
+      }, 1400);
+    });
+  }
+  for (const btn of app.querySelectorAll("[data-copy-text]")) {
+    btn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(btn.dataset.copyText || "");
+      const old = btn.textContent;
+      btn.textContent = "已复制";
+      setTimeout(() => {
+        btn.textContent = old;
+      }, 1400);
     });
   }
 }
@@ -483,6 +542,7 @@ function render() {
     app.innerHTML = shell(`<div class="shell empty">正在加载案例…</div>`);
     return;
   }
+  document.title = `${state.bundle.title || "Operation Gallery"} · Gallery for TE`;
   if (state.route.name === "domain") app.innerHTML = renderDomain();
   else if (state.route.name === "case") app.innerHTML = renderCase();
   else if (state.route.name === "search") app.innerHTML = renderSearch();

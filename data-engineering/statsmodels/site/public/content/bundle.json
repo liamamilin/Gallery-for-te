@@ -1,0 +1,528 @@
+{
+  "generated": true,
+  "title": "statsmodels Gallery",
+  "description": "statsmodels：OLS/Logit、公式 API、季节分解、ARIMA、ANOVA 与稳健 SE。",
+  "taxonomy": [
+    {
+      "id": "regress",
+      "name": "回归建模",
+      "description": "OLS/Logit/公式 API。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "ols",
+          "OLS"
+        ],
+        [
+          "glm",
+          "分类"
+        ]
+      ]
+    },
+    {
+      "id": "ts",
+      "name": "时间序列",
+      "description": "分解与 ARIMA。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "decompose",
+          "分解"
+        ],
+        [
+          "arima",
+          "ARIMA"
+        ]
+      ]
+    },
+    {
+      "id": "infer",
+      "name": "推断",
+      "description": "ANOVA 与稳健标准误。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "anova",
+          "ANOVA"
+        ],
+        [
+          "robust",
+          "稳健"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "摘要输出。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "summary",
+          "摘要"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "statsmodels": "0.15.0",
+    "pandas": "2.3.3",
+    "numpy": "2.2.6",
+    "python": "3.10.13"
+  },
+  "refs": {
+    "sm-docs": {
+      "title": "statsmodels",
+      "url": "https://www.statsmodels.org/stable/"
+    }
+  },
+  "cases": [
+    {
+      "id": "anova-lm",
+      "domain": "infer",
+      "group": "anova",
+      "level": "standard",
+      "title": "anova_lm 比较嵌套模型",
+      "goal": "对全模型与缩减模型做 ANOVA。",
+      "result": {
+        "summary": "输出 F 检验表。",
+        "sample": "Pr(>F) column\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install statsmodels>=0.14 pandas>=2.0 numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "run": "python examples/anova_lm.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "anova_lm",
+          "text": "比较残差平方和。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "type",
+          "how": "typ=2。"
+        }
+      ],
+      "limits": "非嵌套解释需谨慎。",
+      "refs": [
+        "sm-docs"
+      ],
+      "tags": [
+        "anova"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nimport pandas as pd\nimport statsmodels.formula.api as smf\nfrom statsmodels.stats.anova import anova_lm\ndef main() -> None:\n    rng = np.random.default_rng(0)\n    df = pd.DataFrame({\"x1\": rng.normal(size=60), \"x2\": rng.normal(size=60)})\n    df[\"y\"] = df[\"x1\"] + 0.01 * rng.normal(size=60)\n    m1 = smf.ols(\"y ~ x1\", data=df).fit(); m2 = smf.ols(\"y ~ x1 + x2\", data=df).fit()\n    tab = anova_lm(m1, m2); print(tab); assert \"Pr(>F)\" in tab.columns; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "arima-fit-forecast",
+      "domain": "ts",
+      "group": "arima",
+      "level": "advanced",
+      "title": "ARIMA(1,0,0) 拟合并预测一步",
+      "goal": "对 AR(1) 序列拟合并 forecast。",
+      "result": {
+        "summary": "得到 1 步预测。",
+        "sample": "forecast len=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install statsmodels>=0.14 pandas>=2.0 numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "run": "python examples/arima_fit_forecast.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ARIMA",
+          "text": "差分+ARMA 统一接口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "阶数",
+          "how": "order=(2,0,0)。"
+        }
+      ],
+      "limits": "短序列估计方差大。",
+      "refs": [
+        "sm-docs"
+      ],
+      "tags": [
+        "ARIMA"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nfrom statsmodels.tsa.arima.model import ARIMA\ndef main() -> None:\n    rng = np.random.default_rng(0); e = rng.normal(size=80); y = np.zeros(80)\n    for i in range(1, 80): y[i] = 0.6 * y[i - 1] + e[i]\n    res = ARIMA(y, order=(1, 0, 0)).fit(); fc = res.forecast(1); print(fc)\n    assert len(fc) == 1; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "formula-ols",
+      "domain": "regress",
+      "group": "ols",
+      "level": "standard",
+      "title": "formula API：y ~ x1 + x2",
+      "goal": "用 patsy 公式从 DataFrame 拟合。",
+      "result": {
+        "summary": "R²>0.8。",
+        "sample": "rsquared>0.8\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install statsmodels>=0.14 pandas>=2.0 numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "run": "python examples/formula_ols.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ols formula",
+          "text": "字符串公式指定模型。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "交互",
+          "how": "x1*x2。"
+        }
+      ],
+      "limits": "分类变量自动哑变量。",
+      "refs": [
+        "sm-docs"
+      ],
+      "tags": [
+        "formula"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nimport pandas as pd\nimport statsmodels.formula.api as smf\ndef main() -> None:\n    rng = np.random.default_rng(1)\n    df = pd.DataFrame({\"x1\": rng.normal(size=80), \"x2\": rng.normal(size=80)})\n    df[\"y\"] = 0.5 + 1.5 * df[\"x1\"] - 0.7 * df[\"x2\"] + rng.normal(0, 0.1, size=80)\n    res = smf.ols(\"y ~ x1 + x2\", data=df).fit(); print(res.rsquared)\n    assert res.rsquared > 0.8; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "logit-binary",
+      "domain": "regress",
+      "group": "glm",
+      "level": "standard",
+      "title": "Logit 拟合二分类",
+      "goal": "对可分倾向数据拟合 Logit 并预测概率。",
+      "result": {
+        "summary": "概率在 (0,1)。",
+        "sample": "p in (0,1)\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install statsmodels>=0.14 pandas>=2.0 numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "run": "python examples/logit_binary.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Logit",
+          "text": "逻辑回归。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Probit",
+          "how": "换 sm.Probit。"
+        }
+      ],
+      "limits": "完全分离会警告。",
+      "refs": [
+        "sm-docs"
+      ],
+      "tags": [
+        "Logit"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nimport statsmodels.api as sm\ndef main() -> None:\n    rng = np.random.default_rng(0); x = rng.normal(size=100)\n    y = (x + rng.normal(scale=0.5, size=100) > 0).astype(float)\n    res = sm.Logit(y, sm.add_constant(x)).fit(disp=False)\n    p = res.predict([1.0, 0.0])[0]; print(p); assert 0 < p < 1; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ols-basic",
+      "domain": "regress",
+      "group": "ols",
+      "level": "basic",
+      "title": "OLS 拟合 y=a+bx",
+      "goal": "对线性数据拟合并检查系数接近真值。",
+      "result": {
+        "summary": "斜率≈2。",
+        "sample": "params≈[1,2]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install statsmodels>=0.14 pandas>=2.0 numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "run": "python examples/ols_basic.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "OLS",
+          "text": "最小二乘线性模型。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加截距开关",
+          "how": "去掉 add_constant。"
+        }
+      ],
+      "limits": "共线导致不稳。",
+      "refs": [
+        "sm-docs"
+      ],
+      "tags": [
+        "OLS"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nimport statsmodels.api as sm\ndef main() -> None:\n    rng = np.random.default_rng(0); x = np.linspace(0, 1, 50)\n    y = 1.0 + 2.0 * x + rng.normal(0, 0.05, size=x.size)\n    res = sm.OLS(y, sm.add_constant(x)).fit(); print(res.params)\n    assert abs(res.params[1] - 2.0) < 0.2; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ols-robust-se",
+      "domain": "infer",
+      "group": "robust",
+      "level": "standard",
+      "title": "OLS 使用 HC3 稳健标准误",
+      "goal": "get_robustcov_results 后标准误改变。",
+      "result": {
+        "summary": "HC3 SE 可用。",
+        "sample": "bse ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install statsmodels>=0.14 pandas>=2.0 numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "run": "python examples/ols_robust_se.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "HC3",
+          "text": "异方差稳健协方差。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "HC1",
+          "how": "cov_type='HC1'。"
+        }
+      ],
+      "limits": "不修正设定偏误。",
+      "refs": [
+        "sm-docs"
+      ],
+      "tags": [
+        "HC3"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nimport statsmodels.api as sm\ndef main() -> None:\n    rng = np.random.default_rng(0); x = rng.normal(size=100); y = 1 + 2 * x + (0.5 + x) * rng.normal(size=100)\n    res = sm.OLS(y, sm.add_constant(x)).fit(); rob = res.get_robustcov_results(cov_type=\"HC3\")\n    print(rob.bse); assert rob.bse.shape == res.bse.shape; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "seasonal-decompose",
+      "domain": "ts",
+      "group": "decompose",
+      "level": "basic",
+      "title": "seasonal_decompose 分解趋势季节",
+      "goal": "对合成季节序列分解并检查 seasonal 周期长度。",
+      "result": {
+        "summary": "seasonal 非全零。",
+        "sample": "seasonal ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install statsmodels>=0.14 pandas>=2.0 numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "run": "python examples/seasonal_decompose.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "seasonal_decompose",
+          "text": "经典加法/乘法分解。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "period",
+          "how": "改 period=7。"
+        }
+      ],
+      "limits": "需明确周期。",
+      "refs": [
+        "sm-docs"
+      ],
+      "tags": [
+        "decompose"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nfrom statsmodels.tsa.seasonal import seasonal_decompose\ndef main() -> None:\n    t = np.arange(40); y = 0.1 * t + np.sin(2 * np.pi * t / 4) + 0.01\n    res = seasonal_decompose(y, period=4, model=\"additive\")\n    print(res.seasonal[:4]); assert np.nanmax(np.abs(res.seasonal)) > 0; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "summary-text",
+      "domain": "common",
+      "group": "summary",
+      "level": "basic",
+      "title": "打印 OLS summary 文本",
+      "goal": "拟合后 summary().as_text 含 Dep. Variable。",
+      "result": {
+        "summary": "摘要含关键词。",
+        "sample": "Dep. Variable\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install statsmodels>=0.14 pandas>=2.0 numpy>=1.26"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "statsmodels",
+        "pandas",
+        "numpy"
+      ],
+      "run": "python examples/summary_text.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "summary",
+          "text": "系数、SE、诊断一览。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "HTML",
+          "how": "summary().as_html()。"
+        }
+      ],
+      "limits": "仅展示，非机器解析首选。",
+      "refs": [
+        "sm-docs"
+      ],
+      "tags": [
+        "summary"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nimport statsmodels.api as sm\ndef main() -> None:\n    x = np.linspace(0, 1, 30); y = 1 + x\n    text = sm.OLS(y, sm.add_constant(x)).fit().summary().as_text()\n    print(text.splitlines()[0]); assert \"Dep. Variable\" in text; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 3,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

@@ -1,0 +1,499 @@
+{
+  "generated": true,
+  "title": "zipfile Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "write",
+      "name": "写入",
+      "description": "创建压缩包。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "create",
+          "创建"
+        ],
+        [
+          "writestr",
+          "写字符串"
+        ]
+      ]
+    },
+    {
+      "id": "read",
+      "name": "读取",
+      "description": "列表与提取。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "list",
+          "列表"
+        ],
+        [
+          "extract",
+          "提取"
+        ]
+      ]
+    },
+    {
+      "id": "meta",
+      "name": "元数据",
+      "description": "ZipInfo / testzip。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "info",
+          "ZipInfo"
+        ],
+        [
+          "test",
+          "校验"
+        ]
+      ]
+    },
+    {
+      "id": "compress",
+      "name": "压缩",
+      "description": "ZIP_DEFLATED。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "deflate",
+          "Deflate"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-zipfile": {
+      "title": "zipfile",
+      "url": "https://docs.python.org/3/library/zipfile.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "append-mode-zip",
+      "domain": "write",
+      "group": "create",
+      "level": "intermediate",
+      "title": "模式 a 追加成员",
+      "goal": "已有 zip 再追加文件。",
+      "result": {
+        "summary": "两个成员。",
+        "sample": "namelist=2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/append_mode_zip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "mode='a'",
+          "text": "追加。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "覆盖",
+          "how": "同名行为依实现"
+        }
+      ],
+      "limits": "损坏包勿追加。",
+      "refs": [
+        "py-zipfile"
+      ],
+      "tags": [
+        "append"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/append_mode_zip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport zipfile\ndef main():\n    zpath = FIX / \"app.zip\"\n    with zipfile.ZipFile(zpath, \"w\") as zf:\n        zf.writestr(\"one.txt\", \"1\")\n    with zipfile.ZipFile(zpath, \"a\") as zf:\n        zf.writestr(\"two.txt\", \"2\")\n    with zipfile.ZipFile(zpath) as zf:\n        print(zf.namelist())\n        assert zf.namelist() == [\"one.txt\", \"two.txt\"]\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-zip-from-files",
+      "domain": "write",
+      "group": "create",
+      "level": "basic",
+      "title": "创建含两文件的 zip",
+      "goal": "write 两个文本文件进 zip。",
+      "result": {
+        "summary": "namelist 长度 2。",
+        "sample": "a.txt,b.txt"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/create_zip_from_files.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ZipFile.write",
+          "text": "按路径写入。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "arcname",
+          "how": "自定义包内路径"
+        }
+      ],
+      "limits": "注意路径穿越。",
+      "refs": [
+        "py-zipfile"
+      ],
+      "tags": [
+        "create"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/create_zip_from_files.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport zipfile\ndef main():\n    a, b = FIX / \"a.txt\", FIX / \"b.txt\"\n    a.write_text(\"A\", encoding=\"utf-8\"); b.write_text(\"B\", encoding=\"utf-8\")\n    zpath = FIX / \"two.zip\"\n    with zipfile.ZipFile(zpath, \"w\") as zf:\n        zf.write(a, arcname=\"a.txt\"); zf.write(b, arcname=\"b.txt\")\n    with zipfile.ZipFile(zpath) as zf:\n        print(zf.namelist())\n        assert set(zf.namelist()) == {\"a.txt\", \"b.txt\"}\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "deflated-compression",
+      "domain": "compress",
+      "group": "deflate",
+      "level": "basic",
+      "title": "ZIP_DEFLATED 压缩",
+      "goal": "压缩前后大小对比。",
+      "result": {
+        "summary": "compress_size 更小。",
+        "sample": "compress_type=8"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/deflated_compression.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ZIP_DEFLATED",
+          "text": "需 zlib。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "级别",
+          "how": "compresslevel"
+        }
+      ],
+      "limits": "极小文件可能不划算。",
+      "refs": [
+        "py-zipfile"
+      ],
+      "tags": [
+        "deflate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/deflated_compression.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport zipfile\ndef main():\n    zpath = FIX / \"def.zip\"\n    payload = (\"hello-world-\" * 200).encode()\n    with zipfile.ZipFile(zpath, \"w\", compression=zipfile.ZIP_DEFLATED) as zf:\n        zf.writestr(\"big.txt\", payload)\n    with zipfile.ZipFile(zpath) as zf:\n        i = zf.getinfo(\"big.txt\")\n        print(\"file_size=\", i.file_size, \"compress_size=\", i.compress_size, \"type=\", i.compress_type)\n        assert i.compress_type == zipfile.ZIP_DEFLATED\n        assert i.compress_size < i.file_size\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "extract-one-member",
+      "domain": "read",
+      "group": "extract",
+      "level": "basic",
+      "title": "extract 单个成员",
+      "goal": "解压到 fixtures/extract_out。",
+      "result": {
+        "summary": "文件存在。",
+        "sample": "out/hi.txt"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/extract_one_member.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "extract",
+          "text": "可指定路径。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "extractall",
+          "how": "解压全部"
+        }
+      ],
+      "limits": "校验目标在目录内。",
+      "refs": [
+        "py-zipfile"
+      ],
+      "tags": [
+        "extract"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/extract_one_member.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport zipfile\ndef main():\n    zpath = FIX / \"one.zip\"\n    out = FIX / \"extract_out\"\n    out.mkdir(exist_ok=True)\n    with zipfile.ZipFile(zpath, \"w\") as zf:\n        zf.writestr(\"hi.txt\", \"hi\")\n    with zipfile.ZipFile(zpath) as zf:\n        zf.extract(\"hi.txt\", path=out)\n    text = (out / \"hi.txt\").read_text(encoding=\"utf-8\")\n    print(text)\n    assert text == \"hi\"\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "namelist-and-infodict",
+      "domain": "read",
+      "group": "list",
+      "level": "basic",
+      "title": "namelist 与 infolist",
+      "goal": "打印成员与文件大小。",
+      "result": {
+        "summary": "infolist 非空。",
+        "sample": "file_size=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/namelist_and_infodict.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "infolist",
+          "text": "ZipInfo 列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤",
+          "how": "按后缀筛"
+        }
+      ],
+      "limits": "目录项可能以 / 结尾。",
+      "refs": [
+        "py-zipfile"
+      ],
+      "tags": [
+        "list"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/namelist_and_infodict.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport zipfile\ndef main():\n    zpath = FIX / \"list.zip\"\n    with zipfile.ZipFile(zpath, \"w\") as zf:\n        zf.writestr(\"x.bin\", b\"12345\")\n    with zipfile.ZipFile(zpath) as zf:\n        print(\"names=\", zf.namelist())\n        for info in zf.infolist():\n            print(\"name=\", info.filename, \"file_size=\", info.file_size)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "testzip-integrity",
+      "domain": "meta",
+      "group": "test",
+      "level": "basic",
+      "title": "testzip 完整性",
+      "goal": "正常包 testzip 返回 None。",
+      "result": {
+        "summary": "None 表示通过。",
+        "sample": "testzip=None"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/testzip_integrity.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "testzip",
+          "text": "CRC 检查。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "损坏包",
+          "how": "截断文件再测"
+        }
+      ],
+      "limits": "不能替代杀毒。",
+      "refs": [
+        "py-zipfile"
+      ],
+      "tags": [
+        "testzip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/testzip_integrity.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport zipfile\ndef main():\n    zpath = FIX / \"ok.zip\"\n    with zipfile.ZipFile(zpath, \"w\") as zf:\n        zf.writestr(\"a\", \"data\")\n    with zipfile.ZipFile(zpath) as zf:\n        bad = zf.testzip()\n        print(\"testzip=\", bad)\n        assert bad is None\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "writestr-in-memory",
+      "domain": "write",
+      "group": "writestr",
+      "level": "basic",
+      "title": "writestr 写入字符串",
+      "goal": "不经临时文件写入成员。",
+      "result": {
+        "summary": "读回内容。",
+        "sample": "hello"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/writestr_in_memory.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "writestr",
+          "text": "直接写 bytes/str。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "压缩",
+          "how": "compress_type"
+        }
+      ],
+      "limits": "大文件仍建议 write。",
+      "refs": [
+        "py-zipfile"
+      ],
+      "tags": [
+        "writestr"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/writestr_in_memory.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport zipfile\ndef main():\n    zpath = FIX / \"mem.zip\"\n    with zipfile.ZipFile(zpath, \"w\") as zf:\n        zf.writestr(\"note.txt\", \"hello\")\n    with zipfile.ZipFile(zpath) as zf:\n        print(zf.read(\"note.txt\"))\n        assert zf.read(\"note.txt\") == b\"hello\"\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "zipinfo-datetime",
+      "domain": "meta",
+      "group": "info",
+      "level": "basic",
+      "title": "ZipInfo 日期时间",
+      "goal": "设置 date_time 并读回。",
+      "result": {
+        "summary": "元组匹配。",
+        "sample": "date_time=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/zipinfo_datetime.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ZipInfo",
+          "text": "可手工构造。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "external_attr",
+          "how": "权限位"
+        }
+      ],
+      "limits": "ZIP 时间精度到秒。",
+      "refs": [
+        "py-zipfile"
+      ],
+      "tags": [
+        "ZipInfo"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/zipinfo_datetime.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport zipfile\ndef main():\n    zpath = FIX / \"info.zip\"\n    info = zipfile.ZipInfo(\"t.txt\", date_time=(2026, 12, 15, 12, 0, 0))\n    with zipfile.ZipFile(zpath, \"w\") as zf:\n        zf.writestr(info, \"x\")\n    with zipfile.ZipFile(zpath) as zf:\n        i = zf.getinfo(\"t.txt\")\n        print(\"date_time=\", i.date_time)\n        assert i.date_time[0] == 2026\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

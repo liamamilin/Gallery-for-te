@@ -1,0 +1,4 @@
+- [markdown-it-py 文档](https://markdown-it-py.readthedocs.io/)
+- [MarkdownIt API](https://markdown-it-py.readthedocs.io/en/latest/using.html)
+- [Plugins](https://markdown-it-py.readthedocs.io/en/latest/plugins.html)
+- [PyPI](https://pypi.org/project/markdown-it-py/)

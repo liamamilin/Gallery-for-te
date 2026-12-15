@@ -1,0 +1,4 @@
+- [svgwrite 文档](https://svgwrite.readthedocs.io/)
+- [Drawing](https://svgwrite.readthedocs.io/en/latest/classes/drawing.html)
+- [Shapes](https://svgwrite.readthedocs.io/en/latest/classes/shapes.html)
+- [PyPI](https://pypi.org/project/svgwrite/)

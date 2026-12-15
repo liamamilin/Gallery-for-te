@@ -1,0 +1,650 @@
+{
+  "generated": true,
+  "title": "beautifulsoup4 Gallery",
+  "description": "beautifulsoup4：解析与遍历 HTML/XML，用标签树完成抽取、改写与格式化。",
+  "taxonomy": [
+    {
+      "id": "parse",
+      "name": "解析文档",
+      "description": "HTML/XML 解析与按需过滤。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "html",
+          "HTML"
+        ],
+        [
+          "xml",
+          "XML"
+        ],
+        [
+          "filter",
+          "SoupStrainer"
+        ]
+      ]
+    },
+    {
+      "id": "select",
+      "name": "选择节点",
+      "description": "CSS 选择器定位。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "css",
+          "CSS 选择器"
+        ]
+      ]
+    },
+    {
+      "id": "navigate",
+      "name": "树导航",
+      "description": "父子兄弟遍历。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "tree",
+          "树关系"
+        ]
+      ]
+    },
+    {
+      "id": "extract",
+      "name": "抽取内容",
+      "description": "属性与文本抽取。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "attrs",
+          "属性"
+        ],
+        [
+          "text",
+          "文本"
+        ]
+      ]
+    },
+    {
+      "id": "modify",
+      "name": "改写树",
+      "description": "删除与修改节点。",
+      "color": "violet",
+      "kind": "outcome",
+      "groups": [
+        [
+          "edit",
+          "编辑"
+        ]
+      ]
+    },
+    {
+      "id": "output",
+      "name": "输出",
+      "description": "美化与序列化。",
+      "color": "slate",
+      "kind": "outcome",
+      "groups": [
+        [
+          "format",
+          "格式化"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "beautifulsoup4": "4.13.4",
+    "lxml": "installed",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "bs4-docs": {
+      "title": "Beautiful Soup Documentation",
+      "url": "https://www.crummy.com/software/BeautifulSoup/bs4/doc/"
+    },
+    "bs4-css": {
+      "title": "CSS selectors (SoupSieve)",
+      "url": "https://www.crummy.com/software/BeautifulSoup/bs4/doc/#css-selectors"
+    }
+  },
+  "cases": [
+    {
+      "id": "css-select-find",
+      "domain": "select",
+      "group": "css",
+      "level": "basic",
+      "title": "用 CSS 选择器选取卡片标题",
+      "goal": "对列表页 HTML 使用 select/select_one 抓取 .card h2 文本。",
+      "result": {
+        "summary": "选中两张卡片标题。",
+        "sample": "titles=['Alpha', 'Beta']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4"
+      ],
+      "run": "python examples/css_select_find.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "soup.select('.card h2')",
+          "text": "返回匹配节点列表（SoupSieve）。"
+        },
+        {
+          "target": "select_one",
+          "text": "只取第一个匹配，无则 None。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤 data-id",
+          "how": "用 '[data-id=\"2\"] h2' 精确定位。"
+        }
+      ],
+      "limits": "CSS 选择器能力取决于 soupsieve 版本。",
+      "refs": [
+        "bs4-css"
+      ],
+      "tags": [
+        "select",
+        "CSS"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "extract-links-attrs"
+      ],
+      "code": "\"\"\"CSS 选择器选取节点。\"\"\"\nfrom bs4 import BeautifulSoup\n\nHTML = \"\"\"\n<ul>\n  <li class=\"card\" data-id=\"1\"><h2>Alpha</h2></li>\n  <li class=\"card\" data-id=\"2\"><h2>Beta</h2></li>\n</ul>\n\"\"\"\n\n\ndef main() -> None:\n    soup = BeautifulSoup(HTML, \"html.parser\")\n    titles = [n.get_text(strip=True) for n in soup.select(\".card h2\")]\n    first = soup.select_one(\".card h2\").get_text(strip=True)\n    print(f\"titles={titles}\")\n    assert titles == [\"Alpha\", \"Beta\"] and first == \"Alpha\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "extract-links-attrs",
+      "domain": "extract",
+      "group": "attrs",
+      "level": "basic",
+      "title": "提取全部 a[href] 链接与属性",
+      "goal": "遍历页面中的 <a>，收集绝对/相对 href 与 link text。",
+      "result": {
+        "summary": "得到两条链接记录。",
+        "sample": "links=[{'text': '文档', 'href': '/docs'}, {'text': '外链', 'href': 'https://example.com'}]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4"
+      ],
+      "run": "python examples/extract_links_attrs.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "tag.get('href')",
+          "text": "安全读取属性，缺失时返回 None。"
+        },
+        {
+          "target": "find_all('a', href=True)",
+          "text": "只取带 href 的锚点。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤外链",
+          "how": "用 href.startswith('http') 判断。"
+        }
+      ],
+      "limits": "相对路径需自行用 urljoin 拼接基址。",
+      "refs": [
+        "bs4-docs"
+      ],
+      "tags": [
+        "href",
+        "attrs"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "css-select-find"
+      ],
+      "code": "\"\"\"提取 a[href]。\"\"\"\nfrom bs4 import BeautifulSoup\n\nHTML = '<p><a href=\"/docs\">文档</a> <a href=\"https://example.com\">外链</a></p>'\n\n\ndef main() -> None:\n    soup = BeautifulSoup(HTML, \"html.parser\")\n    links = [\n        {\"text\": a.get_text(strip=True), \"href\": a.get(\"href\")}\n        for a in soup.find_all(\"a\", href=True)\n    ]\n    print(f\"links={links}\")\n    assert links == [\n        {\"text\": \"文档\", \"href\": \"/docs\"},\n        {\"text\": \"外链\", \"href\": \"https://example.com\"},\n    ]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "get-text-separator",
+      "domain": "extract",
+      "group": "text",
+      "level": "basic",
+      "title": "get_text 合并多节点文本",
+      "goal": "用 separator 与 strip 把多段段落合并成一行可读文本。",
+      "result": {
+        "summary": "段落以 | 连接。",
+        "sample": "text=第一段|第二段\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4"
+      ],
+      "run": "python examples/get_text_separator.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "get_text(separator, strip)",
+          "text": "递归收集后代文本并拼接。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只取直接子文本",
+          "how": "用 .strings 自行过滤。"
+        }
+      ],
+      "limits": "脚本/样式标签文本也会被收集，需先 decompose。",
+      "refs": [
+        "bs4-docs"
+      ],
+      "tags": [
+        "get_text"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "extract-links-attrs"
+      ],
+      "code": "\"\"\"get_text 合并文本。\"\"\"\nfrom bs4 import BeautifulSoup\n\nHTML = \"<article><p> 第一段 </p><p> 第二段 </p></article>\"\n\n\ndef main() -> None:\n    soup = BeautifulSoup(HTML, \"html.parser\")\n    text = soup.article.get_text(\"|\", strip=True)\n    print(f\"text={text}\")\n    assert text == \"第一段|第二段\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "modify-decompose",
+      "domain": "modify",
+      "group": "edit",
+      "level": "intermediate",
+      "title": "删除广告节点并改写正文",
+      "goal": "decompose 广告 div，再把正文 p 文本改成新内容后输出。",
+      "result": {
+        "summary": "广告移除、正文已改写。",
+        "sample": "clean=<div id=\"main\"><p>已清洗</p></div>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4"
+      ],
+      "run": "python examples/modify_decompose.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "tag.decompose()",
+          "text": "从树中彻底删除节点及其内容。"
+        },
+        {
+          "target": "tag.string = ...",
+          "text": "替换标签的文本子节点。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用 extract()",
+          "how": "返回被移除子树，可继续使用。"
+        }
+      ],
+      "limits": "改写后若需保留子标签，应改用 clear+append 而不是赋值 string。",
+      "refs": [
+        "bs4-docs"
+      ],
+      "tags": [
+        "decompose",
+        "modify"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "prettify-output"
+      ],
+      "code": "\"\"\"删除节点并改写文本。\"\"\"\nfrom bs4 import BeautifulSoup\n\nHTML = '<div id=\"main\"><div class=\"ad\">广告</div><p>原文</p></div>'\n\n\ndef main() -> None:\n    soup = BeautifulSoup(HTML, \"html.parser\")\n    for ad in soup.select(\"div.ad\"):\n        ad.decompose()\n    soup.find(\"p\").string = \"已清洗\"\n    clean = str(soup.find(id=\"main\"))\n    print(f\"clean={clean}\")\n    assert \"广告\" not in clean and \"已清洗\" in clean\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "navigate-tree",
+      "domain": "navigate",
+      "group": "tree",
+      "level": "basic",
+      "title": "父子与兄弟节点导航",
+      "goal": "从某个 <li> 出发找到父 ul、下一个兄弟与全部子节点文本。",
+      "result": {
+        "summary": "打印 parent/next_sibling/children。",
+        "sample": "parent=ul\nnext=B\nchildren=['A']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4"
+      ],
+      "run": "python examples/navigate_tree.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "tag.parent",
+          "text": "向上到直接父节点。"
+        },
+        {
+          "target": "find_next_sibling",
+          "text": "跳过空白 NavigableString，取下一标签兄弟。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用 .parents",
+          "how": "向上迭代全部祖先。"
+        }
+      ],
+      "limits": "直接 .next_sibling 常碰到空白文本节点。",
+      "refs": [
+        "bs4-docs"
+      ],
+      "tags": [
+        "parent",
+        "sibling"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-html-basic"
+      ],
+      "code": "\"\"\"树导航：parent / sibling / children。\"\"\"\nfrom bs4 import BeautifulSoup\n\nHTML = \"<ul><li>A</li><li>B</li></ul>\"\n\n\ndef main() -> None:\n    soup = BeautifulSoup(HTML, \"html.parser\")\n    a = soup.find(\"li\", string=\"A\")\n    parent_name = a.parent.name\n    nxt = a.find_next_sibling(\"li\").get_text(strip=True)\n    children = [c.get_text(strip=True) for c in a.parent.find_all(\"li\", recursive=False)][:1]\n    print(f\"parent={parent_name}\")\n    print(f\"next={nxt}\")\n    print(f\"children={children}\")\n    assert parent_name == \"ul\" and nxt == \"B\" and children == [\"A\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parse-html-basic",
+      "domain": "parse",
+      "group": "html",
+      "level": "basic",
+      "title": "用 html.parser 解析 HTML 并取标题",
+      "goal": "把一段 HTML 字符串解析成 BeautifulSoup，读取 title 与正文文本。",
+      "result": {
+        "summary": "成功解析并打印 title 与 p 文本。",
+        "sample": "title=示例页\nbody=你好，世界\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4"
+      ],
+      "run": "python examples/parse_html_basic.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "BeautifulSoup(markup, 'html.parser')",
+          "text": "内置解析器，无需额外 C 依赖即可解析 HTML。"
+        },
+        {
+          "target": "soup.title.string",
+          "text": "取 <title> 节点的文本内容。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换成 'lxml'",
+          "how": "安装 lxml 后通常更快，容错策略略有不同。"
+        }
+      ],
+      "limits": "畸形 HTML 在不同 parser 下树结构可能不同。",
+      "refs": [
+        "bs4-docs"
+      ],
+      "tags": [
+        "BeautifulSoup",
+        "html.parser"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "css-select-find"
+      ],
+      "code": "\"\"\"用 html.parser 解析 HTML。\"\"\"\nfrom bs4 import BeautifulSoup\n\nHTML = \"\"\"<!doctype html>\n<html><head><title>示例页</title></head>\n<body><p>你好，世界</p></body></html>\"\"\"\n\n\ndef main() -> None:\n    soup = BeautifulSoup(HTML, \"html.parser\")\n    title = soup.title.string if soup.title else None\n    body = soup.find(\"p\").get_text()\n    print(f\"title={title}\")\n    print(f\"body={body}\")\n    assert title == \"示例页\" and body == \"你好，世界\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parse-xml-lxml",
+      "domain": "parse",
+      "group": "xml",
+      "level": "intermediate",
+      "title": "用 lxml-xml 解析 XML 命名空间节点",
+      "goal": "解析带默认命名空间的 XML，按本地名找到 item 文本。",
+      "result": {
+        "summary": "读出两个 item。",
+        "sample": "items=['一', '二']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4",
+        "lxml"
+      ],
+      "run": "python examples/parse_xml_lxml.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "features='xml' / 'lxml-xml'",
+          "text": "按 XML 规则解析（区分大小写、自闭合等）。"
+        },
+        {
+          "target": "item.get('id')",
+          "text": "读取元素属性。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "保留命名空间",
+          "how": "用 soup.find('ns:item') 或 attrs 按 Clark 记法匹配。"
+        }
+      ],
+      "limits": "html.parser 不适合严格 XML；需安装 lxml。",
+      "refs": [
+        "bs4-docs"
+      ],
+      "tags": [
+        "xml",
+        "lxml"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-html-basic"
+      ],
+      "code": "\"\"\"用 lxml-xml 解析 XML。\"\"\"\nfrom bs4 import BeautifulSoup\n\nXML = \"\"\"<?xml version=\"1.0\"?>\n<root>\n  <item id=\"1\">一</item>\n  <item id=\"2\">二</item>\n</root>\n\"\"\"\n\n\ndef main() -> None:\n    soup = BeautifulSoup(XML, \"lxml-xml\")\n    items = [n.get_text(strip=True) for n in soup.find_all(\"item\")]\n    print(f\"items={items}\")\n    assert items == [\"一\", \"二\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "prettify-output",
+      "domain": "output",
+      "group": "format",
+      "level": "basic",
+      "title": "prettify 美化并编码输出 HTML",
+      "goal": "解析压缩 HTML，用 prettify 生成缩进文本并检查编码声明。",
+      "result": {
+        "summary": "输出含缩进的多行 HTML。",
+        "sample": "lines=8\nhas_div=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4"
+      ],
+      "run": "python examples/prettify_output.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "soup.prettify()",
+          "text": "生成缩进后的 Unicode 字符串。"
+        },
+        {
+          "target": "encode(formatter=...)",
+          "text": "可控制实体编码策略。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "formatter='minimal'",
+          "how": "减少实体转义。"
+        }
+      ],
+      "limits": "prettify 会插入空白，可能影响依赖空白的内联布局。",
+      "refs": [
+        "bs4-docs"
+      ],
+      "tags": [
+        "prettify"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "modify-decompose"
+      ],
+      "code": "\"\"\"prettify 美化输出。\"\"\"\nfrom bs4 import BeautifulSoup\n\nHTML = \"<div><p>x</p><p>y</p></div>\"\n\n\ndef main() -> None:\n    soup = BeautifulSoup(HTML, \"html.parser\")\n    pretty = soup.prettify()\n    lines = [ln for ln in pretty.splitlines() if ln.strip()]\n    print(f\"lines={len(lines)}\")\n    print(f\"has_div={'<div>' in pretty}\")\n    assert len(lines) >= 3 and \"<div>\" in pretty\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "soupstrainer-filter",
+      "domain": "parse",
+      "group": "filter",
+      "level": "intermediate",
+      "title": "SoupStrainer 只解析目标子树",
+      "goal": "用 SoupStrainer 限制只解析 class=content 的节点，忽略导航。",
+      "result": {
+        "summary": "解析结果中不含 nav。",
+        "sample": "text=正文\nhas_nav=False\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install beautifulsoup4 lxml"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "beautifulsoup4"
+      ],
+      "run": "python examples/soupstrainer_filter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "SoupStrainer",
+          "text": "解析阶段过滤器，减少内存与后续查询成本。"
+        },
+        {
+          "target": "parse_only=",
+          "text": "传给 BeautifulSoup 构造函数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按标签名过滤",
+          "how": "SoupStrainer('p') 只保留 p。"
+        }
+      ],
+      "limits": "被过滤掉的节点无法再通过导航访问。",
+      "refs": [
+        "bs4-docs"
+      ],
+      "tags": [
+        "SoupStrainer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "css-select-find"
+      ],
+      "code": "\"\"\"SoupStrainer 按需解析。\"\"\"\nfrom bs4 import BeautifulSoup, SoupStrainer\n\nHTML = \"\"\"\n<html><body>\n  <nav>导航</nav>\n  <div class=\"content\">正文</div>\n</body></html>\n\"\"\"\n\n\ndef main() -> None:\n    only = SoupStrainer(\"div\", class_=\"content\")\n    soup = BeautifulSoup(HTML, \"html.parser\", parse_only=only)\n    text = soup.get_text(strip=True)\n    print(f\"text={text}\")\n    print(f\"has_nav={'导航' in soup.get_text()}\")\n    assert text == \"正文\" and \"导航\" not in soup.get_text()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

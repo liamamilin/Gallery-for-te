@@ -1,0 +1,604 @@
+{
+  "generated": true,
+  "title": "moviepy Gallery",
+  "description": "MoviePy：剪切、拼接与导出音视频（重依赖，形式验证）。",
+  "taxonomy": [
+    {
+      "id": "clips",
+      "name": "剪辑创建",
+      "description": "ColorClip/ImageClip/TextClip 概念与构造。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "color",
+          "纯色剪辑"
+        ],
+        [
+          "image",
+          "图片剪辑"
+        ],
+        [
+          "text",
+          "文字剪辑"
+        ]
+      ]
+    },
+    {
+      "id": "compose",
+      "name": "合成与时长",
+      "description": "拼接、叠放、截取。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "concat",
+          "拼接"
+        ],
+        [
+          "overlay",
+          "叠放"
+        ],
+        [
+          "subclip",
+          "截取"
+        ]
+      ]
+    },
+    {
+      "id": "transform-export",
+      "name": "变换与导出",
+      "description": "缩放、音频、导出表面检查。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "resize",
+          "缩放"
+        ],
+        [
+          "audio",
+          "音频"
+        ],
+        [
+          "export",
+          "导出 API"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "moviepy": "2.1.2 / PyPI 2.2.1（formal/analysis）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "mp-docs": {
+      "title": "MoviePy 文档",
+      "url": "https://zulko.github.io/moviepy/"
+    },
+    "mp-gallery": {
+      "title": "Gallery / examples",
+      "url": "https://zulko.github.io/moviepy/examples/index.html"
+    },
+    "mp-ref": {
+      "title": "Reference",
+      "url": "https://zulko.github.io/moviepy/ref/ref.html"
+    },
+    "mp-pypi": {
+      "title": "PyPI",
+      "url": "https://pypi.org/project/moviepy/"
+    }
+  },
+  "cases": [
+    {
+      "id": "audio-api-surface",
+      "domain": "transform-export",
+      "group": "audio",
+      "level": "basic",
+      "title": "检查 AudioFileClip / with_audio API 表面",
+      "goal": "导入相关符号并文档化挂载音频的预期流程，不读真实音视频文件编码。",
+      "result": {
+        "summary": "API 符号可导入或兼容层存在。",
+        "sample": "audio API surface ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy"
+      ],
+      "run": "python examples/audio_api_surface.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "AudioFileClip",
+          "text": "从音频文件创建音轨。"
+        },
+        {
+          "target": "with_audio",
+          "text": "挂到视频剪辑（旧 set_audio）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "静音",
+          "how": "without_audio。"
+        }
+      ],
+      "limits": "不解码真实媒体。",
+      "refs": [
+        "mp-docs"
+      ],
+      "tags": [
+        "AudioFileClip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 分析验证：检查公开 API 符号存在与调用签名文档化流程，不跑 write_videofile。"
+      },
+      "related": [
+        "write-videofile-surface"
+      ],
+      "code": "\"\"\"Analysis: audio API surface only.\"\"\"\ndef main():\n    import moviepy\n    names = []\n    for n in (\"AudioFileClip\", \"AudioClip\"):\n        if hasattr(moviepy, n):\n            names.append(n)\n    if not names:\n        try:\n            from moviepy.audio.io.AudioFileClip import AudioFileClip  # noqa: F401\n            names.append(\"AudioFileClip\")\n        except Exception as e:\n            raise SystemExit(f\"audio API missing: {e}\")\n    print(\"expected flow: AudioFileClip(path) -> clip.with_audio(audio) -> export\")\n    print(f\"audio API surface ok names={names}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "analysis"
+    },
+    {
+      "id": "colorclip-construct",
+      "domain": "clips",
+      "group": "color",
+      "level": "basic",
+      "title": "构造 ColorClip 并检查 duration/size 属性",
+      "goal": "创建纯色剪辑对象，断言 size 与 duration，不写文件。",
+      "result": {
+        "summary": "ColorClip 实例属性可读。",
+        "sample": "ColorClip size=(320,180) duration=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy"
+      ],
+      "run": "python examples/colorclip_construct.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "ColorClip",
+          "text": "纯色视频剪辑；需 size/color/duration。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改时长",
+          "how": "duration=2。"
+        }
+      ],
+      "limits": "不调用 write_videofile。",
+      "refs": [
+        "mp-docs",
+        "mp-ref"
+      ],
+      "tags": [
+        "ColorClip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 不做真实编码；校验 import/API 表面与脚本可解析，文档化预期流程。"
+      },
+      "related": [
+        "imageclip-from-png"
+      ],
+      "code": "\"\"\"Formal: construct ColorClip, no encode.\"\"\"\ndef main():\n    from moviepy import ColorClip\n    clip = ColorClip(size=(320, 180), color=(255, 0, 0), duration=1)\n    assert clip.duration == 1\n    assert clip.size == (320, 180) or getattr(clip, \"w\", None) == 320\n    print(f\"ColorClip size=(320,180) duration={clip.duration}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "concatenate-plan",
+      "domain": "compose",
+      "group": "concat",
+      "level": "basic",
+      "title": "拼接两段 ColorClip（内存对象，不导出）",
+      "goal": "concatenate_videoclips 得到组合剪辑并读 duration。",
+      "result": {
+        "summary": "总时长为两段之和。",
+        "sample": "concat duration=2.0\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy"
+      ],
+      "run": "python examples/concatenate_plan.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "concatenate_videoclips",
+          "text": "按序拼接。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 method=compose",
+          "how": "尺寸不一致时。"
+        }
+      ],
+      "limits": "不写磁盘视频。",
+      "refs": [
+        "mp-ref"
+      ],
+      "tags": [
+        "concatenate_videoclips"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 不做真实编码；校验 import/API 表面与脚本可解析，文档化预期流程。"
+      },
+      "related": [
+        "overlay-composite"
+      ],
+      "code": "\"\"\"Formal: concatenate clips in memory.\"\"\"\ndef main():\n    from moviepy import ColorClip, concatenate_videoclips\n    a = ColorClip(size=(320, 180), color=(255, 0, 0), duration=1)\n    b = ColorClip(size=(320, 180), color=(0, 255, 0), duration=1)\n    out = concatenate_videoclips([a, b])\n    assert abs(out.duration - 2.0) < 1e-6\n    print(f\"concat duration={out.duration}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "imageclip-from-png",
+      "domain": "clips",
+      "group": "image",
+      "level": "basic",
+      "title": "用 PNG 构造 ImageClip（不编码）",
+      "goal": "Pillow 写 PNG → ImageClip，检查 duration 设置。",
+      "result": {
+        "summary": "ImageClip 可构造。",
+        "sample": "ImageClip ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy",
+        "pillow"
+      ],
+      "run": "python examples/imageclip_from_png.py",
+      "input": "脚本生成 PNG。",
+      "explain": [
+        {
+          "target": "ImageClip",
+          "text": "静态图当作视频帧序列。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "设 fps 元数据",
+          "how": "with_fps / fps 参数视版本。"
+        }
+      ],
+      "limits": "不导出视频。",
+      "refs": [
+        "mp-docs"
+      ],
+      "tags": [
+        "ImageClip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 不做真实编码；校验 import/API 表面与脚本可解析，文档化预期流程。"
+      },
+      "related": [
+        "colorclip-construct"
+      ],
+      "code": "\"\"\"Formal: ImageClip from PNG, no encode.\"\"\"\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nPNG = ROOT / \"fixtures\" / \"frame.png\"\ndef main():\n    from PIL import Image\n    from moviepy import ImageClip\n    PNG.parent.mkdir(parents=True, exist_ok=True)\n    Image.new(\"RGB\", (64, 36), (0, 128, 255)).save(PNG)\n    clip = ImageClip(str(PNG)).with_duration(1)\n    assert clip.duration == 1\n    print(\"ImageClip ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "overlay-composite",
+      "domain": "compose",
+      "group": "overlay",
+      "level": "standard",
+      "title": "CompositeVideoClip 叠放小剪辑",
+      "goal": "主剪辑 + 位移后的前景，检查 size。",
+      "result": {
+        "summary": "合成剪辑 size 正确。",
+        "sample": "composite ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy"
+      ],
+      "run": "python examples/overlay_composite.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "CompositeVideoClip",
+          "text": "多层叠放。"
+        },
+        {
+          "target": "with_position",
+          "text": "设置位置（API 名随版本可能为 set_position）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改位置",
+          "how": "('center','top')。"
+        }
+      ],
+      "limits": "不导出。",
+      "refs": [
+        "mp-docs"
+      ],
+      "tags": [
+        "CompositeVideoClip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 不做真实编码；校验 import/API 表面与脚本可解析，文档化预期流程。"
+      },
+      "related": [
+        "subclip-duration"
+      ],
+      "code": "\"\"\"Formal: CompositeVideoClip overlay.\"\"\"\ndef main():\n    from moviepy import ColorClip, CompositeVideoClip\n    base = ColorClip(size=(320, 180), color=(20, 20, 20), duration=1)\n    fg = ColorClip(size=(80, 40), color=(255, 200, 0), duration=1)\n    if hasattr(fg, \"with_position\"):\n        fg = fg.with_position((20, 20))\n    else:\n        fg = fg.set_position((20, 20))\n    comp = CompositeVideoClip([base, fg])\n    assert comp.w == 320 and comp.h == 180\n    print(\"composite ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "resize-clip",
+      "domain": "transform-export",
+      "group": "resize",
+      "level": "basic",
+      "title": "缩放 ColorClip 尺寸（不编码）",
+      "goal": "resized 到新宽，断言 w。",
+      "result": {
+        "summary": "宽度变为目标值。",
+        "sample": "resized w=160\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy"
+      ],
+      "run": "python examples/resize_clip.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "resized",
+          "text": "2.x 方法；旧版 resize。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按高度",
+          "how": "height=...。"
+        }
+      ],
+      "limits": "不导出。",
+      "refs": [
+        "mp-ref"
+      ],
+      "tags": [
+        "resized"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 不做真实编码；校验 import/API 表面与脚本可解析，文档化预期流程。"
+      },
+      "related": [
+        "audio-api-surface"
+      ],
+      "code": "\"\"\"Formal: resize without encode.\"\"\"\ndef main():\n    from moviepy import ColorClip\n    clip = ColorClip(size=(320, 180), color=(100, 100, 100), duration=1)\n    if hasattr(clip, \"resized\"):\n        out = clip.resized(width=160)\n    else:\n        out = clip.resize(width=160)\n    assert out.w == 160\n    print(f\"resized w={out.w}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "subclip-duration",
+      "domain": "compose",
+      "group": "subclip",
+      "level": "basic",
+      "title": "截取子剪辑并验证新 duration",
+      "goal": "subclipped / subclip 取 [0,0.5]。",
+      "result": {
+        "summary": "duration≈0.5。",
+        "sample": "subclip duration=0.5\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy"
+      ],
+      "run": "python examples/subclip_duration.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "subclipped",
+          "text": "MoviePy 2.x 常用；旧版为 subclip。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "截后半",
+          "how": "改起止时间。"
+        }
+      ],
+      "limits": "不导出。",
+      "refs": [
+        "mp-ref"
+      ],
+      "tags": [
+        "subclip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 不做真实编码；校验 import/API 表面与脚本可解析，文档化预期流程。"
+      },
+      "related": [
+        "resize-clip"
+      ],
+      "code": "\"\"\"Formal: subclip duration check.\"\"\"\ndef main():\n    from moviepy import ColorClip\n    clip = ColorClip(size=(160, 90), color=(0, 0, 255), duration=2)\n    if hasattr(clip, \"subclipped\"):\n        part = clip.subclipped(0, 0.5)\n    else:\n        part = clip.subclip(0, 0.5)\n    assert abs(part.duration - 0.5) < 1e-6\n    print(f\"subclip duration={part.duration}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "textclip-api-surface",
+      "domain": "clips",
+      "group": "text",
+      "level": "basic",
+      "title": "检查 TextClip API 表面是否可用",
+      "goal": "inspect 或 try 导入 TextClip；记录依赖 ImageMagick 的预期流程。",
+      "result": {
+        "summary": "TextClip 符号存在或明确说明依赖。",
+        "sample": "TextClip surface checked\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy"
+      ],
+      "run": "python examples/textclip_api_surface.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "TextClip",
+          "text": "文字剪辑；常需系统 ImageMagick。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换字体",
+          "how": "font= 参数（需本机字体）。"
+        }
+      ],
+      "limits": "本案例不渲染文字帧。",
+      "refs": [
+        "mp-docs",
+        "mp-gallery"
+      ],
+      "tags": [
+        "TextClip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 分析验证：检查公开 API 符号存在与调用签名文档化流程，不跑 write_videofile。"
+      },
+      "related": [
+        "colorclip-construct"
+      ],
+      "code": "\"\"\"Analysis: TextClip import/surface; no render.\"\"\"\ndef main():\n    import moviepy\n    TextClip = getattr(moviepy, \"TextClip\", None)\n    if TextClip is None:\n        try:\n            from moviepy.video.VideoClip import TextClip as TextClip  # type: ignore\n        except Exception:\n            TextClip = None\n    assert TextClip is not None, \"TextClip symbol missing\"\n    # Document expected flow only\n    print(\"expected: TextClip(text=..., font_size=...) -> with_duration -> (optional) write_videofile\")\n    print(\"note: often requires ImageMagick; skipped render\")\n    print(\"TextClip surface checked\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "analysis"
+    },
+    {
+      "id": "write-videofile-surface",
+      "domain": "transform-export",
+      "group": "export",
+      "level": "standard",
+      "title": "形式检查 write_videofile 参数表面（不真实编码）",
+      "goal": "确认方法存在并打印推荐参数；显式跳过 ffmpeg 编码。",
+      "result": {
+        "summary": "方法可绑定；未执行编码。",
+        "sample": "write_videofile surface only\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install moviepy"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "moviepy"
+      ],
+      "run": "python examples/write_videofile_surface.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "write_videofile",
+          "text": "导出需 ffmpeg；本案例禁止实跑编码。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "真导出",
+          "how": "本机装 ffmpeg 后自行去掉 SKIP 标志（库外操作）。"
+        }
+      ],
+      "limits": "HEAVY：禁止在本 Gallery 验证中真实编码。",
+      "refs": [
+        "mp-docs",
+        "mp-pypi"
+      ],
+      "tags": [
+        "write_videofile"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 分析验证：检查公开 API 符号存在与调用签名文档化流程，不跑 write_videofile。"
+      },
+      "related": [
+        "colorclip-construct"
+      ],
+      "code": "\"\"\"Analysis: write_videofile surface; NEVER encode here.\"\"\"\ndef main():\n    from moviepy import ColorClip\n    clip = ColorClip(size=(64, 36), color=(255, 255, 255), duration=0.1)\n    fn = getattr(clip, \"write_videofile\", None)\n    assert callable(fn)\n    print(\"SKIP real encode (ffmpeg heavy)\")\n    print(\"expected: write_videofile('out.mp4', fps=24, codec='libx264', audio=False)\")\n    print(\"write_videofile surface only\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "analysis"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0,
+    "formal": 6,
+    "analysis": 3
+  }
+}

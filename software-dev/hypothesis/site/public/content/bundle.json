@@ -1,0 +1,662 @@
+{
+  "generated": true,
+  "title": "hypothesis Gallery",
+  "description": "hypothesis：基于策略的属性测试，@given / assume / settings / composite。",
+  "taxonomy": [
+    {
+      "id": "given",
+      "name": "给定策略测试",
+      "description": "@given 配合 integers/text/lists。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "scalars",
+          "标量"
+        ],
+        [
+          "collections",
+          "集合"
+        ]
+      ]
+    },
+    {
+      "id": "control",
+      "name": "执行控制",
+      "description": "assume、note、settings、@example。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "filter",
+          "前置条件"
+        ],
+        [
+          "debug",
+          "调试"
+        ],
+        [
+          "config",
+          "配置"
+        ]
+      ]
+    },
+    {
+      "id": "compose",
+      "name": "组合策略",
+      "description": "@composite 与 find API。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "build",
+          "构造"
+        ],
+        [
+          "search",
+          "搜索"
+        ]
+      ]
+    },
+    {
+      "id": "runner",
+      "name": "运行集成",
+      "description": "unittest 风格 runner 与轻量 stateful。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "unit",
+          "单元"
+        ],
+        [
+          "state",
+          "状态机"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "hypothesis": "6.168.5",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "hyp-docs": {
+      "title": "Hypothesis 文档",
+      "url": "https://hypothesis.readthedocs.io/"
+    },
+    "hyp-strategies": {
+      "title": "Strategies",
+      "url": "https://hypothesis.readthedocs.io/en/latest/data.html"
+    },
+    "hyp-settings": {
+      "title": "Settings",
+      "url": "https://hypothesis.readthedocs.io/en/latest/settings.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "assume-precondition",
+      "domain": "control",
+      "group": "filter",
+      "level": "basic",
+      "title": "assume：跳过不满足前置条件的例子",
+      "goal": "只在 b != 0 时检查整除关系。",
+      "result": {
+        "summary": "assume 过滤后属性通过。",
+        "sample": "assume ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/assume_precondition.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "assume",
+          "text": "条件为假时丢弃当前例子并重试。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更严过滤",
+          "how": "assume(a > b > 0)。"
+        }
+      ],
+      "limits": "assume 过严会导致 Unsatisfiable；应改策略而非海量过滤。",
+      "refs": [
+        "hyp-docs"
+      ],
+      "tags": [
+        "assume"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "given-integers"
+      ],
+      "code": "\"\"\"assume：过滤 b==0。\"\"\"\nfrom hypothesis import assume, given, settings\nfrom hypothesis.strategies import integers\n\n\n@settings(max_examples=60, deadline=None)\n@given(integers(), integers())\ndef prop_divisible_when_nonzero(a: int, b: int) -> None:\n    assume(b != 0)\n    assert (a // b) * b + (a % b) == a\n\n\ndef main() -> None:\n    prop_divisible_when_nonzero()\n    print(\"assume ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "composite-strategy",
+      "domain": "compose",
+      "group": "build",
+      "level": "intermediate",
+      "title": "@composite：构造有序区间",
+      "goal": "用 composite 生成 low<=high 的配对并断言。",
+      "result": {
+        "summary": "复合策略生成合法区间。",
+        "sample": "composite ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/composite_strategy.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "@composite",
+          "text": "在策略内 draw 子值并组装结构。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "对象",
+          "how": "返回 dataclass 实例而非 tuple。"
+        }
+      ],
+      "limits": "composite 内避免副作用；保持可重复。",
+      "refs": [
+        "hyp-strategies"
+      ],
+      "tags": [
+        "composite"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "given-text-lists",
+        "find-satisfying"
+      ],
+      "code": "\"\"\"@composite：有序区间。\"\"\"\nfrom hypothesis import given, settings\nfrom hypothesis.strategies import composite, integers\n\n\n@composite\ndef ordered_pair(draw):\n    a = draw(integers(min_value=-50, max_value=50))\n    b = draw(integers(min_value=-50, max_value=50))\n    low, high = (a, b) if a <= b else (b, a)\n    return low, high\n\n\n@settings(max_examples=40, deadline=None)\n@given(ordered_pair())\ndef prop_ordered(pair) -> None:\n    low, high = pair\n    assert low <= high\n\n\ndef main() -> None:\n    prop_ordered()\n    print(\"composite ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "example-decorator",
+      "domain": "control",
+      "group": "config",
+      "level": "basic",
+      "title": "@example：固定回归用例",
+      "goal": "在随机测试外强制跑一组已知输入。",
+      "result": {
+        "summary": "@example 与 @given 一并通过。",
+        "sample": "example ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/example_decorator.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "@example",
+          "text": "显式加入回归输入，不依赖随机。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多例",
+          "how": "叠多个 @example。"
+        }
+      ],
+      "limits": "@example 参数必须匹配函数签名。",
+      "refs": [
+        "hyp-docs"
+      ],
+      "tags": [
+        "example"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "note-debug"
+      ],
+      "code": "\"\"\"@example：固定回归输入。\"\"\"\nfrom hypothesis import example, given, settings\nfrom hypothesis.strategies import integers\n\n\n@settings(max_examples=20, deadline=None)\n@example(0)\n@example(-1)\n@given(integers())\ndef prop_double(n: int) -> None:\n    assert n + n == 2 * n\n\n\ndef main() -> None:\n    prop_double()\n    print(\"example ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "find-satisfying",
+      "domain": "compose",
+      "group": "search",
+      "level": "intermediate",
+      "title": "find：搜索满足条件的例子",
+      "goal": "用 hypothesis.find 找到偶数，不依赖 pytest。",
+      "result": {
+        "summary": "find 返回满足谓词的值。",
+        "sample": "found even\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/find_satisfying.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "find",
+          "text": "在策略空间搜索满足条件的最小/简化例子。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更难条件",
+          "how": "lambda n: n % 97 == 0。"
+        }
+      ],
+      "limits": "条件过稀可能 NoSuchExample；应收紧策略范围。",
+      "refs": [
+        "hyp-docs"
+      ],
+      "tags": [
+        "find"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "composite-strategy"
+      ],
+      "code": "\"\"\"hypothesis.find：搜索偶数。\"\"\"\nfrom hypothesis import find\nfrom hypothesis.strategies import integers\n\n\ndef main() -> None:\n    n = find(integers(min_value=0, max_value=1000), lambda x: x % 2 == 0)\n    print(\"found\", \"even\" if n % 2 == 0 else \"odd\", n)\n    assert n % 2 == 0\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "given-integers",
+      "domain": "given",
+      "group": "scalars",
+      "level": "basic",
+      "title": "@given(integers)：加法交换律",
+      "goal": "对随机整数断言 a+b == b+a。",
+      "result": {
+        "summary": "属性测试通过。",
+        "sample": "examples_run ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/given_integers.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "@given",
+          "text": "为测试函数注入策略生成的参数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "范围",
+          "how": "integers(min_value=0, max_value=100)。"
+        }
+      ],
+      "limits": "失败时 Hypothesis 会缩小用例；需根据报错修正属性或实现。",
+      "refs": [
+        "hyp-docs",
+        "hyp-strategies"
+      ],
+      "tags": [
+        "given",
+        "integers"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "given-text-lists",
+        "settings-max-examples"
+      ],
+      "code": "\"\"\"@given(integers)：加法交换律。\"\"\"\nfrom hypothesis import given, settings\nfrom hypothesis.strategies import integers\n\n\n@settings(max_examples=50, deadline=None)\n@given(integers(), integers())\ndef prop_add_commutative(a: int, b: int) -> None:\n    assert a + b == b + a\n\n\ndef main() -> None:\n    prop_add_commutative()\n    print(\"examples_run ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "given-text-lists",
+      "domain": "given",
+      "group": "collections",
+      "level": "basic",
+      "title": "@given(text/lists)：列表拼接长度",
+      "goal": "断言 list 拼接后长度等于长度之和；text 非 None。",
+      "result": {
+        "summary": "集合策略属性成立。",
+        "sample": "lists+text ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/given_text_lists.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "lists/text",
+          "text": "分别生成列表与 Unicode 字符串。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "元素策略",
+          "how": "lists(integers(), max_size=5)。"
+        }
+      ],
+      "limits": "无界 text 可能很慢；用 alphabet / max_size 约束。",
+      "refs": [
+        "hyp-strategies"
+      ],
+      "tags": [
+        "text",
+        "lists"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "given-integers",
+        "composite-strategy"
+      ],
+      "code": "\"\"\"@given(text/lists)：拼接长度。\"\"\"\nfrom hypothesis import given, settings\nfrom hypothesis.strategies import integers, lists, text\n\n\n@settings(max_examples=40, deadline=None)\n@given(lists(integers()), lists(integers()))\ndef prop_list_len(xs, ys) -> None:\n    assert len(xs + ys) == len(xs) + len(ys)\n\n\n@settings(max_examples=20, deadline=None)\n@given(text(max_size=32))\ndef prop_text_not_none(s: str) -> None:\n    assert s is not None\n\n\ndef main() -> None:\n    prop_list_len()\n    prop_text_not_none()\n    print(\"lists+text ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "note-debug",
+      "domain": "control",
+      "group": "debug",
+      "level": "basic",
+      "title": "note：失败时附加调试信息",
+      "goal": "在测试中 note 关键值；正常路径打印 PASS。",
+      "result": {
+        "summary": "note 可调用且测试通过。",
+        "sample": "note ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/note_debug.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "note",
+          "text": "把额外信息写入失败报告。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "结构化",
+          "how": "note(repr(payload))。"
+        }
+      ],
+      "limits": "成功路径通常看不到 note；主要用于失败诊断。",
+      "refs": [
+        "hyp-docs"
+      ],
+      "tags": [
+        "note"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "example-decorator"
+      ],
+      "code": "\"\"\"note：附加调试信息。\"\"\"\nfrom hypothesis import given, note, settings\nfrom hypothesis.strategies import integers\n\n\n@settings(max_examples=30, deadline=None)\n@given(integers(min_value=-20, max_value=20))\ndef prop_abs_nonneg(n: int) -> None:\n    note(f\"n={n}\")\n    assert abs(n) >= 0\n\n\ndef main() -> None:\n    prop_abs_nonneg()\n    print(\"note ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "settings-max-examples",
+      "domain": "control",
+      "group": "config",
+      "level": "basic",
+      "title": "settings(max_examples)：限制用例数量",
+      "goal": "用 settings 把示例数降到 20，仍断言恒真属性。",
+      "result": {
+        "summary": "受限示例数下测试通过。",
+        "sample": "max_examples=20 ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/settings_max_examples.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "settings",
+          "text": "控制示例数、截止时间等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "deadline",
+          "how": "settings(deadline=None) 关闭单例超时。"
+        }
+      ],
+      "limits": "示例过少会降低发现 bug 的概率。",
+      "refs": [
+        "hyp-settings"
+      ],
+      "tags": [
+        "settings",
+        "max_examples"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "given-integers"
+      ],
+      "code": "\"\"\"settings(max_examples)：限制用例数。\"\"\"\nfrom hypothesis import given, settings\nfrom hypothesis.strategies import integers\n\n\n@settings(max_examples=20, deadline=None)\n@given(integers())\ndef prop_identity(n: int) -> None:\n    assert n == n\n\n\ndef main() -> None:\n    prop_identity()\n    print(\"max_examples=20 ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stateful-counter",
+      "domain": "runner",
+      "group": "state",
+      "level": "intermediate",
+      "title": "stateful（轻量）：计数器 RuleBasedStateMachine",
+      "goal": "用 RuleBasedStateMachine 测 Counter 不变量。",
+      "result": {
+        "summary": "状态机规则测试通过。",
+        "sample": "stateful ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/stateful_counter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "RuleBasedStateMachine",
+          "text": "声明式规则驱动状态迁移。"
+        },
+        {
+          "target": "run_state_machine_as_test",
+          "text": "把状态机当作一次属性测试运行。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "新规则",
+          "how": "增加 reset rule。"
+        }
+      ],
+      "limits": "状态机搜索空间大；先写少而强的不变量。",
+      "refs": [
+        "hyp-docs"
+      ],
+      "tags": [
+        "stateful",
+        "RuleBasedStateMachine"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "unittest-style-runner"
+      ],
+      "code": "\"\"\"轻量 stateful：计数器状态机。\"\"\"\nfrom hypothesis import settings\nfrom hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, rule, run_state_machine_as_test\nfrom hypothesis.strategies import integers\n\n\nclass Counter:\n    def __init__(self) -> None:\n        self.value = 0\n\n    def add(self, n: int) -> None:\n        self.value += n\n\n\nclass CounterMachine(RuleBasedStateMachine):\n    def __init__(self) -> None:\n        super().__init__()\n        self.c = Counter()\n\n    @initialize()\n    def init_counter(self) -> None:\n        self.c = Counter()\n\n    @rule(n=integers(min_value=-5, max_value=5))\n    def add(self, n: int) -> None:\n        before = self.c.value\n        self.c.add(n)\n        assert self.c.value == before + n\n\n    @invariant()\n    def value_is_int(self) -> None:\n        assert isinstance(self.c.value, int)\n\n\ndef main() -> None:\n    Cont = CounterMachine.TestCase\n    Cont.settings = settings(max_examples=30, deadline=None, stateful_step_count=20)\n    run_state_machine_as_test(CounterMachine, settings=Cont.settings)\n    print(\"stateful ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "unittest-style-runner",
+      "domain": "runner",
+      "group": "unit",
+      "level": "basic",
+      "title": "unittest 风格：手写 runner 调用 @given",
+      "goal": "在普通函数上挂 @given，由自定义 runner 执行并汇总。",
+      "result": {
+        "summary": "不用 pytest 也能跑 Hypothesis。",
+        "sample": "runner 1/1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install hypothesis"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "hypothesis"
+      ],
+      "run": "python examples/unittest_style_runner.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "given(...)(fn)",
+          "text": "装饰后的函数可直接调用以触发搜索。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多测试",
+          "how": "runner 收集多个 @given 函数。"
+        }
+      ],
+      "limits": "与 pytest 插件的 fixture/标记集成不同；本案例刻意保持轻量。",
+      "refs": [
+        "hyp-docs"
+      ],
+      "tags": [
+        "unittest",
+        "runner"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "given-integers",
+        "settings-max-examples"
+      ],
+      "code": "\"\"\"unittest 风格 runner：直接调用 @given 函数。\"\"\"\nfrom hypothesis import given, settings\nfrom hypothesis.strategies import integers\n\n\n@settings(max_examples=25, deadline=None)\n@given(integers(), integers())\ndef test_mul_commutative(a: int, b: int) -> None:\n    assert a * b == b * a\n\n\ndef run_tests() -> int:\n    tests = [test_mul_commutative]\n    for t in tests:\n        t()\n    return len(tests)\n\n\ndef main() -> None:\n    n = run_tests()\n    print(f\"runner {n}/{n}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

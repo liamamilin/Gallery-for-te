@@ -1,0 +1,795 @@
+{
+  "generated": true,
+  "title": "jinja2 Gallery",
+  "description": "jinja2：模板渲染，Environment / Loader / filter / macro / 继承。",
+  "taxonomy": [
+    {
+      "id": "render",
+      "name": "渲染入口",
+      "description": "Template 字符串与 Environment + FileSystemLoader。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "string",
+          "字符串模板"
+        ],
+        [
+          "loader",
+          "文件系统加载"
+        ]
+      ]
+    },
+    {
+      "id": "control",
+      "name": "控制流与循环",
+      "description": "if / for / loop 与内置 tests。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "branch",
+          "条件"
+        ],
+        [
+          "loop",
+          "循环"
+        ]
+      ]
+    },
+    {
+      "id": "compose",
+      "name": "组合与复用",
+      "description": "macro、extends/block、include。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "macro",
+          "宏"
+        ],
+        [
+          "inherit",
+          "继承"
+        ],
+        [
+          "include",
+          "包含"
+        ]
+      ]
+    },
+    {
+      "id": "safety",
+      "name": "安全与严格模式",
+      "description": "autoescape、StrictUndefined、自定义 filter、tojson。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "escape",
+          "转义"
+        ],
+        [
+          "strict",
+          "未定义"
+        ],
+        [
+          "extend",
+          "扩展"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "jinja2": "3.1.6",
+    "MarkupSafe": "bundled-with-jinja2",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "jinja2-docs": {
+      "title": "Jinja2 文档",
+      "url": "https://jinja.palletsprojects.com/"
+    },
+    "jinja2-api": {
+      "title": "Jinja2 API",
+      "url": "https://jinja.palletsprojects.com/en/stable/api/"
+    },
+    "jinja2-templates": {
+      "title": "Template Designer Documentation",
+      "url": "https://jinja.palletsprojects.com/en/stable/templates/"
+    }
+  },
+  "cases": [
+    {
+      "id": "autoescape-html",
+      "domain": "safety",
+      "group": "escape",
+      "level": "intermediate",
+      "title": "autoescape：转义脚本标签",
+      "goal": "开启 autoescape 后危险 HTML 被转义；Markup 可标记安全。",
+      "result": {
+        "summary": "尖括号被转义为实体。",
+        "sample": "&lt;script&gt;x&lt;/script&gt;\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/autoescape_html.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "autoescape=True",
+          "text": "对 HTML 上下文自动转义。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "信任片段",
+          "how": "用 Markup('<b>ok</b>') 或 |safe（需确信可信）。"
+        }
+      ],
+      "limits": "关闭 autoescape 或滥用 |safe 会导致 XSS；默认应对不可信输入开启。",
+      "refs": [
+        "jinja2-api"
+      ],
+      "tags": [
+        "autoescape",
+        "Markup"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "tojson-filter"
+      ],
+      "code": "\"\"\"autoescape：HTML 自动转义。\"\"\"\nfrom jinja2 import Environment, select_autoescape\n\n\ndef main() -> None:\n    env = Environment(autoescape=select_autoescape(enabled_extensions=(\"html\",), default_for_string=True))\n    tpl = env.from_string(\"{{ payload }}\")\n    out = tpl.render(payload=\"<script>x</script>\")\n    print(out)\n    assert out == \"&lt;script&gt;x&lt;/script&gt;\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "custom-filter",
+      "domain": "safety",
+      "group": "extend",
+      "level": "intermediate",
+      "title": "自定义 filter：把 slug 规范化",
+      "goal": "注册 env.filters['slug'] 并在模板中调用。",
+      "result": {
+        "summary": "自定义 filter 输出小写连字符 slug。",
+        "sample": "hello-world\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/custom_filter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "env.filters",
+          "text": "把 Python 可调用对象挂到模板 filter 名。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多参数",
+          "how": "filter 接受第二参数，模板写 |slug('_')。"
+        }
+      ],
+      "limits": "filter 应纯函数；避免在 filter 内发网络请求。",
+      "refs": [
+        "jinja2-api"
+      ],
+      "tags": [
+        "custom-filter",
+        "filters"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "filters-pipeline"
+      ],
+      "code": "\"\"\"自定义 filter：slug 规范化。\"\"\"\nimport re\n\nfrom jinja2 import Environment\n\n\ndef slug(value: str) -> str:\n    s = re.sub(r\"[^a-zA-Z0-9]+\", \"-\", value.strip().lower())\n    return s.strip(\"-\")\n\n\ndef main() -> None:\n    env = Environment()\n    env.filters[\"slug\"] = slug\n    out = env.from_string(\"{{ title|slug }}\").render(title=\"Hello World!\")\n    print(out)\n    assert out == \"hello-world\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "environment-filesystem-loader",
+      "domain": "render",
+      "group": "loader",
+      "level": "basic",
+      "title": "Environment + FileSystemLoader：加载磁盘模板",
+      "goal": "从 fixtures/templates 加载 hello.html 并渲染。",
+      "result": {
+        "summary": "FileSystemLoader 找到模板并渲染。",
+        "sample": "Hello, Linus!\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/templates/hello.html"
+        ]
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/environment_filesystem_loader.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "FileSystemLoader",
+          "text": "按目录搜索模板文件名。"
+        },
+        {
+          "target": "get_template",
+          "text": "返回可 render 的 Template 对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多目录",
+          "how": "FileSystemLoader([dir_a, dir_b])。"
+        }
+      ],
+      "limits": "相对路径相对于 loader 搜索根，不是当前工作目录随意拼接。",
+      "refs": [
+        "jinja2-api"
+      ],
+      "tags": [
+        "Environment",
+        "FileSystemLoader"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "template-from-string",
+        "extends-block"
+      ],
+      "code": "\"\"\"Environment + FileSystemLoader：从磁盘加载模板。\"\"\"\nfrom pathlib import Path\n\nfrom jinja2 import Environment, FileSystemLoader\n\nROOT = Path(__file__).resolve().parents[1]\nTPL = ROOT / \"fixtures\" / \"templates\"\n\n\ndef main() -> None:\n    env = Environment(loader=FileSystemLoader(str(TPL)), autoescape=False)\n    out = env.get_template(\"hello.html\").render(name=\"Linus\")\n    print(out)\n    assert out == \"Hello, Linus!\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "extends-block",
+      "domain": "compose",
+      "group": "inherit",
+      "level": "intermediate",
+      "title": "extends / block：子模板覆盖标题",
+      "goal": "base.html + page.html 继承，覆盖 block title/content。",
+      "result": {
+        "summary": "子模板 block 覆盖父模板占位。",
+        "sample": "TITLE:仪表盘 BODY:欢迎\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/templates/base.html",
+          "fixtures/templates/page.html"
+        ]
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/extends_block.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "extends",
+          "text": "声明父模板。"
+        },
+        {
+          "target": "block",
+          "text": "可被子模板覆盖的命名区域。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "super()",
+          "how": "在子 block 中调用 {{ super() }} 保留父内容。"
+        }
+      ],
+      "limits": "子模板只能有 extends 与 block，顶层勿再写裸文本。",
+      "refs": [
+        "jinja2-templates"
+      ],
+      "tags": [
+        "extends",
+        "block"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "include-partial",
+        "environment-filesystem-loader"
+      ],
+      "code": "\"\"\"extends / block：模板继承。\"\"\"\nfrom pathlib import Path\n\nfrom jinja2 import Environment, FileSystemLoader\n\nROOT = Path(__file__).resolve().parents[1]\nTPL = ROOT / \"fixtures\" / \"templates\"\n\n\ndef main() -> None:\n    env = Environment(loader=FileSystemLoader(str(TPL)), autoescape=False)\n    html = env.get_template(\"page.html\").render()\n    # 抽取可断言片段\n    assert \"仪表盘\" in html and \"欢迎\" in html\n    summary = f\"TITLE:仪表盘 BODY:欢迎\"\n    print(summary)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "filters-pipeline",
+      "domain": "control",
+      "group": "branch",
+      "level": "basic",
+      "title": "filters：upper / join / default 管道",
+      "goal": "对列表与缺失值使用内置 filter，断言拼接结果。",
+      "result": {
+        "summary": "过滤器链式处理后输出固定字符串。",
+        "sample": "A|B|C / fallback\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/filters_pipeline.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "|",
+          "text": "filter 管道：左值传入右 filter。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义分隔",
+          "how": "join(',') 改为 join(' / ')。"
+        }
+      ],
+      "limits": "filter 名称拼写错误会在渲染期抛 TemplateAssertionError/UndefinedError。",
+      "refs": [
+        "jinja2-templates"
+      ],
+      "tags": [
+        "filters",
+        "upper",
+        "join",
+        "default"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "custom-filter",
+        "tests-if"
+      ],
+      "code": "\"\"\"内置 filters：upper / join / default。\"\"\"\nfrom jinja2 import Template\n\n\ndef main() -> None:\n    tpl = Template(\"{{ items|map('upper')|join('|') }} / {{ missing|default('fallback') }}\")\n    out = tpl.render(items=[\"a\", \"b\", \"c\"])\n    print(out)\n    assert out == \"A|B|C / fallback\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "include-partial",
+      "domain": "compose",
+      "group": "include",
+      "level": "basic",
+      "title": "include：嵌入页眉片段",
+      "goal": "主模板 include header.html，断言合并输出。",
+      "result": {
+        "summary": "include 把片段拼进主模板。",
+        "sample": "HEADER:站点 BODY:正文\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/templates/header.html",
+          "fixtures/templates/main.html"
+        ]
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/include_partial.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "include",
+          "text": "在当前位置嵌入另一模板的渲染结果。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "可选包含",
+          "how": "include 'x.html' ignore missing。"
+        }
+      ],
+      "limits": "include 默认共享上下文；with context / without context 可改。",
+      "refs": [
+        "jinja2-templates"
+      ],
+      "tags": [
+        "include"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "extends-block",
+        "macro-call"
+      ],
+      "code": "\"\"\"include：嵌入局部模板。\"\"\"\nfrom pathlib import Path\n\nfrom jinja2 import Environment, FileSystemLoader\n\nROOT = Path(__file__).resolve().parents[1]\nTPL = ROOT / \"fixtures\" / \"templates\"\n\n\ndef main() -> None:\n    env = Environment(loader=FileSystemLoader(str(TPL)), autoescape=False)\n    out = env.get_template(\"main.html\").render(site=\"站点\", body=\"正文\").strip()\n    print(out)\n    assert out == \"HEADER:站点 BODY:正文\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "loop-for",
+      "domain": "control",
+      "group": "loop",
+      "level": "basic",
+      "title": "for / loop：带索引的列表渲染",
+      "goal": "用 for 与 loop.index 输出编号行。",
+      "result": {
+        "summary": "循环输出带序号的条目。",
+        "sample": "1:alpha\n2:beta\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/loop_for.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "loop.index",
+          "text": "1-based 循环计数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "倒序",
+          "how": "用 loop.revindex 或 items|reverse。"
+        }
+      ],
+      "limits": "模板内不宜写重逻辑；复杂过滤应在 Python 侧完成。",
+      "refs": [
+        "jinja2-templates"
+      ],
+      "tags": [
+        "for",
+        "loop"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "filters-pipeline"
+      ],
+      "code": "\"\"\"for / loop.index：编号列表。\"\"\"\nfrom jinja2 import Template\n\n\ndef main() -> None:\n    tpl = Template(\"{% for x in items %}{{ loop.index }}:{{ x }}\\n{% endfor %}\")\n    out = tpl.render(items=[\"alpha\", \"beta\"])\n    print(out, end=\"\")\n    assert out.splitlines() == [\"1:alpha\", \"2:beta\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "macro-call",
+      "domain": "compose",
+      "group": "macro",
+      "level": "basic",
+      "title": "macro：可复用按钮片段",
+      "goal": "定义 macro 并 call，断言 HTML 片段。",
+      "result": {
+        "summary": "宏展开为带 class 的按钮。",
+        "sample": "<button class=\"primary\">保存</button>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/macro_call.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "macro",
+          "text": "模板内可复用的函数式片段。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "默认参数",
+          "how": "macro btn(label, cls='ghost')。"
+        }
+      ],
+      "limits": "macro 默认参数在定义时求值语义需注意；优先传显式参数。",
+      "refs": [
+        "jinja2-templates"
+      ],
+      "tags": [
+        "macro",
+        "call"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "include-partial"
+      ],
+      "code": "\"\"\"macro：复用按钮片段。\"\"\"\nfrom jinja2 import Template\n\n\ndef main() -> None:\n    tpl = Template(\n        '{% macro btn(label, cls) %}<button class=\"{{ cls }}\">{{ label }}</button>{% endmacro %}'\n        \"{{ btn('保存', 'primary') }}\"\n    )\n    out = tpl.render()\n    print(out)\n    assert out == '<button class=\"primary\">保存</button>'\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "strict-undefined",
+      "domain": "safety",
+      "group": "strict",
+      "level": "intermediate",
+      "title": "StrictUndefined：缺失变量立即报错",
+      "goal": "使用 StrictUndefined，访问未传入变量时捕获异常。",
+      "result": {
+        "summary": "未定义变量触发异常，已定义变量正常。",
+        "sample": "ok raised\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/strict_undefined.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "StrictUndefined",
+          "text": "把未定义变量当作错误而非空串。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "调试",
+          "how": "对比默认 Undefined 的静默行为。"
+        }
+      ],
+      "limits": "生产模板若依赖可选变量，需在模板用 default 或 if defined。",
+      "refs": [
+        "jinja2-api"
+      ],
+      "tags": [
+        "StrictUndefined"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "tests-if"
+      ],
+      "code": "\"\"\"StrictUndefined：缺失变量立即失败。\"\"\"\nfrom jinja2 import Environment, StrictUndefined, UndefinedError\n\n\ndef main() -> None:\n    env = Environment(undefined=StrictUndefined)\n    ok = env.from_string(\"{{ name }}\").render(name=\"ok\")\n    raised = False\n    try:\n        env.from_string(\"{{ missing }}\").render()\n    except UndefinedError:\n        raised = True\n    print(ok, \"raised\" if raised else \"no\")\n    assert ok == \"ok\" and raised\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "template-from-string",
+      "domain": "render",
+      "group": "string",
+      "level": "basic",
+      "title": "Template：从字符串渲染问候",
+      "goal": "用 jinja2.Template 渲染含变量的字符串，断言输出文本。",
+      "result": {
+        "summary": "渲染得到固定问候语。",
+        "sample": "你好，Ada\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/template_from_string.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Template.render",
+          "text": "把模板中的 {{ name }} 替换为传入上下文。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多变量",
+          "how": "模板加 {{ title }}，render 时一并传入。"
+        }
+      ],
+      "limits": "字符串模板无法 include 磁盘文件；复杂项目改用 Environment。",
+      "refs": [
+        "jinja2-docs"
+      ],
+      "tags": [
+        "Template",
+        "render"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "environment-filesystem-loader"
+      ],
+      "code": "\"\"\"jinja2.Template：字符串模板渲染。\"\"\"\nfrom jinja2 import Template\n\n\ndef main() -> None:\n    tpl = Template(\"你好，{{ name }}\")\n    out = tpl.render(name=\"Ada\")\n    print(out)\n    assert out == \"你好，Ada\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tests-if",
+      "domain": "control",
+      "group": "branch",
+      "level": "basic",
+      "title": "tests + if：defined / even 分支",
+      "goal": "用 is defined / is even 控制输出分支。",
+      "result": {
+        "summary": "按 tests 结果选择分支文本。",
+        "sample": "ready even\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/tests_if.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "is defined",
+          "text": "检查变量是否已传入且非 Undefined。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "奇数",
+          "how": "把 n 改为 3，期望输出 odd。"
+        }
+      ],
+      "limits": "StrictUndefined 下未定义变量在求值时即失败，未必走到 else。",
+      "refs": [
+        "jinja2-templates"
+      ],
+      "tags": [
+        "tests",
+        "if",
+        "defined",
+        "even"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "strict-undefined",
+        "loop-for"
+      ],
+      "code": "\"\"\"tests + if：defined / even。\"\"\"\nfrom jinja2 import Template\n\n\ndef main() -> None:\n    tpl = Template(\n        \"{% if status is defined %}ready{% else %}missing{% endif %} \"\n        \"{% if n is even %}even{% else %}odd{% endif %}\"\n    )\n    out = tpl.render(status=\"ok\", n=2).strip()\n    print(out)\n    assert out == \"ready even\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tojson-filter",
+      "domain": "safety",
+      "group": "extend",
+      "level": "basic",
+      "title": "tojson：把 dict 安全嵌入脚本",
+      "goal": "用 |tojson 输出 JSON，断言可被 json.loads。",
+      "result": {
+        "summary": "tojson 产出合法 JSON 文本。",
+        "sample": "{\"n\": 1, \"ok\": true}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install jinja2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "jinja2"
+      ],
+      "run": "python examples/tojson_filter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "|tojson",
+          "text": "序列化为 JSON，适合嵌入 <script>。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "缩进",
+          "how": "tojson(indent=2)（视版本参数支持）。"
+        }
+      ],
+      "limits": "tojson 关注嵌入安全；仍需配合正确的 HTML/JS 上下文。",
+      "refs": [
+        "jinja2-templates"
+      ],
+      "tags": [
+        "tojson"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "autoescape-html"
+      ],
+      "code": "\"\"\"tojson：dict 转 JSON 文本。\"\"\"\nimport json\n\nfrom jinja2 import Environment\n\n\ndef main() -> None:\n    env = Environment()\n    out = env.from_string(\"{{ data|tojson }}\").render(data={\"n\": 1, \"ok\": True})\n    print(out)\n    assert json.loads(out) == {\"n\": 1, \"ok\": True}\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 12,
+    "local": 12,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

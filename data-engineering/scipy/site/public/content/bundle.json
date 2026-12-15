@@ -1,0 +1,523 @@
+{
+  "generated": true,
+  "title": "scipy Gallery",
+  "description": "SciPy：优化、积分、统计检验、稀疏、滤波、插值与空间距离。",
+  "taxonomy": [
+    {
+      "id": "optimize",
+      "name": "优化与积分",
+      "description": "minimize 与 quad。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "min",
+          "优化"
+        ],
+        [
+          "int",
+          "积分"
+        ]
+      ]
+    },
+    {
+      "id": "stats",
+      "name": "统计与稀疏",
+      "description": "检验与稀疏矩阵。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "test",
+          "检验"
+        ],
+        [
+          "sparse",
+          "稀疏"
+        ]
+      ]
+    },
+    {
+      "id": "signal",
+      "name": "信号与插值",
+      "description": "滤波与插值。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "filter",
+          "滤波"
+        ],
+        [
+          "interp",
+          "插值"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "距离与图像卷积。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "spatial",
+          "距离"
+        ],
+        [
+          "ndimage",
+          "ndimage"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "scipy": "1.15.3",
+    "numpy": "2.2.6",
+    "python": "3.10.13"
+  },
+  "refs": {
+    "sp-docs": {
+      "title": "SciPy 文档",
+      "url": "https://docs.scipy.org/doc/scipy/"
+    }
+  },
+  "cases": [
+    {
+      "id": "integrate-quad",
+      "domain": "optimize",
+      "group": "int",
+      "level": "basic",
+      "title": "quad 积分 x^2 从 0 到 1",
+      "goal": "数值积分结果≈1/3。",
+      "result": {
+        "summary": "≈0.333。",
+        "sample": "0.333...\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install scipy>=1.11"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "scipy",
+        "numpy"
+      ],
+      "run": "python examples/integrate_quad.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "quad",
+          "text": "一维自适应积分。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "区间",
+          "how": "改上下限。"
+        }
+      ],
+      "limits": "振荡函数需特殊点。",
+      "refs": [
+        "sp-docs"
+      ],
+      "tags": [
+        "integrate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from scipy.integrate import quad\ndef main() -> None:\n    val, err = quad(lambda x: x * x, 0, 1); print(val, err)\n    assert abs(val - 1 / 3) < 1e-8; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "interpolate-interp1d",
+      "domain": "signal",
+      "group": "interp",
+      "level": "basic",
+      "title": "interp1d 线性插值中点",
+      "goal": "在网格中点插值得到中间值。",
+      "result": {
+        "summary": "中点≈1.5。",
+        "sample": "1.5\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install scipy>=1.11"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "scipy",
+        "numpy"
+      ],
+      "run": "python examples/interpolate_interp1d.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "interp1d",
+          "text": "一维插值可调用对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "cubic",
+          "how": "kind='cubic' 需更多点。"
+        }
+      ],
+      "limits": "新代码可优先 make_interp_spline。",
+      "refs": [
+        "sp-docs"
+      ],
+      "tags": [
+        "interpolate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nfrom scipy.interpolate import interp1d\ndef main() -> None:\n    f = interp1d([0, 1, 2], [0.0, 1.0, 2.0], kind=\"linear\")\n    v = float(f(1.5)); print(v); assert abs(v - 1.5) < 1e-9; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "minimize-quadratic",
+      "domain": "optimize",
+      "group": "min",
+      "level": "basic",
+      "title": "minimize 求二次函数最小值",
+      "goal": "优化 (x-3)^2 得到 x≈3。",
+      "result": {
+        "summary": "x≈3。",
+        "sample": "3.0\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install scipy>=1.11"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "scipy",
+        "numpy"
+      ],
+      "run": "python examples/minimize_quadratic.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "minimize",
+          "text": "标量目标无约束优化。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "边界",
+          "how": "bounds=[(0,1)]。"
+        }
+      ],
+      "limits": "非凸可能局部最优。",
+      "refs": [
+        "sp-docs"
+      ],
+      "tags": [
+        "optimize"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from scipy.optimize import minimize\ndef main() -> None:\n    res = minimize(lambda x: (x[0] - 3.0) ** 2, x0=[0.0])\n    print(res.x); assert abs(res.x[0] - 3.0) < 1e-5; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ndimage-uniform-filter",
+      "domain": "common",
+      "group": "ndimage",
+      "level": "standard",
+      "title": "uniform_filter 平滑二维数组",
+      "goal": "对 3×3 脉冲做均匀滤波。",
+      "result": {
+        "summary": "中心被摊平。",
+        "sample": "center<1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install scipy>=1.11"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "scipy",
+        "numpy"
+      ],
+      "run": "python examples/ndimage_uniform_filter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "uniform_filter",
+          "text": "局部均值滤波。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "size",
+          "how": "size=5。"
+        }
+      ],
+      "limits": "边界模式影响边缘。",
+      "refs": [
+        "sp-docs"
+      ],
+      "tags": [
+        "ndimage"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nfrom scipy import ndimage\ndef main() -> None:\n    a = np.zeros((3, 3)); a[1, 1] = 1.0\n    b = ndimage.uniform_filter(a, size=3); print(b)\n    assert b[1, 1] < 1.0; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "signal-savgol",
+      "domain": "signal",
+      "group": "filter",
+      "level": "standard",
+      "title": "savgol_filter 平滑噪声序列",
+      "goal": "对含噪序列做 Savitzky-Golay 滤波。",
+      "result": {
+        "summary": "平滑后方差下降。",
+        "sample": "var_down\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install scipy>=1.11"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "scipy",
+        "numpy"
+      ],
+      "run": "python examples/signal_savgol.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "savgol_filter",
+          "text": "局部多项式平滑。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "窗口",
+          "how": "window_length=7。"
+        }
+      ],
+      "limits": "窗口须为奇数。",
+      "refs": [
+        "sp-docs"
+      ],
+      "tags": [
+        "signal"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nfrom scipy.signal import savgol_filter\ndef main() -> None:\n    rng = np.random.default_rng(0); x = np.linspace(0, 1, 50); y = x + rng.normal(0, 0.2, size=x.size)\n    z = savgol_filter(y, window_length=5, polyorder=2)\n    print(y.var(), z.var()); assert z.var() < y.var(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sparse-csr-matvec",
+      "domain": "stats",
+      "group": "sparse",
+      "level": "standard",
+      "title": "CSR 稀疏矩阵乘向量",
+      "goal": "构造 CSR 并与向量相乘。",
+      "result": {
+        "summary": "得到 [1,0]。",
+        "sample": "[1 0]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install scipy>=1.11"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "scipy",
+        "numpy"
+      ],
+      "run": "python examples/sparse_csr_matvec.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "csr_matrix",
+          "text": "压缩稀疏行格式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "csc",
+          "how": "换 csc_matrix。"
+        }
+      ],
+      "limits": "稠密小矩阵未必更快。",
+      "refs": [
+        "sp-docs"
+      ],
+      "tags": [
+        "sparse"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nfrom scipy import sparse\ndef main() -> None:\n    m = sparse.csr_matrix([[1, 0], [0, 0]]); y = m @ np.array([1.0, 2.0])\n    print(y); assert np.allclose(y, [1.0, 0.0]); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "spatial-distance",
+      "domain": "common",
+      "group": "spatial",
+      "level": "basic",
+      "title": "euclidean 距离矩阵",
+      "goal": "计算三点两两欧氏距离。",
+      "result": {
+        "summary": "0-1 距离为 1。",
+        "sample": "1.0\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install scipy>=1.11"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "scipy",
+        "numpy"
+      ],
+      "run": "python examples/spatial_distance.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "pdist",
+          "text": "压缩距离向量。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "cityblock",
+          "how": "metric='cityblock'。"
+        }
+      ],
+      "limits": "大数据用 cKDTree。",
+      "refs": [
+        "sp-docs"
+      ],
+      "tags": [
+        "spatial"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nfrom scipy.spatial.distance import pdist, squareform\ndef main() -> None:\n    X = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])\n    D = squareform(pdist(X, metric=\"euclidean\")); print(D)\n    assert abs(D[0, 1] - 1.0) < 1e-9; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stats-ttest",
+      "domain": "stats",
+      "group": "test",
+      "level": "basic",
+      "title": "ttest_ind 比较两组均值",
+      "goal": "对两组正态样本做独立样本 t 检验并得到 p 值。",
+      "result": {
+        "summary": "返回 statistic 与 pvalue。",
+        "sample": "pvalue<1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install scipy>=1.11"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "scipy",
+        "numpy"
+      ],
+      "run": "python examples/stats_ttest.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ttest_ind",
+          "text": "检验两均值是否相同。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "相等方差",
+          "how": "equal_var=False。"
+        }
+      ],
+      "limits": "小样本功效有限。",
+      "refs": [
+        "sp-docs"
+      ],
+      "tags": [
+        "stats"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import numpy as np\nfrom scipy import stats\ndef main() -> None:\n    rng = np.random.default_rng(0)\n    a, b = rng.normal(0, 1, 30), rng.normal(0.2, 1, 30)\n    res = stats.ttest_ind(a, b); print(res.statistic, res.pvalue)\n    assert 0 <= res.pvalue <= 1; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

@@ -1,0 +1,502 @@
+{
+  "generated": true,
+  "title": "hashlib Gallery",
+  "description": "hashlib：标准库文件哈希与完整性校验。",
+  "taxonomy": [
+    {
+      "id": "digest",
+      "name": "消息摘要",
+      "description": "SHA-2/SHA-3/BLAKE2/SHAKE。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sha2",
+          "SHA-2"
+        ],
+        [
+          "sha3",
+          "SHA-3 / SHAKE"
+        ],
+        [
+          "blake",
+          "BLAKE2"
+        ]
+      ]
+    },
+    {
+      "id": "stream",
+      "name": "流式与派生",
+      "description": "分块 update、PBKDF2。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "chunk",
+          "分块"
+        ],
+        [
+          "kdf",
+          "密钥派生"
+        ]
+      ]
+    },
+    {
+      "id": "inventory",
+      "name": "算法清单与比较",
+      "description": "algorithms_guaranteed 与常量时间比较。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "list",
+          "可用算法"
+        ],
+        [
+          "cmp",
+          "安全比较"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "hashlib": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-hashlib": {
+      "title": "hashlib docs",
+      "url": "https://docs.python.org/3/library/hashlib.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "algorithms-guaranteed",
+      "domain": "inventory",
+      "group": "list",
+      "level": "basic",
+      "title": "列出 algorithms_guaranteed",
+      "goal": "打印保证可用的哈希名。",
+      "result": {
+        "summary": "含 sha256。",
+        "sample": "[...]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/algorithms_guaranteed.py",
+      "input": "脚本内构造。",
+      "explain": [
+        {
+          "target": "algorithms_guaranteed",
+          "text": "全平台保证；available 可能更多。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "差集",
+          "how": "available - guaranteed。"
+        }
+      ],
+      "limits": "OpenSSL 构建影响 available。",
+      "refs": [
+        "py-hashlib"
+      ],
+      "tags": [
+        "algorithms"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "sha256-hexdigest"
+      ],
+      "code": "\"\"\"列出 hashlib.algorithms_guaranteed 并确认 sha256 可用。\"\"\"\nimport hashlib\n\ndef main() -> None:\n    names = sorted(hashlib.algorithms_guaranteed)\n    print(names)\n    assert \"sha256\" in hashlib.algorithms_guaranteed\n    assert hashlib.new(\"sha256\", b\"x\").hexdigest()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "blake2b-digest",
+      "domain": "digest",
+      "group": "blake",
+      "level": "basic",
+      "title": "BLAKE2b 指定 digest_size",
+      "goal": "blake2b(digest_size=16) 短摘要。",
+      "result": {
+        "summary": "hex 长度 32。",
+        "sample": "<32-hex>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/blake2b_digest.py",
+      "input": "脚本内构造。",
+      "explain": [
+        {
+          "target": "digest_size",
+          "text": "可输出 1–64 字节。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 key",
+          "how": "key=b'secret'。"
+        }
+      ],
+      "limits": "key 仅用于 blake2。",
+      "refs": [
+        "py-hashlib"
+      ],
+      "tags": [
+        "blake2b"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "sha256-hexdigest"
+      ],
+      "code": "\"\"\"用 blake2b 指定 digest_size 计算短摘要。\"\"\"\nimport hashlib\n\ndef main() -> None:\n    digest = hashlib.blake2b(b\"gallery-demo\", digest_size=16).hexdigest()\n    print(digest)\n    assert len(digest) == 32\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "compare-digest-safe",
+      "domain": "inventory",
+      "group": "cmp",
+      "level": "basic",
+      "title": "摘要 + hmac.compare_digest",
+      "goal": "对 hashlib 摘要做常量时间比较。",
+      "result": {
+        "summary": "相同 True，不同 False。",
+        "sample": "equal True\ndiff False\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/compare_digest_safe.py",
+      "input": "脚本内构造。",
+      "explain": [
+        {
+          "target": "hmac.compare_digest",
+          "text": "hashlib 本身无此 API；比较摘要用 hmac/secrets。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "比较 hex 字符串",
+          "how": "两端长度须一致。"
+        }
+      ],
+      "limits": "不要用 == 比较密钥。",
+      "refs": [
+        "py-hashlib"
+      ],
+      "tags": [
+        "compare_digest"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "pbkdf2-hmac-derive"
+      ],
+      "code": "\"\"\"对 hashlib 摘要用 hmac.compare_digest 做常量时间比较。\"\"\"\nimport hashlib, hmac\n\ndef main() -> None:\n    a = hashlib.sha256(b\"token-a\").digest()\n    b = hashlib.sha256(b\"token-a\").digest()\n    c = hashlib.sha256(b\"token-b\").digest()\n    print(\"equal\", hmac.compare_digest(a, b))\n    print(\"diff\", hmac.compare_digest(a, c))\n    assert hmac.compare_digest(a, b) and not hmac.compare_digest(a, c)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "file-digest-chunks",
+      "domain": "stream",
+      "group": "chunk",
+      "level": "basic",
+      "title": "文件分块 SHA-256",
+      "goal": "循环 read+update，与整文件对比。",
+      "result": {
+        "summary": "摘要一致。",
+        "sample": "<64-hex>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.bin（脚本写入）"
+        ]
+      },
+      "packages": [],
+      "run": "python examples/file_digest_chunks.py",
+      "input": "脚本内构造。",
+      "explain": [
+        {
+          "target": "update()",
+          "text": "可多次调用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加大块",
+          "how": "read(1<<20)。"
+        }
+      ],
+      "limits": "大文件勿一次读入。",
+      "refs": [
+        "py-hashlib"
+      ],
+      "tags": [
+        "file",
+        "update"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "sha256-hexdigest"
+      ],
+      "code": "\"\"\"分块 update 计算文件 SHA-256，与一次性读入结果一致。\"\"\"\nimport hashlib\nfrom pathlib import Path\n\ndef main() -> None:\n    path = Path(__file__).resolve().parents[1] / \"fixtures\" / \"sample.bin\"\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_bytes(b\"chunk-a\" * 1000 + b\"chunk-b\" * 500)\n    h = hashlib.sha256()\n    with path.open(\"rb\") as f:\n        while True:\n            block = f.read(64)\n            if not block:\n                break\n            h.update(block)\n    chunked = h.hexdigest()\n    assert chunked == hashlib.sha256(path.read_bytes()).hexdigest()\n    print(chunked)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pbkdf2-hmac-derive",
+      "domain": "stream",
+      "group": "kdf",
+      "level": "basic",
+      "title": "PBKDF2-HMAC 派生密钥",
+      "goal": "pbkdf2_hmac 派生 32 字节密钥。",
+      "result": {
+        "summary": "不同口令不同密钥。",
+        "sample": "<64-hex>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/pbkdf2_hmac_derive.py",
+      "input": "脚本内构造。",
+      "explain": [
+        {
+          "target": "iterations",
+          "text": "越高越慢，抗暴力。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "随机盐",
+          "how": "每用户 secrets.token_bytes(16)。"
+        }
+      ],
+      "limits": "勿用裸 sha256(password)。",
+      "refs": [
+        "py-hashlib"
+      ],
+      "tags": [
+        "pbkdf2"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "compare-digest-safe"
+      ],
+      "code": "\"\"\"用 pbkdf2_hmac 从口令派生固定长度密钥。\"\"\"\nimport hashlib, binascii\n\ndef main() -> None:\n    key = hashlib.pbkdf2_hmac(\"sha256\", b\"correct-horse\", b\"gallery-salt\", 100_000, dklen=32)\n    print(binascii.hexlify(key).decode())\n    assert len(key) == 32\n    assert key != hashlib.pbkdf2_hmac(\"sha256\", b\"wrong\", b\"gallery-salt\", 100_000, dklen=32)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sha256-hexdigest",
+      "domain": "digest",
+      "group": "sha2",
+      "level": "basic",
+      "title": "SHA-256 十六进制摘要",
+      "goal": "调用 hashlib.sha256(...).hexdigest()。",
+      "result": {
+        "summary": "得到 64 位 hex。",
+        "sample": "<64-hex>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/sha256_hexdigest.py",
+      "input": "脚本内构造。",
+      "explain": [
+        {
+          "target": "hexdigest()",
+          "text": "返回小写十六进制；digest() 返回原始字节。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改输入",
+          "how": "替换字节串。"
+        }
+      ],
+      "limits": "口令存储请用 pbkdf2_hmac。",
+      "refs": [
+        "py-hashlib"
+      ],
+      "tags": [
+        "sha256"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "sha3-256-digest"
+      ],
+      "code": "\"\"\"用 hashlib.sha256 对 UTF-8 字符串求十六进制摘要。\"\"\"\nimport hashlib\n\ndef main() -> None:\n    digest = hashlib.sha256(b\"gallery-demo\").hexdigest()\n    print(digest)\n    assert len(digest) == 64\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sha3-256-digest",
+      "domain": "digest",
+      "group": "sha3",
+      "level": "basic",
+      "title": "SHA3-256 原始字节摘要",
+      "goal": "用 sha3_256.digest() 得到 32 字节。",
+      "result": {
+        "summary": "与 SHA-256 不同。",
+        "sample": "<64-hex>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/sha3_256_digest.py",
+      "input": "脚本内构造。",
+      "explain": [
+        {
+          "target": "sha3_256",
+          "text": "Keccak 族，输出不同于 sha256。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "sha3_512",
+          "how": "替换构造器。"
+        }
+      ],
+      "limits": "需内置 SHA-3。",
+      "refs": [
+        "py-hashlib"
+      ],
+      "tags": [
+        "sha3"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "shake-128-variable"
+      ],
+      "code": "\"\"\"用 hashlib.sha3_256 得到原始字节摘要。\"\"\"\nimport hashlib\n\ndef main() -> None:\n    raw = hashlib.sha3_256(b\"gallery-demo\").digest()\n    print(raw.hex())\n    assert len(raw) == 32\n    assert raw != hashlib.sha256(b\"gallery-demo\").digest()\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "shake-128-variable",
+      "domain": "digest",
+      "group": "sha3",
+      "level": "basic",
+      "title": "SHAKE128 可变长度输出",
+      "goal": "hexdigest(8) 与 hexdigest(32)。",
+      "result": {
+        "summary": "短输出是长输出前缀。",
+        "sample": "<16-hex>\n<64-hex>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/shake_128_variable.py",
+      "input": "脚本内构造。",
+      "explain": [
+        {
+          "target": "hexdigest(n)",
+          "text": "n 为输出字节数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "shake_256",
+          "how": "换构造器。"
+        }
+      ],
+      "limits": "普通 sha256 无 length 参数。",
+      "refs": [
+        "py-hashlib"
+      ],
+      "tags": [
+        "shake"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "sha3-256-digest"
+      ],
+      "code": "\"\"\"用 shake_128 按需输出可变长度摘要。\"\"\"\nimport hashlib\n\ndef main() -> None:\n    short = hashlib.shake_128(b\"gallery-demo\").hexdigest(8)\n    long = hashlib.shake_128(b\"gallery-demo\").hexdigest(32)\n    print(short)\n    print(long)\n    assert len(short) == 16 and len(long) == 64 and long.startswith(short)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

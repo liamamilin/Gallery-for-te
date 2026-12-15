@@ -1,0 +1,641 @@
+{
+  "generated": true,
+  "title": "redis Gallery",
+  "description": "redis-py：Redis 客户端（重依赖/需服务，形式验证）。",
+  "taxonomy": [
+    {
+      "id": "kv",
+      "name": "键值与过期",
+      "description": "GET/SET、EXPIRE/TTL。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "string",
+          "字符串"
+        ],
+        [
+          "ttl",
+          "过期"
+        ]
+      ]
+    },
+    {
+      "id": "structs",
+      "name": "数据结构",
+      "description": "Hash、List、Set、Sorted Set。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "hash",
+          "Hash"
+        ],
+        [
+          "list",
+          "List"
+        ],
+        [
+          "set",
+          "Set"
+        ],
+        [
+          "zset",
+          "Sorted Set"
+        ]
+      ]
+    },
+    {
+      "id": "batch",
+      "name": "批量与扫描",
+      "description": "Pipeline 与 SCAN 迭代。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "pipe",
+          "Pipeline"
+        ],
+        [
+          "scan",
+          "SCAN"
+        ]
+      ]
+    },
+    {
+      "id": "messaging",
+      "name": "消息",
+      "description": "Pub/Sub 草图。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "pubsub",
+          "Pub/Sub"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "redis": ">=5.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "redis-py": {
+      "title": "redis-py 文档",
+      "url": "https://redis-py.readthedocs.io/"
+    },
+    "redis-commands": {
+      "title": "Redis Commands",
+      "url": "https://redis.io/commands/"
+    },
+    "redis-data-types": {
+      "title": "Redis data types",
+      "url": "https://redis.io/docs/data-types/"
+    },
+    "redis-pubsub": {
+      "title": "Pub/Sub",
+      "url": "https://redis.io/docs/interact/pubsub/"
+    },
+    "redis-pipelining": {
+      "title": "Pipelining",
+      "url": "https://redis.io/docs/manual/pipelining/"
+    }
+  },
+  "cases": [
+    {
+      "id": "expire-ttl",
+      "domain": "kv",
+      "group": "ttl",
+      "level": "basic",
+      "title": "过期：EXPIRE / TTL",
+      "goal": "给键设置 TTL 并断言剩余秒数在合理范围。",
+      "result": {
+        "summary": "TTL 介于 1..60。",
+        "sample": "ttl=60\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/expire_ttl.py",
+      "input": "需 Redis。",
+      "explain": [
+        {
+          "target": "expire",
+          "text": "设置剩余存活秒数。"
+        },
+        {
+          "target": "ttl",
+          "text": "查询剩余 TTL；-1 永不过期，-2 不存在。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "setex",
+          "how": "r.setex(key, 30, 'v') 一步写入带过期。"
+        }
+      ],
+      "limits": "需 Redis；形式验证。",
+      "refs": [
+        "redis-commands"
+      ],
+      "tags": [
+        "EXPIRE",
+        "TTL"
+      ],
+      "related": [
+        "strict-get-set"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：EXPIRE / TTL。\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nimport redis\n\n\ndef main() -> None:\n    r = redis.StrictRedis.from_url(os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\"), decode_responses=True)\n    key = \"gallery:demo:ttl\"\n    r.set(key, \"temp\")\n    assert r.expire(key, 60) is True\n    ttl = r.ttl(key)\n    print(f\"ttl={ttl}\")\n    assert 1 <= ttl <= 60\n    r.delete(key)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "hash-hset-hgetall",
+      "domain": "structs",
+      "group": "hash",
+      "level": "basic",
+      "title": "Hash：HSET / HGETALL",
+      "goal": "把用户资料写入 Hash 并整表读回。",
+      "result": {
+        "summary": "hgetall 含 name/role。",
+        "sample": "{'name': 'Ada', 'role': 'admin'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/hash_hset_hgetall.py",
+      "input": "需 Redis。",
+      "explain": [
+        {
+          "target": "hset mapping=",
+          "text": "一次写入多个 field。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "单字段",
+          "how": "用 hget(key, 'name')。"
+        }
+      ],
+      "limits": "需 Redis；形式验证。",
+      "refs": [
+        "redis-data-types",
+        "redis-py"
+      ],
+      "tags": [
+        "HSET",
+        "HGETALL"
+      ],
+      "related": [
+        "strict-get-set"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：Hash HSET / HGETALL。\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nimport redis\n\n\ndef main() -> None:\n    r = redis.StrictRedis.from_url(os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\"), decode_responses=True)\n    key = \"gallery:demo:user:1\"\n    r.delete(key)\n    r.hset(key, mapping={\"name\": \"Ada\", \"role\": \"admin\"})\n    data = r.hgetall(key)\n    print(data)\n    assert data == {\"name\": \"Ada\", \"role\": \"admin\"}\n    r.delete(key)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "list-lpush-lrange",
+      "domain": "structs",
+      "group": "list",
+      "level": "basic",
+      "title": "List：LPUSH / LRANGE",
+      "goal": "左侧压入任务 ID，按范围读出队列快照。",
+      "result": {
+        "summary": "列表为 [c,b,a]。",
+        "sample": "['c', 'b', 'a']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/list_lpush_lrange.py",
+      "input": "需 Redis。",
+      "explain": [
+        {
+          "target": "lpush",
+          "text": "左侧插入，后进在前。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "阻塞弹出",
+          "how": "改用 blpop(key, timeout=1)。"
+        }
+      ],
+      "limits": "需 Redis；形式验证。",
+      "refs": [
+        "redis-data-types"
+      ],
+      "tags": [
+        "LPUSH",
+        "LRANGE"
+      ],
+      "related": [
+        "set-sadd-smembers"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：List LPUSH / LRANGE。\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nimport redis\n\n\ndef main() -> None:\n    r = redis.StrictRedis.from_url(os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\"), decode_responses=True)\n    key = \"gallery:demo:queue\"\n    r.delete(key)\n    r.lpush(key, \"a\", \"b\", \"c\")\n    items = r.lrange(key, 0, -1)\n    print(items)\n    assert items == [\"c\", \"b\", \"a\"]\n    r.delete(key)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "pipeline-multi-set",
+      "domain": "batch",
+      "group": "pipe",
+      "level": "basic",
+      "title": "Pipeline：批量 SET 一次往返",
+      "goal": "用 pipeline 批量写入多个键并 execute。",
+      "result": {
+        "summary": "两键均写成功。",
+        "sample": "[True, True]\nk1=v1 k2=v2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/pipeline_multi_set.py",
+      "input": "需 Redis。",
+      "explain": [
+        {
+          "target": "pipeline",
+          "text": "缓冲命令，execute 时一次发送，降低 RTT。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "事务",
+          "how": "pipeline(transaction=True)。"
+        }
+      ],
+      "limits": "需 Redis；形式验证。",
+      "refs": [
+        "redis-pipelining",
+        "redis-py"
+      ],
+      "tags": [
+        "pipeline"
+      ],
+      "related": [
+        "strict-get-set"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：Pipeline 批量 SET。\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nimport redis\n\n\ndef main() -> None:\n    r = redis.StrictRedis.from_url(os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\"), decode_responses=True)\n    k1, k2 = \"gallery:demo:p1\", \"gallery:demo:p2\"\n    pipe = r.pipeline()\n    pipe.set(k1, \"v1\")\n    pipe.set(k2, \"v2\")\n    results = pipe.execute()\n    print(results)\n    print(f\"k1={r.get(k1)} k2={r.get(k2)}\")\n    assert results == [True, True]\n    assert r.get(k1) == \"v1\" and r.get(k2) == \"v2\"\n    r.delete(k1, k2)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "pubsub-publish-subscribe",
+      "domain": "messaging",
+      "group": "pubsub",
+      "level": "basic",
+      "title": "Pub/Sub：订阅频道并发布消息",
+      "goal": "subscribe 后 publish，读到一条消息。",
+      "result": {
+        "summary": "收到 payload hello-bus。",
+        "sample": "msg hello-bus\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/pubsub_publish_subscribe.py",
+      "input": "需 Redis。",
+      "explain": [
+        {
+          "target": "pubsub.subscribe",
+          "text": "订阅频道；listen 迭代消息。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模式订阅",
+          "how": "psubscribe('gallery:*')。"
+        }
+      ],
+      "limits": "阻塞 listen；需服务。形式验证。",
+      "refs": [
+        "redis-pubsub"
+      ],
+      "tags": [
+        "pubsub",
+        "publish"
+      ],
+      "related": [
+        "strict-get-set"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：Pub/Sub 订阅并发布一条消息。\"\"\"\nfrom __future__ import annotations\n\nimport os\nimport threading\nimport time\n\nimport redis\n\n\ndef main() -> None:\n    url = os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\")\n    channel = \"gallery:demo:bus\"\n    received: list[str] = []\n\n    def reader() -> None:\n        client = redis.StrictRedis.from_url(url, decode_responses=True)\n        ps = client.pubsub(ignore_subscribe_messages=True)\n        ps.subscribe(channel)\n        for item in ps.listen():\n            if item and item.get(\"type\") == \"message\":\n                received.append(item[\"data\"])\n                break\n        ps.close()\n\n    t = threading.Thread(target=reader, daemon=True)\n    t.start()\n    time.sleep(0.2)\n    pub = redis.StrictRedis.from_url(url, decode_responses=True)\n    pub.publish(channel, \"hello-bus\")\n    t.join(timeout=3)\n    print(\"msg\", received[0] if received else None)\n    assert received == [\"hello-bus\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "scan-iter-keys",
+      "domain": "batch",
+      "group": "scan",
+      "level": "basic",
+      "title": "SCAN：scan_iter 遍历匹配键",
+      "goal": "写入若干前缀键，用 scan_iter 收集匹配结果。",
+      "result": {
+        "summary": "扫到 3 个 gallery:demo:scan:* 键。",
+        "sample": "n=3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/scan_iter_keys.py",
+      "input": "需 Redis。",
+      "explain": [
+        {
+          "target": "scan_iter",
+          "text": "基于 SCAN 的游标迭代，避免 KEYS * 阻塞。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "count",
+          "how": "scan_iter(..., count=100) 提示每批数量。"
+        }
+      ],
+      "limits": "需 Redis；形式验证。可选 fakeredis 仅作本地替代说明。",
+      "refs": [
+        "redis-commands",
+        "redis-py"
+      ],
+      "tags": [
+        "SCAN",
+        "scan_iter"
+      ],
+      "related": [
+        "pipeline-multi-set"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：scan_iter 按模式遍历键。\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nimport redis\n\n\ndef main() -> None:\n    r = redis.StrictRedis.from_url(os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\"), decode_responses=True)\n    prefix = \"gallery:demo:scan:\"\n    keys = [f\"{prefix}{i}\" for i in range(3)]\n    for k in keys:\n        r.set(k, \"1\")\n    found = sorted(r.scan_iter(match=f\"{prefix}*\"))\n    print(f\"n={len(found)}\")\n    assert found == sorted(keys)\n    r.delete(*keys)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "set-sadd-smembers",
+      "domain": "structs",
+      "group": "set",
+      "level": "basic",
+      "title": "Set：SADD / SMEMBERS",
+      "goal": "维护标签集合并读出全部成员。",
+      "result": {
+        "summary": "集合含 a,b。",
+        "sample": "{'a', 'b'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/set_sadd_smembers.py",
+      "input": "需 Redis。",
+      "explain": [
+        {
+          "target": "sadd",
+          "text": "集合去重；重复添加无效。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "交集",
+          "how": "sinter(key1, key2)。"
+        }
+      ],
+      "limits": "需 Redis；形式验证。",
+      "refs": [
+        "redis-data-types"
+      ],
+      "tags": [
+        "SADD",
+        "SMEMBERS"
+      ],
+      "related": [
+        "sorted-set-zadd-zrange"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：Set SADD / SMEMBERS。\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nimport redis\n\n\ndef main() -> None:\n    r = redis.StrictRedis.from_url(os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\"), decode_responses=True)\n    key = \"gallery:demo:tags\"\n    r.delete(key)\n    r.sadd(key, \"a\", \"b\", \"a\")\n    members = r.smembers(key)\n    print(members)\n    assert members == {\"a\", \"b\"}\n    r.delete(key)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "sorted-set-zadd-zrange",
+      "domain": "structs",
+      "group": "zset",
+      "level": "basic",
+      "title": "Sorted Set：ZADD / ZRANGE WITHSCORES",
+      "goal": "按分数写入排行榜并按升序读出。",
+      "result": {
+        "summary": "bob 在前 alice 在后。",
+        "sample": "[('bob', 10.0), ('alice', 20.0)]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/sorted_set_zadd_zrange.py",
+      "input": "需 Redis。",
+      "explain": [
+        {
+          "target": "zadd",
+          "text": "member → score 映射。"
+        },
+        {
+          "target": "withscores",
+          "text": "一并返回分数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "倒序",
+          "how": "zrevrange(key, 0, -1, withscores=True)。"
+        }
+      ],
+      "limits": "需 Redis；形式验证。",
+      "refs": [
+        "redis-data-types"
+      ],
+      "tags": [
+        "ZADD",
+        "ZRANGE"
+      ],
+      "related": [
+        "pipeline-multi-set"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：Sorted Set ZADD / ZRANGE。\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nimport redis\n\n\ndef main() -> None:\n    r = redis.StrictRedis.from_url(os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\"), decode_responses=True)\n    key = \"gallery:demo:leaderboard\"\n    r.delete(key)\n    r.zadd(key, {\"alice\": 20, \"bob\": 10})\n    rows = r.zrange(key, 0, -1, withscores=True)\n    print(rows)\n    assert rows == [(\"bob\", 10.0), (\"alice\", 20.0)]\n    r.delete(key)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "strict-get-set",
+      "domain": "kv",
+      "group": "string",
+      "level": "basic",
+      "title": "StrictRedis：SET / GET 字符串",
+      "goal": "连接本地 Redis，写入并读回字符串键。",
+      "result": {
+        "summary": "读回 hello。",
+        "sample": "hello\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'redis>=5'"
+        ],
+        "env": [
+          "REDIS_URL=redis://127.0.0.1:6379/0"
+        ],
+        "files": []
+      },
+      "packages": [
+        "redis"
+      ],
+      "run": "python examples/strict_get_set.py",
+      "input": "需 Redis Server 监听 6379（或改 URL）。",
+      "explain": [
+        {
+          "target": "StrictRedis.from_url",
+          "text": "从 URL 创建客户端（decode_responses=True 返回 str）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "NX",
+          "how": "set(key, val, nx=True) 仅当键不存在。"
+        }
+      ],
+      "limits": "需 Redis；limits 可提 fakeredis 但不切换目标。形式验证。",
+      "refs": [
+        "redis-py",
+        "redis-commands"
+      ],
+      "tags": [
+        "SET",
+        "GET"
+      ],
+      "related": [
+        "expire-ttl"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"redis-py：StrictRedis SET/GET。需 Redis Server。\"\"\"\nfrom __future__ import annotations\n\nimport os\n\nimport redis\n\n\ndef main() -> None:\n    url = os.environ.get(\"REDIS_URL\", \"redis://127.0.0.1:6379/0\")\n    r = redis.StrictRedis.from_url(url, decode_responses=True)\n    key = \"gallery:demo:greeting\"\n    r.set(key, \"hello\")\n    val = r.get(key)\n    print(val)\n    assert val == \"hello\"\n    r.delete(key)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0,
+    "formal": 9
+  }
+}

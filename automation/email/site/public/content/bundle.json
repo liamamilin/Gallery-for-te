@@ -1,0 +1,500 @@
+{
+  "generated": true,
+  "title": "email Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "msg",
+      "name": "消息",
+      "description": "EmailMessage。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "text",
+          "文本"
+        ],
+        [
+          "html",
+          "HTML"
+        ],
+        [
+          "attach",
+          "附件"
+        ]
+      ]
+    },
+    {
+      "id": "header",
+      "name": "头字段",
+      "description": "编码与策略。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "encode",
+          "编码"
+        ],
+        [
+          "policy",
+          "策略"
+        ]
+      ]
+    },
+    {
+      "id": "parse",
+      "name": "解析",
+      "description": "从字节解析。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "bytes",
+          "字节"
+        ]
+      ]
+    },
+    {
+      "id": "mime",
+      "name": "MIME",
+      "description": "MIMEMultipart。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "multi",
+          "混合"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "email": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-email": {
+      "title": "email",
+      "url": "https://docs.python.org/3/library/email.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "as-bytes-size",
+      "domain": "msg",
+      "group": "text",
+      "level": "basic",
+      "title": "as_bytes 长度",
+      "goal": "序列化后长度>0。",
+      "result": {
+        "summary": "n>0。",
+        "sample": "n=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/as_bytes_size.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "as_bytes",
+          "text": "发送前字节。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "cte",
+          "how": "content transfer"
+        }
+      ],
+      "limits": "编码影响大小。",
+      "refs": [
+        "py-email"
+      ],
+      "tags": [
+        "bytes"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（不连 SMTP）",
+        "evidence": "reports/logs/as_bytes_size.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom email.message import EmailMessage\ndef main():\n    m = EmailMessage()\n    m.set_content(\"payload-\" * 10)\n    n = len(m.as_bytes())\n    print(\"n=\", n)\n    assert n > 50\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "email-policy-smtp",
+      "domain": "header",
+      "group": "policy",
+      "level": "basic",
+      "title": "policy.SMTP 序列化",
+      "goal": "用 SMTP 策略 as_bytes。",
+      "result": {
+        "summary": "\\r\\n 行尾。",
+        "sample": "policy"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/email_policy_smtp.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "email.policy.SMTP",
+          "text": "适合发送。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "HTTP",
+          "how": "policy.HTTP"
+        }
+      ],
+      "limits": "策略影响折行。",
+      "refs": [
+        "py-email"
+      ],
+      "tags": [
+        "policy"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（不连 SMTP）",
+        "evidence": "reports/logs/email_policy_smtp.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom email.message import EmailMessage\nfrom email import policy\ndef main():\n    m = EmailMessage(policy=policy.SMTP)\n    m[\"From\"] = \"a@example.com\"; m[\"To\"] = \"b@example.com\"\n    m.set_content(\"x\")\n    raw = m.as_bytes()\n    print(\"crlf=\", b\"\\r\\n\" in raw)\n    assert b\"\\r\\n\" in raw\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "emailmessage-attachment",
+      "domain": "msg",
+      "group": "attach",
+      "level": "intermediate",
+      "title": "添加字节附件",
+      "goal": "add_attachment。",
+      "result": {
+        "summary": "有附件部件。",
+        "sample": "filename=note.txt"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/emailmessage_attachment.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "add_attachment",
+          "text": "maintype/subtype。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "图片",
+          "how": "image/png"
+        }
+      ],
+      "limits": "大附件需注意大小。",
+      "refs": [
+        "py-email"
+      ],
+      "tags": [
+        "attach"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（不连 SMTP）",
+        "evidence": "reports/logs/emailmessage_attachment.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom email.message import EmailMessage\ndef main():\n    m = EmailMessage()\n    m[\"Subject\"] = \"file\"\n    m.set_content(\"see attach\")\n    m.add_attachment(b\"data\", maintype=\"text\", subtype=\"plain\", filename=\"note.txt\")\n    print([p.get_filename() for p in m.iter_attachments()])\n    assert any(p.get_filename() == \"note.txt\" for p in m.iter_attachments())\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "emailmessage-html-alt",
+      "domain": "msg",
+      "group": "html",
+      "level": "basic",
+      "title": "HTML 与 plain 替代",
+      "goal": "add_alternative HTML。",
+      "result": {
+        "summary": "multipart/alternative。",
+        "sample": "text/html"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/emailmessage_html_alt.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "add_alternative",
+          "text": "多部件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "纯 HTML",
+          "how": "subtype"
+        }
+      ],
+      "limits": "客户端选择部件。",
+      "refs": [
+        "py-email"
+      ],
+      "tags": [
+        "html"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（不连 SMTP）",
+        "evidence": "reports/logs/emailmessage_html_alt.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom email.message import EmailMessage\ndef main():\n    m = EmailMessage()\n    m[\"Subject\"] = \"Hi\"\n    m.set_content(\"plain\")\n    m.add_alternative(\"<b>html</b>\", subtype=\"html\")\n    print(m.get_content_type())\n    assert \"multipart\" in m.get_content_type()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "emailmessage-text",
+      "domain": "msg",
+      "group": "text",
+      "level": "basic",
+      "title": "EmailMessage 纯文本",
+      "goal": "构造 From/To/Subject/正文。",
+      "result": {
+        "summary": "as_string 含正文。",
+        "sample": "Hello"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/emailmessage_text.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "EmailMessage",
+          "text": "现代 API。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Cc",
+          "how": "加抄送"
+        }
+      ],
+      "limits": "未发送。",
+      "refs": [
+        "py-email"
+      ],
+      "tags": [
+        "text"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（不连 SMTP）",
+        "evidence": "reports/logs/emailmessage_text.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom email.message import EmailMessage\ndef main():\n    m = EmailMessage()\n    m[\"From\"] = \"a@example.com\"; m[\"To\"] = \"b@example.com\"; m[\"Subject\"] = \"Hi\"\n    m.set_content(\"Hello\")\n    s = m.as_string()\n    print(s)\n    assert \"Hello\" in s\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "header-utf8-encode",
+      "domain": "header",
+      "group": "encode",
+      "level": "basic",
+      "title": "中文 Subject 编码",
+      "goal": "Subject 含中文，as_bytes 可生成。",
+      "result": {
+        "summary": "可序列化。",
+        "sample": "主题"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/header_utf8_encode.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "政策 utf8",
+          "text": "Header 自动编码。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "From 显示名",
+          "how": "张三 <a@x.com>"
+        }
+      ],
+      "limits": "老客户端兼容。",
+      "refs": [
+        "py-email"
+      ],
+      "tags": [
+        "header"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（不连 SMTP）",
+        "evidence": "reports/logs/header_utf8_encode.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom email.message import EmailMessage\ndef main():\n    m = EmailMessage()\n    m[\"Subject\"] = \"主题测试\"\n    m.set_content(\"正文\")\n    raw = m.as_bytes()\n    print(raw.splitlines()[0])\n    assert b\"Subject\" in raw\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "message-from-bytes",
+      "domain": "parse",
+      "group": "bytes",
+      "level": "basic",
+      "title": "message_from_bytes 解析",
+      "goal": "往返序列化再解析 Subject。",
+      "result": {
+        "summary": "Subject 还原。",
+        "sample": "Hi"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/message_from_bytes.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "message_from_bytes",
+          "text": "解析器。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "file",
+          "how": "message_from_binary_file"
+        }
+      ],
+      "limits": "损坏输入抛错。",
+      "refs": [
+        "py-email"
+      ],
+      "tags": [
+        "parse"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（不连 SMTP）",
+        "evidence": "reports/logs/message_from_bytes.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom email.message import EmailMessage\nfrom email import message_from_bytes, policy\ndef main():\n    m = EmailMessage()\n    m[\"Subject\"] = \"Hi\"\n    m.set_content(\"body\")\n    parsed = message_from_bytes(m.as_bytes(), policy=policy.default)\n    print(\"Subject=\", parsed[\"Subject\"])\n    assert parsed[\"Subject\"] == \"Hi\"\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "mime-multipart-mixed",
+      "domain": "mime",
+      "group": "multi",
+      "level": "intermediate",
+      "title": "MIMEMultipart mixed",
+      "goal": "经典 MIMEText+MIMEBase 结构。",
+      "result": {
+        "summary": "multipart/mixed。",
+        "sample": "mixed"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/mime_multipart_mixed.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "MIMEMultipart",
+          "text": "旧式 API 仍常见。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "related",
+          "how": "multipart/related"
+        }
+      ],
+      "limits": "优先 EmailMessage。",
+      "refs": [
+        "py-email"
+      ],
+      "tags": [
+        "mime"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑（不连 SMTP）",
+        "evidence": "reports/logs/mime_multipart_mixed.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nfrom email.mime.multipart import MIMEMultipart\nfrom email.mime.text import MIMEText\ndef main():\n    msg = MIMEMultipart(\"mixed\")\n    msg[\"Subject\"] = \"M\"\n    msg.attach(MIMEText(\"hello\", \"plain\", \"utf-8\"))\n    print(msg.get_content_type())\n    assert msg.get_content_type() == \"multipart/mixed\"\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,550 @@
+{
+  "generated": true,
+  "title": "bibtexparser Gallery",
+  "description": "bibtexparser：解析与写出 BibTeX 书目，支持中间件解码与 Library 编辑。",
+  "taxonomy": [
+    {
+      "id": "parse",
+      "name": "解析",
+      "description": "字符串与文件。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "string",
+          "字符串"
+        ],
+        [
+          "file",
+          "文件"
+        ]
+      ]
+    },
+    {
+      "id": "query",
+      "name": "查询",
+      "description": "过滤、字段、索引。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "filter",
+          "过滤"
+        ],
+        [
+          "fields",
+          "字段"
+        ],
+        [
+          "index",
+          "索引"
+        ]
+      ]
+    },
+    {
+      "id": "middleware",
+      "name": "中间件",
+      "description": "LaTeX 解码等。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "latex",
+          "LaTeX"
+        ]
+      ]
+    },
+    {
+      "id": "write",
+      "name": "写出与编辑",
+      "description": "序列化与增删条目。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "serialize",
+          "序列化"
+        ],
+        [
+          "mutate",
+          "编辑"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "bibtexparser": "2.1.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "bib-docs": {
+      "title": "bibtexparser documentation",
+      "url": "https://bibtexparser.readthedocs.io/"
+    }
+  },
+  "cases": [
+    {
+      "id": "custom-field-access",
+      "domain": "query",
+      "group": "fields",
+      "level": "basic",
+      "title": "读取自定义字段 doi 与 url",
+      "goal": "解析含 doi/url 的条目并用字典式访问取值。",
+      "result": {
+        "summary": "读出 doi。",
+        "sample": "doi=10.1000/xyz\nurl=https://doi.org/10.1000/xyz\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install bibtexparser>=2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "bibtexparser"
+      ],
+      "run": "python examples/custom_field_access.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "entry['doi']",
+          "text": "字段名大小写按 BibTeX 源为准（常小写）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "缺省字段",
+          "how": "用 entry.fields_dict.get('doi')。"
+        }
+      ],
+      "limits": "未知字段不会自动校验格式。",
+      "refs": [
+        "bib-docs"
+      ],
+      "tags": [
+        "doi",
+        "fields"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "filter-entry-type"
+      ],
+      "code": "\"\"\"自定义字段访问。\"\"\"\nfrom bibtexparser import parse_string\n\nBIB = \"\"\"\n@article{d1,\n  title = {Doi Paper},\n  doi = {10.1000/xyz},\n  url = {https://doi.org/10.1000/xyz}\n}\n\"\"\"\n\n\ndef main() -> None:\n    e = parse_string(BIB).entries[0]\n    print(f\"doi={e['doi']}\")\n    print(f\"url={e['url']}\")\n    assert e[\"doi\"] == \"10.1000/xyz\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "entries-dict-lookup",
+      "domain": "query",
+      "group": "index",
+      "level": "intermediate",
+      "title": "用 entries_dict 按 key 索引条目",
+      "goal": "通过 Library.entries_dict 按引用键 O(1) 查找。",
+      "result": {
+        "summary": "按键取到 title。",
+        "sample": "title=Indexed\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install bibtexparser>=2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "bibtexparser"
+      ],
+      "run": "python examples/entries_dict_lookup.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "entries_dict",
+          "text": "key → Entry 映射。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "检查缺失",
+          "how": "key in lib.entries_dict。"
+        }
+      ],
+      "limits": "重复 key 时后者可能覆盖，需在入库前检测。",
+      "refs": [
+        "bib-docs"
+      ],
+      "tags": [
+        "entries_dict"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "library-add-entry"
+      ],
+      "code": "\"\"\"entries_dict 索引。\"\"\"\nfrom bibtexparser import parse_string\n\nBIB = \"\"\"\n@article{k9, title = {Indexed}, year = {2021}}\n@article{k8, title = {Other}, year = {2020}}\n\"\"\"\n\n\ndef main() -> None:\n    lib = parse_string(BIB)\n    e = lib.entries_dict[\"k9\"]\n    print(f\"title={e['title']}\")\n    assert e[\"title\"] == \"Indexed\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "filter-entry-type",
+      "domain": "query",
+      "group": "filter",
+      "level": "basic",
+      "title": "按 entry_type 过滤 article 条目",
+      "goal": "从混合类型书目中筛出 article。",
+      "result": {
+        "summary": "仅保留 article。",
+        "sample": "articles=['x1']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install bibtexparser>=2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "bibtexparser"
+      ],
+      "run": "python examples/filter_entry_type.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "entry.entry_type",
+          "text": "如 article/book/inproceedings。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按年份过滤",
+          "how": "int(entry['year']) >= 2020。"
+        }
+      ],
+      "limits": "类型大小写通常小写。",
+      "refs": [
+        "bib-docs"
+      ],
+      "tags": [
+        "entry_type",
+        "filter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "library-add-entry"
+      ],
+      "code": "\"\"\"按类型过滤。\"\"\"\nfrom bibtexparser import parse_string\n\nBIB = \"\"\"\n@article{x1, title = {A}, year = {2020}}\n@book{x2, title = {B}, year = {2019}}\n\"\"\"\n\n\ndef main() -> None:\n    lib = parse_string(BIB)\n    articles = [e.key for e in lib.entries if e.entry_type == \"article\"]\n    print(f\"articles={articles}\")\n    assert articles == [\"x1\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "latex-decode-middleware",
+      "domain": "middleware",
+      "group": "latex",
+      "level": "intermediate",
+      "title": "LatexDecodingMiddleware 解码 LaTeX 字符",
+      "goal": "解析含 \\'{e} 的 title，经中间件解码为 Unicode。",
+      "result": {
+        "summary": "title 变为 Café。",
+        "sample": "title=Café\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install bibtexparser>=2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "bibtexparser"
+      ],
+      "run": "python examples/latex_decode_middleware.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "append_middleware",
+          "text": "解析管道中追加中间件。"
+        },
+        {
+          "target": "LatexDecodingMiddleware",
+          "text": "把常见 LaTeX 重音转成 Unicode。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "关闭解码",
+          "how": "不传 middleware，保留原始转义。"
+        }
+      ],
+      "limits": "并非覆盖全部 LaTeX 宏。",
+      "refs": [
+        "bib-docs"
+      ],
+      "tags": [
+        "middleware",
+        "LaTeX"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "write-string-roundtrip"
+      ],
+      "code": "\n\"\"\"LatexDecodingMiddleware。\"\"\"\nfrom bibtexparser import parse_string\nfrom bibtexparser.middlewares import LatexDecodingMiddleware\n\nBIB = r\"\"\"\n@article{a, title = {Caf\\'{e}}}\n\"\"\"\n\n\ndef main() -> None:\n    lib = parse_string(BIB, append_middleware=[LatexDecodingMiddleware()])\n    title = lib.entries[0][\"title\"]\n    print(f\"title={title}\")\n    assert title == \"Café\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "library-add-entry",
+      "domain": "write",
+      "group": "mutate",
+      "level": "intermediate",
+      "title": "向 Library 添加新 Entry 字段",
+      "goal": "用 Entry/Field 构造条目并加入 Library，再序列化。",
+      "result": {
+        "summary": "新条目出现在输出中。",
+        "sample": "@article{new1,\n\ttitle = {新文},\n\tyear = {2024}\n}\n\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install bibtexparser>=2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "bibtexparser"
+      ],
+      "run": "python examples/library_add_entry.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Entry / Field",
+          "text": "bibtexparser.model 中的数据模型。"
+        },
+        {
+          "target": "library.add",
+          "text": "注册新块（条目/字符串/导言）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改字段值",
+          "how": "替换 Field 或赋值 entry[\"title\"]。"
+        }
+      ],
+      "limits": "重复 key 行为取决于库版本策略。",
+      "refs": [
+        "bib-docs"
+      ],
+      "tags": [
+        "Entry",
+        "Field",
+        "Library"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "filter-entry-type"
+      ],
+      "code": "\"\"\"Library 添加 Entry。\"\"\"\nfrom bibtexparser import write_string\nfrom bibtexparser.library import Library\nfrom bibtexparser.model import Entry, Field\n\n\ndef main() -> None:\n    lib = Library()\n    entry = Entry(\n        entry_type=\"article\",\n        key=\"new1\",\n        fields=[\n            Field(key=\"title\", value=\"新文\"),\n            Field(key=\"year\", value=\"2024\"),\n        ],\n    )\n    lib.add(entry)\n    text = write_string(lib)\n    print(text)\n    assert \"new1\" in text and \"新文\" in text\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parse-file-entries",
+      "domain": "parse",
+      "group": "file",
+      "level": "basic",
+      "title": "parse_file 从 .bib 文件加载书目",
+      "goal": "写入临时 .bib 后用 parse_file 读取全部条目键。",
+      "result": {
+        "summary": "读出两个 key。",
+        "sample": "keys=['a', 'b']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install bibtexparser>=2"
+        ],
+        "env": [],
+        "files": [
+          "（脚本内写临时 fixtures/demo.bib）"
+        ]
+      },
+      "packages": [
+        "bibtexparser"
+      ],
+      "run": "python examples/parse_file_entries.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "parse_file",
+          "text": "按路径解析 BibTeX 文件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "指定编码",
+          "how": "按库文档传 encoding 参数（若支持）。"
+        }
+      ],
+      "limits": "巨型 .bib 注意内存。",
+      "refs": [
+        "bib-docs"
+      ],
+      "tags": [
+        "parse_file"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-string-basic"
+      ],
+      "code": "\"\"\"parse_file 读取 .bib。\"\"\"\nfrom pathlib import Path\nfrom bibtexparser import parse_file\n\nBIB = \"\"\"\n@article{a, title = {A}, year = {2021}}\n@book{b, title = {B}, year = {2022}}\n\"\"\"\n\n\ndef main() -> None:\n    path = Path(\"fixtures\")\n    path.mkdir(exist_ok=True)\n    f = path / \"demo.bib\"\n    f.write_text(BIB, encoding=\"utf-8\")\n    lib = parse_file(str(f))\n    keys = [e.key for e in lib.entries]\n    print(f\"keys={keys}\")\n    assert keys == [\"a\", \"b\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parse-string-basic",
+      "domain": "parse",
+      "group": "string",
+      "level": "basic",
+      "title": "parse_string 解析 BibTeX 条目",
+      "goal": "把 @article 字符串解析为 Library，读取 key 与字段。",
+      "result": {
+        "summary": "解析出 key1/title。",
+        "sample": "key=key1 title=Hello\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install bibtexparser>=2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "bibtexparser"
+      ],
+      "run": "python examples/parse_string_basic.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "parse_string",
+          "text": "bibtexparser 2.x 入口，返回 Library。"
+        },
+        {
+          "target": "entry.key / entry.fields",
+          "text": "引用键与字段集合。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "读 author",
+          "how": "entry['author']。"
+        }
+      ],
+      "limits": "v1 API（bibtexparser.loads）与 v2 不兼容。",
+      "refs": [
+        "bib-docs"
+      ],
+      "tags": [
+        "parse_string",
+        "Library"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-file-entries"
+      ],
+      "code": "\"\"\"parse_string 基本解析。\"\"\"\nfrom bibtexparser import parse_string\n\nBIB = \"\"\"\n@article{key1,\n  author = {Doe, John},\n  title = {Hello},\n  year = {2020}\n}\n\"\"\"\n\n\ndef main() -> None:\n    lib = parse_string(BIB)\n    e = lib.entries[0]\n    title = e[\"title\"]\n    print(f\"key={e.key} title={title}\")\n    assert e.key == \"key1\" and title == \"Hello\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "write-string-roundtrip",
+      "domain": "write",
+      "group": "serialize",
+      "level": "basic",
+      "title": "write_string 序列化并回读",
+      "goal": "Library → write_string → parse_string，验证 key 保留。",
+      "result": {
+        "summary": "往返后 key 一致。",
+        "sample": "keys=['r1']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install bibtexparser>=2"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "bibtexparser"
+      ],
+      "run": "python examples/write_string_roundtrip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "write_string",
+          "text": "把 Library 写成 BibTeX 文本。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "write_file",
+          "how": "直接写路径。"
+        }
+      ],
+      "limits": "字段顺序/空白可能规范化。",
+      "refs": [
+        "bib-docs"
+      ],
+      "tags": [
+        "write_string"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-string-basic"
+      ],
+      "code": "\"\"\"write_string 往返。\"\"\"\nfrom bibtexparser import parse_string, write_string\n\nBIB = \"@article{r1, title = {Round}, year = {2023}}\"\n\n\ndef main() -> None:\n    lib = parse_string(BIB)\n    text = write_string(lib)\n    lib2 = parse_string(text)\n    keys = [e.key for e in lib2.entries]\n    print(f\"keys={keys}\")\n    assert keys == [\"r1\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

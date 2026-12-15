@@ -1,0 +1,618 @@
+{
+  "generated": true,
+  "title": "playwright Gallery",
+  "description": "Playwright：浏览器自动化与端到端验收。",
+  "taxonomy": [
+    {
+      "id": "nav",
+      "name": "页面导航",
+      "description": "打开 data URL / 本地 HTML，等待选择器。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "goto",
+          "打开页面"
+        ],
+        [
+          "wait",
+          "等待"
+        ]
+      ]
+    },
+    {
+      "id": "interact",
+      "name": "交互操作",
+      "description": "点击、填写、定位器断言。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "click",
+          "点击"
+        ],
+        [
+          "fill",
+          "填写"
+        ],
+        [
+          "locate",
+          "定位"
+        ]
+      ]
+    },
+    {
+      "id": "page-api",
+      "name": "页面 API",
+      "description": "evaluate、截图、下载。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "eval",
+          "脚本求值"
+        ],
+        [
+          "shot",
+          "截图"
+        ],
+        [
+          "download",
+          "下载"
+        ]
+      ]
+    },
+    {
+      "id": "network-context",
+      "name": "网络与上下文",
+      "description": "route mock、Cookie。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "route",
+          "路由拦截"
+        ],
+        [
+          "cookie",
+          "Cookie"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "playwright": ">=1.40",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "pw-python": {
+      "title": "Playwright for Python",
+      "url": "https://playwright.dev/python/"
+    },
+    "pw-locators": {
+      "title": "Locators",
+      "url": "https://playwright.dev/python/docs/locators"
+    },
+    "pw-network": {
+      "title": "Network",
+      "url": "https://playwright.dev/python/docs/network"
+    }
+  },
+  "cases": [
+    {
+      "id": "click-button",
+      "domain": "interact",
+      "group": "click",
+      "level": "basic",
+      "title": "click：点击本地按钮",
+      "goal": "打开 fixtures/sample.html，点击 #btn，#out 为 clicked。",
+      "result": {
+        "summary": "out=clicked。",
+        "sample": "out='clicked'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.html"
+        ]
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/click_button.py",
+      "input": "fixtures/sample.html",
+      "explain": [
+        {
+          "target": "page.click",
+          "text": "自动等待可点击；亦可用 locator.click。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "双击",
+          "how": "page.dblclick('#btn')。"
+        }
+      ],
+      "limits": "动画遮挡需 force 或先等待。",
+      "refs": [
+        "pw-locators"
+      ],
+      "tags": [
+        "click"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "fill-input",
+        "locator-text"
+      ],
+      "code": "\"\"\"click：点击本地 HTML 按钮并读取结果。\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nfrom playwright.sync_api import sync_playwright\n\nFIXTURE = Path(__file__).resolve().parents[1] / \"fixtures\" / \"sample.html\"\n\n\ndef main() -> None:\n    with sync_playwright() as p:\n        browser = p.chromium.launch(headless=True)\n        page = browser.new_page()\n        page.goto(FIXTURE.as_uri())\n        page.click(\"#btn\")\n        out = page.locator(\"#out\").inner_text()\n        browser.close()\n    print(f\"out={out!r}\")\n    assert out == \"clicked\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "context-cookies",
+      "domain": "network-context",
+      "group": "cookie",
+      "level": "basic",
+      "title": "Cookie：写入上下文并读回",
+      "goal": "add_cookies 后对本地源 cookies() 含 session。",
+      "result": {
+        "summary": "session=abc123。",
+        "sample": "cookies={'session': 'abc123'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/context_cookies.py",
+      "input": "脚本内启动本地 HTTPServer。",
+      "explain": [
+        {
+          "target": "context.add_cookies",
+          "text": "需 url 或 domain+path；在 goto 前注入。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "清除",
+          "how": "context.clear_cookies()。"
+        }
+      ],
+      "limits": "与页面 document.cookie 可见性受 HttpOnly 等影响。",
+      "refs": [
+        "pw-python"
+      ],
+      "tags": [
+        "cookies",
+        "context"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "route-mock"
+      ],
+      "code": "\"\"\"BrowserContext：对本地源写入 Cookie 并读回。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nfrom playwright.sync_api import sync_playwright\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    def do_GET(self) -> None:\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"text/html\")\n        self.end_headers()\n        self.wfile.write(b\"<html><body>ok</body></html>\")\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    origin = f\"http://127.0.0.1:{port}\"\n\n    with sync_playwright() as p:\n        browser = p.chromium.launch(headless=True)\n        context = browser.new_context()\n        context.add_cookies(\n            [\n                {\n                    \"name\": \"session\",\n                    \"value\": \"abc123\",\n                    \"url\": origin + \"/\",\n                }\n            ]\n        )\n        page = context.new_page()\n        page.goto(origin + \"/\")\n        cookies = context.cookies(origin + \"/\")\n        browser.close()\n    server.shutdown()\n    names = {c[\"name\"]: c[\"value\"] for c in cookies}\n    print(f\"cookies={names}\")\n    assert names.get(\"session\") == \"abc123\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "fill-input",
+      "domain": "interact",
+      "group": "fill",
+      "level": "basic",
+      "title": "fill：填写输入框",
+      "goal": "fill #name 为张三并 input_value 校验。",
+      "result": {
+        "summary": "value=张三。",
+        "sample": "value='张三'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.html"
+        ]
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/fill_input.py",
+      "input": "fixtures/sample.html",
+      "explain": [
+        {
+          "target": "page.fill",
+          "text": "清空后填入；逐键可用 type/press_sequentially。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "清空",
+          "how": "locator.clear()。"
+        }
+      ],
+      "limits": "contenteditable 用 locator.fill 或 evaluate。",
+      "refs": [
+        "pw-locators"
+      ],
+      "tags": [
+        "fill"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "click-button"
+      ],
+      "code": "\"\"\"fill：向 input 填入文本并读取 value。\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nfrom playwright.sync_api import sync_playwright\n\nFIXTURE = Path(__file__).resolve().parents[1] / \"fixtures\" / \"sample.html\"\n\n\ndef main() -> None:\n    with sync_playwright() as p:\n        browser = p.chromium.launch(headless=True)\n        page = browser.new_page()\n        page.goto(FIXTURE.as_uri())\n        page.fill(\"#name\", \"张三\")\n        value = page.input_value(\"#name\")\n        browser.close()\n    print(f\"value={value!r}\")\n    assert value == \"张三\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "goto-data-url",
+      "domain": "nav",
+      "group": "goto",
+      "level": "basic",
+      "title": "goto：打开 data: URL",
+      "goal": "导航到内联 HTML，读取 title 与 h1。",
+      "result": {
+        "summary": "标题与正文正确。",
+        "sample": "title='数据页' h1='Hello'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/goto_data_url.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "data:text/html",
+          "text": "无需本地文件或网络即可打开页面。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "本地文件",
+          "how": "page.goto(Path('x.html').as_uri())。"
+        }
+      ],
+      "limits": "需已安装 Chromium 浏览器二进制。",
+      "refs": [
+        "pw-python"
+      ],
+      "tags": [
+        "goto",
+        "data-url"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "wait-for-selector"
+      ],
+      "code": "\"\"\"goto：打开 data: URL 并读取标题。\"\"\"\nfrom __future__ import annotations\n\nfrom urllib.parse import quote\n\nfrom playwright.sync_api import sync_playwright\n\n\ndef main() -> None:\n    html = \"<!doctype html><title>数据页</title><h1>Hello</h1>\"\n    url = \"data:text/html;charset=utf-8,\" + quote(html)\n    with sync_playwright() as p:\n        browser = p.chromium.launch(headless=True)\n        page = browser.new_page()\n        page.goto(url)\n        title = page.title()\n        text = page.locator(\"h1\").inner_text()\n        browser.close()\n    print(f\"title={title!r} h1={text!r}\")\n    assert title == \"数据页\" and text == \"Hello\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "locator-text",
+      "domain": "interact",
+      "group": "locate",
+      "level": "basic",
+      "title": "locator：角色与文本",
+      "goal": "get_by_role / get_by_text 定位标题与按钮。",
+      "result": {
+        "summary": "heading 计数 1，按钮可见。",
+        "sample": "heading=1 button_visible=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/sample.html"
+        ]
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/locator_text.py",
+      "input": "fixtures/sample.html",
+      "explain": [
+        {
+          "target": "get_by_role",
+          "text": "优先用户可见语义，比 CSS 更稳。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "精确",
+          "how": "get_by_text('点我', exact=True)。"
+        }
+      ],
+      "limits": "动态列表需 filter / nth。",
+      "refs": [
+        "pw-locators"
+      ],
+      "tags": [
+        "locator"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "click-button"
+      ],
+      "code": "\"\"\"locator：按角色/文本定位并计数。\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nfrom playwright.sync_api import sync_playwright\n\nFIXTURE = Path(__file__).resolve().parents[1] / \"fixtures\" / \"sample.html\"\n\n\ndef main() -> None:\n    with sync_playwright() as p:\n        browser = p.chromium.launch(headless=True)\n        page = browser.new_page()\n        page.goto(FIXTURE.as_uri())\n        heading = page.get_by_role(\"heading\", name=\"欢迎\")\n        btn = page.get_by_text(\"点我\")\n        assert heading.count() == 1\n        assert btn.is_visible()\n        browser.close()\n    print(\"heading=1 button_visible=True\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "page-evaluate",
+      "domain": "page-api",
+      "group": "eval",
+      "level": "basic",
+      "title": "evaluate：页面内 JS 求值",
+      "goal": "读取 data-x 并返回 doubled。",
+      "result": {
+        "summary": "doubled=14。",
+        "sample": "result={...}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/page_evaluate.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "page.evaluate",
+          "text": "在浏览器上下文执行；可传参 arg。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "传参",
+          "how": "page.evaluate('(n) => n+1', 41)。"
+        }
+      ],
+      "limits": "返回值需可 JSON 序列化。",
+      "refs": [
+        "pw-python"
+      ],
+      "tags": [
+        "evaluate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "route-mock"
+      ],
+      "code": "\"\"\"page.evaluate：在页面上下文执行 JS 并返回结果。\"\"\"\nfrom __future__ import annotations\n\nfrom urllib.parse import quote\n\nfrom playwright.sync_api import sync_playwright\n\n\ndef main() -> None:\n    html = \"<!doctype html><body data-x='7'></body>\"\n    url = \"data:text/html,\" + quote(html)\n    with sync_playwright() as p:\n        browser = p.chromium.launch(headless=True)\n        page = browser.new_page()\n        page.goto(url)\n        result = page.evaluate(\n            \"\"\"() => {\n              const x = Number(document.body.dataset.x);\n              return { doubled: x * 2, href: location.href.slice(0, 12) };\n            }\"\"\"\n        )\n        browser.close()\n    print(f\"result={result}\")\n    assert result[\"doubled\"] == 14\n    assert result[\"href\"].startswith(\"data:\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "route-mock",
+      "domain": "network-context",
+      "group": "route",
+      "level": "intermediate",
+      "title": "route：Mock API 响应",
+      "goal": "拦截 /api/ping，fulfill JSON，页面 dataset 为 pong。",
+      "result": {
+        "summary": "msg=pong。",
+        "sample": "msg='pong'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/route_mock.py",
+      "input": "脚本内启动本地 HTTPServer。",
+      "explain": [
+        {
+          "target": "page.route + fulfill",
+          "text": "不改后端即可固定前端依赖的 API。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "继续真实请求",
+          "how": "route.continue_() 或 fetch 改写。"
+        }
+      ],
+      "limits": "模式需匹配实际请求 URL。",
+      "refs": [
+        "pw-network"
+      ],
+      "tags": [
+        "route",
+        "mock"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "context-cookies"
+      ],
+      "code": "\"\"\"route：拦截本地服务 /api/ping 并返回 mock JSON。\"\"\"\nfrom __future__ import annotations\n\nimport threading\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\n\nfrom playwright.sync_api import Route, sync_playwright\n\n\nclass _Handler(BaseHTTPRequestHandler):\n    def do_GET(self) -> None:\n        if self.path == \"/\" or self.path.startswith(\"/index\"):\n            body = b\"\"\"<!doctype html><body>\n            <script>\n              fetch('/api/ping').then(r => r.json()).then(d => {\n                document.body.dataset.pong = d.msg;\n              });\n            </script></body>\"\"\"\n            self.send_response(200)\n            self.send_header(\"Content-Type\", \"text/html; charset=utf-8\")\n            self.end_headers()\n            self.wfile.write(body)\n        else:\n            self.send_response(404)\n            self.end_headers()\n\n    def log_message(self, *_args) -> None:\n        pass\n\n\ndef main() -> None:\n    server = HTTPServer((\"127.0.0.1\", 0), _Handler)\n    port = server.server_address[1]\n    threading.Thread(target=server.serve_forever, daemon=True).start()\n    origin = f\"http://127.0.0.1:{port}\"\n\n    def handle(route: Route) -> None:\n        route.fulfill(\n            status=200,\n            content_type=\"application/json\",\n            body='{\"msg\":\"pong\"}',\n        )\n\n    with sync_playwright() as p:\n        browser = p.chromium.launch(headless=True)\n        page = browser.new_page()\n        page.route(\"**/api/ping\", handle)\n        page.goto(origin + \"/\")\n        page.wait_for_function(\"() => document.body.dataset.pong === 'pong'\")\n        msg = page.evaluate(\"() => document.body.dataset.pong\")\n        browser.close()\n    server.shutdown()\n    print(f\"msg={msg!r}\")\n    assert msg == \"pong\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "screenshot-tmp",
+      "domain": "page-api",
+      "group": "shot",
+      "level": "basic",
+      "title": "screenshot：写入临时 PNG",
+      "goal": "截图到 TemporaryDirectory，文件大于 100 字节。",
+      "result": {
+        "summary": "PNG 已生成。",
+        "sample": "path=shot.png bytes=N\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/screenshot_tmp.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "page.screenshot",
+          "text": "path 写文件；full_page=True 可整页。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "元素截图",
+          "how": "locator.screenshot(path=...)。"
+        }
+      ],
+      "limits": "字体/动画会导致像素差。",
+      "refs": [
+        "pw-python"
+      ],
+      "tags": [
+        "screenshot"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "goto-data-url"
+      ],
+      "code": "\"\"\"screenshot：截图写入临时文件。\"\"\"\nfrom __future__ import annotations\n\nimport tempfile\nfrom pathlib import Path\nfrom urllib.parse import quote\n\nfrom playwright.sync_api import sync_playwright\n\n\ndef main() -> None:\n    html = \"<!doctype html><body style='background:#cde'><h1>截图</h1></body>\"\n    url = \"data:text/html,\" + quote(html)\n    with tempfile.TemporaryDirectory() as td:\n        out = Path(td) / \"shot.png\"\n        with sync_playwright() as p:\n            browser = p.chromium.launch(headless=True)\n            page = browser.new_page(viewport={\"width\": 320, \"height\": 200})\n            page.goto(url)\n            page.screenshot(path=str(out))\n            browser.close()\n        size = out.stat().st_size\n        print(f\"path={out.name} bytes={size}\")\n        assert size > 100\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "wait-for-selector",
+      "domain": "nav",
+      "group": "wait",
+      "level": "basic",
+      "title": "wait_for_selector：等待延迟节点",
+      "goal": "200ms 后出现 #late，读取文本就绪。",
+      "result": {
+        "summary": "text=就绪。",
+        "sample": "text='就绪'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install playwright",
+          "python -m playwright install chromium"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "playwright"
+      ],
+      "run": "python examples/wait_for_selector.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "wait_for_selector",
+          "text": "也可 locator.wait_for；推荐自动等待的 locator 操作。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "隐藏",
+          "how": "state='hidden' 等待消失。"
+        }
+      ],
+      "limits": "超时抛 TimeoutError。",
+      "refs": [
+        "pw-python"
+      ],
+      "tags": [
+        "wait_for_selector"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [
+        "goto-data-url"
+      ],
+      "code": "\"\"\"wait_for_selector：等待延迟插入的节点出现。\"\"\"\nfrom __future__ import annotations\n\nfrom urllib.parse import quote\n\nfrom playwright.sync_api import sync_playwright\n\n\ndef main() -> None:\n    html = \"\"\"<!doctype html><body>\n    <script>\n      setTimeout(() => {\n        const el = document.createElement('div');\n        el.id = 'late';\n        el.textContent = '就绪';\n        document.body.appendChild(el);\n      }, 200);\n    </script></body>\"\"\"\n    url = \"data:text/html;charset=utf-8,\" + quote(html)\n    with sync_playwright() as p:\n        browser = p.chromium.launch(headless=True)\n        page = browser.new_page()\n        page.goto(url)\n        page.wait_for_selector(\"#late\", state=\"visible\", timeout=5000)\n        text = page.locator(\"#late\").inner_text()\n        browser.close()\n    print(f\"text={text!r}\")\n    assert text == \"就绪\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0
+  }
+}

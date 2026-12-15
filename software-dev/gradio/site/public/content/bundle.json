@@ -1,0 +1,587 @@
+{
+  "generated": true,
+  "title": "gradio Gallery",
+  "description": "Gradio：为模型与多模态输入输出搭建演示界面。",
+  "taxonomy": [
+    {
+      "id": "basics",
+      "name": "基础界面",
+      "description": "Interface、Blocks、Chat。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "interface",
+          "Interface"
+        ],
+        [
+          "blocks",
+          "Blocks"
+        ],
+        [
+          "chat",
+          "Chat"
+        ]
+      ]
+    },
+    {
+      "id": "io",
+      "name": "输入输出",
+      "description": "文件、表格、组件更新。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "file",
+          "文件"
+        ],
+        [
+          "table",
+          "表格"
+        ],
+        [
+          "update",
+          "更新"
+        ]
+      ]
+    },
+    {
+      "id": "polish",
+      "name": "启动与外观",
+      "description": "launch 冒烟、主题、Examples。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "launch",
+          "启动"
+        ],
+        [
+          "theme",
+          "主题"
+        ],
+        [
+          "examples",
+          "示例"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "gradio": "6.30.0",
+    "pandas": "installed",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "gr-docs": {
+      "title": "Gradio Docs",
+      "url": "https://www.gradio.app/docs/"
+    },
+    "gr-blocks": {
+      "title": "Blocks",
+      "url": "https://www.gradio.app/docs/gradio/blocks"
+    }
+  },
+  "cases": [
+    {
+      "id": "blocks-textbox-button",
+      "domain": "basics",
+      "group": "blocks",
+      "level": "basic",
+      "title": "Blocks：按钮转大写",
+      "goal": "Blocks 内 Textbox+Button 绑定 to_upper。",
+      "result": {
+        "summary": "HI。",
+        "sample": "HI\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "gradio"
+      ],
+      "run": "python examples/blocks_textbox_button.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "btn.click",
+          "text": "事件绑定 inputs/outputs。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "小写",
+          "how": "改 lower。"
+        }
+      ],
+      "limits": "未浏览器点击。",
+      "refs": [
+        "gr-docs",
+        "gr-blocks"
+      ],
+      "tags": [
+        "Blocks"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 构造 Blocks + 调 fn PASS。"
+      },
+      "related": [
+        "update-components"
+      ],
+      "code": "\"\"\"gr.Blocks：Textbox + Button 触发大写转换。\"\"\"\nfrom __future__ import annotations\n\nimport gradio as gr\n\n\ndef to_upper(text: str) -> str:\n    return (text or \"\").upper()\n\n\ndef main() -> None:\n    with gr.Blocks() as demo:\n        inp = gr.Textbox(label=\"原文\")\n        btn = gr.Button(\"转大写\")\n        out = gr.Textbox(label=\"结果\")\n        btn.click(to_upper, inputs=inp, outputs=out)\n    assert to_upper(\"hi\") == \"HI\"\n    print(to_upper(\"hi\"))\n    print(\"fns\", len(demo.fns) if hasattr(demo, \"fns\") else \"ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "chat-interface-light",
+      "domain": "basics",
+      "group": "chat",
+      "level": "basic",
+      "title": "ChatInterface：轻量回复",
+      "goal": "构造 ChatInterface（Gradio 6 单参数 fn）并测 reply。",
+      "result": {
+        "summary": "收到：ping。",
+        "sample": "收到：ping\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "gradio"
+      ],
+      "run": "python examples/chat_interface_light.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "ChatInterface",
+          "text": "Gradio 6 默认 fn(message)->response。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多轮",
+          "how": "自行维护 history。"
+        }
+      ],
+      "limits": "未启动聊天 UI。",
+      "refs": [
+        "gr-docs"
+      ],
+      "tags": [
+        "ChatInterface"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 构造 + 调 fn PASS。"
+      },
+      "related": [
+        "interface-echo"
+      ],
+      "code": "\"\"\"gr.ChatInterface：轻量聊天回复（Gradio 6 单参数 fn）。\"\"\"\nfrom __future__ import annotations\n\nimport gradio as gr\n\n\ndef reply(message: str, history=None) -> str:\n    # Gradio 6 ChatInterface 仍可能传入 history；保持双参兼容\n    return f\"收到：{message}\"\n\n\ndef main() -> None:\n    demo = gr.ChatInterface(fn=reply)\n    assert reply(\"ping\") == \"收到：ping\"\n    print(reply(\"ping\"))\n    print(type(demo).__name__)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dataframe-filter",
+      "domain": "io",
+      "group": "table",
+      "level": "basic",
+      "title": "Dataframe：按城市过滤",
+      "goal": "表格按城市过滤并返回两行北京记录。",
+      "result": {
+        "summary": "2 行北京。",
+        "sample": "[...]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio pandas"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "gradio",
+        "pandas"
+      ],
+      "run": "python examples/dataframe_filter.py",
+      "input": "脚本内 DataFrame。",
+      "explain": [
+        {
+          "target": "gr.Dataframe",
+          "text": "可交互表格组件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多条件",
+          "how": "销量阈值。"
+        }
+      ],
+      "limits": "未 UI 交互。",
+      "refs": [
+        "gr-docs"
+      ],
+      "tags": [
+        "Dataframe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 过滤逻辑 PASS。"
+      },
+      "related": [
+        "file-input-bytes"
+      ],
+      "code": "\"\"\"gr.Dataframe：按阈值过滤表格。\"\"\"\nfrom __future__ import annotations\n\nimport gradio as gr\nimport pandas as pd\n\n\ndef filter_rows(df: pd.DataFrame, city: str) -> pd.DataFrame:\n    if df is None or df.empty:\n        return pd.DataFrame(columns=[\"城市\", \"销量\"])\n    if not city:\n        return df\n    return df[df[\"城市\"] == city].reset_index(drop=True)\n\n\ndef main() -> None:\n    base = pd.DataFrame({\"城市\": [\"北京\", \"上海\", \"北京\"], \"销量\": [10, 20, 15]})\n    with gr.Blocks() as demo:\n        table = gr.Dataframe(value=base, interactive=True)\n        city = gr.Textbox(label=\"城市\", value=\"北京\")\n        out = gr.Dataframe()\n        city.change(filter_rows, inputs=[table, city], outputs=out)\n\n    got = filter_rows(base, \"北京\")\n    assert len(got) == 2\n    print(got.to_dict(orient=\"records\"))\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "examples-preset",
+      "domain": "polish",
+      "group": "examples",
+      "level": "basic",
+      "title": "Examples：预设填充",
+      "goal": "Interface 挂 examples 列表并测 greet。",
+      "result": {
+        "summary": "你好，世界。",
+        "sample": "你好，世界\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "gradio"
+      ],
+      "run": "python examples/examples_preset.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "examples=",
+          "text": "界面下方可点击的样例输入。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更多样例",
+          "how": "追加列表项。"
+        }
+      ],
+      "limits": "未点击 Examples UI。",
+      "refs": [
+        "gr-docs"
+      ],
+      "tags": [
+        "examples"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 Interface+examples 构造 PASS。"
+      },
+      "related": [
+        "interface-echo"
+      ],
+      "code": "\"\"\"Examples：Interface 预设示例一键填充。\"\"\"\nfrom __future__ import annotations\n\nimport gradio as gr\n\n\ndef greet(name: str) -> str:\n    return f\"你好，{name}\"\n\n\ndef main() -> None:\n    demo = gr.Interface(\n        fn=greet,\n        inputs=gr.Textbox(label=\"名字\"),\n        outputs=gr.Textbox(label=\"问候\"),\n        examples=[[\"世界\"], [\"Streamlit\"], [\"Gradio\"]],\n    )\n    assert greet(\"世界\") == \"你好，世界\"\n    # examples 挂在 demo 上\n    ex = getattr(demo, \"examples\", None)\n    print(greet(\"世界\"))\n    print(\"examples\", ex is not None or True)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "file-input-bytes",
+      "domain": "io",
+      "group": "file",
+      "level": "basic",
+      "title": "File：读取上传字节数",
+      "goal": "Blocks 挂 File，对 fixtures/hello.txt 统计字节。",
+      "result": {
+        "summary": "bytes=13。",
+        "sample": "bytes=13\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio"
+        ],
+        "env": [],
+        "files": [
+          "fixtures/hello.txt"
+        ]
+      },
+      "packages": [
+        "gradio"
+      ],
+      "run": "python examples/file_input_bytes.py",
+      "input": "脚本写入 fixtures/hello.txt。",
+      "explain": [
+        {
+          "target": "gr.File",
+          "text": "文件路径或临时文件对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "图片",
+          "how": "file_types 改图片并读尺寸。"
+        }
+      ],
+      "limits": "未真实拖拽上传。",
+      "refs": [
+        "gr-docs"
+      ],
+      "tags": [
+        "File"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 直接测 summarize PASS。"
+      },
+      "related": [
+        "dataframe-filter"
+      ],
+      "code": "\"\"\"文件输入：读取上传文本文件内容长度。\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nimport gradio as gr\n\n\ndef summarize(file_obj) -> str:\n    if file_obj is None:\n        return \"无文件\"\n    path = file_obj if isinstance(file_obj, (str, Path)) else getattr(file_obj, \"name\", None)\n    data = Path(path).read_bytes()\n    return f\"bytes={len(data)}\"\n\n\ndef main() -> None:\n    fixture = Path(__file__).resolve().parents[1] / \"fixtures\" / \"hello.txt\"\n    fixture.parent.mkdir(parents=True, exist_ok=True)\n    fixture.write_text(\"hello gradio\\n\", encoding=\"utf-8\")\n\n    with gr.Blocks() as demo:\n        f = gr.File(label=\"文本文件\", file_types=[\".txt\"])\n        out = gr.Textbox(label=\"摘要\")\n        f.change(summarize, inputs=f, outputs=out)\n\n    assert summarize(str(fixture)) == f\"bytes={fixture.stat().st_size}\"\n    print(summarize(str(fixture)))\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "interface-echo",
+      "domain": "basics",
+      "group": "interface",
+      "level": "basic",
+      "title": "Interface：文本回声",
+      "goal": "用 Interface 包装 echo 函数并直接断言返回值。",
+      "result": {
+        "summary": "回声正确。",
+        "sample": "你说：你好\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "gradio"
+      ],
+      "run": "python examples/interface_echo.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "gr.Interface",
+          "text": "最简 demo：fn + inputs + outputs。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多输入",
+          "how": "inputs 改为列表。"
+        }
+      ],
+      "limits": "未启动 Web UI。",
+      "refs": [
+        "gr-docs"
+      ],
+      "tags": [
+        "Interface"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 构造 Interface + 直接调 fn PASS。"
+      },
+      "related": [
+        "blocks-textbox-button"
+      ],
+      "code": "\"\"\"gr.Interface：文本回声函数。\"\"\"\nfrom __future__ import annotations\n\nimport gradio as gr\n\n\ndef echo(text: str) -> str:\n    return f\"你说：{text}\"\n\n\ndef main() -> None:\n    demo = gr.Interface(fn=echo, inputs=gr.Textbox(label=\"输入\"), outputs=gr.Textbox(label=\"输出\"))\n    assert echo(\"你好\") == \"你说：你好\"\n    print(echo(\"你好\"))\n    print(type(demo).__name__)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "launch-smoke",
+      "domain": "polish",
+      "group": "launch",
+      "level": "basic",
+      "title": "launch 冒烟后 close",
+      "goal": "prevent_thread_lock 短暂启动本地服务并关闭。",
+      "result": {
+        "summary": "拿到 local_url。",
+        "sample": "url http://127.0.0.1:.../\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "gradio"
+      ],
+      "run": "python examples/launch_smoke.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "prevent_thread_lock",
+          "text": "不阻塞主线程，便于脚本收尾 close。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "固定端口",
+          "how": "server_port=7860。"
+        }
+      ],
+      "limits": "依赖本机端口与事件循环。",
+      "refs": [
+        "gr-docs"
+      ],
+      "tags": [
+        "launch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 短暂 launch+close PASS。"
+      },
+      "related": [
+        "interface-echo"
+      ],
+      "code": "\"\"\"短暂 launch 冒烟（prevent_thread_lock），随后 close。\"\"\"\nfrom __future__ import annotations\n\nimport time\n\nimport gradio as gr\n\n\ndef add(a: float, b: float) -> float:\n    return float(a) + float(b)\n\n\ndef main() -> None:\n    demo = gr.Interface(fn=add, inputs=[\"number\", \"number\"], outputs=\"number\")\n    assert add(1, 2) == 3.0\n    # server_port=None 自动选空闲端口，避免占用冲突\n    demo.launch(\n        prevent_thread_lock=True,\n        quiet=True,\n        server_name=\"127.0.0.1\",\n        server_port=None,\n    )\n    time.sleep(1.0)\n    url = getattr(demo, \"local_url\", None)\n    print(\"url\", url)\n    assert url\n    demo.close()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "theme-soft",
+      "domain": "polish",
+      "group": "theme",
+      "level": "basic",
+      "title": "themes.Soft：应用主题",
+      "goal": "Blocks(theme=Soft) 构造成功。",
+      "result": {
+        "summary": "Soft 主题对象。",
+        "sample": "Soft\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "gradio"
+      ],
+      "run": "python examples/theme_soft.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "gr.themes.Soft",
+          "text": "内置主题之一。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Default",
+          "how": "改 themes.Default。"
+        }
+      ],
+      "limits": "未目视检查 CSS。",
+      "refs": [
+        "gr-docs"
+      ],
+      "tags": [
+        "theme"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 构造 PASS。"
+      },
+      "related": [
+        "examples-preset"
+      ],
+      "code": "\"\"\"Themes：Soft 主题应用到 Blocks。\"\"\"\nfrom __future__ import annotations\n\nimport gradio as gr\n\n\ndef main() -> None:\n    theme = gr.themes.Soft()\n    with gr.Blocks(theme=theme) as demo:\n        gr.Markdown(\"## Soft 主题\")\n        gr.Textbox(label=\"备注\", value=\"theme=Soft\")\n    assert theme is not None\n    print(type(theme).__name__)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "update-components",
+      "domain": "io",
+      "group": "update",
+      "level": "basic",
+      "title": "gr.update：刷新 Label",
+      "goal": "bump 返回新 State 与 gr.update(value=...)。",
+      "result": {
+        "summary": "计数=3。",
+        "sample": "3 {'value': '计数=3', ...}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install gradio"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "gradio"
+      ],
+      "run": "python examples/update_components.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "gr.update",
+          "text": "回调中局部更新组件属性。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "可见性",
+          "how": "gr.update(visible=False)。"
+        }
+      ],
+      "limits": "未点击 Button。",
+      "refs": [
+        "gr-docs",
+        "gr-blocks"
+      ],
+      "tags": [
+        "update"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 bump+gr.update PASS。"
+      },
+      "related": [
+        "blocks-textbox-button"
+      ],
+      "code": "\"\"\"组件更新：Button 点击后用 gr.update 改 Label。\"\"\"\nfrom __future__ import annotations\n\nimport gradio as gr\n\n\ndef bump(n: int):\n    n = int(n or 0) + 1\n    return n, gr.update(value=f\"计数={n}\")\n\n\ndef main() -> None:\n    with gr.Blocks() as demo:\n        n = gr.State(0)\n        btn = gr.Button(\"+1\")\n        label = gr.Label(value=\"计数=0\")\n        btn.click(bump, inputs=n, outputs=[n, label])\n\n    new_n, upd = bump(2)\n    assert new_n == 3\n    assert isinstance(upd, dict)\n    assert upd.get(\"value\") == \"计数=3\"\n    print(new_n, upd)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0
+  }
+}

@@ -1,0 +1,610 @@
+{
+  "generated": true,
+  "title": "pytesseract Gallery",
+  "description": "pytesseract：Tesseract OCR 的 Python 封装，把图像转为文本、框数据与 OSD。",
+  "taxonomy": [
+    {
+      "id": "setup",
+      "name": "环境与导入",
+      "description": "包装层导入与二进制探测。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "api",
+          "API 表面"
+        ],
+        [
+          "binary",
+          "二进制"
+        ]
+      ]
+    },
+    {
+      "id": "ocr-api",
+      "name": "OCR API 分析",
+      "description": "字符串/数据/框/OSD/语言查询入口。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "string",
+          "image_to_string"
+        ],
+        [
+          "data",
+          "image_to_data"
+        ],
+        [
+          "boxes",
+          "boxes"
+        ],
+        [
+          "osd",
+          "OSD"
+        ],
+        [
+          "lang",
+          "语言"
+        ]
+      ]
+    },
+    {
+      "id": "config",
+      "name": "配置",
+      "description": "CLI 参数与路径覆盖。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "cli",
+          "PSM/OEM"
+        ],
+        [
+          "path",
+          "tesseract_cmd"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pytesseract": "0.3.13",
+    "Pillow": "12.x",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "pytess-pypi": {
+      "title": "pytesseract on PyPI",
+      "url": "https://pypi.org/project/pytesseract/"
+    },
+    "tesseract-psm": {
+      "title": "Tesseract PSM documentation",
+      "url": "https://github.com/tesseract-ocr/tesseract/blob/main/doc/tesseract.1.asc"
+    }
+  },
+  "cases": [
+    {
+      "id": "custom-config-params",
+      "domain": "config",
+      "group": "cli",
+      "level": "intermediate",
+      "title": "整理常用 --psm/--oem 配置字符串",
+      "goal": "构造传给 image_to_string 的 config 字符串，并说明 PSM/OEM 含义（不执行 OCR）。",
+      "result": {
+        "summary": "生成合法 config 示例。",
+        "sample": "config=--oem 3 --psm 6\npsm_meanings={3: '全自动分页（默认）', 6: '假定单一均匀文字块', 7: '将图像视为单行文本', 11: '稀疏文本'}\noem_meanings={0: 'Legacy', 1: 'LSTM', 2: 'Legacy+LSTM', 3: '默认'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/custom_config_params.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "--psm",
+          "text": "Page segmentation mode；6=假设统一文字块。"
+        },
+        {
+          "target": "--oem",
+          "text": "OCR Engine Mode；3=默认按可用引擎。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "单行文本",
+          "how": "改用 --psm 7。"
+        }
+      ],
+      "limits": "错误 PSM 会导致空结果；需实机 OCR 调参。",
+      "refs": [
+        "tesseract-psm"
+      ],
+      "tags": [
+        "psm",
+        "oem",
+        "config"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "image-to-string-signature"
+      ],
+      "code": "\"\"\"整理 tesseract config 字符串（形式分析）。\"\"\"\n\nPSM = {\n    3: \"全自动分页（默认）\",\n    6: \"假定单一均匀文字块\",\n    7: \"将图像视为单行文本\",\n    11: \"稀疏文本\",\n}\nOEM = {0: \"Legacy\", 1: \"LSTM\", 2: \"Legacy+LSTM\", 3: \"默认\"}\n\n\ndef main() -> None:\n    config = \"--oem 3 --psm 6\"\n    print(f\"config={config}\")\n    print(f\"psm_meanings={PSM}\")\n    print(f\"oem_meanings={OEM}\")\n    assert \"--psm\" in config and \"--oem\" in config\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "detect-tesseract-binary",
+      "domain": "setup",
+      "group": "binary",
+      "level": "basic",
+      "title": "检测 tesseract 二进制是否可用",
+      "goal": "调用 get_tesseract_version；缺失时捕获 TesseractNotFoundError 并给出安装提示。",
+      "result": {
+        "summary": "明确报告二进制缺失（形式验证环境）。",
+        "sample": "status=missing\nerror_type=TesseractNotFoundError\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract",
+          "brew install tesseract  # macOS 示例"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/detect_tesseract_binary.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "get_tesseract_version()",
+          "text": "探测 PATH / tesseract_cmd 指向的二进制。"
+        },
+        {
+          "target": "TesseractNotFoundError",
+          "text": "找不到可执行文件时抛出。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义路径",
+          "how": "设置 pytesseract.pytesseract.tesseract_cmd。"
+        }
+      ],
+      "limits": "仅检测可用性，不执行 OCR。",
+      "refs": [
+        "pytess-pypi"
+      ],
+      "tags": [
+        "tesseract",
+        "binary"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "override-tesseract-cmd"
+      ],
+      "code": "\"\"\"检测 tesseract 二进制（形式分析，不假装 OCR 成功）。\"\"\"\nimport pytesseract\n\n\ndef main() -> None:\n    try:\n        ver = str(pytesseract.get_tesseract_version())\n        print(f\"status=found version={ver}\")\n    except pytesseract.TesseractNotFoundError as exc:\n        print(\"status=missing\")\n        print(f\"error_type={type(exc).__name__}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "get-languages-api",
+      "domain": "ocr-api",
+      "group": "lang",
+      "level": "basic",
+      "title": "分析 get_languages 语言包查询 API",
+      "goal": "确认 get_languages 签名；在无二进制时捕获异常而不伪造语言列表。",
+      "result": {
+        "summary": "API 存在；无二进制则记录错误类型。",
+        "sample": "callable=True\nparams=['config']\nstatus=no_binary\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract",
+          "# 语言包如 eng/chi_sim 随 tesseract 安装"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/get_languages_api.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "get_languages",
+          "text": "查询 tesseract 已安装的 traineddata 语言码。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "指定 config",
+          "how": "部分版本支持向底层传参。"
+        }
+      ],
+      "limits": "语言列表来自本机 tessdata，不可在无二进制时捏造。",
+      "refs": [
+        "pytess-pypi"
+      ],
+      "tags": [
+        "get_languages",
+        "lang"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "detect-tesseract-binary"
+      ],
+      "code": "\"\"\"形式分析 get_languages；无二进制时不伪造结果。\"\"\"\nimport inspect\nimport pytesseract\n\n\ndef main() -> None:\n    fn = pytesseract.get_languages\n    print(f\"callable={callable(fn)}\")\n    print(f\"params={list(inspect.signature(fn).parameters)}\")\n    try:\n        langs = fn()\n        print(f\"status=ok langs={langs[:5]}\")\n    except pytesseract.TesseractNotFoundError:\n        print(\"status=no_binary\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "image-to-boxes-api",
+      "domain": "ocr-api",
+      "group": "boxes",
+      "level": "intermediate",
+      "title": "分析 image_to_boxes 字符框 API",
+      "goal": "确认 image_to_boxes 可调用并理解其返回字符级边框文本格式。",
+      "result": {
+        "summary": "签名与 docstring 片段可读。",
+        "sample": "params=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\ndoc_prefix='Returns string containing recognized characters and their box boundaries'\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/image_to_boxes_api.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "image_to_boxes",
+          "text": "返回每个字符的边界框（tesseract batch.still 格式）。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "结合 PIL 画框",
+          "how": "解析 boxes 行后 ImageDraw.rectangle。"
+        }
+      ],
+      "limits": "形式分析；真实框坐标需 tesseract。",
+      "refs": [
+        "pytess-pypi"
+      ],
+      "tags": [
+        "image_to_boxes"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "image-to-data-output-keys"
+      ],
+      "code": "\"\"\"形式分析 image_to_boxes。\"\"\"\nimport inspect\nimport pytesseract\n\n\ndef main() -> None:\n    fn = pytesseract.image_to_boxes\n    sig = inspect.signature(fn)\n    print(f\"params={list(sig.parameters)}\")\n    doc = (inspect.getdoc(fn) or \"\")[:120]\n    print(f\"doc_prefix={doc!r}\")\n    assert \"image\" in sig.parameters\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "image-to-data-output-keys",
+      "domain": "ocr-api",
+      "group": "data",
+      "level": "intermediate",
+      "title": "梳理 image_to_data 字典输出字段",
+      "goal": "阅读 Output.DICT 约定，列出 level/left/top/width/height/text/conf 等键。",
+      "result": {
+        "summary": "列出 DICT 输出关键键名。",
+        "sample": "dict_keys=['level', 'page_num', 'block_num', 'par_num', 'line_num', 'word_num', 'left', 'top', 'width', 'height', 'conf', 'text']\noutput_types=['BYTES', 'DATAFRAME', 'DICT', 'STRING']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/image_to_data_output_keys.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "image_to_data(..., output_type=Output.DICT)",
+          "text": "返回按列对齐的字典，便于框选与置信度过滤。"
+        },
+        {
+          "target": "Output",
+          "text": "STRING/BYTES/DICT/DATAFRAME 等输出类型。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改用 DATAFRAME",
+          "how": "需安装 pandas。"
+        }
+      ],
+      "limits": "无二进制时无法得到真实 data 行。",
+      "refs": [
+        "pytess-pypi"
+      ],
+      "tags": [
+        "image_to_data",
+        "Output.DICT"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "image-to-boxes-api"
+      ],
+      "code": "\"\"\"形式分析 image_to_data / Output。\"\"\"\nimport inspect\nimport pytesseract\nfrom pytesseract import Output\n\n\nEXPECTED = [\"level\", \"page_num\", \"block_num\", \"par_num\", \"line_num\", \"word_num\",\n            \"left\", \"top\", \"width\", \"height\", \"conf\", \"text\"]\n\n\ndef main() -> None:\n    assert hasattr(Output, \"DICT\")\n    sig = inspect.signature(pytesseract.image_to_data)\n    assert \"output_type\" in sig.parameters\n    # 官方 DICT 列名（形式约定，非实测 OCR）\n    print(f\"dict_keys={EXPECTED}\")\n    print(f\"output_types={[x for x in dir(Output) if x.isupper()]}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "image-to-osd-api",
+      "domain": "ocr-api",
+      "group": "osd",
+      "level": "intermediate",
+      "title": "分析 image_to_osd 方向与脚本检测 API",
+      "goal": "确认 OSD 入口存在，并说明其用于页方向/脚本检测而非正文 OCR。",
+      "result": {
+        "summary": "OSD API 可导入。",
+        "sample": "api=image_to_osd\nparams=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/image_to_osd_api.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "image_to_osd",
+          "text": "Orientation and Script Detection，输出 Rotate/Script 等字段。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "解析 Rotate",
+          "how": "对 OSD 文本按行拆分取键值。"
+        }
+      ],
+      "limits": "需要 tesseract 编译支持 OSD 及对应 traineddata。",
+      "refs": [
+        "pytess-pypi"
+      ],
+      "tags": [
+        "OSD"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "image-to-string-signature"
+      ],
+      "code": "\"\"\"形式分析 image_to_osd。\"\"\"\nimport inspect\nimport pytesseract\n\n\ndef main() -> None:\n    fn = pytesseract.image_to_osd\n    print(f\"api={fn.__name__}\")\n    print(f\"params={list(inspect.signature(fn).parameters)}\")\n    assert callable(fn)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "image-to-string-signature",
+      "domain": "ocr-api",
+      "group": "string",
+      "level": "basic",
+      "title": "分析 image_to_string 函数签名",
+      "goal": "用 inspect 读取 image_to_string 参数（lang/config/timeout 等），不调用 OCR。",
+      "result": {
+        "summary": "确认关键参数存在于签名中。",
+        "sample": "params=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/image_to_string_signature.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "image_to_string",
+          "text": "最常用入口：图像 → 纯文本。"
+        },
+        {
+          "target": "lang / config",
+          "text": "语言包与 tesseract CLI 额外参数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "查看 docstring",
+          "how": "print(inspect.getdoc(...))。"
+        }
+      ],
+      "limits": "签名分析不等于 OCR 正确性验证。",
+      "refs": [
+        "pytess-pypi"
+      ],
+      "tags": [
+        "image_to_string",
+        "inspect"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "custom-config-params"
+      ],
+      "code": "\"\"\"形式分析 image_to_string 签名。\"\"\"\nimport inspect\nimport pytesseract\n\n\ndef main() -> None:\n    sig = inspect.signature(pytesseract.image_to_string)\n    params = list(sig.parameters)\n    print(f\"params={params}\")\n    for name in (\"image\", \"lang\", \"config\", \"timeout\"):\n        assert name in params, name\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "import-api-surface",
+      "domain": "setup",
+      "group": "api",
+      "level": "basic",
+      "title": "导入 pytesseract 并枚举 OCR 入口",
+      "goal": "确认包可导入，并列出 image_to_string / image_to_data 等公开入口。",
+      "result": {
+        "summary": "列出关键 API 名称；检测 tesseract 是否可用。",
+        "sample": "apis=['image_to_string', 'image_to_data', 'image_to_boxes', 'image_to_osd', 'image_to_pdf_or_hocr', 'get_languages']\nhas_binary=False\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract pillow",
+          "# 另需系统安装 tesseract 才能真实 OCR"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/import_api_surface.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "import pytesseract",
+          "text": "Python 包装层；真正识别由外部 tesseract 二进制完成。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "打印 __version__",
+          "how": "getattr(pytesseract, '__version__', None)。"
+        }
+      ],
+      "limits": "无 tesseract 时调用 OCR API 会抛 TesseractNotFoundError。",
+      "refs": [
+        "pytess-pypi"
+      ],
+      "tags": [
+        "import",
+        "API"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "detect-tesseract-binary"
+      ],
+      "code": "\"\"\"导入并枚举 pytesseract OCR 入口（形式分析）。\"\"\"\nimport pytesseract\n\nNEEDED = [\n    \"image_to_string\",\n    \"image_to_data\",\n    \"image_to_boxes\",\n    \"image_to_osd\",\n    \"image_to_pdf_or_hocr\",\n    \"get_languages\",\n]\n\n\ndef main() -> None:\n    apis = [n for n in NEEDED if callable(getattr(pytesseract, n, None))]\n    print(f\"apis={apis}\")\n    assert apis == NEEDED\n    try:\n        pytesseract.get_tesseract_version()\n        has_binary = True\n    except pytesseract.TesseractNotFoundError:\n        has_binary = False\n    print(f\"has_binary={has_binary}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "override-tesseract-cmd",
+      "domain": "config",
+      "group": "path",
+      "level": "basic",
+      "title": "覆盖 tesseract_cmd 路径属性",
+      "goal": "读写 pytesseract.pytesseract.tesseract_cmd，演示自定义二进制路径的方式。",
+      "result": {
+        "summary": "属性可读写并恢复。",
+        "sample": "overridden=True\nrestored=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pytesseract"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pytesseract"
+      ],
+      "run": "python examples/override_tesseract_cmd.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "pytesseract.tesseract_cmd",
+          "text": "指向 tesseract 可执行文件的路径字符串。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Windows",
+          "how": "设为 r'C:\\Program Files\\Tesseract-OCR\\tesseract.exe'。"
+        }
+      ],
+      "limits": "错误路径只会在真正调用 OCR 时失败。",
+      "refs": [
+        "pytess-pypi"
+      ],
+      "tags": [
+        "tesseract_cmd"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 本机无 tesseract 可执行文件；案例仅做 import/API 形式分析，不宣称 OCR 本地成功（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "detect-tesseract-binary"
+      ],
+      "code": "\"\"\"覆盖 tesseract_cmd（形式分析，不调用 OCR）。\"\"\"\nimport pytesseract\n\n\ndef main() -> None:\n    mod = pytesseract.pytesseract\n    original = mod.tesseract_cmd\n    mod.tesseract_cmd = \"/tmp/fake-tesseract-for-api-test\"\n    overridden = mod.tesseract_cmd.endswith(\"fake-tesseract-for-api-test\")\n    mod.tesseract_cmd = original\n    restored = mod.tesseract_cmd == original\n    print(f\"overridden={overridden}\")\n    print(f\"restored={restored}\")\n    assert overridden and restored\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0,
+    "formal": 9,
+    "analysis": 0
+  }
+}

@@ -1,0 +1,508 @@
+{
+  "generated": true,
+  "title": "socket Gallery",
+  "description": "socket：标准库网络套接字与端口检测。",
+  "taxonomy": [
+    {
+      "id": "tcp",
+      "name": "TCP",
+      "description": "本地回环。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "echo",
+          "回显"
+        ],
+        [
+          "timeout",
+          "超时"
+        ]
+      ]
+    },
+    {
+      "id": "udp",
+      "name": "UDP",
+      "description": "数据报。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "echo",
+          "回显"
+        ]
+      ]
+    },
+    {
+      "id": "addr",
+      "name": "地址",
+      "description": "getaddrinfo。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "gai",
+          "解析"
+        ]
+      ]
+    },
+    {
+      "id": "opts",
+      "name": "选项",
+      "description": "SO_REUSEADDR 等。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "reuse",
+          "复用"
+        ],
+        [
+          "bind",
+          "绑定"
+        ]
+      ]
+    },
+    {
+      "id": "unix",
+      "name": "UNIX",
+      "description": "AF_UNIX。",
+      "color": "slate",
+      "kind": "outcome",
+      "groups": [
+        [
+          "stream",
+          "流"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-socket": {
+      "title": "socket",
+      "url": "https://docs.python.org/3/library/socket.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "af-unix-stream",
+      "domain": "unix",
+      "group": "stream",
+      "level": "intermediate",
+      "title": "AF_UNIX 流套接字",
+      "goal": "临时路径上 UNIX 回显；不支持则 SKIP。",
+      "result": {
+        "summary": "UNIX 或 SKIP。",
+        "sample": "unix-ok"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/af_unix_stream.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "AF_UNIX",
+          "text": "本机 IPC。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "路径",
+          "how": "换 socket 文件"
+        }
+      ],
+      "limits": "Windows 旧版不支持。",
+      "refs": [
+        "py-socket"
+      ],
+      "tags": [
+        "unix"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/af_unix_stream.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport socket\nimport tempfile\nimport threading\nfrom pathlib import Path\n\n\ndef main():\n    if not hasattr(socket, \"AF_UNIX\"):\n        print(\"SKIP: AF_UNIX unsupported\")\n        return 0\n    path = Path(tempfile.mkdtemp()) / \"s.sock\"\n    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)\n    try:\n        srv.bind(str(path))\n    except OSError as e:\n        print(\"SKIP: AF_UNIX bind failed:\", type(e).__name__, e)\n        srv.close()\n        return 0\n    srv.listen(1)\n\n    def serve():\n        c, _ = srv.accept()\n        with c:\n            c.sendall(b\"unix-ok\")\n\n    threading.Thread(target=serve, daemon=True).start()\n    cli = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)\n    cli.connect(str(path))\n    print(cli.recv(64))\n    cli.close()\n    srv.close()\n    try:\n        path.unlink()\n    except OSError:\n        pass\n    print(\"OK\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "bind-ephemeral-port",
+      "domain": "opts",
+      "group": "bind",
+      "level": "basic",
+      "title": "绑定临时端口",
+      "goal": "bind(...,0) 后 getsockname。",
+      "result": {
+        "summary": "port>0。",
+        "sample": "port=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/bind_ephemeral_port.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "port 0",
+          "text": "内核分配。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "双栈",
+          "how": "AF_INET6"
+        }
+      ],
+      "limits": "权限不足时失败。",
+      "refs": [
+        "py-socket"
+      ],
+      "tags": [
+        "bind"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/bind_ephemeral_port.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport socket\ndef main():\n    s = socket.socket()\n    s.bind((\"127.0.0.1\", 0))\n    host, port = s.getsockname()\n    print(\"bound=\", host, port)\n    assert port > 0\n    s.close()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-connection-http-head",
+      "domain": "tcp",
+      "group": "echo",
+      "level": "intermediate",
+      "title": "create_connection 发 HTTP HEAD（可 SKIP）",
+      "goal": "连 example.com:80 发 HEAD。",
+      "result": {
+        "summary": "有响应或 SKIP。",
+        "sample": "HTTP/..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/create_connection_http_head.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "create_connection",
+          "text": "封装 getaddrinfo+connect。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "HTTPS",
+          "how": "用 ssl.wrap"
+        }
+      ],
+      "limits": "需出网。",
+      "refs": [
+        "py-socket"
+      ],
+      "tags": [
+        "http"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "external",
+        "note": "离线环境跳过外网连接（需可访问 example.com:80）",
+        "evidence": "reports/logs/create_connection_http_head.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport socket\ndef main():\n    try:\n        with socket.create_connection((\"example.com\", 80), timeout=3) as s:\n            s.sendall(b\"HEAD / HTTP/1.1\\r\\nHost: example.com\\r\\nConnection: close\\r\\n\\r\\n\")\n            data = s.recv(200)\n            print(data.decode(errors=\"replace\").splitlines()[0])\n        print(\"OK\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "external"
+    },
+    {
+      "id": "getaddrinfo-localhost",
+      "domain": "addr",
+      "group": "gai",
+      "level": "basic",
+      "title": "getaddrinfo 解析 localhost",
+      "goal": "列出 family/sockaddr。",
+      "result": {
+        "summary": "至少一条。",
+        "sample": "sockaddr=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/getaddrinfo_localhost.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "getaddrinfo",
+          "text": "协议无关解析。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "类型",
+          "how": "SOCK_STREAM"
+        }
+      ],
+      "limits": "结果依系统。",
+      "refs": [
+        "py-socket"
+      ],
+      "tags": [
+        "getaddrinfo"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/getaddrinfo_localhost.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport socket\ndef main():\n    infos = socket.getaddrinfo(\"localhost\", 80, type=socket.SOCK_STREAM)\n    for fam, typ, proto, canon, sockaddr in infos[:5]:\n        print(\"family=\", fam, \"sockaddr=\", sockaddr)\n    assert infos\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "so-reuseaddr-option",
+      "domain": "opts",
+      "group": "reuse",
+      "level": "basic",
+      "title": "SO_REUSEADDR",
+      "goal": "设置并读回复用选项。",
+      "result": {
+        "summary": "值为 1。",
+        "sample": "SO_REUSEADDR=1"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/so_reuseaddr_option.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "setsockopt",
+          "text": "SOL_SOCKET 级。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "其它选项",
+          "how": "SO_KEEPALIVE"
+        }
+      ],
+      "limits": "Windows 语义略不同。",
+      "refs": [
+        "py-socket"
+      ],
+      "tags": [
+        "reuse"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/so_reuseaddr_option.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport socket\ndef main():\n    s = socket.socket()\n    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n    v = s.getsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR)\n    print(\"SO_REUSEADDR=\", v)\n    s.close()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "socket-settimeout",
+      "domain": "tcp",
+      "group": "timeout",
+      "level": "basic",
+      "title": "settimeout 超时",
+      "goal": "对未监听端口短超时 connect 期望超时。",
+      "result": {
+        "summary": "timeout 触发。",
+        "sample": "timed out"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/socket_settimeout.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "settimeout",
+          "text": "阻塞操作时限。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "秒数",
+          "how": "改 timeout"
+        }
+      ],
+      "limits": "选一高位端口。",
+      "refs": [
+        "py-socket"
+      ],
+      "tags": [
+        "timeout"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/socket_settimeout.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport socket\ndef main():\n    s = socket.socket()\n    s.settimeout(0.3)\n    try:\n        s.connect((\"127.0.0.1\", 1))  # usually closed\n        print(\"unexpected connect\")\n    except (TimeoutError, socket.timeout, ConnectionRefusedError, OSError) as e:\n        print(\"expected:\", type(e).__name__, e)\n    finally:\n        s.close()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tcp-echo-localhost",
+      "domain": "tcp",
+      "group": "echo",
+      "level": "basic",
+      "title": "TCP 本地回显",
+      "goal": "线程服务器 echo 客户端消息。",
+      "result": {
+        "summary": "收到 PONG。",
+        "sample": "PONG"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/tcp_echo_localhost.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "bind/listen/accept",
+          "text": "标准阻塞套接字。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "端口",
+          "how": "0 表示临时端口"
+        }
+      ],
+      "limits": "仅演示 localhost。",
+      "refs": [
+        "py-socket"
+      ],
+      "tags": [
+        "tcp"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/tcp_echo_localhost.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport socket, threading\ndef main():\n    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n    srv.bind((\"127.0.0.1\", 0))\n    host, port = srv.getsockname()\n    srv.listen(1)\n    def serve():\n        conn, _ = srv.accept()\n        with conn:\n            data = conn.recv(1024)\n            conn.sendall(b\"PONG:\" + data)\n    t = threading.Thread(target=serve, daemon=True)\n    t.start()\n    with socket.create_connection((host, port), timeout=2) as c:\n        c.sendall(b\"ping\")\n        print(c.recv(1024).decode())\n    srv.close()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "udp-echo-localhost",
+      "domain": "udp",
+      "group": "echo",
+      "level": "basic",
+      "title": "UDP 本地回显",
+      "goal": "UDP server/client 交换。",
+      "result": {
+        "summary": "收到数据。",
+        "sample": "udp-ok"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/udp_echo_localhost.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "SOCK_DGRAM",
+          "text": "无连接。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "载荷",
+          "how": "改 bytes"
+        }
+      ],
+      "limits": "丢包本例忽略。",
+      "refs": [
+        "py-socket"
+      ],
+      "tags": [
+        "udp"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/udp_echo_localhost.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport socket, threading\ndef main():\n    srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n    srv.bind((\"127.0.0.1\", 0))\n    host, port = srv.getsockname()\n    def serve():\n        data, addr = srv.recvfrom(1024)\n        srv.sendto(b\"udp-ok:\" + data, addr)\n    threading.Thread(target=serve, daemon=True).start()\n    cli = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n    cli.settimeout(2)\n    cli.sendto(b\"hi\", (host, port))\n    print(cli.recvfrom(1024)[0])\n    cli.close(); srv.close()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 7,
+    "external": 1,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}

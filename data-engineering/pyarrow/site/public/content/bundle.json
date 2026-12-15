@@ -1,0 +1,515 @@
+{
+  "generated": true,
+  "title": "pyarrow Gallery",
+  "description": "pyarrow：Apache Arrow 内存表、Parquet/Feather/CSV 与 compute 过滤。",
+  "taxonomy": [
+    {
+      "id": "table",
+      "name": "表与 Schema",
+      "description": "构造 Table、查看 schema、类型转换。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "build",
+          "构造"
+        ],
+        [
+          "schema",
+          "Schema"
+        ]
+      ]
+    },
+    {
+      "id": "io",
+      "name": "列式文件",
+      "description": "Parquet / Feather / CSV。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "parquet",
+          "Parquet"
+        ],
+        [
+          "other",
+          "其他格式"
+        ]
+      ]
+    },
+    {
+      "id": "compute",
+      "name": "计算与过滤",
+      "description": "compute 表达式与筛选。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "filter",
+          "过滤"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "与 pandas 互转。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "pandas",
+          "pandas 互转"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pyarrow": "25.0.1",
+    "pandas": "2.3.3",
+    "python": "3.10.13"
+  },
+  "refs": {
+    "pa-docs": {
+      "title": "PyArrow 文档",
+      "url": "https://arrow.apache.org/docs/python/"
+    },
+    "pa-parquet": {
+      "title": "Parquet",
+      "url": "https://arrow.apache.org/docs/python/parquet.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "compute-filter",
+      "domain": "compute",
+      "group": "filter",
+      "level": "standard",
+      "title": "compute.filter 按条件筛行",
+      "goal": "保留 qty>=2 的行。",
+      "result": {
+        "summary": "剩 2 行。",
+        "sample": "num_rows=2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyarrow>=14"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyarrow"
+      ],
+      "run": "python examples/compute_filter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "pc.greater_equal",
+          "text": "列表达式比较。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "and",
+          "how": "pc.and_ 组合条件。"
+        }
+      ],
+      "limits": "null 比较语义需注意。",
+      "refs": [
+        "pa-docs"
+      ],
+      "tags": [
+        "compute",
+        "filter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import pyarrow as pa\nimport pyarrow.compute as pc\ndef main() -> None:\n    t = pa.table({\"sku\": [\"A\", \"B\", \"A\"], \"qty\": [2, 1, 5]})\n    out = t.filter(pc.greater_equal(t[\"qty\"], 2)); print(out)\n    assert out.num_rows == 2; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "csv-write-read",
+      "domain": "io",
+      "group": "other",
+      "level": "standard",
+      "title": "Arrow CSV 写入与读入",
+      "goal": "csv.write_csv / read_csv 往返。",
+      "result": {
+        "summary": "读回两行。",
+        "sample": "rows=2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyarrow>=14"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyarrow"
+      ],
+      "run": "python examples/csv_write_read.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "csv.read_csv",
+          "text": "流式解析为 Table。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "分隔符",
+          "how": "WriteOptions/ParseOptions。"
+        }
+      ],
+      "limits": "类型推断可能偏保守。",
+      "refs": [
+        "pa-docs"
+      ],
+      "tags": [
+        "csv"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport pyarrow as pa\nimport pyarrow.csv as pacsv\ndef main() -> None:\n    path = Path(\"_tmp_a.csv\"); t = pa.table({\"id\": [1, 2], \"sku\": [\"A\", \"B\"]})\n    pacsv.write_csv(t, path); back = pacsv.read_csv(path); path.unlink(missing_ok=True)\n    print(back); assert back.num_rows == 2; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dataset-parquet-scan",
+      "domain": "io",
+      "group": "parquet",
+      "level": "advanced",
+      "title": "dataset 扫描目录中的 Parquet",
+      "goal": "写两个 parquet 分片，用 dataset 扫描合计行数。",
+      "result": {
+        "summary": "合计 3 行。",
+        "sample": "rows=3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyarrow>=14"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyarrow"
+      ],
+      "run": "python examples/dataset_parquet_scan.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ds.dataset",
+          "text": "统一扫描多文件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "过滤",
+          "how": "to_table(filter=...) 。"
+        }
+      ],
+      "limits": "分区发现依赖目录约定。",
+      "refs": [
+        "pa-parquet"
+      ],
+      "tags": [
+        "dataset"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport shutil\nimport pyarrow as pa\nimport pyarrow.parquet as pq\nimport pyarrow.dataset as ds\ndef main() -> None:\n    root = Path(\"_tmp_ds\"); \n    if root.exists(): shutil.rmtree(root)\n    root.mkdir()\n    pq.write_table(pa.table({\"id\": [1, 2]}), root / \"a.parquet\")\n    pq.write_table(pa.table({\"id\": [3]}), root / \"b.parquet\")\n    table = ds.dataset(str(root), format=\"parquet\").to_table()\n    shutil.rmtree(root)\n    print(table); assert table.num_rows == 3; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "feather-roundtrip",
+      "domain": "io",
+      "group": "other",
+      "level": "basic",
+      "title": "Feather 往返读写",
+      "goal": "write_feather / read_feather 保持数据。",
+      "result": {
+        "summary": "往返成功。",
+        "sample": "num_rows=2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyarrow>=14"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyarrow"
+      ],
+      "run": "python examples/feather_roundtrip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "feather",
+          "text": "适合快速本地交换的 Arrow IPC 文件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "压缩",
+          "how": "compression='lz4'。"
+        }
+      ],
+      "limits": "跨语言优先 Parquet。",
+      "refs": [
+        "pa-docs"
+      ],
+      "tags": [
+        "feather"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport pyarrow as pa\nimport pyarrow.feather as feather\ndef main() -> None:\n    path = Path(\"_tmp_t.feather\"); t = pa.table({\"name\": [\"a\", \"b\"], \"n\": [1, 2]})\n    feather.write_feather(t, path); back = feather.read_table(path); path.unlink(missing_ok=True)\n    assert back.num_rows == 2 and back.column(\"n\").to_pylist() == [1, 2]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parquet-roundtrip",
+      "domain": "io",
+      "group": "parquet",
+      "level": "basic",
+      "title": "Parquet 写入再读回",
+      "goal": "write_table / read_table 往返相等。",
+      "result": {
+        "summary": "往返 Table 相等。",
+        "sample": "equal=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyarrow>=14"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyarrow"
+      ],
+      "run": "python examples/parquet_roundtrip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "pq.write_table",
+          "text": "列式压缩存储。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "压缩",
+          "how": "compression='zstd'。"
+        }
+      ],
+      "limits": "嵌套类型需匹配 reader。",
+      "refs": [
+        "pa-parquet"
+      ],
+      "tags": [
+        "parquet"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport pyarrow as pa\nimport pyarrow.parquet as pq\ndef main() -> None:\n    path = Path(\"_tmp_t.parquet\"); t = pa.table({\"id\": [1, 2], \"v\": [3.5, 4.5]})\n    pq.write_table(t, path); back = pq.read_table(path); path.unlink(missing_ok=True)\n    print(back); assert back.equals(t); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "schema-cast",
+      "domain": "table",
+      "group": "schema",
+      "level": "standard",
+      "title": "cast：把 qty 转为 float64",
+      "goal": "按目标 schema cast 列类型。",
+      "result": {
+        "summary": "qty 变为 float64。",
+        "sample": "qty: double\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyarrow>=14"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyarrow"
+      ],
+      "run": "python examples/schema_cast.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "cast",
+          "text": "按 Field 类型转换整列。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "字符串化",
+          "how": "cast 到 string。"
+        }
+      ],
+      "limits": "溢出/非法值会报错。",
+      "refs": [
+        "pa-docs"
+      ],
+      "tags": [
+        "cast",
+        "schema"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import pyarrow as pa\ndef main() -> None:\n    t = pa.table({\"qty\": [1, 2, 3]})\n    out = t.cast(pa.schema([(\"qty\", pa.float64())]))\n    print(out.schema); assert pa.types.is_float64(out.schema.field(\"qty\").type); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "table-from-arrays",
+      "domain": "table",
+      "group": "build",
+      "level": "basic",
+      "title": "用数组构造 Arrow Table",
+      "goal": "pa.table 构造三列并打印 nrows/schema。",
+      "result": {
+        "summary": "3 行表。",
+        "sample": "num_rows=3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyarrow>=14"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyarrow"
+      ],
+      "run": "python examples/table_from_arrays.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "pa.table",
+          "text": "列名映射到 Array/list。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加列",
+          "how": "增加 region 列。"
+        }
+      ],
+      "limits": "列长必须一致。",
+      "refs": [
+        "pa-docs"
+      ],
+      "tags": [
+        "Table"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import pyarrow as pa\ndef main() -> None:\n    t = pa.table({\"id\": [1, 2, 3], \"sku\": [\"A\", \"B\", \"A\"], \"qty\": [2, 1, 5]})\n    print(t); print(t.schema); assert t.num_rows == 3; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "to-pandas-roundtrip",
+      "domain": "common",
+      "group": "pandas",
+      "level": "basic",
+      "title": "Table ↔ pandas DataFrame 往返",
+      "goal": "to_pandas 再从 pandas 建 Table。",
+      "result": {
+        "summary": "往返列值一致。",
+        "sample": "[1,2]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyarrow>=14",
+          "pip install pandas>=2.0"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyarrow",
+        "pandas"
+      ],
+      "run": "python examples/to_pandas_roundtrip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "to_pandas",
+          "text": "零拷贝/转换到 DataFrame。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "类型",
+          "how": "types_mapper=pd.ArrowDtype。"
+        }
+      ],
+      "limits": "时区/分类类型需额外选项。",
+      "refs": [
+        "pa-docs"
+      ],
+      "tags": [
+        "pandas"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import pyarrow as pa\ndef main() -> None:\n    t = pa.table({\"id\": [1, 2], \"sku\": [\"A\", \"B\"]})\n    df = t.to_pandas(); back = pa.Table.from_pandas(df, preserve_index=False)\n    print(back); assert back.column(\"id\").to_pylist() == [1, 2]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 4,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

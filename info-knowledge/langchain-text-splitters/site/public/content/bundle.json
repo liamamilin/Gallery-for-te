@@ -1,0 +1,552 @@
+{
+  "generated": true,
+  "title": "langchain-text-splitters Gallery",
+  "description": "LangChain Text Splitters：按字符/语义规则切分长文档。",
+  "taxonomy": [
+    {
+      "id": "char",
+      "name": "字符切分",
+      "description": "Recursive / Character 切分。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "recursive",
+          "Recursive"
+        ],
+        [
+          "character",
+          "Character"
+        ]
+      ]
+    },
+    {
+      "id": "structure",
+      "name": "结构感知",
+      "description": "Markdown / HTML / JSON。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "markdown",
+          "Markdown"
+        ],
+        [
+          "html",
+          "HTML"
+        ],
+        [
+          "json",
+          "JSON"
+        ]
+      ]
+    },
+    {
+      "id": "code",
+      "name": "代码切分",
+      "description": "按语言分隔符。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "python",
+          "Python"
+        ],
+        [
+          "js",
+          "JavaScript"
+        ]
+      ]
+    },
+    {
+      "id": "docs",
+      "name": "Document 封装",
+      "description": "create_documents 与 metadata。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "documents",
+          "Document"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "langchain-text-splitters": "0.0.2+",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "lts-docs": {
+      "title": "Text splitters",
+      "url": "https://python.langchain.com/docs/how_to/#text-splitters"
+    }
+  },
+  "cases": [
+    {
+      "id": "character-separator-split",
+      "domain": "char",
+      "group": "character",
+      "level": "basic",
+      "title": "CharacterTextSplitter 按分隔符切开",
+      "goal": "指定 separator='\\n\\n'，按段落边界切分并限制块大小。",
+      "result": {
+        "summary": "按空行分成多块。",
+        "sample": "chunks=['第一段内容足够长用于演示。\n\n第二段内容同样足够长用于演示。']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install langchain-text-splitters"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langchain-text-splitters"
+      ],
+      "run": "python examples/character_separator_split.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "CharacterTextSplitter",
+          "text": "先按 separator 拆，再合并到 chunk_size。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "separator='。'",
+          "how": "按中文句号切。"
+        }
+      ],
+      "limits": "分隔符不在文本中时可能退化为硬切。",
+      "refs": [
+        "lts-docs"
+      ],
+      "tags": [
+        "CharacterTextSplitter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "recursive-char-split"
+      ],
+      "code": "\"\"\"CharacterTextSplitter 按分隔符。\"\"\"\nfrom langchain_text_splitters import CharacterTextSplitter\n\nTEXT = \"第一段内容足够长用于演示。\\n\\n第二段内容同样足够长用于演示。\"\n\n\ndef main() -> None:\n    splitter = CharacterTextSplitter(\n        separator=\"\\n\\n\", chunk_size=40, chunk_overlap=0\n    )\n    chunks = splitter.split_text(TEXT)\n    print(f\"chunks={chunks}\")\n    assert any(\"第一段\" in c for c in chunks)\n    assert any(\"第二段\" in c for c in chunks)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-documents-meta",
+      "domain": "docs",
+      "group": "documents",
+      "level": "basic",
+      "title": "create_documents 批量生成带 metadata 的 Document",
+      "goal": "对多篇原文调用 create_documents，附加 source 元数据。",
+      "result": {
+        "summary": "Document 列表含 page_content 与 metadata。",
+        "sample": "n_docs=4\nmeta0={'source': 'demo.md'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install langchain-text-splitters"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langchain-text-splitters"
+      ],
+      "run": "python examples/create_documents_meta.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "create_documents",
+          "text": "切分后包装为 Document 对象。"
+        },
+        {
+          "target": "metadatas",
+          "text": "与 texts 对齐的元数据列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 page 字段",
+          "how": "在 metadatas 中写入 page 号。"
+        }
+      ],
+      "limits": "Document 类型来自 langchain_core（传递依赖）。",
+      "refs": [
+        "lts-docs"
+      ],
+      "tags": [
+        "create_documents",
+        "Document"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "recursive-char-split"
+      ],
+      "code": "\"\"\"create_documents 附加 metadata。\"\"\"\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\nTEXTS = [\n    \"文档甲。\" + (\"内容\" * 30),\n    \"文档乙。\" + (\"内容\" * 30),\n]\n\n\ndef main() -> None:\n    splitter = RecursiveCharacterTextSplitter(chunk_size=40, chunk_overlap=0)\n    docs = splitter.create_documents(\n        TEXTS, metadatas=[{\"source\": \"demo.md\"}, {\"source\": \"demo.md\"}]\n    )\n    print(f\"n_docs={len(docs)}\")\n    print(f\"meta0={docs[0].metadata}\")\n    assert len(docs) >= 2\n    assert docs[0].metadata.get(\"source\") == \"demo.md\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "html-header-split",
+      "domain": "structure",
+      "group": "html",
+      "level": "intermediate",
+      "title": "按 HTML 标题标签切分页面正文",
+      "goal": "用 HTMLHeaderTextSplitter 按 h1/h2 切分 HTML 字符串。",
+      "result": {
+        "summary": "生成多块并带标题元数据。",
+        "sample": "n=2\n{'Header 1': '产品'} 介绍A\n{'Header 1': '产品', 'Header 2': '定价'} 介绍B\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install langchain-text-splitters"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langchain-text-splitters"
+      ],
+      "run": "python examples/html_header_split.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "HTMLHeaderTextSplitter",
+          "text": "按标题标签切分 HTML 内容。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加入 h3",
+          "how": "headers_to_split_on 增加 ('h3','Header 3')。"
+        }
+      ],
+      "limits": "复杂 DOM/脚本内容可能需先清洗。",
+      "refs": [
+        "lts-docs"
+      ],
+      "tags": [
+        "HTMLHeaderTextSplitter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "markdown-header-split"
+      ],
+      "code": "\"\"\"HTMLHeaderTextSplitter。\"\"\"\nfrom langchain_text_splitters import HTMLHeaderTextSplitter\n\nHTML = \"\"\"\n<html><body>\n<h1>产品</h1><p>介绍A</p>\n<h2>定价</h2><p>介绍B</p>\n</body></html>\n\"\"\"\n\n\ndef main() -> None:\n    splitter = HTMLHeaderTextSplitter(\n        headers_to_split_on=[(\"h1\", \"Header 1\"), (\"h2\", \"Header 2\")]\n    )\n    docs = splitter.split_text(HTML)\n    print(f\"n={len(docs)}\")\n    for d in docs:\n        print(d.metadata, d.page_content[:40])\n    assert len(docs) >= 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "language-js-split",
+      "domain": "code",
+      "group": "js",
+      "level": "intermediate",
+      "title": "按 JavaScript 语言分隔符切分",
+      "goal": "使用 Language.JS 对函数与类声明友好的分隔符切分 JS 源码。",
+      "result": {
+        "summary": "得到多块 JS 片段。",
+        "sample": "n_chunks=2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install langchain-text-splitters"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langchain-text-splitters"
+      ],
+      "run": "python examples/language_js_split.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Language.JS",
+          "text": "内置 JS/TS 风格分隔符列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Language.TS",
+          "how": "若枚举可用则切换。"
+        }
+      ],
+      "limits": "仍按文本分隔，不做完整语法解析。",
+      "refs": [
+        "lts-docs"
+      ],
+      "tags": [
+        "Language.JS"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "python-code-split"
+      ],
+      "code": "\"\"\"按 JS 语言分隔符切分。\"\"\"\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter, Language\n\nCODE = \"\"\"\nfunction alpha() {\n  return 1;\n}\n\nfunction beta() {\n  return 2;\n}\n\"\"\"\n\n\ndef main() -> None:\n    splitter = RecursiveCharacterTextSplitter.from_language(\n        language=Language.JS, chunk_size=60, chunk_overlap=0\n    )\n    chunks = splitter.split_text(CODE)\n    print(f\"n_chunks={len(chunks)}\")\n    assert len(chunks) >= 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "markdown-header-split",
+      "domain": "structure",
+      "group": "markdown",
+      "level": "intermediate",
+      "title": "按 Markdown 标题层级切分并保留元数据",
+      "goal": "用 MarkdownHeaderTextSplitter 按 # / ## 切开，块 metadata 带标题路径。",
+      "result": {
+        "summary": "得到带 Header 元数据的文档块。",
+        "sample": "n=3\nmeta0={'Header 1': '总览'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install langchain-text-splitters"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langchain-text-splitters"
+      ],
+      "run": "python examples/markdown_header_split.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "headers_to_split_on",
+          "text": "指定哪些标题级别作为切分边界。"
+        },
+        {
+          "target": "metadata",
+          "text": "每个块携带所属标题文本。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加入 ###",
+          "how": "扩展 headers 列表。"
+        }
+      ],
+      "limits": "非标准 Markdown 标题可能无法识别。",
+      "refs": [
+        "lts-docs"
+      ],
+      "tags": [
+        "MarkdownHeaderTextSplitter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "html-header-split"
+      ],
+      "code": "\"\"\"MarkdownHeaderTextSplitter。\"\"\"\nfrom langchain_text_splitters import MarkdownHeaderTextSplitter\n\nMD = \"\"\"# 总览\n引言。\n## 安装\n安装步骤。\n## 用法\n用法说明。\n\"\"\"\n\n\ndef main() -> None:\n    splitter = MarkdownHeaderTextSplitter(\n        headers_to_split_on=[(\"#\", \"Header 1\"), (\"##\", \"Header 2\")]\n    )\n    docs = splitter.split_text(MD)\n    print(f\"n={len(docs)}\")\n    print(f\"meta0={docs[0].metadata}\")\n    assert len(docs) >= 2\n    assert any(\"Header 1\" in d.metadata for d in docs)\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "python-code-split",
+      "domain": "code",
+      "group": "python",
+      "level": "intermediate",
+      "title": "按 Python 语法结构切分源码",
+      "goal": "用 Language.PYTHON 分隔符或 PythonCodeTextSplitter 切开函数级代码。",
+      "result": {
+        "summary": "类/函数边界附近产生多块。",
+        "sample": "n_chunks=2\nclass A:\n    def f(self):\n        return 1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install langchain-text-splitters"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langchain-text-splitters"
+      ],
+      "run": "python examples/python_code_split.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "from_language(Language.PYTHON)",
+          "text": "使用面向 Python 的分隔符优先级。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Language.JS",
+          "how": "切分 JavaScript。"
+        }
+      ],
+      "limits": "不是完整 AST 切片；极端格式可能切坏。",
+      "refs": [
+        "lts-docs"
+      ],
+      "tags": [
+        "Language.PYTHON",
+        "code"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "language-js-split"
+      ],
+      "code": "\"\"\"按 Python 语言分隔符切分。\"\"\"\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter, Language\n\nCODE = (\n    \"class A:\\n\"\n    \"    def f(self):\\n\"\n    \"        return 1\\n\\n\"\n    \"class B:\\n\"\n    \"    def g(self):\\n\"\n    \"        return 2\\n\"\n)\n\n\ndef main() -> None:\n    splitter = RecursiveCharacterTextSplitter.from_language(\n        language=Language.PYTHON, chunk_size=80, chunk_overlap=0\n    )\n    chunks = splitter.split_text(CODE)\n    print(f\"n_chunks={len(chunks)}\")\n    print(chunks[0][:60])\n    assert len(chunks) >= 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "recursive-char-split",
+      "domain": "char",
+      "group": "recursive",
+      "level": "basic",
+      "title": "RecursiveCharacter 按长度切分长文",
+      "goal": "用 RecursiveCharacterTextSplitter 把长文本切成固定大小块并保留 overlap。",
+      "result": {
+        "summary": "得到多块且块长不超过 chunk_size。",
+        "sample": "n_chunks=9\nmax_len=50\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install langchain-text-splitters"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langchain-text-splitters"
+      ],
+      "run": "python examples/recursive_char_split.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "chunk_size / chunk_overlap",
+          "text": "目标块大小与相邻块重叠字符数。"
+        },
+        {
+          "target": "separators",
+          "text": "按优先级尝试分隔符，尽量在自然边界切开。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "增大 overlap",
+          "how": "提升检索上下文连续性。"
+        }
+      ],
+      "limits": "按字符而非 token；多语言词边界需自定义 separators。",
+      "refs": [
+        "lts-docs"
+      ],
+      "tags": [
+        "RecursiveCharacterTextSplitter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "character-separator-split"
+      ],
+      "code": "\"\"\"RecursiveCharacterTextSplitter 切分。\"\"\"\nfrom langchain_text_splitters import RecursiveCharacterTextSplitter\n\nTEXT = (\"段落甲内容。\" * 20) + \"\\n\\n\" + (\"段落乙内容。\" * 20) + \"\\n\\n\" + (\"段落丙内容。\" * 20)\n\n\ndef main() -> None:\n    splitter = RecursiveCharacterTextSplitter(chunk_size=50, chunk_overlap=10)\n    chunks = splitter.split_text(TEXT)\n    print(f\"n_chunks={len(chunks)}\")\n    print(f\"max_len={max(len(c) for c in chunks)}\")\n    assert len(chunks) >= 3 and max(len(c) for c in chunks) <= 50\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "recursive-json-split",
+      "domain": "structure",
+      "group": "json",
+      "level": "intermediate",
+      "title": "RecursiveJsonSplitter 切分嵌套 JSON",
+      "goal": "把大型嵌套 JSON 转成多段较小 JSON 字符串，便于嵌入。",
+      "result": {
+        "summary": "输出多段 JSON 文本块。",
+        "sample": "n=5\n{\"users\": {\"0\": {\"id\": 0, \"name\": \"u0\", \"bio\": \"xxxxxxxxxxxxxxxxxxxx\"}, \"1\": {\"i\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install langchain-text-splitters"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "langchain-text-splitters"
+      ],
+      "run": "python examples/recursive_json_split.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "RecursiveJsonSplitter",
+          "text": "尽量在 JSON 结构边界处切分。"
+        },
+        {
+          "target": "split_json(..., convert_lists=True)",
+          "text": "大列表默认可能整块保留；convert_lists=True 才能拆开。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "调 max_chunk_size",
+          "how": "控制每块大致体积。"
+        },
+        {
+          "change": "convert_lists=False",
+          "how": "观察大列表不被拆分的行为。"
+        }
+      ],
+      "limits": "切分后单块可能不是完整可独立解析的业务对象。",
+      "refs": [
+        "lts-docs"
+      ],
+      "tags": [
+        "RecursiveJsonSplitter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "create-documents-meta"
+      ],
+      "code": "\"\"\"RecursiveJsonSplitter。\"\"\"\nfrom langchain_text_splitters import RecursiveJsonSplitter\n\nDATA = {\n    \"users\": [{\"id\": i, \"name\": f\"u{i}\", \"bio\": \"x\" * 20} for i in range(12)]\n}\n\n\ndef main() -> None:\n    import json as _json\n\n    splitter = RecursiveJsonSplitter(max_chunk_size=200)\n    # convert_lists=True 才能把大列表拆成多块\n    chunks = splitter.split_json(json_data=DATA, convert_lists=True)\n    if chunks and isinstance(chunks[0], dict):\n        texts = [_json.dumps(c, ensure_ascii=False) for c in chunks]\n    else:\n        texts = list(chunks)\n    print(f\"n={len(texts)}\")\n    print(texts[0][:80])\n    assert len(texts) >= 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 3,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

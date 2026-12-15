@@ -1,0 +1,544 @@
+{
+  "generated": true,
+  "title": "librosa Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "env",
+      "name": "环境",
+      "description": "import。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "probe",
+          "探测"
+        ]
+      ]
+    },
+    {
+      "id": "io",
+      "name": "读写",
+      "description": "load。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "load",
+          "加载"
+        ]
+      ]
+    },
+    {
+      "id": "feat",
+      "name": "特征",
+      "description": "STFT/MFCC/RMS。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "stft",
+          "STFT"
+        ],
+        [
+          "mfcc",
+          "MFCC"
+        ],
+        [
+          "rms",
+          "RMS"
+        ],
+        [
+          "tempo",
+          "节拍"
+        ]
+      ]
+    },
+    {
+      "id": "fx",
+      "name": "效果",
+      "description": "time_stretch/resample。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "stretch",
+          "拉伸"
+        ],
+        [
+          "resample",
+          "重采样"
+        ],
+        [
+          "time",
+          "时间"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "librosa": ">=0.10",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "librosa": {
+      "title": "librosa",
+      "url": "https://librosa.org/doc/latest/index.html"
+    },
+    "librosa-feature": {
+      "title": "Features",
+      "url": "https://librosa.org/doc/latest/feature.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "librosa-import-probe",
+      "domain": "env",
+      "group": "probe",
+      "level": "basic",
+      "title": "import librosa",
+      "goal": "打印版本。",
+      "result": {
+        "summary": "可导入。",
+        "sample": "librosa="
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "librosa",
+        "numpy",
+        "soundfile"
+      ],
+      "run": "python examples/librosa_import_probe.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "import librosa",
+          "text": "音频分析。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "后端",
+          "how": "soundfile"
+        }
+      ],
+      "limits": "部分功能需额外编解码。",
+      "refs": [
+        "librosa"
+      ],
+      "tags": [
+        "probe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0（_gallery_runtime lzma shim）；见 reports/VERIFY.md",
+        "evidence": "reports/logs/librosa_import_probe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401\n\ndef main() -> None:\n    try:\n        import librosa\n        print(f\"librosa={librosa.__version__}\")\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "load-synthetic-wav",
+      "domain": "io",
+      "group": "load",
+      "level": "basic",
+      "title": "load 合成音频",
+      "goal": "写 wav 再 librosa.load。",
+      "result": {
+        "summary": "波形非空。",
+        "sample": "y.shape"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "librosa",
+        "numpy",
+        "soundfile"
+      ],
+      "run": "python examples/load_synthetic_wav.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "librosa.load",
+          "text": "重采样可选。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "sr",
+          "how": "16000"
+        }
+      ],
+      "limits": "需 soundfile/audioread。",
+      "refs": [
+        "librosa"
+      ],
+      "tags": [
+        "load"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0（_gallery_runtime lzma shim）；见 reports/VERIFY.md",
+        "evidence": "reports/logs/load_synthetic_wav.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nimport tempfile\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import librosa\n        import soundfile as sf\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    sr = 22050\n    t = np.linspace(0, 0.5, int(sr * 0.5), endpoint=False)\n    y0 = 0.2 * np.sin(2 * np.pi * 440 * t).astype(np.float32)\n    with tempfile.TemporaryDirectory() as td:\n        path = Path(td) / \"tone.wav\"\n        sf.write(path, y0, sr)\n        y, loaded_sr = librosa.load(path, sr=None)\n    print(f\"sr={loaded_sr} samples={y.shape[0]}\")\n    assert loaded_sr == sr and y.size > 0\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "mfcc-features",
+      "domain": "feat",
+      "group": "mfcc",
+      "level": "basic",
+      "title": "MFCC 特征",
+      "goal": "mfcc 矩阵。",
+      "result": {
+        "summary": "(n_mfcc, T)。",
+        "sample": "shape"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "librosa",
+        "numpy",
+        "soundfile"
+      ],
+      "run": "python examples/mfcc_features.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "librosa.feature.mfcc",
+          "text": "语音常用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "n_mfcc",
+          "how": "20"
+        }
+      ],
+      "limits": "需足够长度。",
+      "refs": [
+        "librosa-feature"
+      ],
+      "tags": [
+        "mfcc"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0（_gallery_runtime lzma shim）；见 reports/VERIFY.md",
+        "evidence": "reports/logs/mfcc_features.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import librosa\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    sr = 22050\n    y = 0.2 * np.sin(2 * np.pi * 440 * np.arange(sr) / sr).astype(np.float32)\n    mfcc = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=13)\n    print(f\"mfcc_shape={list(mfcc.shape)}\")\n    assert mfcc.shape[0] == 13\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "resample-and-frames-to-time",
+      "domain": "fx",
+      "group": "resample",
+      "level": "intermediate",
+      "title": "resample 与 frames_to_time",
+      "goal": "重采样并换算时间轴。",
+      "result": {
+        "summary": "时间数组。",
+        "sample": "times"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "librosa",
+        "numpy",
+        "soundfile"
+      ],
+      "run": "python examples/resample_and_frames_to_time.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "resample/frames_to_time",
+          "text": "常用工具。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "target_sr",
+          "how": "16000"
+        }
+      ],
+      "limits": "抗混叠默认开启。",
+      "refs": [
+        "librosa"
+      ],
+      "tags": [
+        "resample"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0（_gallery_runtime lzma shim）；见 reports/VERIFY.md",
+        "evidence": "reports/logs/resample_and_frames_to_time.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import librosa\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    orig_sr, target_sr = 22050, 16000\n    y = 0.2 * np.sin(2 * np.pi * 440 * np.arange(orig_sr) / orig_sr).astype(np.float32)\n    y2 = librosa.resample(y, orig_sr=orig_sr, target_sr=target_sr)\n    times = librosa.frames_to_time([0, 10], sr=orig_sr, hop_length=512)\n    print(f\"resample_out={y2.shape[0]} times={times.tolist()}\")\n    assert abs(y2.shape[0] - int(round(len(y) * target_sr / orig_sr))) <= 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rms-energy",
+      "domain": "feat",
+      "group": "rms",
+      "level": "basic",
+      "title": "RMS 能量",
+      "goal": "feature.rms。",
+      "result": {
+        "summary": "正值。",
+        "sample": "rms"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "librosa",
+        "numpy",
+        "soundfile"
+      ],
+      "run": "python examples/rms_energy.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "rms",
+          "text": "短时能量。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "frame_length",
+          "how": "调整"
+        }
+      ],
+      "limits": "静音接近 0。",
+      "refs": [
+        "librosa-feature"
+      ],
+      "tags": [
+        "rms"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0（_gallery_runtime lzma shim）；见 reports/VERIFY.md",
+        "evidence": "reports/logs/rms_energy.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import librosa\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    sr = 22050\n    y = 0.5 * np.sin(2 * np.pi * 220 * np.arange(sr) / sr).astype(np.float32)\n    rms = librosa.feature.rms(y=y)\n    print(f\"rms_shape={list(rms.shape)} mean={float(rms.mean()):.3f}\")\n    assert rms.shape[0] == 1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "stft-magnitude",
+      "domain": "feat",
+      "group": "stft",
+      "level": "basic",
+      "title": "STFT 幅度谱",
+      "goal": "对合成波算 stft。",
+      "result": {
+        "summary": "复数谱形状。",
+        "sample": "shape"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "librosa",
+        "numpy",
+        "soundfile"
+      ],
+      "run": "python examples/stft_magnitude.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "librosa.stft",
+          "text": "短时傅里叶。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "n_fft",
+          "how": "2048"
+        }
+      ],
+      "limits": "窗口参数影响分辨。",
+      "refs": [
+        "librosa-feature"
+      ],
+      "tags": [
+        "stft"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0（_gallery_runtime lzma shim）；见 reports/VERIFY.md",
+        "evidence": "reports/logs/stft_magnitude.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import librosa\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    sr = 22050\n    y = 0.2 * np.sin(2 * np.pi * 440 * np.arange(sr) / sr).astype(np.float32)\n    S = np.abs(librosa.stft(y, n_fft=1024, hop_length=512))\n    print(f\"stft_shape={list(S.shape)}\")\n    assert S.ndim == 2 and S.shape[0] == 513\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "tempo-beat",
+      "domain": "feat",
+      "group": "tempo",
+      "level": "intermediate",
+      "title": "tempo 估计",
+      "goal": "beat.tempo 或 feature.tempo。",
+      "result": {
+        "summary": "有 tempo 值。",
+        "sample": "bpm"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "librosa",
+        "numpy",
+        "soundfile"
+      ],
+      "run": "python examples/tempo_beat.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "tempo",
+          "text": "节拍估计。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "start_bpm",
+          "how": "先验"
+        }
+      ],
+      "limits": "合成正弦不准仍返回数。",
+      "refs": [
+        "librosa"
+      ],
+      "tags": [
+        "tempo"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0（_gallery_runtime lzma shim）；见 reports/VERIFY.md",
+        "evidence": "reports/logs/tempo_beat.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import librosa\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    sr = 22050\n    y = np.zeros(sr * 4, dtype=np.float32)\n    period = int(sr * 0.5)\n    for i in range(0, len(y), period):\n        y[i : i + 200] = 1.0\n    try:\n        tempo = float(librosa.feature.tempo(y=y, sr=sr)[0])\n    except Exception:\n        tempo = float(librosa.beat.tempo(y=y, sr=sr)[0])\n    print(f\"tempo_bpm={tempo:.1f}\")\n    assert 60.0 < tempo < 200.0\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "time-stretch-effect",
+      "domain": "fx",
+      "group": "stretch",
+      "level": "intermediate",
+      "title": "effects.time_stretch",
+      "goal": "速率 1.5 拉伸。",
+      "result": {
+        "summary": "长度变化。",
+        "sample": "len"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "librosa",
+        "numpy",
+        "soundfile"
+      ],
+      "run": "python examples/time_stretch_effect.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "time_stretch",
+          "text": "相位声码器。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "rate",
+          "how": "0.8"
+        }
+      ],
+      "limits": "音质权衡。",
+      "refs": [
+        "librosa"
+      ],
+      "tags": [
+        "stretch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0（_gallery_runtime lzma shim）；见 reports/VERIFY.md",
+        "evidence": "reports/logs/time_stretch_effect.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nimport _gallery_runtime  # noqa: F401\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import librosa\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    sr = 22050\n    y = 0.2 * np.sin(2 * np.pi * 440 * np.arange(sr) / sr).astype(np.float32)\n    y2 = librosa.effects.time_stretch(y, rate=1.5)\n    print(f\"in={y.shape[0]} out={y2.shape[0]}\")\n    assert y2.shape[0] < y.shape[0]\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

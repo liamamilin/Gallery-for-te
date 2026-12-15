@@ -1,0 +1,646 @@
+{
+  "generated": true,
+  "title": "django Gallery",
+  "description": "Django：全栈 Web 框架（重依赖，形式验证为主）。",
+  "taxonomy": [
+    {
+      "id": "orm",
+      "name": "ORM 与模型",
+      "description": "settings.configure + SQLite 内存库上的模型创建与查询。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "crud",
+          "创建与查询"
+        ],
+        [
+          "migrate",
+          "迁移概念"
+        ]
+      ]
+    },
+    {
+      "id": "http",
+      "name": "视图与 URL",
+      "description": "函数视图、URL resolve、中间件草图。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "views",
+          "视图"
+        ],
+        [
+          "urls",
+          "路由"
+        ],
+        [
+          "mw",
+          "中间件"
+        ]
+      ]
+    },
+    {
+      "id": "render",
+      "name": "模板与表单",
+      "description": "Template 渲染与 forms 校验。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "tpl",
+          "模板"
+        ],
+        [
+          "forms",
+          "表单"
+        ]
+      ]
+    },
+    {
+      "id": "adminops",
+      "name": "管理与命令",
+      "description": "management command 结构与 Admin 注册草图。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "cmd",
+          "管理命令"
+        ],
+        [
+          "admin",
+          "Admin"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "django": ">=4.2,<6",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "django-docs": {
+      "title": "Django 文档",
+      "url": "https://docs.djangoproject.com/"
+    },
+    "django-orm": {
+      "title": "Django ORM",
+      "url": "https://docs.djangoproject.com/en/stable/topics/db/queries/"
+    },
+    "django-views": {
+      "title": "Writing views",
+      "url": "https://docs.djangoproject.com/en/stable/topics/http/views/"
+    },
+    "django-urls": {
+      "title": "URL dispatcher",
+      "url": "https://docs.djangoproject.com/en/stable/topics/http/urls/"
+    },
+    "django-templates": {
+      "title": "Templates",
+      "url": "https://docs.djangoproject.com/en/stable/topics/templates/"
+    },
+    "django-forms": {
+      "title": "Working with forms",
+      "url": "https://docs.djangoproject.com/en/stable/topics/forms/"
+    },
+    "django-migrations": {
+      "title": "Migrations",
+      "url": "https://docs.djangoproject.com/en/stable/topics/migrations/"
+    },
+    "django-mgmt": {
+      "title": "Custom management commands",
+      "url": "https://docs.djangoproject.com/en/stable/howto/custom-management-commands/"
+    },
+    "django-mw": {
+      "title": "Middleware",
+      "url": "https://docs.djangoproject.com/en/stable/topics/http/middleware/"
+    },
+    "django-admin": {
+      "title": "The Django admin",
+      "url": "https://docs.djangoproject.com/en/stable/ref/contrib/admin/"
+    }
+  },
+  "cases": [
+    {
+      "id": "admin-register-sketch",
+      "domain": "adminops",
+      "group": "admin",
+      "level": "basic",
+      "title": "Admin：ModelAdmin 注册草图",
+      "goal": "定义模型与 ModelAdmin，演示 admin.site.register 接口（不启 admin 站点）。",
+      "result": {
+        "summary": "注册成功，list_display 可读。",
+        "sample": "registered Note list_display=('id', 'title')\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/admin_register_sketch.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "admin.site.register",
+          "text": "把 Model 挂到 AdminSite。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "search_fields",
+          "how": "在 ModelAdmin 加 search_fields=('title',)。"
+        }
+      ],
+      "limits": "需 contrib.admin；形式验证不打开 /admin/。",
+      "refs": [
+        "django-admin"
+      ],
+      "tags": [
+        "ModelAdmin",
+        "admin.site"
+      ],
+      "related": [
+        "orm-model-create-query"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django Admin：ModelAdmin 注册草图（不启 admin UI）。\"\"\"\nfrom __future__ import annotations\n\nimport django\nfrom django.conf import settings\nfrom django.contrib import admin\nfrom django.db import models\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        INSTALLED_APPS=[\n            \"django.contrib.contenttypes\",\n            \"django.contrib.auth\",\n            \"django.contrib.admin\",\n            \"django.contrib.sessions\",\n            \"django.contrib.messages\",\n        ],\n        MIDDLEWARE=[],\n        ROOT_URLCONF=__name__,\n        DATABASES={\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \":memory:\"}},\n        TEMPLATES=[{\n            \"BACKEND\": \"django.template.backends.django.DjangoTemplates\",\n            \"APP_DIRS\": True,\n            \"OPTIONS\": {\"context_processors\": []},\n        }],\n    )\n    django.setup()\n\n\nclass Note(models.Model):\n    title = models.CharField(max_length=80)\n\n    class Meta:\n        app_label = \"gallery_admin\"\n\n\nclass NoteAdmin(admin.ModelAdmin):\n    list_display = (\"id\", \"title\")\n\n\nurlpatterns = []\n\n\ndef main() -> None:\n    configure()\n    admin.site.register(Note, NoteAdmin)\n    ma = admin.site._registry[Note]\n    print(f\"registered Note list_display={ma.list_display}\")\n    assert ma.list_display == (\"id\", \"title\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "forms-validation-clean",
+      "domain": "render",
+      "group": "forms",
+      "level": "basic",
+      "title": "forms：字段校验与 cleaned_data",
+      "goal": "用 Form 校验合法/非法提交并读取 cleaned_data。",
+      "result": {
+        "summary": "合法表单 cleaned；缺字段 is_valid=False。",
+        "sample": "ok True title Demo\nok False\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/forms_validation_clean.py",
+      "input": "字典充当 POST 数据。",
+      "explain": [
+        {
+          "target": "is_valid",
+          "text": "触发 full_clean；通过后才有 cleaned_data。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义 clean_title",
+          "how": "strip 并拒绝空白标题。"
+        }
+      ],
+      "limits": "形式验证。",
+      "refs": [
+        "django-forms"
+      ],
+      "tags": [
+        "Form",
+        "cleaned_data"
+      ],
+      "related": [
+        "template-render-string"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django forms：校验与 cleaned_data。\"\"\"\nfrom __future__ import annotations\n\nimport django\nfrom django import forms\nfrom django.conf import settings\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        USE_I18N=False,\n    )\n    django.setup()\n\n\nclass ItemForm(forms.Form):\n    title = forms.CharField(max_length=40)\n    qty = forms.IntegerField(min_value=1)\n\n\ndef main() -> None:\n    configure()\n    good = ItemForm({\"title\": \"Demo\", \"qty\": \"3\"})\n    print(\"ok\", good.is_valid(), \"title\", good.cleaned_data[\"title\"])\n    assert good.cleaned_data[\"qty\"] == 3\n    bad = ItemForm({\"title\": \"\", \"qty\": \"0\"})\n    print(\"ok\", bad.is_valid())\n    assert not bad.is_valid()\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "management-command-structure",
+      "domain": "adminops",
+      "group": "cmd",
+      "level": "basic",
+      "title": "management command：BaseCommand.handle 结构",
+      "goal": "实现 BaseCommand 子类并用 call_command 执行。",
+      "result": {
+        "summary": "命令打印 greet: world。",
+        "sample": "greet: world\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/management_command_structure.py",
+      "input": "通过 call_command 传 --name。",
+      "explain": [
+        {
+          "target": "BaseCommand.handle",
+          "text": "自定义管理命令的入口。"
+        },
+        {
+          "target": "call_command",
+          "text": "在进程内调用命令，无需 manage.py。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加布尔开关",
+          "how": "add_argument('--loud', action='store_true')。"
+        }
+      ],
+      "limits": "未注册到 management/commands 包路径；形式验证。",
+      "refs": [
+        "django-mgmt"
+      ],
+      "tags": [
+        "BaseCommand",
+        "call_command"
+      ],
+      "related": [
+        "admin-register-sketch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django management command：BaseCommand + call_command。\"\"\"\nfrom __future__ import annotations\n\nimport io\n\nimport django\nfrom django.conf import settings\nfrom django.core.management.base import BaseCommand\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        INSTALLED_APPS=[],\n    )\n    django.setup()\n\n\nclass Command(BaseCommand):\n    help = \"Say hello\"\n\n    def add_arguments(self, parser):\n        parser.add_argument(\"--name\", default=\"world\")\n\n    def handle(self, *args, **options):\n        self.stdout.write(f\"greet: {options['name']}\")\n\n\ndef main() -> None:\n    configure()\n    buf = io.StringIO()\n    # 直接实例化执行，避免依赖 app management 发现路径\n    cmd = Command(stdout=buf, stderr=buf)\n    cmd.run_from_argv([\"manage.py\", \"hello\", \"--name\", \"world\"])\n    out = buf.getvalue()\n    print(out.strip())\n    assert \"greet: world\" in out\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "middleware-process-request",
+      "domain": "http",
+      "group": "mw",
+      "level": "basic",
+      "title": "中间件：__call__ 包装 get_response",
+      "goal": "实现简单中间件，给 request 挂属性并改写响应头。",
+      "result": {
+        "summary": "响应含 X-Gallery: 1。",
+        "sample": "X-Gallery=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/middleware_process_request.py",
+      "input": "脚本内模拟 get_response。",
+      "explain": [
+        {
+          "target": "Middleware.__call__",
+          "text": "Django 新式中间件：包装 get_response。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "短路",
+          "how": "在调用 get_response 前直接返回 HttpResponse。"
+        }
+      ],
+      "limits": "未挂入 MIDDLEWARE 列表跑完整请求栈；形式验证。",
+      "refs": [
+        "django-mw"
+      ],
+      "tags": [
+        "middleware"
+      ],
+      "related": [
+        "view-as-function"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django 中间件：__call__ 包装 get_response。\"\"\"\nfrom __future__ import annotations\n\nimport django\nfrom django.conf import settings\nfrom django.http import HttpRequest, HttpResponse\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        ALLOWED_HOSTS=[\"*\"],\n    )\n    django.setup()\n\n\nclass GalleryHeaderMiddleware:\n    def __init__(self, get_response):\n        self.get_response = get_response\n\n    def __call__(self, request: HttpRequest) -> HttpResponse:\n        request.gallery_seen = True\n        response = self.get_response(request)\n        response[\"X-Gallery\"] = \"1\"\n        return response\n\n\ndef main() -> None:\n    configure()\n\n    def get_response(request: HttpRequest) -> HttpResponse:\n        assert getattr(request, \"gallery_seen\", False)\n        return HttpResponse(\"ok\")\n\n    mw = GalleryHeaderMiddleware(get_response)\n    req = HttpRequest()\n    req.method = \"GET\"\n    resp = mw(req)\n    print(f\"X-Gallery={resp['X-Gallery']}\")\n    assert resp[\"X-Gallery\"] == \"1\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "migrations-makemigrations-sketch",
+      "domain": "orm",
+      "group": "migrate",
+      "level": "basic",
+      "title": "迁移：Migration 操作草图与状态说明",
+      "goal": "构造 CreateModel 操作对象并打印迁移计划要点（不写磁盘项目）。",
+      "result": {
+        "summary": "列出 CreateModel 字段名。",
+        "sample": "ops CreateModel fields=['id', 'name']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/migrations_makemigrations_sketch.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "migrations.CreateModel",
+          "text": "makemigrations 生成的核心操作类型之一。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "AddField",
+          "how": "追加 migrations.AddField(...)。"
+        }
+      ],
+      "limits": "不调用 makemigrations CLI；形式验证。",
+      "refs": [
+        "django-migrations"
+      ],
+      "tags": [
+        "migrations",
+        "CreateModel"
+      ],
+      "related": [
+        "orm-model-create-query"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django migrations：CreateModel 操作草图（不写完整项目目录）。\"\"\"\nfrom __future__ import annotations\n\nimport django\nfrom django.conf import settings\nfrom django.db import migrations, models\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        INSTALLED_APPS=[\"django.contrib.contenttypes\"],\n    )\n    django.setup()\n\n\nclass Migration(migrations.Migration):\n    initial = True\n    dependencies = []\n    operations = [\n        migrations.CreateModel(\n            name=\"Tag\",\n            fields=[\n                (\"id\", models.AutoField(primary_key=True)),\n                (\"name\", models.CharField(max_length=32)),\n            ],\n        )\n    ]\n\n\ndef main() -> None:\n    configure()\n    op = Migration.operations[0]\n    names = [f.name for f in op.fields]\n    print(\"ops\", type(op).__name__, \"fields=\", names)\n    assert names == [\"id\", \"name\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "orm-model-create-query",
+      "domain": "orm",
+      "group": "crud",
+      "level": "basic",
+      "title": "ORM：内存 SQLite 创建并查询模型",
+      "goal": "用 settings.configure + django.setup() 在内存库创建 Book 并 filter 查询。",
+      "result": {
+        "summary": "创建 1 本 Book，按 title 查回。",
+        "sample": "Book(id=1, title='Django Gallery')\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/orm_model_create_query.py",
+      "input": "无外部输入；脚本内 configure settings。",
+      "explain": [
+        {
+          "target": "settings.configure",
+          "text": "无需完整项目即可 setup ORM。"
+        },
+        {
+          "target": ":memory:",
+          "text": "SQLite 内存库，进程结束即丢。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多字段过滤",
+          "how": "在 Book 加 author，用 filter(author=...)。"
+        }
+      ],
+      "limits": "需安装 Django；本馆形式验证未实跑。",
+      "refs": [
+        "django-orm",
+        "django-docs"
+      ],
+      "tags": [
+        "ORM",
+        "Model",
+        "SQLite"
+      ],
+      "related": [
+        "migrations-makemigrations-sketch"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django ORM：settings.configure + 内存 SQLite 创建/查询。\"\"\"\nfrom __future__ import annotations\n\nimport django\nfrom django.conf import settings\nfrom django.db import connection, models\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        INSTALLED_APPS=[\"__main__\"],\n        DATABASES={\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \":memory:\"}},\n        USE_TZ=True,\n        TIME_ZONE=\"UTC\",\n        DEFAULT_AUTO_FIELD=\"django.db.models.AutoField\",\n    )\n    django.setup()\n\n\nclass Book(models.Model):\n    title = models.CharField(max_length=120)\n    pages = models.PositiveIntegerField(default=0)\n\n    class Meta:\n        app_label = \"__main__\"\n\n    def __str__(self) -> str:\n        return f\"Book(id={self.pk}, title={self.title!r})\"\n\n\ndef main() -> None:\n    configure()\n    with connection.schema_editor() as editor:\n        editor.create_model(Book)\n    Book.objects.create(title=\"Django Gallery\", pages=42)\n    hit = Book.objects.get(title=\"Django Gallery\")\n    print(hit)\n    assert hit.pages == 42\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "template-render-string",
+      "domain": "render",
+      "group": "tpl",
+      "level": "basic",
+      "title": "Template：字符串模板渲染上下文",
+      "goal": "用 Template + Context 渲染问候语。",
+      "result": {
+        "summary": "输出 Hello, Gallery。",
+        "sample": "Hello, Gallery\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/template_render_string.py",
+      "input": "模板与上下文在脚本内。",
+      "explain": [
+        {
+          "target": "Template.render",
+          "text": "把 {{ name }} 替换为上下文值。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "循环",
+          "how": "{% for x in items %}…{% endfor %}。"
+        }
+      ],
+      "limits": "未配置文件系统 TEMPLATES；形式验证。",
+      "refs": [
+        "django-templates"
+      ],
+      "tags": [
+        "Template",
+        "Context"
+      ],
+      "related": [
+        "forms-validation-clean"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django Template：字符串模板 + Context。\"\"\"\nfrom __future__ import annotations\n\nimport django\nfrom django.conf import settings\nfrom django.template import Context, Template\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        TEMPLATES=[{\"BACKEND\": \"django.template.backends.django.DjangoTemplates\", \"APP_DIRS\": False, \"OPTIONS\": {}}],\n    )\n    django.setup()\n\n\ndef main() -> None:\n    configure()\n    tpl = Template(\"Hello, {{ name }}\")\n    out = tpl.render(Context({\"name\": \"Gallery\"}))\n    print(out)\n    assert out == \"Hello, Gallery\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "url-resolve-named",
+      "domain": "http",
+      "group": "urls",
+      "level": "basic",
+      "title": "URL：path + reverse / resolve",
+      "goal": "注册命名路由并用 reverse/resolve 互相解析。",
+      "result": {
+        "summary": "reverse 得到 /items/7/，resolve 回到 item_detail。",
+        "sample": "/items/7/\nitem_detail\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/url_resolve_named.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "reverse",
+          "text": "按 name 与参数生成 path。"
+        },
+        {
+          "target": "resolve",
+          "text": "path → ResolverMatch。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 namespace",
+          "how": "include(..., namespace='api') 后 reverse('api:item_detail', ...)。"
+        }
+      ],
+      "limits": "形式验证；未起 HTTP 服务。",
+      "refs": [
+        "django-urls"
+      ],
+      "tags": [
+        "path",
+        "reverse",
+        "resolve"
+      ],
+      "related": [
+        "view-as-function"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django URL：path / reverse / resolve。\"\"\"\nfrom __future__ import annotations\n\nimport django\nfrom django.conf import settings\nfrom django.http import HttpResponse\nfrom django.urls import path, resolve, reverse\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        ROOT_URLCONF=__name__,\n        ALLOWED_HOSTS=[\"*\"],\n    )\n    django.setup()\n\n\ndef item_detail(request, pk: int):\n    return HttpResponse(f\"item-{pk}\")\n\n\nurlpatterns = [\n    path(\"items/<int:pk>/\", item_detail, name=\"item_detail\"),\n]\n\n\ndef main() -> None:\n    configure()\n    url = reverse(\"item_detail\", kwargs={\"pk\": 7})\n    print(url)\n    match = resolve(url)\n    print(match.url_name)\n    assert url == \"/items/7/\"\n    assert match.url_name == \"item_detail\"\n    assert match.kwargs == {\"pk\": 7}\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "view-as-function",
+      "domain": "http",
+      "group": "views",
+      "level": "basic",
+      "title": "函数视图：HttpRequest → JsonResponse",
+      "goal": "定义函数视图并直接调用，返回 JSON。",
+      "result": {
+        "summary": "视图返回 {\"ok\": true, \"name\": \"guest\"}。",
+        "sample": "{\"ok\": true, \"name\": \"guest\"}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'django>=4.2,<6'"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "django"
+      ],
+      "run": "python examples/view_as_function.py",
+      "input": "脚本构造 HttpRequest。",
+      "explain": [
+        {
+          "target": "JsonResponse",
+          "text": "把 dict 序列化为 application/json。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "读 GET 参数",
+          "how": "request.GET.get('q') 写入响应。"
+        }
+      ],
+      "limits": "未挂 WSGI/ASGI；形式验证。",
+      "refs": [
+        "django-views"
+      ],
+      "tags": [
+        "view",
+        "JsonResponse"
+      ],
+      "related": [
+        "url-resolve-named"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"Django 函数视图：直接调用 HttpRequest → JsonResponse。\"\"\"\nfrom __future__ import annotations\n\nimport json\n\nimport django\nfrom django.conf import settings\nfrom django.http import HttpRequest, JsonResponse\n\n\ndef configure() -> None:\n    if settings.configured:\n        return\n    settings.configure(\n        DEBUG=True,\n        SECRET_KEY=\"gallery-formal-only-not-for-prod\",\n        ROOT_URLCONF=__name__,\n        ALLOWED_HOSTS=[\"*\"],\n    )\n    django.setup()\n\n\ndef hello(request: HttpRequest) -> JsonResponse:\n    name = request.GET.get(\"name\", \"guest\")\n    return JsonResponse({\"ok\": True, \"name\": name})\n\n\ndef main() -> None:\n    configure()\n    req = HttpRequest()\n    req.method = \"GET\"\n    req.META[\"SERVER_NAME\"] = \"testserver\"\n    req.META[\"SERVER_PORT\"] = \"80\"\n    resp = hello(req)\n    body = json.loads(resp.content.decode())\n    print(json.dumps(body, ensure_ascii=False))\n    assert body == {\"ok\": True, \"name\": \"guest\"}\n    assert resp.status_code == 200\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0,
+    "formal": 9
+  }
+}

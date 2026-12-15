@@ -1,0 +1,283 @@
+# 数字工作 Gallery · Python 目录
+
+一个叶子对应一个明确的 Python 第三方包或标准库模块。上层按任务导航；无法明确映射的任务暂缓。
+
+共 109 个 Python 包和标准库模块。箭头指向同一份目录中的已有叶子。
+
+- Python Gallery
+  - 1. 信息与知识管理
+    - 1.3 资料保存与提取
+      - 1.3.1 网页、邮件与附件
+        - 网页剪藏与存档
+          - beautifulsoup4
+      - 1.3.2 文档与图文资料
+        - PDF 内容提取
+          - pymupdf
+        - 扫描件与图片文字识别
+          - pytesseract
+        - Word、HTML 与混合文档解析
+          - python-docx
+        - 文档切分与元数据标注
+          - langchain-text-splitters
+    - 1.4 笔记、知识库与检索
+      - 本地文件索引与全文检索
+        - sqlite3
+    - 1.5 出版物检索、订阅与引用
+      - 读取网页订阅和更新
+        - feedparser
+      - 解析参考文献与书目库
+        - bibtexparser
+      - 读取网页存档
+        - warcio
+  - 2. 内容生产与工作协作
+    - 2.2 办公文件、演示与发布
+      - 演示文稿制作
+        - python-pptx
+      - 工作表模板
+        - openpyxl
+    - 2.3 图像、图形、音频与视频
+      - 2.3.1 视觉素材
+        - 照片与位图处理
+          - pillow
+    - 2.5 文档生成与媒体加工
+      - 把 Markdown 转成可发布内容
+        - markdown-it-py
+      - 生成 PDF 文档和表单
+        - reportlab
+      - 剪切、拼接与导出音视频
+        - moviepy
+      - 生成和编辑 SVG 图形
+        - svgwrite
+  - 3. 产品、设计与互联网运营
+    - 3.1 用户研究、产品测量与站点检查
+      - 整理访谈与反馈文本，提取术语和实体
+        - spacy
+      - 呈现原型与流程图
+        - graphviz
+      - 检查页面表现和链接，记录浏览器验收结果
+        - → playwright（软件验证与诊断）
+      - 测量产品实验结果
+        - → statsmodels（数据工程与分析）
+  - 4. 数据工程与分析
+    - 4.1 采集、导入与存储
+      - 表格与文件导入
+        - pandas
+        - pyarrow
+      - 公开与授权数据采集
+        - httpx
+      - 数据抽取与增量入库
+        - sqlalchemy
+      - 分析存储与分区设计
+        - duckdb
+    - 4.2 清洗、转换与数据质量
+      - 多表合并与实体匹配
+        - rapidfuzz
+      - 数据格式与字段校验
+        - pydantic
+      - 文本、时间与地理数据标准化
+        - geopandas
+    - 4.3 查询、建模与指标
+      - 分布式数据处理
+        - pyspark
+    - 4.4 探索、统计与决策分析
+      - 探索性分析与异常核查
+        - numpy
+      - 抽样、调查与估计
+        - scipy
+      - 实验统计与影响评估
+        - statsmodels
+      - 分群与多维分析
+        - scikit-learn
+    - 4.5 可视化、BI 与报告交付
+      - 统计图表制作
+        - matplotlib
+        - seaborn
+      - 地图与空间可视化
+        - plotly
+    - 4.6 数据源连接及增量分析
+      - 读取 CSV 和字典行
+        - csv
+      - 处理时间、时区和日期窗口
+        - zoneinfo
+      - 读写带坐标的栅格数据
+        - rasterio
+  - 5. 软件与应用开发
+    - 5.1 开发环境、项目组织与协作
+      - 项目初始化与开发环境
+        - venv
+      - 既有代码诊断与改造
+        - pytest
+    - 5.2 客户端与用户界面
+      - 5.2.2 其他应用客户端
+        - 命令行工具开发
+          - argparse
+          - typer
+    - 5.3 服务端、接口与持久化
+      - API 与服务端业务逻辑
+        - fastapi
+        - django
+      - 缓存与会话存储
+        - redis
+    - 5.4 程序运行、并发与可靠性
+      - 文件路径与目录操作
+        - pathlib
+      - 配置、序列化与类型建模
+        - json
+        - typing
+        - dataclasses
+      - 资源生命周期与上下文管理
+        - contextlib
+      - 异步 I/O 与任务并发
+        - asyncio
+      - 多线程、多进程与并行计算
+        - concurrent.futures
+        - multiprocessing
+        - threading
+      - 子进程与外部工具调用
+        - subprocess
+      - 应用重试、错误恢复与降级
+        - tenacity
+    - 5.5 软件验证与诊断
+      - 单元、集成与端到端测试
+        - playwright
+      - 调试、剖析与应用日志
+        - logging
+      - 负载与性能测试
+        - locust
+    - 5.6 界面、组件与交互
+      - 表单与控件：文本、下拉、多选、单选、日期和数值；文件上传、表格、页面和状态
+        - streamlit
+      - 多模态输入输出：图片、音频、视频、文本和文件
+        - gradio
+      - 仪表板布局、筛选联动和回调
+        - dash
+      - 渲染 HTML 页面与复用模板
+        - jinja2
+      - 桌面窗口、菜单、对话框和树表
+        - PySide6
+      - 桌面输入、下拉、布局和文件对话框
+        - tkinter
+      - 绘制交互图表
+        - → plotly（可视化、BI 与报告交付）
+      - 界面自动化验收
+        - → playwright（软件验证与诊断）
+    - 5.7 验证、调试与打包补充
+      - 对输入边界和不变量做生成式测试
+        - hypothesis
+      - 构建 wheel 与源码分发物
+        - build
+  - 6. 计算环境与基础设施
+    - 6.3 部署、云资源与持续交付
+      - 6.3.1 运行平台
+        - 应用服务器与进程管理
+          - uvicorn
+    - 6.4 观测、可靠性与故障恢复
+      - 服务日志、指标与链路追踪
+        - opentelemetry-sdk
+    - 6.5 系统、网络与资源运维
+      - 采集进程、CPU、内存与磁盘指标
+        - psutil
+      - 查询 DNS 记录并核对域名解析
+        - dnspython
+      - 检测服务端口和连接结果
+        - socket
+      - 保存文件包并核验解包结果
+        - zipfile
+      - 操作隔离环境中的容器与镜像
+        - docker
+  - 7. 自动化与系统集成
+    - 7.1 个人与桌面自动化
+      - 批量筛选、归档、移动和恢复文件
+        - shutil
+      - 用浏览器完成授权站点上的重复任务
+        - → playwright（软件验证与诊断）
+    - 7.2 接口连接与系统间数据交换
+      - 消息队列与异步集成流程
+        - celery
+    - 7.3 工作流与协同自动化
+      - 批任务、定时与依赖编排
+        - apscheduler
+    - 7.5 系统连接与流程运行补充
+      - 读取和生成测试邮件及附件
+        - email
+      - 编排、观测、重跑数据与业务流程
+        - prefect
+  - 8. 安全、隐私与数字治理
+    - 8.4 防护配置与软件供应链
+      - 依赖与制品安全检查
+        - pip-audit
+    - 8.5 安全、隐私与治理补充
+      - 校验文件哈希和完整性
+        - hashlib
+      - 生成随机凭据和临时令牌
+        - secrets
+      - 验证签名与证书材料
+        - cryptography
+      - 在样例文本中识别个人信息并核验脱敏位点
+        - presidio-analyzer
+  - 9. AI 与机器学习工程
+    - 9.1 模型使用、接入与输出
+      - 模型 API 与 SDK 调用
+        - openai
+        - anthropic
+        - google-genai
+      - 本地模型加载与交互
+        - ollama
+        - transformers
+      - 上下文预算与对话记忆
+        - tiktoken
+        - langgraph
+      - 多模型路由、回退与缓存
+        - litellm
+    - 9.2 传统机器学习与训练数据
+      - 训练数据集整理与标注
+        - datasets
+    - 9.3 模型训练、微调与压缩
+      - 张量模型训练与检查点
+        - torch
+      - 监督微调与参数高效微调
+        - peft
+      - 偏好优化与反馈训练
+        - trl
+      - 分布式训练与训练资源管理
+        - accelerate
+      - 模型量化、权重转换与导出
+        - safetensors
+        - bitsandbytes
+    - 9.4 检索、知识增强与回答
+      - 嵌入与向量索引
+        - sentence-transformers
+        - qdrant-client
+      - 带引用的检索增强生成
+        - langchain
+    - 9.5 工具调用与 Agent 工作流
+      - MCP 工具与资源接入
+        - mcp
+    - 9.6 多模态与实时交互
+      - 图像、音频与视频生成接口
+        - diffusers
+    - 9.7 测试、评估与安全控制
+      - 模型质量评估与回归
+        - mlflow
+      - 检索与 RAG 评估
+        - ragas
+      - Agent 执行轨迹评估
+        - langfuse
+    - 9.8 推理、观测与模型运维
+      - 模型推理服务与接口发布
+        - vllm
+    - 9.9 AI 输入处理与结果治理补充
+      - 读取、裁剪、重采样并分析音频
+        - librosa
+      - 处理图像和短视频逐帧输入
+        - opencv-python
+      - 将模型响应校验为可观察的数据结构
+        - → pydantic（数据工程与分析）
+      - 把模型输入和结果接入评审界面
+        - → gradio（界面、组件与交互）
+
+## 覆盖核对
+
+按九类工作成果核对入口：信息检索与留存、内容生产与协作、产品研究与运营、数据处理与分析、应用与界面、部署与运维、自动化集成、安全与治理、AI 工程。每类至少有可追溯的 Python 叶子。按常见数字工作任务覆盖。
+
+覆盖参考：[SFIA 技能目录](https://sfia-online.org/en/sfia-9/skills) · [Python 标准库](https://docs.python.org/3/library/) · [Streamlit 控件](https://docs.streamlit.io/develop/api-reference/widgets) · [Gradio 组件](https://www.gradio.app/docs) · [Qt for Python](https://doc.qt.io/qtforpython-6/)

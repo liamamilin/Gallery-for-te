@@ -1,0 +1,546 @@
+{
+  "generated": true,
+  "title": "presidio-analyzer Gallery",
+  "description": "Presidio Analyzer：识别文本中的个人信息位点。",
+  "taxonomy": [
+    {
+      "id": "builtin",
+      "name": "内置实体",
+      "description": "EMAIL/PHONE/PERSON。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "contact",
+          "联系方式"
+        ],
+        [
+          "person",
+          "人名"
+        ]
+      ]
+    },
+    {
+      "id": "config",
+      "name": "注册表与阈值",
+      "description": "Registry、deny_list、threshold。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "registry",
+          "Registry"
+        ],
+        [
+          "filter",
+          "过滤"
+        ]
+      ]
+    },
+    {
+      "id": "custom",
+      "name": "结果与自定义",
+      "description": "Span、批量、Pattern。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "span",
+          "Span"
+        ],
+        [
+          "batch",
+          "批量"
+        ],
+        [
+          "pattern",
+          "Pattern"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "presidio-analyzer": ">=2.2,<3",
+    "spacy": ">=3.5,<4",
+    "en_core_web_sm": "required",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "presidio-docs": {
+      "title": "Presidio docs",
+      "url": "https://microsoft.github.io/presidio/"
+    },
+    "presidio-analyzer": {
+      "title": "Presidio Analyzer",
+      "url": "https://microsoft.github.io/presidio/analyzer/"
+    }
+  },
+  "cases": [
+    {
+      "id": "analyze-email-phone",
+      "domain": "builtin",
+      "group": "contact",
+      "title": "检测 EMAIL 与 PHONE",
+      "goal": "analyze 限定 EMAIL_ADDRESS/PHONE_NUMBER。",
+      "result": {
+        "summary": "两类均出现。",
+        "sample": "[...]\nPASS"
+      },
+      "packages": [
+        "presidio-analyzer",
+        "spacy"
+      ],
+      "run": "python examples/analyze_email_phone.py",
+      "input": "英文示例。",
+      "explain": [
+        {
+          "target": "entities",
+          "text": "限制实体类型可提速。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 IP",
+          "how": "entities 加 IP_ADDRESS。"
+        }
+      ],
+      "limits": "电话格式依赖上下文。",
+      "refs": [
+        "presidio-docs",
+        "presidio-analyzer"
+      ],
+      "tags": [
+        "EMAIL",
+        "PHONE"
+      ],
+      "related": [
+        "analyze-person"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "python -m spacy download en_core_web_sm"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"用 AnalyzerEngine 检测 EMAIL 与 PHONE_NUMBER。\"\"\"\nfrom _gallery_runtime import make_analyzer\n\ndef main() -> None:\n    analyzer = make_analyzer()\n    text = \"Contact Ada at ada@example.com or +1-202-555-0188.\"\n    results = analyzer.analyze(text=text, language=\"en\", entities=[\"EMAIL_ADDRESS\", \"PHONE_NUMBER\"])\n    types = sorted({r.entity_type for r in results})\n    print(types)\n    print([(r.entity_type, text[r.start:r.end]) for r in results])\n    assert \"EMAIL_ADDRESS\" in types and \"PHONE_NUMBER\" in types\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "analyze-person",
+      "domain": "builtin",
+      "group": "person",
+      "title": "检测 PERSON 实体",
+      "goal": "对含人名句子跑 PERSON。",
+      "result": {
+        "summary": "至少一个 PERSON。",
+        "sample": "[...]\nPASS"
+      },
+      "packages": [
+        "presidio-analyzer",
+        "spacy"
+      ],
+      "run": "python examples/analyze_person.py",
+      "input": "英文示例。",
+      "explain": [
+        {
+          "target": "spaCy NER",
+          "text": "需 en_core_web_sm。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换句子",
+          "how": "替换 text。"
+        }
+      ],
+      "limits": "短名可能漏检。",
+      "refs": [
+        "presidio-docs",
+        "presidio-analyzer"
+      ],
+      "tags": [
+        "PERSON"
+      ],
+      "related": [
+        "analyze-email-phone"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "python -m spacy download en_core_web_sm"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"检测 PERSON 实体（依赖 spaCy NER）。\"\"\"\nfrom _gallery_runtime import make_analyzer\n\ndef main() -> None:\n    analyzer = make_analyzer()\n    text = \"Patient John Smith visited the clinic.\"\n    results = analyzer.analyze(text=text, language=\"en\", entities=[\"PERSON\"])\n    print([(r.entity_type, text[r.start:r.end], round(r.score, 3)) for r in results])\n    assert any(r.entity_type == \"PERSON\" for r in results)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "batch-analyze-texts",
+      "domain": "custom",
+      "group": "batch",
+      "title": "批量文本分析",
+      "goal": "对列表分别 analyze。",
+      "result": {
+        "summary": "邮箱与电话有命中。",
+        "sample": "[1,0,1]\nPASS"
+      },
+      "packages": [
+        "presidio-analyzer",
+        "spacy"
+      ],
+      "run": "python examples/batch_analyze_texts.py",
+      "input": "脚本内列表。",
+      "explain": [
+        {
+          "target": "循环",
+          "text": "无强制 batch API 时可自行循环。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "并行",
+          "how": "注意模型线程安全。"
+        }
+      ],
+      "limits": "大量文本需缓存管道。",
+      "refs": [
+        "presidio-docs",
+        "presidio-analyzer"
+      ],
+      "tags": [
+        "batch"
+      ],
+      "related": [
+        "entity-span-fields"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "python -m spacy download en_core_web_sm"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"对多段文本批量 analyze。\"\"\"\nfrom _gallery_runtime import make_analyzer\n\ndef main() -> None:\n    analyzer = make_analyzer()\n    texts = [\"a@example.com\", \"no pii here\", \"Call +1-415-555-2671 now\"]\n    batch = [analyzer.analyze(text=t, language=\"en\") for t in texts]\n    counts = [len(r) for r in batch]\n    print(counts)\n    assert counts[0] >= 1 and counts[2] >= 1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "deny-list-custom",
+      "domain": "config",
+      "group": "registry",
+      "title": "deny_list 自定义词表",
+      "goal": "PatternRecognizer(deny_list=...) 识别代号。",
+      "result": {
+        "summary": "命中 ProjectZephyr。",
+        "sample": "[...]\nPASS"
+      },
+      "packages": [
+        "presidio-analyzer",
+        "spacy"
+      ],
+      "run": "python examples/deny_list_custom.py",
+      "input": "脚本内。",
+      "explain": [
+        {
+          "target": "deny_list",
+          "text": "精确词表匹配。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "扩展词表",
+          "how": "追加代号。"
+        }
+      ],
+      "limits": "词表过大注意性能。",
+      "refs": [
+        "presidio-docs",
+        "presidio-analyzer"
+      ],
+      "tags": [
+        "deny_list"
+      ],
+      "related": [
+        "pattern-recognizer-custom"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "python -m spacy download en_core_web_sm"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"用 deny_list 识别自定义敏感词。\"\"\"\nfrom presidio_analyzer import PatternRecognizer\nfrom _gallery_runtime import make_analyzer\n\ndef main() -> None:\n    analyzer = make_analyzer()\n    analyzer.registry.add_recognizer(PatternRecognizer(\n        supported_entity=\"PROJECT_CODENAME\",\n        deny_list=[\"ProjectZephyr\", \"OperationGallery\"],\n        name=\"codename_deny_list\",\n    ))\n    text = \"Kickoff for ProjectZephyr starts Monday.\"\n    results = analyzer.analyze(text=text, language=\"en\", entities=[\"PROJECT_CODENAME\"])\n    print([(r.entity_type, text[r.start:r.end]) for r in results])\n    assert any(text[r.start:r.end] == \"ProjectZephyr\" for r in results)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "entity-span-fields",
+      "domain": "custom",
+      "group": "span",
+      "title": "EntitySpan 关键字段",
+      "goal": "读取 entity_type/start/end/score。",
+      "result": {
+        "summary": "字段齐全。",
+        "sample": "{...}\nPASS"
+      },
+      "packages": [
+        "presidio-analyzer",
+        "spacy"
+      ],
+      "run": "python examples/entity_span_fields.py",
+      "input": "脚本内。",
+      "explain": [
+        {
+          "target": "start/end",
+          "text": "半开区间，用于脱敏。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "脱敏",
+          "how": "替换为 <EMAIL>。"
+        }
+      ],
+      "limits": "重叠命中需策略。",
+      "refs": [
+        "presidio-docs",
+        "presidio-analyzer"
+      ],
+      "tags": [
+        "RecognizerResult"
+      ],
+      "related": [
+        "batch-analyze-texts"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "python -m spacy download en_core_web_sm"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"检查 RecognizerResult 的 start/end/score/entity_type。\"\"\"\nfrom _gallery_runtime import make_analyzer\n\ndef main() -> None:\n    analyzer = make_analyzer()\n    text = \"Write to carol@example.com please.\"\n    results = analyzer.analyze(text=text, language=\"en\", entities=[\"EMAIL_ADDRESS\"])\n    assert results\n    r = results[0]\n    span = text[r.start:r.end]\n    print({\"entity_type\": r.entity_type, \"start\": r.start, \"end\": r.end, \"score\": r.score, \"span\": span})\n    assert r.entity_type == \"EMAIL_ADDRESS\" and \"@\" in span and 0 <= r.score <= 1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pattern-recognizer-custom",
+      "domain": "custom",
+      "group": "pattern",
+      "title": "PatternRecognizer 正则",
+      "goal": "注册 TICKET-\\\\d{4}。",
+      "result": {
+        "summary": "命中 TICKET-2048。",
+        "sample": "[...]\nPASS"
+      },
+      "packages": [
+        "presidio-analyzer",
+        "spacy"
+      ],
+      "run": "python examples/pattern_recognizer_custom.py",
+      "input": "脚本内。",
+      "explain": [
+        {
+          "target": "Pattern",
+          "text": "name/regex/score。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "context",
+          "how": "context=['ticket']。"
+        }
+      ],
+      "limits": "正则过宽误报。",
+      "refs": [
+        "presidio-docs",
+        "presidio-analyzer"
+      ],
+      "tags": [
+        "PatternRecognizer"
+      ],
+      "related": [
+        "deny-list-custom"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "python -m spacy download en_core_web_sm"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"用 PatternRecognizer 正则识别工单号。\"\"\"\nfrom presidio_analyzer import Pattern, PatternRecognizer\nfrom _gallery_runtime import make_analyzer\n\ndef main() -> None:\n    recognizer = PatternRecognizer(\n        supported_entity=\"TICKET_ID\",\n        patterns=[Pattern(name=\"ticket\", regex=r\"TICKET-\\d{4}\", score=0.9)],\n        name=\"ticket_recognizer\",\n    )\n    analyzer = make_analyzer()\n    analyzer.registry.add_recognizer(recognizer)\n    text = \"Please update TICKET-2048 before release.\"\n    results = analyzer.analyze(text=text, language=\"en\", entities=[\"TICKET_ID\"])\n    print([(text[r.start:r.end], r.score) for r in results])\n    assert any(text[r.start:r.end] == \"TICKET-2048\" for r in results)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "registry-list-recognizers",
+      "domain": "config",
+      "group": "registry",
+      "title": "列出 Registry 识别器",
+      "goal": "读取 registry.recognizers 名称。",
+      "result": {
+        "summary": "数量≥5。",
+        "sample": "N\nPASS"
+      },
+      "packages": [
+        "presidio-analyzer",
+        "spacy"
+      ],
+      "run": "python examples/registry_list_recognizers.py",
+      "input": "无。",
+      "explain": [
+        {
+          "target": "registry",
+          "text": "可 add/remove recognizer。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "移除",
+          "how": "remove_recognizer(name)。"
+        }
+      ],
+      "limits": "默认集随版本变。",
+      "refs": [
+        "presidio-docs",
+        "presidio-analyzer"
+      ],
+      "tags": [
+        "RecognizerRegistry"
+      ],
+      "related": [
+        "deny-list-custom"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "python -m spacy download en_core_web_sm"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"列出 RecognizerRegistry 中识别器名称。\"\"\"\nfrom _gallery_runtime import make_analyzer\n\ndef main() -> None:\n    names = sorted({r.name for r in make_analyzer().registry.recognizers})\n    print(len(names))\n    print(names[:8])\n    assert len(names) >= 5\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "score-threshold-filter",
+      "domain": "config",
+      "group": "filter",
+      "title": "score_threshold 过滤",
+      "goal": "对比 0.0 与 0.8。",
+      "result": {
+        "summary": "高阈值结果更少或相等。",
+        "sample": "low N high M\nPASS"
+      },
+      "packages": [
+        "presidio-analyzer",
+        "spacy"
+      ],
+      "run": "python examples/score_threshold_filter.py",
+      "input": "脚本内。",
+      "explain": [
+        {
+          "target": "score_threshold",
+          "text": "低于阈值丢弃。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "更严",
+          "how": "0.95。"
+        }
+      ],
+      "limits": "过高漏检。",
+      "refs": [
+        "presidio-docs",
+        "presidio-analyzer"
+      ],
+      "tags": [
+        "score_threshold"
+      ],
+      "related": [
+        "entity-span-fields"
+      ],
+      "level": "basic",
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt",
+          "python -m spacy download en_core_web_sm"
+        ],
+        "env": [],
+        "files": []
+      },
+      "code": "\"\"\"提高 score_threshold 过滤低置信结果。\"\"\"\nfrom _gallery_runtime import make_analyzer\n\ndef main() -> None:\n    analyzer = make_analyzer()\n    text = \"Email bob@example.org about the invoice.\"\n    low = analyzer.analyze(text=text, language=\"en\", score_threshold=0.0)\n    high = analyzer.analyze(text=text, language=\"en\", score_threshold=0.8)\n    print(\"low\", len(low), \"high\", len(high))\n    assert len(high) <= len(low)\n    assert any(r.entity_type == \"EMAIL_ADDRESS\" for r in high)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0
+  }
+}

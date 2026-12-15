@@ -1,0 +1,551 @@
+{
+  "generated": true,
+  "title": "feedparser Gallery",
+  "description": "feedparser：解析 RSS/Atom 订阅源，统一读取频道元数据与条目字段。",
+  "taxonomy": [
+    {
+      "id": "parse",
+      "name": "解析订阅",
+      "description": "RSS / Atom。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "rss",
+          "RSS"
+        ],
+        [
+          "atom",
+          "Atom"
+        ]
+      ]
+    },
+    {
+      "id": "feed",
+      "name": "频道信息",
+      "description": "源级元数据。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "meta",
+          "元数据"
+        ]
+      ]
+    },
+    {
+      "id": "entries",
+      "name": "条目处理",
+      "description": "字段、时间、正文、批量过滤。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "fields",
+          "字段"
+        ],
+        [
+          "time",
+          "时间"
+        ],
+        [
+          "content",
+          "正文"
+        ],
+        [
+          "batch",
+          "批量"
+        ]
+      ]
+    },
+    {
+      "id": "robust",
+      "name": "容错",
+      "description": "畸形源与 bozo。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "bozo",
+          "bozo"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "feedparser": "6.0.14",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "fp-docs": {
+      "title": "feedparser documentation",
+      "url": "https://feedparser.readthedocs.io/"
+    }
+  },
+  "cases": [
+    {
+      "id": "bozo-malformed",
+      "domain": "robust",
+      "group": "bozo",
+      "level": "intermediate",
+      "title": "处理畸形 XML 时的 bozo 标记",
+      "goal": "解析不严格 XML，观察 bozo/bozo_exception，并尽量读取已恢复内容。",
+      "result": {
+        "summary": "bozo 为真但仍可能有部分字段。",
+        "sample": "bozo=True\nexc_type=SAXParseException\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install feedparser"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "feedparser"
+      ],
+      "run": "python examples/bozo_malformed.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "bozo",
+          "text": "为 True 表示检测到格式问题。"
+        },
+        {
+          "target": "bozo_exception",
+          "text": "具体异常对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "严格失败",
+          "how": "生产中可在 bozo 时拒绝入库。"
+        }
+      ],
+      "limits": "容错结果不保证完整正确。",
+      "refs": [
+        "fp-docs"
+      ],
+      "tags": [
+        "bozo"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-rss-string"
+      ],
+      "code": "\"\"\"畸形 feed 与 bozo。\"\"\"\nimport feedparser\n\nBAD = \"\"\"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel>\n<title>坏源</title>\n<item><title>未闭合\n</channel></rss>\"\"\"\n\n\ndef main() -> None:\n    d = feedparser.parse(BAD)\n    print(f\"bozo={bool(d.bozo)}\")\n    if d.bozo:\n        print(f\"exc_type={type(d.bozo_exception).__name__}\")\n    assert d.bozo\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "content-encoded",
+      "domain": "entries",
+      "group": "content",
+      "level": "intermediate",
+      "title": "读取 content:encoded 正文内容列表",
+      "goal": "解析带 content:encoded 的 RSS，从 entry.content 取 HTML 正文。",
+      "result": {
+        "summary": "读出 content value。",
+        "sample": "html=<p>正文<b>粗体</b></p>\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install feedparser"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "feedparser"
+      ],
+      "run": "python examples/content_encoded.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "entry.content",
+          "text": "列表，元素含 type/value。"
+        },
+        {
+          "target": "content:encoded",
+          "text": "常用全文扩展命名空间。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "去 HTML",
+          "how": "再用 BeautifulSoup 抽文本。"
+        }
+      ],
+      "limits": "无 content 时回退 summary。",
+      "refs": [
+        "fp-docs"
+      ],
+      "tags": [
+        "content",
+        "encoded"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "entry-title-link"
+      ],
+      "code": "\"\"\"读取 content:encoded。\"\"\"\nimport feedparser\n\nRSS = \"\"\"<?xml version=\"1.0\"?>\n<rss version=\"2.0\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\">\n<channel>\n  <title>F</title>\n  <item>\n    <title>T</title>\n    <content:encoded><![CDATA[<p>正文<b>粗体</b></p>]]></content:encoded>\n  </item>\n</channel></rss>\"\"\"\n\n\ndef main() -> None:\n    d = feedparser.parse(RSS)\n    e = d.entries[0]\n    html = e.content[0].value if e.get(\"content\") else e.get(\"summary\")\n    print(f\"html={html}\")\n    assert \"粗体\" in html\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "date-parsed",
+      "domain": "entries",
+      "group": "time",
+      "level": "intermediate",
+      "title": "解析 pubDate 为 published_parsed 时间元组",
+      "goal": "读取 entry.published_parsed，转为可比较的时间结构。",
+      "result": {
+        "summary": "年份为 2024。",
+        "sample": "year=2024 month=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install feedparser"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "feedparser"
+      ],
+      "run": "python examples/date_parsed.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "published_parsed",
+          "text": "time.struct_time；解析失败则为 None。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用 updated_parsed",
+          "how": "Atom 常用 updated。"
+        }
+      ],
+      "limits": "时区/格式怪异时 bozo 可能为真。",
+      "refs": [
+        "fp-docs"
+      ],
+      "tags": [
+        "published_parsed"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "entry-title-link"
+      ],
+      "code": "\"\"\"published_parsed 时间。\"\"\"\nimport feedparser\n\nRSS = \"\"\"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel>\n<title>F</title>\n<item>\n  <title>T</title>\n  <pubDate>Mon, 15 Jan 2024 12:00:00 GMT</pubDate>\n</item>\n</channel></rss>\"\"\"\n\n\ndef main() -> None:\n    d = feedparser.parse(RSS)\n    st = d.entries[0].published_parsed\n    print(f\"year={st.tm_year} month={st.tm_mon}\")\n    assert st.tm_year == 2024 and st.tm_mon == 1\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "entry-title-link",
+      "domain": "entries",
+      "group": "fields",
+      "level": "basic",
+      "title": "读取条目 title/link/summary 字段",
+      "goal": "遍历 entries，抽取标题、链接与摘要组成字典列表。",
+      "result": {
+        "summary": "得到规范化条目列表。",
+        "sample": "items=[{'title': 'T', 'link': 'https://example.com/t', 'summary': 'S'}]\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install feedparser"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "feedparser"
+      ],
+      "run": "python examples/entry_title_link.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "entry.link",
+          "text": "主链接；多链接时见 entry.links。"
+        },
+        {
+          "target": "entry.summary",
+          "text": "摘要或描述映射。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "取 guid",
+          "how": "entry.get('id') 或 entry.guid。"
+        }
+      ],
+      "limits": "缺字段时可能 AttributeKeyError，宜用 .get。",
+      "refs": [
+        "fp-docs"
+      ],
+      "tags": [
+        "entries",
+        "fields"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "iterate-entries"
+      ],
+      "code": "\"\"\"抽取 entry 字段。\"\"\"\nimport feedparser\n\nRSS = \"\"\"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel>\n<title>F</title>\n<item>\n  <title>T</title>\n  <link>https://example.com/t</link>\n  <description>S</description>\n</item>\n</channel></rss>\"\"\"\n\n\ndef main() -> None:\n    d = feedparser.parse(RSS)\n    items = [\n        {\n            \"title\": e.get(\"title\"),\n            \"link\": e.get(\"link\"),\n            \"summary\": e.get(\"summary\"),\n        }\n        for e in d.entries\n    ]\n    print(f\"items={items}\")\n    assert items[0][\"title\"] == \"T\" and items[0][\"link\"].endswith(\"/t\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "feed-metadata",
+      "domain": "feed",
+      "group": "meta",
+      "level": "basic",
+      "title": "读取频道 title/link/description 元数据",
+      "goal": "从 d.feed 读取订阅源级元数据字段。",
+      "result": {
+        "summary": "打印频道信息。",
+        "sample": "feed={'title': '元数据源', 'link': 'https://example.com/', 'description': '说明'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install feedparser"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "feedparser"
+      ],
+      "run": "python examples/feed_metadata.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "d.feed",
+          "text": "FeedParserDict，支持属性与字典访问。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "读 language",
+          "how": "d.feed.get('language')。"
+        }
+      ],
+      "limits": "不同格式字段完备性不同。",
+      "refs": [
+        "fp-docs"
+      ],
+      "tags": [
+        "feed",
+        "metadata"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-rss-string"
+      ],
+      "code": "\"\"\"读取 feed 元数据。\"\"\"\nimport feedparser\n\nRSS = \"\"\"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel>\n<title>元数据源</title>\n<link>https://example.com/</link>\n<description>说明</description>\n</channel></rss>\"\"\"\n\n\ndef main() -> None:\n    d = feedparser.parse(RSS)\n    feed = {\n        \"title\": d.feed.get(\"title\"),\n        \"link\": d.feed.get(\"link\"),\n        \"description\": d.feed.get(\"description\") or d.feed.get(\"subtitle\"),\n    }\n    print(f\"feed={feed}\")\n    assert feed[\"title\"] == \"元数据源\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "iterate-entries",
+      "domain": "entries",
+      "group": "batch",
+      "level": "basic",
+      "title": "批量遍历多条目并过滤标题关键字",
+      "goal": "解析含多 item 的源，过滤标题包含「发布」的条目。",
+      "result": {
+        "summary": "过滤后剩一条。",
+        "sample": "hit=['产品发布']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install feedparser"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "feedparser"
+      ],
+      "run": "python examples/iterate_entries.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "for entry in d.entries",
+          "text": "按源中顺序迭代。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "按时间排序",
+          "how": "用 published_parsed 作 key。"
+        }
+      ],
+      "limits": "分页/增量需结合 etag/modified（另案）。",
+      "refs": [
+        "fp-docs"
+      ],
+      "tags": [
+        "iterate",
+        "filter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "entry-title-link"
+      ],
+      "code": "\"\"\"遍历并过滤条目。\"\"\"\nimport feedparser\n\nRSS = \"\"\"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel>\n<title>F</title>\n<item><title>日常笔记</title></item>\n<item><title>产品发布</title></item>\n<item><title>随笔</title></item>\n</channel></rss>\"\"\"\n\n\ndef main() -> None:\n    d = feedparser.parse(RSS)\n    hit = [e.title for e in d.entries if \"发布\" in e.title]\n    print(f\"hit={hit}\")\n    assert hit == [\"产品发布\"]\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parse-atom-string",
+      "domain": "parse",
+      "group": "atom",
+      "level": "basic",
+      "title": "解析 Atom 订阅源字符串",
+      "goal": "解析 Atom feed，读取 feed.title 与 entry.id。",
+      "result": {
+        "summary": "读出 Atom 条目标题。",
+        "sample": "title=Atom源\nentry=Hello\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install feedparser"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "feedparser"
+      ],
+      "run": "python examples/parse_atom_string.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Atom",
+          "text": "feedparser 统一映射到 feed/entries 结构。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "读 summary",
+          "how": "entry.summary / content。"
+        }
+      ],
+      "limits": "命名空间扩展字段可能落在 entry 的非常规键。",
+      "refs": [
+        "fp-docs"
+      ],
+      "tags": [
+        "Atom"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-rss-string"
+      ],
+      "code": "\"\"\"解析 Atom 字符串。\"\"\"\nimport feedparser\n\nATOM = \"\"\"<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\">\n  <title>Atom源</title>\n  <link href=\"https://example.com/\"/>\n  <updated>2024-01-01T00:00:00Z</updated>\n  <id>urn:ex:feed</id>\n  <entry>\n    <title>Hello</title>\n    <id>urn:ex:1</id>\n    <updated>2024-01-01T00:00:00Z</updated>\n    <link href=\"https://example.com/1\"/>\n  </entry>\n</feed>\"\"\"\n\n\ndef main() -> None:\n    d = feedparser.parse(ATOM)\n    print(f\"title={d.feed.title}\")\n    print(f\"entry={d.entries[0].title}\")\n    assert d.feed.title == \"Atom源\" and d.entries[0].title == \"Hello\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parse-rss-string",
+      "domain": "parse",
+      "group": "rss",
+      "level": "basic",
+      "title": "解析 RSS 2.0 字符串订阅源",
+      "goal": "feedparser.parse 读入 RSS XML，读取 channel 标题与条目数。",
+      "result": {
+        "summary": "解析成功且 bozo 为假。",
+        "sample": "title=示例源\nn=1 bozo=False\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install feedparser"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "feedparser"
+      ],
+      "run": "python examples/parse_rss_string.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "feedparser.parse",
+          "text": "可接受 URL、文件路径或字符串/字节。"
+        },
+        {
+          "target": "feed / entries",
+          "text": "频道元数据与条目列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "parse(url)",
+          "how": "传入 http(s) 地址（需网络）。"
+        }
+      ],
+      "limits": "远程 URL 依赖网络与源站可用性。",
+      "refs": [
+        "fp-docs"
+      ],
+      "tags": [
+        "RSS",
+        "parse"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0；本地通过（见 reports/VERIFY.md）"
+      },
+      "related": [
+        "parse-atom-string"
+      ],
+      "code": "\"\"\"解析 RSS 字符串。\"\"\"\nimport feedparser\n\nRSS = \"\"\"<?xml version=\"1.0\"?>\n<rss version=\"2.0\"><channel>\n  <title>示例源</title>\n  <link>https://example.com/</link>\n  <description>演示</description>\n  <item>\n    <title>第一条</title>\n    <link>https://example.com/1</link>\n    <guid>1</guid>\n  </item>\n</channel></rss>\"\"\"\n\n\ndef main() -> None:\n    d = feedparser.parse(RSS)\n    print(f\"title={d.feed.title}\")\n    print(f\"n={len(d.entries)} bozo={bool(d.bozo)}\")\n    assert d.feed.title == \"示例源\" and len(d.entries) == 1 and not d.bozo\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

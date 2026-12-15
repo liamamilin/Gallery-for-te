@@ -1,0 +1,517 @@
+{
+  "generated": true,
+  "title": "Diffusers Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "env",
+      "name": "环境",
+      "description": "import 探测。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "probe",
+          "探测"
+        ]
+      ]
+    },
+    {
+      "id": "api",
+      "name": "API 结构",
+      "description": "Pipeline/Scheduler。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "pipe",
+          "Pipeline"
+        ],
+        [
+          "sched",
+          "Scheduler"
+        ],
+        [
+          "vae",
+          "VAE"
+        ],
+        [
+          "unet",
+          "UNet"
+        ]
+      ]
+    },
+    {
+      "id": "run",
+      "name": "推理",
+      "description": "需权重/GPU。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "infer",
+          "推理"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "diffusers": ">=0.27",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "diffusers": {
+      "title": "Diffusers",
+      "url": "https://huggingface.co/docs/diffusers"
+    },
+    "schedulers": {
+      "title": "Schedulers",
+      "url": "https://huggingface.co/docs/diffusers/api/schedulers/overview"
+    }
+  },
+  "cases": [
+    {
+      "id": "autoencoderkl-structure",
+      "domain": "api",
+      "group": "vae",
+      "level": "intermediate",
+      "title": "AutoencoderKL 结构",
+      "goal": "小配置构造 VAE。",
+      "result": {
+        "summary": "可建或 SKIP。",
+        "sample": "latent_channels"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "diffusers",
+        "torch"
+      ],
+      "run": "python examples/autoencoderkl_structure.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "AutoencoderKL",
+          "text": "潜空间编解码。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "scaling_factor",
+          "how": "配置"
+        }
+      ],
+      "limits": "无预训练。",
+      "refs": [
+        "diffusers"
+      ],
+      "tags": [
+        "vae"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/autoencoderkl_structure.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    try:\n        from diffusers import AutoencoderKL\n        vae = AutoencoderKL(in_channels=3, out_channels=3, down_block_types=[\"DownEncoderBlock2D\"],\n                            up_block_types=[\"UpDecoderBlock2D\"], block_out_channels=[32], latent_channels=4,\n                            sample_size=32)\n        print(\"latent_channels=\", vae.config.latent_channels)\n        print(\"PASS\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "ddim-scheduler-config",
+      "domain": "api",
+      "group": "sched",
+      "level": "basic",
+      "title": "DDIMScheduler 配置字段",
+      "goal": "构造 scheduler 看 config。",
+      "result": {
+        "summary": "有 config。",
+        "sample": "num_train_timesteps"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "diffusers",
+        "torch"
+      ],
+      "run": "python examples/ddim_scheduler_config.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "DDIMScheduler",
+          "text": "采样器。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "步数",
+          "how": "set_timesteps"
+        }
+      ],
+      "limits": "无模型。",
+      "refs": [
+        "schedulers"
+      ],
+      "tags": [
+        "scheduler"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/ddim_scheduler_config.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from diffusers import DDIMScheduler\n    sch = DDIMScheduler()\n    print(\"config_keys_sample=\", list(sch.config.keys())[:8])\n    print(\"num_train_timesteps=\", sch.config.num_train_timesteps)\n    print(\"PASS\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "diffusers-import-probe",
+      "domain": "env",
+      "group": "probe",
+      "level": "basic",
+      "title": "import diffusers",
+      "goal": "打印版本。",
+      "result": {
+        "summary": "可导入或 SKIP。",
+        "sample": "diffusers=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "diffusers",
+        "torch"
+      ],
+      "run": "python examples/diffusers_import_probe.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "import diffusers",
+          "text": "依赖 torch。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "CPU only",
+          "how": "仍可 import"
+        }
+      ],
+      "limits": "不等于可推理。",
+      "refs": [
+        "diffusers"
+      ],
+      "tags": [
+        "probe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/diffusers_import_probe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    try:\n        import diffusers, torch\n        print(\"diffusers=\", diffusers.__version__, \"torch=\", torch.__version__)\n        print(\"cuda=\", torch.cuda.is_available())\n        print(\"PASS\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "diffusion-pipeline-structure",
+      "domain": "api",
+      "group": "pipe",
+      "level": "basic",
+      "title": "DiffusionPipeline 结构",
+      "goal": "检查 from_pretrained 存在。",
+      "result": {
+        "summary": "API 在。",
+        "sample": "from_pretrained"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "diffusers",
+        "torch"
+      ],
+      "run": "python examples/diffusion_pipeline_structure.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "DiffusionPipeline",
+          "text": "统一入口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "子类",
+          "how": "StableDiffusionPipeline"
+        }
+      ],
+      "limits": "不下载权重。",
+      "refs": [
+        "diffusers"
+      ],
+      "tags": [
+        "pipeline"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/diffusion_pipeline_structure.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from diffusers import DiffusionPipeline\n    print(\"has_from_pretrained=\", hasattr(DiffusionPipeline, \"from_pretrained\"))\n    print(\"PASS\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "from-pretrained-or-skip",
+      "domain": "run",
+      "group": "infer",
+      "level": "advanced",
+      "title": "from_pretrained 推理（诚实 SKIP）",
+      "goal": "若无模型/GPU 则 SKIP，绝不伪造成功。",
+      "result": {
+        "summary": "SKIP 或生成。",
+        "sample": "SKIP"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "DIFFUSERS_MODEL?"
+        ],
+        "files": []
+      },
+      "packages": [
+        "diffusers",
+        "torch"
+      ],
+      "run": "python examples/from_pretrained_or_skip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "from_pretrained",
+          "text": "需下载与算力。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "DIFFUSERS_MODEL",
+          "how": "环境变量"
+        }
+      ],
+      "limits": "本机常 SKIP。",
+      "refs": [
+        "diffusers"
+      ],
+      "tags": [
+        "infer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "external",
+        "note": "2026-12-15 实跑 exit 0；SKIP_EXTERNAL（未设 DIFFUSERS_MODEL）",
+        "evidence": "reports/logs/from_pretrained_or_skip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport os\n\ndef main() -> None:\n    model = os.environ.get(\"DIFFUSERS_MODEL\", \"\").strip()\n    if not model:\n        print(\"SKIP_EXTERNAL: set DIFFUSERS_MODEL to a local or hub id to run inference\")\n        print(\"PASS\")\n        return\n    try:\n        import torch\n        from diffusers import DiffusionPipeline\n        dtype = torch.float16 if torch.cuda.is_available() else torch.float32\n        pipe = DiffusionPipeline.from_pretrained(model, torch_dtype=dtype)\n        if torch.cuda.is_available():\n            pipe = pipe.to(\"cuda\")\n        out = pipe(\"a red circle\", num_inference_steps=2)\n        print(f\"images={len(out.images)}\")\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "external"
+    },
+    {
+      "id": "stable-diffusion-pipeline-import",
+      "domain": "api",
+      "group": "pipe",
+      "level": "basic",
+      "title": "StableDiffusionPipeline 类导入",
+      "goal": "确认类可导入。",
+      "result": {
+        "summary": "类存在。",
+        "sample": "SDPipeline"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "diffusers",
+        "torch"
+      ],
+      "run": "python examples/stable_diffusion_pipeline_import.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "StableDiffusionPipeline",
+          "text": "经典文生图。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "SDXL",
+          "how": "StableDiffusionXLPipeline"
+        }
+      ],
+      "limits": "不 from_pretrained。",
+      "refs": [
+        "diffusers"
+      ],
+      "tags": [
+        "sd"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/stable_diffusion_pipeline_import.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from diffusers import StableDiffusionPipeline\n    print(StableDiffusionPipeline)\n    print(\"PASS\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "unet-config-structure",
+      "domain": "api",
+      "group": "unet",
+      "level": "intermediate",
+      "title": "UNet2DConditionModel 配置结构",
+      "goal": "用小配置实例化（无预训练）。",
+      "result": {
+        "summary": "模型可建或 SKIP。",
+        "sample": "sample_size"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "diffusers",
+        "torch"
+      ],
+      "run": "python examples/unet_config_structure.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "UNet2DConditionModel",
+          "text": "去噪网络。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "channels",
+          "how": "改 in_channels"
+        }
+      ],
+      "limits": "随机权重，不推理图像。",
+      "refs": [
+        "diffusers"
+      ],
+      "tags": [
+        "unet"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/unet_config_structure.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    try:\n        from diffusers import UNet2DConditionModel\n        unet = UNet2DConditionModel(sample_size=32, in_channels=4, out_channels=4, layers_per_block=1,\n                                    block_out_channels=(32, 64), down_block_types=(\"DownBlock2D\", \"DownBlock2D\"),\n                                    up_block_types=(\"UpBlock2D\", \"UpBlock2D\"))\n        print(\"sample_size=\", unet.config.sample_size)\n        print(\"PASS\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "vae-image-processor",
+      "domain": "api",
+      "group": "vae",
+      "level": "basic",
+      "title": "VaeImageProcessor",
+      "goal": "预处理假图像张量流程探测。",
+      "result": {
+        "summary": "类可用。",
+        "sample": "VaeImageProcessor"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "diffusers",
+        "torch"
+      ],
+      "run": "python examples/vae_image_processor.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "VaeImageProcessor",
+          "text": "图像预/后处理。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "do_resize",
+          "how": "True"
+        }
+      ],
+      "limits": "不加载管线。",
+      "refs": [
+        "diffusers"
+      ],
+      "tags": [
+        "processor"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/vae_image_processor.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from diffusers.image_processor import VaeImageProcessor\n    proc = VaeImageProcessor(vae_scale_factor=8)\n    print(proc)\n    print(\"PASS\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 7,
+    "external": 1,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

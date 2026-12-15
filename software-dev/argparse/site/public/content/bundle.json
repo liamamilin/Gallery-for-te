@@ -1,0 +1,617 @@
+{
+  "generated": true,
+  "title": "argparse Gallery",
+  "description": "argparse：标准库命令行参数解析。",
+  "taxonomy": [
+    {
+      "id": "cli-shape",
+      "name": "参数形态",
+      "description": "位置/可选、choices、Path、nargs。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础参数"
+        ],
+        [
+          "typed",
+          "类型与选择"
+        ],
+        [
+          "multi",
+          "多值 nargs"
+        ]
+      ]
+    },
+    {
+      "id": "structure",
+      "name": "命令结构",
+      "description": "子命令与互斥组。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sub",
+          "子命令"
+        ],
+        [
+          "xor",
+          "互斥组"
+        ]
+      ]
+    },
+    {
+      "id": "advanced",
+      "name": "高级解析",
+      "description": "环境默认、自定义 Action、帮助格式、parse_known_args。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "env",
+          "环境默认"
+        ],
+        [
+          "action",
+          "自定义 Action"
+        ],
+        [
+          "help",
+          "帮助格式"
+        ],
+        [
+          "known",
+          "已知参数"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "argparse": "stdlib",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-argparse": {
+      "title": "argparse — Parser for command-line options",
+      "url": "https://docs.python.org/3/library/argparse.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "argument-defaults-help",
+      "domain": "advanced",
+      "group": "help",
+      "level": "basic",
+      "title": "ArgumentDefaultsHelpFormatter",
+      "goal": "帮助文本包含 (default: ...)。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "has_defaults=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/argument_defaults_help.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "ArgumentDefaultsHelpFormatter",
+          "text": "自动在 help 中追加默认值说明。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "ArgumentDefaultsHelpFormatter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "custom-action-append-kv"
+      ],
+      "code": "\"\"\"ArgumentDefaultsHelpFormatter：帮助文本显示默认值。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport io\nfrom contextlib import redirect_stdout\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser(\n        formatter_class=argparse.ArgumentDefaultsHelpFormatter,\n        prog=\"fmt\",\n    )\n    p.add_argument(\"--retries\", type=int, default=3, help=\"重试次数\")\n    p.add_argument(\"--host\", default=\"127.0.0.1\", help=\"主机\")\n    return p\n\n\ndef main() -> None:\n    buf = io.StringIO()\n    with redirect_stdout(buf):\n        build_parser().print_help()\n    help_text = buf.getvalue()\n    assert \"default:\" in help_text or \"(default:\" in help_text\n    assert \"3\" in help_text and \"127.0.0.1\" in help_text\n    print(help_text.splitlines()[0])\n    print(\"has_defaults=True\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "choices-type-int",
+      "domain": "cli-shape",
+      "group": "typed",
+      "level": "basic",
+      "title": "choices 与 type=int",
+      "goal": "限制 level 枚举并把 workers 转为 int。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "level=warn workers=4\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/choices_type_int.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "choices",
+          "text": "非法值触发退出码 2。"
+        },
+        {
+          "target": "type=int",
+          "text": "自动把字符串转成整数。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "choices",
+        "type"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "type-path-exists"
+      ],
+      "code": "\"\"\"choices 限制枚举值，type=int 转换。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser()\n    p.add_argument(\"--level\", choices=[\"debug\", \"info\", \"warn\"], default=\"info\")\n    p.add_argument(\"--workers\", type=int, default=1)\n    return p\n\n\ndef main() -> None:\n    ns = build_parser().parse_args([\"--level\", \"warn\", \"--workers\", \"4\"])\n    assert ns.level == \"warn\" and ns.workers == 4 and isinstance(ns.workers, int)\n    try:\n        build_parser().parse_args([\"--level\", \"trace\"])\n        raise AssertionError(\"should reject\")\n    except SystemExit as e:\n        assert e.code == 2\n    print(f\"level={ns.level} workers={ns.workers}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "custom-action-append-kv",
+      "domain": "advanced",
+      "group": "action",
+      "level": "advanced",
+      "title": "自定义 Action 解析 key=value",
+      "goal": "AppendKV 把 -D a=1 累积到字典。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "defines={'a': '1', 'b': '2'}\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/custom_action_append_kv.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "argparse.Action",
+          "text": "重写 __call__ 自定义写入 namespace 的方式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "Action"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "argument-defaults-help"
+      ],
+      "code": "\"\"\"自定义 Action：解析 key=value 追加到字典。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\n\n\nclass AppendKV(argparse.Action):\n    def __call__(self, parser, namespace, values, option_string=None):\n        dest = getattr(namespace, self.dest)\n        if dest is None:\n            dest = {}\n        if \"=\" not in values:\n            raise argparse.ArgumentError(self, f\"expected key=value, got {values!r}\")\n        k, v = values.split(\"=\", 1)\n        dest[k] = v\n        setattr(namespace, self.dest, dest)\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser()\n    p.add_argument(\"-D\", dest=\"defines\", action=AppendKV, default={}, metavar=\"KEY=VALUE\")\n    return p\n\n\ndef main() -> None:\n    ns = build_parser().parse_args([\"-D\", \"a=1\", \"-D\", \"b=2\"])\n    assert ns.defines == {\"a\": \"1\", \"b\": \"2\"}\n    print(f\"defines={ns.defines}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "defaults-from-env",
+      "domain": "advanced",
+      "group": "env",
+      "level": "intermediate",
+      "title": "从环境变量取默认值",
+      "goal": "DEMO_TOKEN/DEMO_REGION 作为 default。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "token=secret-1 region=us override=override\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/defaults_from_env.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "default=os.environ.get",
+          "text": "命令行显式传参仍可覆盖环境默认。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "default",
+        "environ"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "parse-known-args-extra"
+      ],
+      "code": "\"\"\"从环境变量读取默认值。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport os\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser()\n    p.add_argument(\n        \"--token\",\n        default=os.environ.get(\"DEMO_TOKEN\", \"unset\"),\n        help=\"API token（默认读 DEMO_TOKEN）\",\n    )\n    p.add_argument(\"--region\", default=os.environ.get(\"DEMO_REGION\", \"cn\"))\n    return p\n\n\ndef main() -> None:\n    os.environ[\"DEMO_TOKEN\"] = \"secret-1\"\n    os.environ[\"DEMO_REGION\"] = \"us\"\n    ns = build_parser().parse_args([])\n    assert ns.token == \"secret-1\" and ns.region == \"us\"\n    ns2 = build_parser().parse_args([\"--token\", \"override\"])\n    assert ns2.token == \"override\"\n    print(f\"token={ns.token} region={ns.region} override={ns2.token}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "mutually-exclusive-group",
+      "domain": "structure",
+      "group": "xor",
+      "level": "intermediate",
+      "title": "互斥组 --json/--plain",
+      "goal": "required 互斥组只允许其一。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "json=True plain=False\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/mutually_exclusive_group.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "add_mutually_exclusive_group",
+          "text": "同时传两个选项会失败。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "add_mutually_exclusive_group"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "subcommands-dispatch"
+      ],
+      "code": "\"\"\"互斥组：--json 与 --plain 不能同时出现。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser()\n    g = p.add_mutually_exclusive_group(required=True)\n    g.add_argument(\"--json\", action=\"store_true\")\n    g.add_argument(\"--plain\", action=\"store_true\")\n    return p\n\n\ndef main() -> None:\n    a = build_parser().parse_args([\"--json\"])\n    assert a.json and not a.plain\n    try:\n        build_parser().parse_args([\"--json\", \"--plain\"])\n        raise AssertionError(\"should reject both\")\n    except SystemExit as e:\n        assert e.code == 2\n    print(f\"json={a.json} plain={a.plain}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "nargs-plus-files",
+      "domain": "cli-shape",
+      "group": "multi",
+      "level": "basic",
+      "title": "nargs='+' 收集多文件",
+      "goal": "收集一个或多个 files。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "files=['a.txt', 'b.txt'] verbose=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/nargs_plus_files.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "nargs='+'",
+          "text": "至少一个；'*' 允许零个。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "nargs"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "positional-and-optional"
+      ],
+      "code": "\"\"\"nargs='+' 收集一个或多个文件名。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser()\n    p.add_argument(\"files\", nargs=\"+\", help=\"输入文件\")\n    p.add_argument(\"-v\", \"--verbose\", action=\"store_true\")\n    return p\n\n\ndef main() -> None:\n    ns = build_parser().parse_args([\"a.txt\", \"b.txt\", \"-v\"])\n    assert ns.files == [\"a.txt\", \"b.txt\"] and ns.verbose is True\n    print(f\"files={ns.files} verbose={ns.verbose}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "parse-known-args-extra",
+      "domain": "advanced",
+      "group": "known",
+      "level": "intermediate",
+      "title": "parse_known_args 保留未知参数",
+      "goal": "解析已知 --mode，剩余交给下游。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "mode=safe unknown=['--extra', '1', 'file.bin']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/parse_known_args_extra.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "parse_known_args",
+          "text": "返回 (namespace, unknown_list)，不因未知选项报错。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "parse_known_args"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "defaults-from-env"
+      ],
+      "code": "\"\"\"parse_known_args：保留未识别参数供下游使用。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser()\n    p.add_argument(\"--mode\", default=\"fast\")\n    return p\n\n\ndef main() -> None:\n    ns, unknown = build_parser().parse_known_args([\"--mode\", \"safe\", \"--extra\", \"1\", \"file.bin\"])\n    assert ns.mode == \"safe\"\n    assert unknown == [\"--extra\", \"1\", \"file.bin\"]\n    print(f\"mode={ns.mode} unknown={unknown}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "positional-and-optional",
+      "domain": "cli-shape",
+      "group": "basic",
+      "level": "basic",
+      "title": "位置参数与可选参数",
+      "goal": "解析 name 与 --count。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "name=Ada count=3\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/positional_and_optional.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "add_argument",
+          "text": "位置参数不带 -；可选参数用 -- 前缀。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "add_argument"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "choices-type-int"
+      ],
+      "code": "\"\"\"位置参数 + 可选参数。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser(prog=\"demo\")\n    p.add_argument(\"name\", help=\"用户名\")\n    p.add_argument(\"-c\", \"--count\", type=int, default=1, help=\"重复次数\")\n    return p\n\n\ndef main() -> None:\n    ns = build_parser().parse_args([\"Ada\", \"--count\", \"3\"])\n    assert ns.name == \"Ada\" and ns.count == 3\n    print(f\"name={ns.name} count={ns.count}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "subcommands-dispatch",
+      "domain": "structure",
+      "group": "sub",
+      "level": "intermediate",
+      "title": "子命令 add/remove 分发",
+      "goal": "用 add_subparsers 分发子命令。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "add=add:alpha remove=remove:alpha\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/subcommands_dispatch.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "add_subparsers",
+          "text": "dest 存子命令名；required=True 强制选择。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "add_subparsers"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "mutually-exclusive-group"
+      ],
+      "code": "\"\"\"add_subparsers：add / remove 子命令分发。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser(prog=\"tool\")\n    sub = p.add_subparsers(dest=\"cmd\", required=True)\n    add_p = sub.add_parser(\"add\", help=\"添加项\")\n    add_p.add_argument(\"item\")\n    rm_p = sub.add_parser(\"remove\", help=\"删除项\")\n    rm_p.add_argument(\"item\")\n    return p\n\n\ndef main() -> None:\n    a = build_parser().parse_args([\"add\", \"alpha\"])\n    b = build_parser().parse_args([\"remove\", \"alpha\"])\n    assert a.cmd == \"add\" and a.item == \"alpha\"\n    assert b.cmd == \"remove\" and b.item == \"alpha\"\n    print(f\"add={a.cmd}:{a.item} remove={b.cmd}:{b.item}\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "type-path-exists",
+      "domain": "cli-shape",
+      "group": "typed",
+      "level": "basic",
+      "title": "type=Path 解析路径",
+      "goal": "把参数转成 pathlib.Path 并确认文件存在。",
+      "result": {
+        "summary": "解析成功。",
+        "sample": "config=app.json out=result.txt\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库 argparse"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/type_path_exists.py",
+      "input": "脚本内构造 argv。",
+      "explain": [
+        {
+          "target": "type=Path",
+          "text": "得到 Path 对象，便于 .name / .read_text。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改默认值",
+          "how": "调整 add_argument 的 default。"
+        }
+      ],
+      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "refs": [
+        "py-argparse"
+      ],
+      "tags": [
+        "Path"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS。"
+      },
+      "related": [
+        "nargs-plus-files"
+      ],
+      "code": "\"\"\"type=Path：把字符串转成 pathlib.Path。\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport tempfile\nfrom pathlib import Path\n\n\ndef build_parser() -> argparse.ArgumentParser:\n    p = argparse.ArgumentParser()\n    p.add_argument(\"config\", type=Path)\n    p.add_argument(\"--out\", type=Path, default=Path(\"out.txt\"))\n    return p\n\n\ndef main() -> None:\n    with tempfile.TemporaryDirectory() as td:\n        cfg = Path(td) / \"app.json\"\n        cfg.write_text(\"{}\", encoding=\"utf-8\")\n        ns = build_parser().parse_args([str(cfg), \"--out\", str(Path(td) / \"result.txt\")])\n        assert isinstance(ns.config, Path) and ns.config.is_file()\n        assert isinstance(ns.out, Path)\n        print(f\"config={ns.config.name} out={ns.out.name}\")\n        print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 10,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

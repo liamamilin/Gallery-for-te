@@ -1,0 +1,495 @@
+{
+  "generated": true,
+  "title": "csv Gallery",
+  "description": "csv 标准库：reader/writer、Dict*、方言引用、Sniffer、坏行与批量写。",
+  "taxonomy": [
+    {
+      "id": "rw",
+      "name": "读写基础",
+      "description": "reader/writer 与 Dict*。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "basic",
+          "基础"
+        ],
+        [
+          "dict",
+          "字典"
+        ]
+      ]
+    },
+    {
+      "id": "dialect",
+      "name": "方言与引用",
+      "description": "分隔符、引用、Sniffer。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "quote",
+          "引用"
+        ],
+        [
+          "sniff",
+          "探测"
+        ]
+      ]
+    },
+    {
+      "id": "robust",
+      "name": "容错处理",
+      "description": "坏行与额外字段。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "errors",
+          "坏行"
+        ],
+        [
+          "extra",
+          "额外列"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "批量写。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "bulk",
+          "批量"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "csv": "stdlib",
+    "python": "3.10.13"
+  },
+  "refs": {
+    "csv-doc": {
+      "title": "csv — CSV File Reading and Writing",
+      "url": "https://docs.python.org/3/library/csv.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "dict-reader-writer",
+      "domain": "rw",
+      "group": "dict",
+      "level": "basic",
+      "title": "DictWriter/DictReader 按字段名",
+      "goal": "用字段名读写订单。",
+      "result": {
+        "summary": "读回 qty=2。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/dict_reader_writer.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "DictReader",
+          "text": "每行变 dict。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "restval",
+          "how": "缺列默认值。"
+        }
+      ],
+      "limits": "字段顺序由 fieldnames 决定。",
+      "refs": [
+        "csv-doc"
+      ],
+      "tags": [
+        "DictReader"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import csv\nfrom pathlib import Path\ndef main() -> None:\n    p = Path(\"_tmp_d.csv\"); fields = [\"sku\", \"qty\"]\n    with p.open(\"w\", newline=\"\", encoding=\"utf-8\") as f:\n        w = csv.DictWriter(f, fieldnames=fields); w.writeheader(); w.writerow({\"sku\": \"A\", \"qty\": \"2\"})\n    with p.open(newline=\"\", encoding=\"utf-8\") as f:\n        row = next(csv.DictReader(f))\n    p.unlink(missing_ok=True); assert row[\"qty\"] == \"2\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "excel-tab-dialect",
+      "domain": "dialect",
+      "group": "quote",
+      "level": "basic",
+      "title": "excel-tab 方言读写 TSV",
+      "goal": "用 excel-tab 写制表符分隔。",
+      "result": {
+        "summary": "两列读回。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/excel_tab_dialect.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "excel-tab",
+          "text": "内置制表符方言。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "自定义",
+          "how": "register_dialect。"
+        }
+      ],
+      "limits": "真正 Excel 还有编码问题。",
+      "refs": [
+        "csv-doc"
+      ],
+      "tags": [
+        "dialect"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import csv\nfrom pathlib import Path\ndef main() -> None:\n    p = Path(\"_tmp.tsv\")\n    with p.open(\"w\", newline=\"\", encoding=\"utf-8\") as f:\n        csv.writer(f, dialect=\"excel-tab\").writerow([\"a\", \"b\"])\n    with p.open(newline=\"\", encoding=\"utf-8\") as f:\n        row = next(csv.reader(f, dialect=\"excel-tab\"))\n    p.unlink(missing_ok=True); assert row == [\"a\", \"b\"]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "quoting-minimal",
+      "domain": "dialect",
+      "group": "quote",
+      "level": "standard",
+      "title": "QUOTE_MINIMAL 处理逗号字段",
+      "goal": "字段含逗号时正确加引号往返。",
+      "result": {
+        "summary": "字段完整。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/quoting_minimal.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "QUOTE_MINIMAL",
+          "text": "仅必要时加引号。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "全部引用",
+          "how": "QUOTE_ALL。"
+        }
+      ],
+      "limits": "嵌套引号需 escapechar。",
+      "refs": [
+        "csv-doc"
+      ],
+      "tags": [
+        "quoting"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import csv\nfrom pathlib import Path\ndef main() -> None:\n    p = Path(\"_tmp_q.csv\")\n    with p.open(\"w\", newline=\"\", encoding=\"utf-8\") as f:\n        csv.writer(f, quoting=csv.QUOTE_MINIMAL).writerow([\"Ada, Lin\", \"1\"])\n    with p.open(newline=\"\", encoding=\"utf-8\") as f:\n        row = next(csv.reader(f))\n    p.unlink(missing_ok=True); assert row[0] == \"Ada, Lin\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "reader-writer-roundtrip",
+      "domain": "rw",
+      "group": "basic",
+      "level": "basic",
+      "title": "writer/reader 往返两行",
+      "goal": "写入再读回列表相等。",
+      "result": {
+        "summary": "往返成功。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/reader_writer_roundtrip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "csv.writer",
+          "text": "按行写列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "分隔符",
+          "how": "delimiter=';'。"
+        }
+      ],
+      "limits": "Excel 方言差异。",
+      "refs": [
+        "csv-doc"
+      ],
+      "tags": [
+        "reader",
+        "writer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import csv\nfrom pathlib import Path\ndef main() -> None:\n    p = Path(\"_tmp.csv\")\n    with p.open(\"w\", newline=\"\", encoding=\"utf-8\") as f:\n        csv.writer(f).writerows([[\"sku\", \"qty\"], [\"A\", \"1\"], [\"B\", \"2\"]])\n    with p.open(newline=\"\", encoding=\"utf-8\") as f:\n        rows = list(csv.reader(f))\n    p.unlink(missing_ok=True); assert rows[1] == [\"A\", \"1\"]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "restkey-extras",
+      "domain": "robust",
+      "group": "extra",
+      "level": "advanced",
+      "title": "DictReader restkey 收集多余列",
+      "goal": "多余字段进入 restkey 列表。",
+      "result": {
+        "summary": "extras=['x']。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/restkey_extras.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "restkey",
+          "text": "额外列放入指定键。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "restval",
+          "how": "缺列填充。"
+        }
+      ],
+      "limits": "表头仍决定主字段。",
+      "refs": [
+        "csv-doc"
+      ],
+      "tags": [
+        "restkey"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import csv\nfrom io import StringIO\ndef main() -> None:\n    f = StringIO(\"a,b\\n1,2,x\\n\")\n    row = next(csv.DictReader(f, restkey=\"_extra\"))\n    assert row[\"a\"] == \"1\" and row[\"_extra\"] == [\"x\"]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "skip-bad-rows",
+      "domain": "robust",
+      "group": "errors",
+      "level": "standard",
+      "title": "跳过字段数不一致的坏行",
+      "goal": "读文件时捕获 Error 并跳过。",
+      "result": {
+        "summary": "保留 1 行好数据。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/skip_bad_rows.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Error",
+          "text": "字段数不匹配抛错。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "strict",
+          "how": "调整 restval。"
+        }
+      ],
+      "limits": "静默跳过可能丢数据。",
+      "refs": [
+        "csv-doc"
+      ],
+      "tags": [
+        "Error"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import csv\nfrom io import StringIO\ndef main() -> None:\n    raw = \"a,b\\n1,2,3\\n4,5\\n\"; good = []\n    reader = csv.reader(StringIO(raw))\n    header = next(reader)\n    for row in reader:\n        if len(row) != len(header):\n            continue\n        good.append(row)\n    assert good == [[\"4\", \"5\"]]; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "sniffer-delimiter",
+      "domain": "dialect",
+      "group": "sniff",
+      "level": "standard",
+      "title": "Sniffer 探测分隔符",
+      "goal": "对样本文本 sniff 出 delimiter。",
+      "result": {
+        "summary": "delimiter=; 。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/sniffer_delimiter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Sniffer",
+          "text": "启发式探测方言。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "样本更大",
+          "how": "喂更多行。"
+        }
+      ],
+      "limits": "启发式非完美。",
+      "refs": [
+        "csv-doc"
+      ],
+      "tags": [
+        "Sniffer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import csv\ndef main() -> None:\n    sample = \"a;b\\n1;2\\n\"\n    dialect = csv.Sniffer().sniff(sample, delimiters=\",;\\t\")\n    print(dialect.delimiter); assert dialect.delimiter == \";\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "writerows-bulk",
+      "domain": "common",
+      "group": "bulk",
+      "level": "basic",
+      "title": "writerows 批量写多行",
+      "goal": "一次写入三行数据。",
+      "result": {
+        "summary": "3 行数据。",
+        "sample": "PASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 仅标准库，无需 pip"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/writerows_bulk.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "writerows",
+          "text": "批量写可迭代行。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "生成器",
+          "how": "传入生成器节省内存。"
+        }
+      ],
+      "limits": "仍是文本格式，非二进制加速。",
+      "refs": [
+        "csv-doc"
+      ],
+      "tags": [
+        "writerows"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+      },
+      "related": [],
+      "code": "import csv\nfrom pathlib import Path\ndef main() -> None:\n    p = Path(\"_tmp_b.csv\")\n    with p.open(\"w\", newline=\"\", encoding=\"utf-8\") as f:\n        csv.writer(f).writerows([[\"h\"], [\"1\"], [\"2\"], [\"3\"]])\n    with p.open(newline=\"\", encoding=\"utf-8\") as f:\n        n = sum(1 for _ in f)\n    p.unlink(missing_ok=True); assert n == 4; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 4,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

@@ -1,0 +1,529 @@
+{
+  "generated": true,
+  "title": "geopandas Gallery",
+  "description": "GeoPandas：GeoDataFrame、GeoJSON、缓冲/裁剪/融合、空间连接、投影与绘图（HEAVY formal）。",
+  "taxonomy": [
+    {
+      "id": "construct",
+      "name": "构造与读写",
+      "description": "GeoDataFrame 与文件。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "build",
+          "构造"
+        ],
+        [
+          "io",
+          "读写"
+        ]
+      ]
+    },
+    {
+      "id": "geom",
+      "name": "几何运算",
+      "description": "缓冲、裁剪、融合。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "buffer",
+          "缓冲"
+        ],
+        [
+          "clip",
+          "裁剪"
+        ],
+        [
+          "dissolve",
+          "融合"
+        ]
+      ]
+    },
+    {
+      "id": "spatial",
+      "name": "空间关系",
+      "description": "空间连接与投影。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "join",
+          "连接"
+        ],
+        [
+          "crs",
+          "投影"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "绘图。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "plot",
+          "绘图"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "geopandas": ">=0.14",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "gpd": {
+      "title": "GeoPandas",
+      "url": "https://geopandas.org/en/stable/"
+    },
+    "shapely": {
+      "title": "Shapely",
+      "url": "https://shapely.readthedocs.io/"
+    }
+  },
+  "cases": [
+    {
+      "id": "buffer-polygons",
+      "domain": "geom",
+      "group": "buffer",
+      "level": "basic",
+      "title": "点缓冲生成多边形",
+      "goal": "对点 buffer 得到 Polygon。",
+      "result": {
+        "summary": "几何类型 Polygon。",
+        "sample": "Polygon"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install geopandas shapely pyproj"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "geopandas",
+        "shapely"
+      ],
+      "run": "python examples/buffer_polygons.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "buffer",
+          "text": "按距离膨胀几何。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "距离",
+          "how": "改 buffer(0.5)。"
+        }
+      ],
+      "limits": "地理 CRS 距离单位是度。",
+      "refs": [
+        "gpd",
+        "shapely"
+      ],
+      "tags": [
+        "buffer"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 Geo 栈依赖系统 GDAL/GEOS，本环境跳过实跑。"
+      },
+      "related": [],
+      "code": "import geopandas as gpd\nfrom shapely.geometry import Point\ndef main() -> None:\n    gdf = gpd.GeoDataFrame(geometry=[Point(0, 0)], crs=\"EPSG:3857\")\n    out = gdf.copy(); out[\"geometry\"] = gdf.buffer(10)\n    assert out.geom_type.iloc[0] == \"Polygon\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "clip-by-mask",
+      "domain": "geom",
+      "group": "clip",
+      "level": "standard",
+      "title": "clip 用多边形裁剪线",
+      "goal": "线被矩形 mask 裁剪后仍相交。",
+      "result": {
+        "summary": "裁剪结果非空。",
+        "sample": "non-empty"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install geopandas shapely pyproj"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "geopandas",
+        "shapely"
+      ],
+      "run": "python examples/clip_by_mask.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "clip",
+          "text": "保留与 mask 相交部分。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多边形输入",
+          "how": "换 Polygon 图层。"
+        }
+      ],
+      "limits": "CRS 必须一致。",
+      "refs": [
+        "gpd"
+      ],
+      "tags": [
+        "clip"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 Geo 栈依赖系统 GDAL/GEOS，本环境跳过实跑。"
+      },
+      "related": [],
+      "code": "import geopandas as gpd\nfrom shapely.geometry import LineString, box\ndef main() -> None:\n    lines = gpd.GeoDataFrame(geometry=[LineString([(0, 0), (2, 2)])], crs=\"EPSG:4326\")\n    mask = gpd.GeoDataFrame(geometry=[box(0.5, 0.5, 1.5, 1.5)], crs=\"EPSG:4326\")\n    out = gpd.clip(lines, mask); print(out); assert not out.empty; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "analysis"
+    },
+    {
+      "id": "dissolve-regions",
+      "domain": "geom",
+      "group": "dissolve",
+      "level": "standard",
+      "title": "dissolve 按属性融合多边形",
+      "goal": "同组多边形融合为更少要素。",
+      "result": {
+        "summary": "组数减少。",
+        "sample": "1 group"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install geopandas shapely pyproj"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "geopandas",
+        "shapely"
+      ],
+      "run": "python examples/dissolve_regions.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "dissolve",
+          "text": "按列融合几何。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "aggfunc",
+          "how": "聚合数值列。"
+        }
+      ],
+      "limits": "无效几何需先修复。",
+      "refs": [
+        "gpd"
+      ],
+      "tags": [
+        "dissolve"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 Geo 栈依赖系统 GDAL/GEOS，本环境跳过实跑。"
+      },
+      "related": [],
+      "code": "import geopandas as gpd\nfrom shapely.geometry import box\ndef main() -> None:\n    gdf = gpd.GeoDataFrame({\"region\": [\"E\", \"E\", \"W\"]}, geometry=[box(0, 0, 1, 1), box(1, 0, 2, 1), box(3, 0, 4, 1)])\n    out = gdf.dissolve(by=\"region\"); print(out); assert len(out) == 2; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "plot-geodataframe",
+      "domain": "common",
+      "group": "plot",
+      "level": "basic",
+      "title": "GeoDataFrame.plot 导出示意图",
+      "goal": "plot 后保存到 Axes 图。",
+      "result": {
+        "summary": "生成图形对象。",
+        "sample": "Axes"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install geopandas shapely pyproj",
+          "pip install matplotlib"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "geopandas",
+        "shapely",
+        "matplotlib"
+      ],
+      "run": "python examples/plot_geodataframe.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "plot",
+          "text": "基于 matplotlib 的矢量绘图。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "着色",
+          "how": "column='id'。"
+        }
+      ],
+      "limits": "需 matplotlib。",
+      "refs": [
+        "gpd"
+      ],
+      "tags": [
+        "plot"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 Geo 栈依赖系统 GDAL/GEOS，本环境跳过实跑。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport matplotlib\nmatplotlib.use(\"Agg\")\nimport geopandas as gpd\nfrom shapely.geometry import Point\ndef main() -> None:\n    gdf = gpd.GeoDataFrame({\"id\": [1, 2]}, geometry=[Point(0, 0), Point(1, 1)], crs=\"EPSG:4326\")\n    ax = gdf.plot(); p = Path(\"_tmp_gpd.png\"); ax.figure.savefig(p); p.unlink(missing_ok=True)\n    assert ax is not None; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "analysis"
+    },
+    {
+      "id": "points-geodataframe",
+      "domain": "construct",
+      "group": "build",
+      "level": "basic",
+      "title": "用 Point 构造 GeoDataFrame",
+      "goal": "三点生成 GDF 并检查 CRS 可设置。",
+      "result": {
+        "summary": "3 个点几何。",
+        "sample": "len=3"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install geopandas shapely pyproj"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "geopandas",
+        "shapely"
+      ],
+      "run": "python examples/points_geodataframe.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "GeoDataFrame",
+          "text": "带 geometry 列的表格。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "属性列",
+          "how": "增加 name。"
+        }
+      ],
+      "limits": "需 shapely。",
+      "refs": [
+        "gpd"
+      ],
+      "tags": [
+        "GeoDataFrame"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 Geo 栈依赖系统 GDAL/GEOS，本环境跳过实跑。"
+      },
+      "related": [],
+      "code": "import geopandas as gpd\nfrom shapely.geometry import Point\ndef main() -> None:\n    gdf = gpd.GeoDataFrame({\"id\": [1, 2, 3]}, geometry=[Point(0, 0), Point(1, 1), Point(2, 0)], crs=\"EPSG:4326\")\n    print(gdf); assert len(gdf) == 3 and gdf.crs.to_epsg() == 4326; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "spatial-join-intersects",
+      "domain": "spatial",
+      "group": "join",
+      "level": "standard",
+      "title": "sjoin 相交连接点与面",
+      "goal": "点落入多边形后带上面属性。",
+      "result": {
+        "summary": "命中属性。",
+        "sample": "zone=A"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install geopandas shapely pyproj"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "geopandas",
+        "shapely"
+      ],
+      "run": "python examples/spatial_join_intersects.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "sjoin",
+          "text": "基于空间谓词连接。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "within",
+          "how": "predicate='within'。"
+        }
+      ],
+      "limits": "大数据需空间索引。",
+      "refs": [
+        "gpd"
+      ],
+      "tags": [
+        "sjoin"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 Geo 栈依赖系统 GDAL/GEOS，本环境跳过实跑。"
+      },
+      "related": [],
+      "code": "import geopandas as gpd\nfrom shapely.geometry import Point, box\ndef main() -> None:\n    pts = gpd.GeoDataFrame({\"id\": [1]}, geometry=[Point(0.5, 0.5)], crs=\"EPSG:4326\")\n    polys = gpd.GeoDataFrame({\"zone\": [\"A\"]}, geometry=[box(0, 0, 1, 1)], crs=\"EPSG:4326\")\n    out = gpd.sjoin(pts, polys, predicate=\"intersects\")\n    assert out.iloc[0][\"zone\"] == \"A\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "to-crs-reproject",
+      "domain": "spatial",
+      "group": "crs",
+      "level": "basic",
+      "title": "to_crs 重投影到 Web Mercator",
+      "goal": "4326 → 3857 后 CRS 改变。",
+      "result": {
+        "summary": "EPSG:3857。",
+        "sample": "3857"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install geopandas shapely pyproj"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "geopandas",
+        "shapely"
+      ],
+      "run": "python examples/to_crs_reproject.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "to_crs",
+          "text": "变换坐标参考系。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "目标",
+          "how": "EPSG:32650。"
+        }
+      ],
+      "limits": "跨全球墨卡托变形大。",
+      "refs": [
+        "gpd"
+      ],
+      "tags": [
+        "to_crs"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 Geo 栈依赖系统 GDAL/GEOS，本环境跳过实跑。"
+      },
+      "related": [],
+      "code": "import geopandas as gpd\nfrom shapely.geometry import Point\ndef main() -> None:\n    gdf = gpd.GeoDataFrame(geometry=[Point(120, 30)], crs=\"EPSG:4326\")\n    out = gdf.to_crs(3857); print(out.crs); assert out.crs.to_epsg() == 3857; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "write-read-geojson",
+      "domain": "construct",
+      "group": "io",
+      "level": "basic",
+      "title": "GeoJSON 往返读写",
+      "goal": "to_file / read_file GeoJSON。",
+      "result": {
+        "summary": "往返 2 行。",
+        "sample": "2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install geopandas shapely pyproj"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "geopandas",
+        "shapely"
+      ],
+      "run": "python examples/write_read_geojson.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "to_file",
+          "text": "按驱动写出矢量。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "GPKG",
+          "how": "driver='GPKG'。"
+        }
+      ],
+      "limits": "驱动依赖 Fiona/GDAL。",
+      "refs": [
+        "gpd"
+      ],
+      "tags": [
+        "GeoJSON"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 Geo 栈依赖系统 GDAL/GEOS，本环境跳过实跑。"
+      },
+      "related": [],
+      "code": "from pathlib import Path\nimport geopandas as gpd\nfrom shapely.geometry import Point\ndef main() -> None:\n    p = Path(\"_tmp.geojson\")\n    gdf = gpd.GeoDataFrame({\"n\": [\"a\", \"b\"]}, geometry=[Point(0, 0), Point(1, 1)], crs=\"EPSG:4326\")\n    gdf.to_file(p, driver=\"GeoJSON\"); back = gpd.read_file(p); p.unlink(missing_ok=True)\n    assert len(back) == 2; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0,
+    "formal": 6,
+    "analysis": 2
+  }
+}

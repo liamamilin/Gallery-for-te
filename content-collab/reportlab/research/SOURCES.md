@@ -1,0 +1,4 @@
+- [ReportLab User Guide](https://www.reportlab.com/docs/reportlab-userguide.pdf)
+- [Graphics & Canvas](https://docs.reportlab.com/reportlab/userguide/ch2_graphics/)
+- [Platypus](https://docs.reportlab.com/reportlab/userguide/ch5_paragraphs/)
+- [PyPI](https://pypi.org/project/reportlab/)

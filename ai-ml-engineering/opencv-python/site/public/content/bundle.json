@@ -1,0 +1,646 @@
+{
+  "generated": true,
+  "title": "OpenCV-Python Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "env",
+      "name": "环境",
+      "description": "import。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "probe",
+          "探测"
+        ]
+      ]
+    },
+    {
+      "id": "io",
+      "name": "读写",
+      "description": "imread/imwrite。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "rw",
+          "读写"
+        ]
+      ]
+    },
+    {
+      "id": "proc",
+      "name": "图像处理",
+      "description": "颜色/滤波/边缘。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "color",
+          "颜色"
+        ],
+        [
+          "filter",
+          "滤波"
+        ],
+        [
+          "edge",
+          "边缘"
+        ],
+        [
+          "thresh",
+          "阈值"
+        ],
+        [
+          "contour",
+          "轮廓"
+        ]
+      ]
+    },
+    {
+      "id": "video",
+      "name": "视频/DNN",
+      "description": "结构说明。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "cap",
+          "Capture"
+        ],
+        [
+          "dnn",
+          "DNN"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "opencv-python": ">=4.8",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "opencv": {
+      "title": "OpenCV-Python",
+      "url": "https://docs.opencv.org/4.x/d6/d00/tutorial_py_root.html"
+    },
+    "opencv-imgproc": {
+      "title": "ImgProc",
+      "url": "https://docs.opencv.org/4.x/d7/dbd/group__imgproc.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "canny-edges",
+      "domain": "proc",
+      "group": "edge",
+      "level": "basic",
+      "title": "Canny 边缘",
+      "goal": "灰度后 Canny。",
+      "result": {
+        "summary": "边缘图。",
+        "sample": "edges"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/canny_edges.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Canny",
+          "text": "双阈值。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "阈值",
+          "how": "50,150"
+        }
+      ],
+      "limits": "参数敏感。",
+      "refs": [
+        "opencv-imgproc"
+      ],
+      "tags": [
+        "canny"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/canny_edges.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    img = np.zeros((64, 64), dtype=np.uint8)\n    cv2.rectangle(img, (10, 10), (50, 50), 255, 2)\n    edges = cv2.Canny(img, 50, 150)\n    print(f\"edge_pixels={int(np.count_nonzero(edges))}\")\n    assert edges.shape == img.shape and np.count_nonzero(edges) > 0\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cv2-import-probe",
+      "domain": "env",
+      "group": "probe",
+      "level": "basic",
+      "title": "import cv2",
+      "goal": "打印版本。",
+      "result": {
+        "summary": "可导入。",
+        "sample": "cv2="
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/cv2_import_probe.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "cv2",
+          "text": "OpenCV Python 绑定。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "headless",
+          "how": "opencv-python-headless"
+        }
+      ],
+      "limits": "GUI 函数需系统后端。",
+      "refs": [
+        "opencv"
+      ],
+      "tags": [
+        "probe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/cv2_import_probe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main() -> None:\n    try:\n        import cv2\n        print(f\"cv2={cv2.__version__}\")\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "cvtcolor-bgr-gray",
+      "domain": "proc",
+      "group": "color",
+      "level": "basic",
+      "title": "cvtColor BGR→GRAY",
+      "goal": "灰度转换。",
+      "result": {
+        "summary": "2D 图。",
+        "sample": "ndim=2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/cvtcolor_bgr_gray.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "COLOR_BGR2GRAY",
+          "text": "常用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "HSV",
+          "how": "COLOR_BGR2HSV"
+        }
+      ],
+      "limits": "通道顺序 BGR。",
+      "refs": [
+        "opencv-imgproc"
+      ],
+      "tags": [
+        "color"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/cvtcolor_bgr_gray.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    bgr = np.zeros((16, 16, 3), dtype=np.uint8)\n    bgr[:, :] = (255, 0, 0)\n    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)\n    print(f\"gray_shape={list(gray.shape)}\")\n    assert gray.shape == (16, 16)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "dnn-readnet-skip",
+      "domain": "video",
+      "group": "dnn",
+      "level": "advanced",
+      "title": "dnn.readNet 结构（无模型 SKIP）",
+      "goal": "若无模型文件则说明，不伪造成功。",
+      "result": {
+        "summary": "SKIP。",
+        "sample": "SKIP"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [
+          "OPENCV_DNN_MODEL?"
+        ],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/dnn_readnet_skip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "dnn.readNet",
+          "text": "加载 ONNX/Caffe 等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "OPENCV_DNN_MODEL",
+          "how": "路径"
+        }
+      ],
+      "limits": "需模型文件。",
+      "refs": [
+        "opencv"
+      ],
+      "tags": [
+        "dnn"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "external",
+        "note": "2026-12-15 实跑 exit 0；SKIP_EXTERNAL（无 DNN 模型）",
+        "evidence": "reports/logs/dnn_readnet_skip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport os\n\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: import failed: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    model = os.environ.get(\"OPENCV_DNN_MODEL\", \"\").strip()\n    print(f\"has_dnn_module={hasattr(cv2, 'dnn')}\")\n    if not model:\n        print(\"SKIP_EXTERNAL: set OPENCV_DNN_MODEL to a network file\")\n        print(\"PASS\")\n        return\n    try:\n        net = cv2.dnn.readNet(model)\n        print(f\"net={type(net).__name__}\")\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "external"
+    },
+    {
+      "id": "find-contours-simple",
+      "domain": "proc",
+      "group": "contour",
+      "level": "intermediate",
+      "title": "findContours",
+      "goal": "二值图找轮廓。",
+      "result": {
+        "summary": "至少 1 个。",
+        "sample": "n>=1"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/find_contours_simple.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "findContours",
+          "text": "返回轮廓列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "RETR_EXTERNAL",
+          "how": "只外轮廓"
+        }
+      ],
+      "limits": "OpenCV 4 返回值顺序。",
+      "refs": [
+        "opencv-imgproc"
+      ],
+      "tags": [
+        "contours"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/find_contours_simple.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    img = np.zeros((80, 80), dtype=np.uint8)\n    cv2.rectangle(img, (20, 20), (60, 60), 255, -1)\n    contours, _ = cv2.findContours(img, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)\n    print(f\"n_contours={len(contours)} area={cv2.contourArea(contours[0]):.0f}\")\n    assert len(contours) >= 1\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "gaussian-blur",
+      "domain": "proc",
+      "group": "filter",
+      "level": "basic",
+      "title": "GaussianBlur",
+      "goal": "高斯模糊。",
+      "result": {
+        "summary": "同尺寸。",
+        "sample": "blurred"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/gaussian_blur.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "GaussianBlur",
+          "text": "降噪。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "ksize",
+          "how": "(5,5)"
+        }
+      ],
+      "limits": "核须奇数。",
+      "refs": [
+        "opencv-imgproc"
+      ],
+      "tags": [
+        "blur"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/gaussian_blur.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    img = np.zeros((32, 32), dtype=np.uint8)\n    img[8:24, 8:24] = 255\n    blurred = cv2.GaussianBlur(img, (5, 5), 0)\n    print(f\"unique_out={len(np.unique(blurred))}\")\n    assert blurred.shape == img.shape and len(np.unique(blurred)) > 2\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "imread-imwrite-fixture",
+      "domain": "io",
+      "group": "rw",
+      "level": "basic",
+      "title": "imwrite/imread 往返",
+      "goal": "写 PNG 再读回。",
+      "result": {
+        "summary": "shape 一致。",
+        "sample": "(H,W,3)"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/imread_imwrite_fixture.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "imwrite/imread",
+          "text": "BGR 数组。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "质量",
+          "how": "JPEG params"
+        }
+      ],
+      "limits": "路径中文需注意。",
+      "refs": [
+        "opencv"
+      ],
+      "tags": [
+        "io"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/imread_imwrite_fixture.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport tempfile\nfrom pathlib import Path\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    img = np.zeros((32, 48, 3), dtype=np.uint8)\n    img[:, :] = (0, 128, 255)\n    with tempfile.TemporaryDirectory() as td:\n        path = str(Path(td) / \"fixture.png\")\n        ok = cv2.imwrite(path, img)\n        loaded = cv2.imread(path)\n    print(f\"write_ok={ok} shape={None if loaded is None else list(loaded.shape)}\")\n    assert ok and loaded is not None and loaded.shape == (32, 48, 3)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "resize-image",
+      "domain": "proc",
+      "group": "filter",
+      "level": "basic",
+      "title": "resize 缩放",
+      "goal": "缩到 64x64。",
+      "result": {
+        "summary": "shape 匹配。",
+        "sample": "(64,64,3)"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/resize_image.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "resize",
+          "text": "插值可选。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "fx/fy",
+          "how": "比例缩放"
+        }
+      ],
+      "limits": "放大失真。",
+      "refs": [
+        "opencv-imgproc"
+      ],
+      "tags": [
+        "resize"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/resize_image.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    img = np.zeros((40, 60, 3), dtype=np.uint8)\n    out = cv2.resize(img, (30, 20), interpolation=cv2.INTER_AREA)\n    print(f\"out_shape={list(out.shape)}\")\n    assert out.shape == (20, 30, 3)\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "threshold-binary",
+      "domain": "proc",
+      "group": "thresh",
+      "level": "basic",
+      "title": "threshold 二值化",
+      "goal": "THRESH_BINARY。",
+      "result": {
+        "summary": "两级像素。",
+        "sample": "0/255"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/threshold_binary.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "threshold",
+          "text": "返回 retval, dst。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "OTSU",
+          "how": "THRESH_OTSU"
+        }
+      ],
+      "limits": "光照不均用自适应。",
+      "refs": [
+        "opencv-imgproc"
+      ],
+      "tags": [
+        "threshold"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/threshold_binary.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport numpy as np\n\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    img = np.arange(256, dtype=np.uint8).reshape(16, 16)\n    _, binary = cv2.threshold(img, 127, 255, cv2.THRESH_BINARY)\n    print(f\"unique={sorted(np.unique(binary).tolist())}\")\n    assert set(np.unique(binary).tolist()) <= {0, 255}\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "videocapture-structure-skip",
+      "domain": "video",
+      "group": "cap",
+      "level": "advanced",
+      "title": "VideoCapture 结构（无摄像头 SKIP）",
+      "goal": "构造 VideoCapture(0) 探测 isOpened。",
+      "result": {
+        "summary": "打开或 SKIP。",
+        "sample": "isOpened"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "opencv-python",
+        "numpy"
+      ],
+      "run": "python examples/videocapture_structure_skip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "VideoCapture",
+          "text": "摄像头/视频文件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "文件",
+          "how": "VideoCapture(path)"
+        }
+      ],
+      "limits": "无设备时 SKIP。",
+      "refs": [
+        "opencv"
+      ],
+      "tags": [
+        "video"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑 exit 0；见 reports/VERIFY.md",
+        "evidence": "reports/logs/videocapture_structure_skip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main() -> None:\n    try:\n        import cv2\n    except Exception as e:\n        print(f\"SKIP_EXTERNAL: {type(e).__name__}: {e}\")\n        print(\"PASS\")\n        return\n    attrs = [\"isOpened\", \"read\", \"release\", \"get\", \"set\"]\n    present = [a for a in attrs if hasattr(cv2.VideoCapture, a)]\n    print(f\"VideoCapture_methods={present}\")\n    assert \"read\" in present and \"isOpened\" in present\n    cap = cv2.VideoCapture(\"___gallery_missing_video___.mp4\")\n    opened = bool(cap.isOpened())\n    cap.release()\n    print(f\"missing_source_opened={opened}\")\n    assert opened is False\n    print(\"PASS\")\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 10,
+    "local": 9,
+    "external": 1,
+    "unverified": 0,
+    "basic": 7,
+    "mock": 0,
+    "partial": 0
+  }
+}

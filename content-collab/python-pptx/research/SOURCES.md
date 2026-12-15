@@ -1,0 +1,6 @@
+- [python-pptx 文档](https://python-pptx.readthedocs.io/)
+- [Presentation API](https://python-pptx.readthedocs.io/en/latest/api/presentation.html)
+- [Shapes](https://python-pptx.readthedocs.io/en/latest/user/shapes.html)
+- [Tables](https://python-pptx.readthedocs.io/en/latest/user/table.html)
+- [Charts](https://python-pptx.readthedocs.io/en/latest/user/charts.html)
+- [PyPI](https://pypi.org/project/python-pptx/)

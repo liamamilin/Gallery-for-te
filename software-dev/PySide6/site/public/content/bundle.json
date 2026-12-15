@@ -1,0 +1,644 @@
+{
+  "generated": true,
+  "title": "PySide6 Gallery",
+  "description": "PySide6：Qt 桌面 GUI（重依赖，形式验证）。",
+  "taxonomy": [
+    {
+      "id": "app",
+      "name": "应用与窗口",
+      "description": "QApplication、QWidget、QMainWindow。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "bootstrap",
+          "启动"
+        ],
+        [
+          "window",
+          "窗口"
+        ]
+      ]
+    },
+    {
+      "id": "widgets",
+      "name": "常用控件",
+      "description": "按钮、标签、输入框、列表。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "button",
+          "按钮"
+        ],
+        [
+          "text",
+          "文本"
+        ],
+        [
+          "list",
+          "列表"
+        ]
+      ]
+    },
+    {
+      "id": "layout",
+      "name": "布局与对话框",
+      "description": "QVBoxLayout、QFileDialog。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "box",
+          "盒式布局"
+        ],
+        [
+          "dialog",
+          "对话框"
+        ]
+      ]
+    },
+    {
+      "id": "asyncui",
+      "name": "定时与线程",
+      "description": "QTimer 与 QThread worker 信号。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "timer",
+          "定时器"
+        ],
+        [
+          "thread",
+          "线程"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "PySide6": ">=6.5",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "pyside6-docs": {
+      "title": "PySide6 文档",
+      "url": "https://doc.qt.io/qtforpython-6/"
+    },
+    "qt-widgets": {
+      "title": "Qt Widgets",
+      "url": "https://doc.qt.io/qtforpython-6/PySide6/QtWidgets/index.html"
+    },
+    "qt-signals": {
+      "title": "Signals and Slots",
+      "url": "https://doc.qt.io/qtforpython-6/overviews/signalsandslots.html"
+    },
+    "qt-thread": {
+      "title": "QThread",
+      "url": "https://doc.qt.io/qtforpython-6/PySide6/QtCore/QThread.html"
+    },
+    "qt-timer": {
+      "title": "QTimer",
+      "url": "https://doc.qt.io/qtforpython-6/PySide6/QtCore/QTimer.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "file-dialog-sketch",
+      "domain": "layout",
+      "group": "dialog",
+      "level": "basic",
+      "title": "QFileDialog：构造与选项草图",
+      "goal": "构造 QFileDialog，设置文件模式与过滤器（不 exec 弹窗）。",
+      "result": {
+        "summary": "过滤器含 Python。",
+        "sample": "mode=ExistingFile filter=Python (*.py)\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/file_dialog_sketch.py",
+      "input": "不调用 exec()。",
+      "explain": [
+        {
+          "target": "setNameFilter",
+          "text": "限制可选文件类型。"
+        },
+        {
+          "target": "ExistingFile",
+          "text": "选择已存在文件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多选",
+          "how": "setFileMode(QFileDialog.ExistingFiles)。"
+        }
+      ],
+      "limits": "形式验证；不弹系统对话框。",
+      "refs": [
+        "qt-widgets"
+      ],
+      "tags": [
+        "QFileDialog"
+      ],
+      "related": [
+        "mainwindow-menu-actions"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：QFileDialog 构造与过滤器（不 exec 弹窗）。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtWidgets import QApplication, QFileDialog\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    dlg = QFileDialog()\n    dlg.setFileMode(QFileDialog.FileMode.ExistingFile)\n    dlg.setNameFilter(\"Python (*.py)\")\n    mode = dlg.fileMode()\n    filt = dlg.nameFilters()[0]\n    print(f\"mode={mode.name} filter={filt}\")\n    assert mode == QFileDialog.FileMode.ExistingFile\n    assert \"Python\" in filt\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "label-lineedit-bind",
+      "domain": "widgets",
+      "group": "text",
+      "level": "basic",
+      "title": "QLabel + QLineEdit：文本同步",
+      "goal": "LineEdit textChanged 时更新 Label。",
+      "result": {
+        "summary": "Label 显示输入文本。",
+        "sample": "label=你好\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/label_lineedit_bind.py",
+      "input": "setText 触发信号。",
+      "explain": [
+        {
+          "target": "textChanged",
+          "text": "输入变化时发出；槽更新 Label。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "占位符",
+          "how": "edit.setPlaceholderText('输入…')。"
+        }
+      ],
+      "limits": "形式验证。",
+      "refs": [
+        "qt-widgets",
+        "qt-signals"
+      ],
+      "tags": [
+        "QLabel",
+        "QLineEdit"
+      ],
+      "related": [
+        "widget-pushbutton-signal"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：QLineEdit textChanged 同步到 QLabel。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtWidgets import QApplication, QLabel, QLineEdit\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    label = QLabel(\"\")\n    edit = QLineEdit()\n    edit.textChanged.connect(label.setText)\n    edit.setText(\"你好\")\n    print(f\"label={label.text()}\")\n    assert label.text() == \"你好\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "list-widget-items",
+      "domain": "widgets",
+      "group": "list",
+      "level": "basic",
+      "title": "QListWidget：添加与选中项",
+      "goal": "添加三项并选中第二项，读 currentText。",
+      "result": {
+        "summary": "当前项为 beta。",
+        "sample": "current=beta\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/list_widget_items.py",
+      "input": "不 show。",
+      "explain": [
+        {
+          "target": "addItems",
+          "text": "批量添加字符串项。"
+        },
+        {
+          "target": "setCurrentRow",
+          "text": "按行选中。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "清空",
+          "how": "lst.clear()。"
+        }
+      ],
+      "limits": "形式验证。",
+      "refs": [
+        "qt-widgets"
+      ],
+      "tags": [
+        "QListWidget"
+      ],
+      "related": [
+        "vbox-layout-widgets"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：QListWidget 添加与选中。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtWidgets import QApplication, QListWidget\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    lst = QListWidget()\n    lst.addItems([\"alpha\", \"beta\", \"gamma\"])\n    lst.setCurrentRow(1)\n    print(f\"current={lst.currentItem().text()}\")\n    assert lst.currentItem().text() == \"beta\"\n    assert lst.count() == 3\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "mainwindow-menu-actions",
+      "domain": "app",
+      "group": "window",
+      "level": "basic",
+      "title": "QMainWindow：菜单栏 QAction",
+      "goal": "主窗口菜单添加 Quit 动作并触发。",
+      "result": {
+        "summary": "动作触发 quit_called。",
+        "sample": "quit_called=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/mainwindow_menu_actions.py",
+      "input": "trigger 动作，不 show。",
+      "explain": [
+        {
+          "target": "menuBar().addMenu",
+          "text": "创建菜单。"
+        },
+        {
+          "target": "QAction.triggered",
+          "text": "菜单项被激活时发射。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "快捷键",
+          "how": "act.setShortcut('Ctrl+Q')。"
+        }
+      ],
+      "limits": "形式验证。",
+      "refs": [
+        "qt-widgets"
+      ],
+      "tags": [
+        "QMainWindow",
+        "QAction"
+      ],
+      "related": [
+        "qapplication-bootstrap"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：QMainWindow 菜单与 QAction。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtGui import QAction\nfrom PySide6.QtWidgets import QApplication, QMainWindow\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    win = QMainWindow()\n    state = {\"quit_called\": False}\n\n    def do_quit() -> None:\n        state[\"quit_called\"] = True\n\n    menu = win.menuBar().addMenu(\"File\")\n    act = QAction(\"Quit\", win)\n    act.triggered.connect(do_quit)\n    menu.addAction(act)\n    act.trigger()\n    print(f\"quit_called={state['quit_called']}\")\n    assert state[\"quit_called\"] is True\n    assert menu.actions()[0].text() == \"Quit\"\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "qapplication-bootstrap",
+      "domain": "app",
+      "group": "bootstrap",
+      "level": "basic",
+      "title": "QApplication：创建应用实例",
+      "goal": "创建 QApplication 并打印实例与 applicationName。",
+      "result": {
+        "summary": "应用名 Gallery。",
+        "sample": "app=Gallery\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# 可选无头：QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/qapplication_bootstrap.py",
+      "input": "需显示后端或 offscreen。",
+      "explain": [
+        {
+          "target": "QApplication",
+          "text": "每个进程通常一个应用对象，管理事件循环。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "组织名",
+          "how": "app.setOrganizationName('Acme')。"
+        }
+      ],
+      "limits": "GUI/平台插件依赖；形式验证未弹窗。",
+      "refs": [
+        "pyside6-docs"
+      ],
+      "tags": [
+        "QApplication"
+      ],
+      "related": [
+        "widget-pushbutton-signal"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：创建 QApplication（可设 QT_QPA_PLATFORM=offscreen）。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtWidgets import QApplication\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    app.setApplicationName(\"Gallery\")\n    print(f\"app={app.applicationName()}\")\n    assert app.applicationName() == \"Gallery\"\n    print(\"PASS\")\n    # 不调用 app.exec()，避免阻塞事件循环（形式验证/脚本场景）\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "qthread-worker-signal",
+      "domain": "asyncui",
+      "group": "thread",
+      "level": "basic",
+      "title": "QThread：Worker 完成信号回主线程",
+      "goal": "把 QObject worker moveToThread，finished 带回结果。",
+      "result": {
+        "summary": "收到结果 42。",
+        "sample": "result=42\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/qthread_worker_signal.py",
+      "input": "短事件循环。",
+      "explain": [
+        {
+          "target": "moveToThread",
+          "text": "让 worker 槽在子线程运行。"
+        },
+        {
+          "target": "Signal",
+          "text": "跨线程排队到接收者线程。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "进度",
+          "how": "增加 progress = Signal(int) 并 emit。"
+        }
+      ],
+      "limits": "形式验证；需事件循环收信号。",
+      "refs": [
+        "qt-thread",
+        "qt-signals"
+      ],
+      "tags": [
+        "QThread",
+        "Signal"
+      ],
+      "related": [
+        "qtimer-single-shot"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：QThread + Worker Signal 回传结果。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtCore import QObject, QThread, Signal, Slot\nfrom PySide6.QtWidgets import QApplication\n\n\nclass Worker(QObject):\n    finished = Signal(int)\n\n    @Slot()\n    def run(self) -> None:\n        self.finished.emit(42)\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    state: dict[str, int | None] = {\"result\": None}\n    thread = QThread()\n    worker = Worker()\n    worker.moveToThread(thread)\n    thread.started.connect(worker.run)\n\n    def on_done(value: int) -> None:\n        state[\"result\"] = value\n        thread.quit()\n\n    worker.finished.connect(on_done)\n    thread.finished.connect(app.quit)\n    thread.start()\n    app.exec()\n    print(f\"result={state['result']}\")\n    assert state[\"result\"] == 42\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "qtimer-single-shot",
+      "domain": "asyncui",
+      "group": "timer",
+      "level": "basic",
+      "title": "QTimer：singleShot 回调",
+      "goal": "用 QTimer.singleShot(0, ...) 在事件循环中触发回调。",
+      "result": {
+        "summary": "回调执行 fired=True。",
+        "sample": "fired=True\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/qtimer_single_shot.py",
+      "input": "短事件循环后 quit。",
+      "explain": [
+        {
+          "target": "singleShot",
+          "text": "延时调用槽；0ms 表示尽快投递到事件队列。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "周期定时",
+          "how": "QTimer(interval=1000); timer.timeout.connect(...); timer.start()。"
+        }
+      ],
+      "limits": "形式验证需事件循环片刻。",
+      "refs": [
+        "qt-timer"
+      ],
+      "tags": [
+        "QTimer"
+      ],
+      "related": [
+        "qthread-worker-signal"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：QTimer.singleShot 在事件循环中触发。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtCore import QTimer\nfrom PySide6.QtWidgets import QApplication\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    state = {\"fired\": False}\n\n    def on_fire() -> None:\n        state[\"fired\"] = True\n        app.quit()\n\n    QTimer.singleShot(0, on_fire)\n    app.exec()\n    print(f\"fired={state['fired']}\")\n    assert state[\"fired\"] is True\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "vbox-layout-widgets",
+      "domain": "layout",
+      "group": "box",
+      "level": "basic",
+      "title": "QVBoxLayout：垂直排列控件",
+      "goal": "窗口上用 QVBoxLayout 放入 Label 与 Button，断言 count。",
+      "result": {
+        "summary": "布局含 2 个控件。",
+        "sample": "count=2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/vbox_layout_widgets.py",
+      "input": "不 show。",
+      "explain": [
+        {
+          "target": "QVBoxLayout",
+          "text": "自上而下堆叠子控件。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "间距",
+          "how": "layout.setSpacing(12)。"
+        }
+      ],
+      "limits": "形式验证。",
+      "refs": [
+        "qt-widgets"
+      ],
+      "tags": [
+        "QVBoxLayout"
+      ],
+      "related": [
+        "label-lineedit-bind"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：QVBoxLayout 排列 Label + Button。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    win = QWidget()\n    layout = QVBoxLayout(win)\n    layout.addWidget(QLabel(\"Title\"))\n    layout.addWidget(QPushButton(\"OK\"))\n    print(f\"count={layout.count()}\")\n    assert layout.count() == 2\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "widget-pushbutton-signal",
+      "domain": "widgets",
+      "group": "button",
+      "level": "basic",
+      "title": "QPushButton：clicked 信号槽",
+      "goal": "按钮 clicked 连接到槽，模拟点击后计数 +1。",
+      "result": {
+        "summary": "clicks=1。",
+        "sample": "clicks=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install 'PySide6>=6.5'"
+        ],
+        "env": [
+          "# QT_QPA_PLATFORM=offscreen"
+        ],
+        "files": []
+      },
+      "packages": [
+        "PySide6"
+      ],
+      "run": "python examples/widget_pushbutton_signal.py",
+      "input": "脚本内 click()，不显示窗口。",
+      "explain": [
+        {
+          "target": "clicked.connect",
+          "text": "信号槽连接；click() 可程序触发。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "禁用",
+          "how": "btn.setEnabled(False)。"
+        }
+      ],
+      "limits": "形式验证；未 show。",
+      "refs": [
+        "qt-signals",
+        "qt-widgets"
+      ],
+      "tags": [
+        "QPushButton",
+        "signal"
+      ],
+      "related": [
+        "vbox-layout-widgets"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "形式验证：静态审查代码完整性与 API 用法，未实跑（重依赖/服务/GUI）。"
+      },
+      "code": "\"\"\"PySide6：QPushButton clicked 信号槽。\"\"\"\nfrom __future__ import annotations\n\nimport sys\n\nfrom PySide6.QtWidgets import QApplication, QPushButton\n\n\ndef main() -> None:\n    app = QApplication.instance() or QApplication(sys.argv)\n    clicks = {\"n\": 0}\n\n    def on_click() -> None:\n        clicks[\"n\"] += 1\n\n    btn = QPushButton(\"Go\")\n    btn.clicked.connect(on_click)\n    btn.click()\n    print(f\"clicks={clicks['n']}\")\n    assert clicks[\"n\"] == 1\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "formal"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0,
+    "formal": 9
+  }
+}

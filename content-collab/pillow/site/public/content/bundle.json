@@ -1,0 +1,597 @@
+{
+  "generated": true,
+  "title": "Pillow Gallery",
+  "description": "Pillow：图像打开、变换、合成与格式转换。",
+  "taxonomy": [
+    {
+      "id": "create-io",
+      "name": "创建与读写",
+      "description": "新建图像、打开、另存格式。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "new",
+          "新建"
+        ],
+        [
+          "convert",
+          "格式转换"
+        ]
+      ]
+    },
+    {
+      "id": "geometry",
+      "name": "几何变换",
+      "description": "缩放、裁剪、旋转、缩略图。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "resize",
+          "缩放"
+        ],
+        [
+          "crop",
+          "裁剪"
+        ],
+        [
+          "rotate",
+          "旋转"
+        ],
+        [
+          "thumb",
+          "缩略图"
+        ]
+      ]
+    },
+    {
+      "id": "draw-filter",
+      "name": "绘制与滤镜",
+      "description": "画文字/形状、滤镜、合成。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "draw",
+          "绘制"
+        ],
+        [
+          "filter",
+          "滤镜"
+        ],
+        [
+          "compose",
+          "合成"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pillow": "11.3.0（本库实跑）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "pil-docs": {
+      "title": "Pillow 文档",
+      "url": "https://pillow.readthedocs.io/"
+    },
+    "pil-handbook": {
+      "title": "Handbook",
+      "url": "https://pillow.readthedocs.io/en/stable/handbook/index.html"
+    },
+    "pil-image": {
+      "title": "Image module",
+      "url": "https://pillow.readthedocs.io/en/stable/reference/Image.html"
+    },
+    "pil-draw": {
+      "title": "ImageDraw",
+      "url": "https://pillow.readthedocs.io/en/stable/reference/ImageDraw.html"
+    },
+    "pil-pypi": {
+      "title": "PyPI",
+      "url": "https://pypi.org/project/pillow/"
+    }
+  },
+  "cases": [
+    {
+      "id": "apply-blur",
+      "domain": "draw-filter",
+      "group": "filter",
+      "level": "basic",
+      "title": "对图像施加高斯模糊",
+      "goal": "ImageFilter.GaussianBlur。",
+      "result": {
+        "summary": "输出尺寸不变。",
+        "sample": "blur ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/apply_blur.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "filter",
+          "text": "应用内核滤镜。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加大半径",
+          "how": "GaussianBlur(radius=4)。"
+        }
+      ],
+      "limits": "强模糊会丢失细节。",
+      "refs": [
+        "pil-docs"
+      ],
+      "tags": [
+        "GaussianBlur"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "composite-overlay"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image, ImageFilter\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"blur.png\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    img = Image.new(\"RGB\", (80, 80), (255, 0, 0))\n    for x in range(0, 80, 10):\n        for y in range(80):\n            img.putpixel((x, y), (0, 255, 0))\n    out = img.filter(ImageFilter.GaussianBlur(radius=2))\n    out.save(OUT)\n    assert out.size == img.size\n    print(\"blur ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "composite-overlay",
+      "domain": "draw-filter",
+      "group": "compose",
+      "level": "basic",
+      "title": "半透明色块叠到背景图",
+      "goal": "RGBA paste 带 mask。",
+      "result": {
+        "summary": "输出为 RGB 图。",
+        "sample": "composite ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/composite_overlay.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "paste",
+          "text": "可贴图并可选 mask。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改透明度",
+          "how": "改 alpha 通道。"
+        }
+      ],
+      "limits": "模式需兼容。",
+      "refs": [
+        "pil-image"
+      ],
+      "tags": [
+        "paste",
+        "RGBA"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "draw-text-rect"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"composite.png\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    base = Image.new(\"RGBA\", (120, 80), (20, 20, 40, 255))\n    overlay = Image.new(\"RGBA\", (60, 40), (255, 80, 0, 128))\n    base.paste(overlay, (30, 20), overlay)\n    rgb = base.convert(\"RGB\")\n    rgb.save(OUT)\n    assert rgb.size == (120, 80)\n    print(\"composite ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "convert-to-jpeg",
+      "domain": "create-io",
+      "group": "convert",
+      "level": "basic",
+      "title": "PNG 转 JPEG 并核对模式",
+      "goal": "打开 PNG convert RGB 后存 jpg。",
+      "result": {
+        "summary": "输出为 JPEG 且可打开。",
+        "sample": "format=JPEG\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/convert_to_jpeg.py",
+      "input": "自建 PNG。",
+      "explain": [
+        {
+          "target": "convert('RGB')",
+          "text": "JPEG 不支持 RGBA。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "调质量",
+          "how": "save(..., quality=85)。"
+        }
+      ],
+      "limits": "透明通道会丢失。",
+      "refs": [
+        "pil-handbook"
+      ],
+      "tags": [
+        "convert",
+        "JPEG"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "create-solid-png"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image\nROOT = Path(__file__).resolve().parents[1]\nSRC = ROOT / \"fixtures\" / \"src.png\"\nOUT = ROOT / \"fixtures\" / \"out.jpg\"\ndef main():\n    SRC.parent.mkdir(parents=True, exist_ok=True)\n    Image.new(\"RGBA\", (100, 60), (255, 100, 50, 255)).save(SRC)\n    img = Image.open(SRC).convert(\"RGB\")\n    img.save(OUT, quality=90)\n    got = Image.open(OUT)\n    assert got.format == \"JPEG\"\n    print(f\"format={got.format}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-solid-png",
+      "domain": "create-io",
+      "group": "new",
+      "level": "basic",
+      "title": "创建纯色 PNG 并保存",
+      "goal": "Image.new RGB 后 save。",
+      "result": {
+        "summary": "文件存在且 size 匹配。",
+        "sample": "size=160x90\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/create_solid_png.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Image.new",
+          "text": "按模式与尺寸创建。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改颜色",
+          "how": "改 RGB 元组。"
+        }
+      ],
+      "limits": "模式需与像素格式匹配。",
+      "refs": [
+        "pil-image"
+      ],
+      "tags": [
+        "Image.new"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "convert-to-jpeg"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"solid.png\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    img = Image.new(\"RGB\", (160, 90), (30, 144, 255))\n    img.save(OUT)\n    got = Image.open(OUT)\n    assert got.size == (160, 90)\n    print(f\"size={got.size[0]}x{got.size[1]}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "crop-center",
+      "domain": "geometry",
+      "group": "crop",
+      "level": "basic",
+      "title": "中心裁剪为正方形",
+      "goal": "按 box 元组 crop。",
+      "result": {
+        "summary": "输出正方形。",
+        "sample": "size=64x64\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/crop_center.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "crop",
+          "text": "左上右下像素框。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "裁左上",
+          "how": "改 box。"
+        }
+      ],
+      "limits": "越界会报错。",
+      "refs": [
+        "pil-image"
+      ],
+      "tags": [
+        "crop"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "rotate-expand"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"cropped.png\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    img = Image.new(\"RGB\", (120, 80), (80, 80, 80))\n    left = (120 - 64) // 2; top = (80 - 64) // 2\n    out = img.crop((left, top, left + 64, top + 64))\n    out.save(OUT)\n    assert out.size == (64, 64)\n    print(f\"size={out.size[0]}x{out.size[1]}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "draw-text-rect",
+      "domain": "draw-filter",
+      "group": "draw",
+      "level": "basic",
+      "title": "绘制矩形与默认字体文字",
+      "goal": "ImageDraw.rectangle + text。",
+      "result": {
+        "summary": "输出文件非空。",
+        "sample": "draw ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/draw_text_rect.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "ImageDraw",
+          "text": "在图像上绘制。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "换文字",
+          "how": "改 text 字符串。"
+        }
+      ],
+      "limits": "中文字体需指定 truetype 路径。",
+      "refs": [
+        "pil-draw"
+      ],
+      "tags": [
+        "ImageDraw"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "apply-blur"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image, ImageDraw\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"draw.png\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    img = Image.new(\"RGB\", (200, 100), (245, 245, 245))\n    draw = ImageDraw.Draw(img)\n    draw.rectangle((20, 20, 180, 80), outline=(30, 100, 200), width=3)\n    draw.text((40, 40), \"Hello Pillow\", fill=(20, 20, 20))\n    img.save(OUT)\n    assert OUT.stat().st_size > 100\n    print(\"draw ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "make-thumbnail",
+      "domain": "geometry",
+      "group": "thumb",
+      "level": "basic",
+      "title": "生成不超过边长的缩略图",
+      "goal": "thumbnail 原地修改。",
+      "result": {
+        "summary": "宽高均 <= 64。",
+        "sample": "thumb<=64\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/make_thumbnail.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "thumbnail",
+          "text": "保持比例缩小到盒内。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "盒改为 128",
+          "how": "改 size 元组。"
+        }
+      ],
+      "limits": "会原地改 Image 对象。",
+      "refs": [
+        "pil-image"
+      ],
+      "tags": [
+        "thumbnail"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "resize-image"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"thumb.png\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    img = Image.new(\"RGB\", (200, 150), (40, 40, 120))\n    img.thumbnail((64, 64))\n    img.save(OUT)\n    assert max(img.size) <= 64\n    print(\"thumb<=64\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "resize-image",
+      "domain": "geometry",
+      "group": "resize",
+      "level": "basic",
+      "title": "按目标尺寸缩放图像",
+      "goal": "resize((w,h), LANCZOS)。",
+      "result": {
+        "summary": "输出尺寸正确。",
+        "sample": "size=80x45\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/resize_image.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "resize",
+          "text": "重采样缩放。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "只定宽",
+          "how": "按比例算高。"
+        }
+      ],
+      "limits": "LANCZOS 质量高但更慢。",
+      "refs": [
+        "pil-image"
+      ],
+      "tags": [
+        "resize"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "crop-center"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"resized.png\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    img = Image.new(\"RGB\", (160, 90), (10, 20, 30))\n    out = img.resize((80, 45), Image.Resampling.LANCZOS)\n    out.save(OUT)\n    assert out.size == (80, 45)\n    print(f\"size={out.size[0]}x{out.size[1]}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rotate-expand",
+      "domain": "geometry",
+      "group": "rotate",
+      "level": "basic",
+      "title": "旋转 45 度并 expand 画布",
+      "goal": "rotate(45, expand=True)。",
+      "result": {
+        "summary": "尺寸大于原图。",
+        "sample": "rotated expanded\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pillow"
+      ],
+      "run": "python examples/rotate_expand.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "rotate",
+          "text": "逆时针角度；expand 扩大画布。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改 90 度",
+          "how": "angle=90。"
+        }
+      ],
+      "limits": "空白填充色可设 fillcolor。",
+      "refs": [
+        "pil-image"
+      ],
+      "tags": [
+        "rotate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "make-thumbnail"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"rotated.png\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    img = Image.new(\"RGB\", (100, 60), (200, 100, 50))\n    out = img.rotate(45, expand=True, fillcolor=(255, 255, 255))\n    out.save(OUT)\n    assert out.size[0] > 100 or out.size[1] > 60\n    print(\"rotated expanded\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

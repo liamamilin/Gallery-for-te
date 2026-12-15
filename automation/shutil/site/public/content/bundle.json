@@ -1,0 +1,512 @@
+{
+  "generated": true,
+  "title": "shutil Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "copy",
+      "name": "复制",
+      "description": "copy2/copytree。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "file",
+          "文件"
+        ],
+        [
+          "tree",
+          "目录树"
+        ]
+      ]
+    },
+    {
+      "id": "move",
+      "name": "移动删除",
+      "description": "move/rmtree。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "mv",
+          "移动"
+        ],
+        [
+          "rm",
+          "删除"
+        ]
+      ]
+    },
+    {
+      "id": "which",
+      "name": "which",
+      "description": "查找可执行。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "exe",
+          "可执行"
+        ]
+      ]
+    },
+    {
+      "id": "disk",
+      "name": "磁盘",
+      "description": "disk_usage。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "usage",
+          "用量"
+        ]
+      ]
+    },
+    {
+      "id": "archive",
+      "name": "归档",
+      "description": "make/unpack_archive。",
+      "color": "slate",
+      "kind": "outcome",
+      "groups": [
+        [
+          "make",
+          "打包"
+        ],
+        [
+          "unpack",
+          "解包"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "python": ">=3.10"
+  },
+  "refs": {
+    "py-shutil": {
+      "title": "shutil",
+      "url": "https://docs.python.org/3/library/shutil.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "copy2-preserve-meta",
+      "domain": "copy",
+      "group": "file",
+      "level": "basic",
+      "title": "copy2 复制文件",
+      "goal": "复制文本并校验内容。",
+      "result": {
+        "summary": "内容一致。",
+        "sample": "copied"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/copy2_preserve_meta.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "copy2",
+          "text": "尽量保留元数据。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "copy",
+          "how": "不保留全部元数据"
+        }
+      ],
+      "limits": "跨文件系统权限可能丢。",
+      "refs": [
+        "py-shutil"
+      ],
+      "tags": [
+        "copy2"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/copy2_preserve_meta.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\" / \"shutil_work\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport shutil\ndef main():\n    src = FIX / \"src.txt\"; dst = FIX / \"dst.txt\"\n    src.write_text(\"copied\", encoding=\"utf-8\")\n    shutil.copy2(src, dst)\n    assert dst.read_text(encoding=\"utf-8\") == \"copied\"\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "copytree-with-ignore",
+      "domain": "copy",
+      "group": "tree",
+      "level": "intermediate",
+      "title": "copytree + ignore_patterns",
+      "goal": "复制目录并忽略 *.tmp。",
+      "result": {
+        "summary": "无 tmp。",
+        "sample": "ok"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/copytree_with_ignore.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ignore_patterns",
+          "text": "返回 ignore 回调。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "dirs_exist_ok",
+          "how": "Py3.8+"
+        }
+      ],
+      "limits": "目标已存在需处理。",
+      "refs": [
+        "py-shutil"
+      ],
+      "tags": [
+        "copytree"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/copytree_with_ignore.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\" / \"shutil_work\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport shutil\ndef main():\n    src = FIX / \"tree_src\"; dst = FIX / \"tree_dst\"\n    if dst.exists(): shutil.rmtree(dst)\n    src.mkdir(exist_ok=True)\n    (src / \"keep.txt\").write_text(\"k\", encoding=\"utf-8\")\n    (src / \"x.tmp\").write_text(\"t\", encoding=\"utf-8\")\n    shutil.copytree(src, dst, ignore=shutil.ignore_patterns(\"*.tmp\"))\n    assert (dst / \"keep.txt\").exists()\n    assert not (dst / \"x.tmp\").exists()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "disk-usage-shutil",
+      "domain": "disk",
+      "group": "usage",
+      "level": "basic",
+      "title": "shutil.disk_usage",
+      "goal": "打印 total/used/free。",
+      "result": {
+        "summary": "total>0。",
+        "sample": "total=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/disk_usage_shutil.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "disk_usage",
+          "text": "与 psutil 类似但 stdlib。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "路径",
+          "how": "换目录"
+        }
+      ],
+      "limits": "网络盘可能慢。",
+      "refs": [
+        "py-shutil"
+      ],
+      "tags": [
+        "disk"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/disk_usage_shutil.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport shutil\nfrom pathlib import Path\ndef main():\n    u = shutil.disk_usage(Path.cwd())\n    print(\"total=\", u.total, \"used=\", u.used, \"free=\", u.free)\n    assert u.total > 0\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "make-archive-zip",
+      "domain": "archive",
+      "group": "make",
+      "level": "intermediate",
+      "title": "make_archive 打 zip",
+      "goal": "把目录打成 zip。",
+      "result": {
+        "summary": "文件存在。",
+        "sample": "archive.zip"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/make_archive_zip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "make_archive",
+          "text": "format=zip。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "gztar",
+          "how": "format='gztar'"
+        }
+      ],
+      "limits": "大目录耗时。",
+      "refs": [
+        "py-shutil"
+      ],
+      "tags": [
+        "archive"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/make_archive_zip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\" / \"shutil_work\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport shutil\ndef main():\n    src = FIX / \"arch_src\"; src.mkdir(exist_ok=True)\n    (src / \"a.txt\").write_text(\"a\", encoding=\"utf-8\")\n    base = FIX / \"arch_out\"\n    path = shutil.make_archive(str(base), \"zip\", root_dir=src)\n    print(\"archive=\", path)\n    assert Path(path).exists()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "move-rename-path",
+      "domain": "move",
+      "group": "mv",
+      "level": "basic",
+      "title": "move 重命名/移动",
+      "goal": "文件移到新名。",
+      "result": {
+        "summary": "目标存在。",
+        "sample": "moved"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/move_rename_path.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "move",
+          "text": "跨设备时复制+删除。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "目录",
+          "how": "移动整个目录"
+        }
+      ],
+      "limits": "目标存在行为依平台。",
+      "refs": [
+        "py-shutil"
+      ],
+      "tags": [
+        "move"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/move_rename_path.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\" / \"shutil_work\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport shutil\ndef main():\n    a = FIX / \"m1.txt\"; b = FIX / \"m2.txt\"\n    if b.exists(): b.unlink()\n    a.write_text(\"moved\", encoding=\"utf-8\")\n    shutil.move(str(a), str(b))\n    assert b.read_text(encoding=\"utf-8\") == \"moved\"\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rmtree-directory",
+      "domain": "move",
+      "group": "rm",
+      "level": "basic",
+      "title": "rmtree 删除目录树",
+      "goal": "删除临时目录。",
+      "result": {
+        "summary": "不存在。",
+        "sample": "removed"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/rmtree_directory.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "rmtree",
+          "text": "递归删除。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "onexc",
+          "how": "错误回调"
+        }
+      ],
+      "limits": "危险操作，路径要准。",
+      "refs": [
+        "py-shutil"
+      ],
+      "tags": [
+        "rmtree"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/rmtree_directory.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\" / \"shutil_work\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport shutil\ndef main():\n    d = FIX / \"to_remove\"\n    d.mkdir(exist_ok=True)\n    (d / \"f\").write_text(\"x\", encoding=\"utf-8\")\n    shutil.rmtree(d)\n    assert not d.exists()\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "unpack-archive-zip",
+      "domain": "archive",
+      "group": "unpack",
+      "level": "intermediate",
+      "title": "unpack_archive 解压",
+      "goal": "解压 make_archive 产物。",
+      "result": {
+        "summary": "文件恢复。",
+        "sample": "a.txt"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/unpack_archive_zip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "unpack_archive",
+          "text": "自动辨格式。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "目标",
+          "how": "extract_dir"
+        }
+      ],
+      "limits": "注意路径穿越。",
+      "refs": [
+        "py-shutil"
+      ],
+      "tags": [
+        "unpack"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/unpack_archive_zip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\nfrom pathlib import Path\nROOT = Path(__file__).resolve().parents[1]\nFIX = ROOT / \"fixtures\" / \"shutil_work\"\nFIX.mkdir(parents=True, exist_ok=True)\n\nimport shutil\ndef main():\n    src = FIX / \"u_src\"; src.mkdir(exist_ok=True)\n    (src / \"a.txt\").write_text(\"a\", encoding=\"utf-8\")\n    arch = shutil.make_archive(str(FIX / \"u_arch\"), \"zip\", root_dir=src)\n    dest = FIX / \"u_dest\"\n    if dest.exists(): shutil.rmtree(dest)\n    dest.mkdir()\n    shutil.unpack_archive(arch, extract_dir=dest)\n    assert (dest / \"a.txt\").read_text(encoding=\"utf-8\") == \"a\"\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "which-python",
+      "domain": "which",
+      "group": "exe",
+      "level": "basic",
+      "title": "which 查找 python3",
+      "goal": "定位解释器路径。",
+      "result": {
+        "summary": "非空或 SKIP。",
+        "sample": "/usr/bin/python3"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "# 标准库，无需第三方"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [],
+      "run": "python examples/which_python.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "which",
+          "text": "搜 PATH。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "命令",
+          "how": "which('git')"
+        }
+      ],
+      "limits": "Windows 看 PATHEXT。",
+      "refs": [
+        "py-shutil"
+      ],
+      "tags": [
+        "which"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑",
+        "evidence": "reports/logs/which_python.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\nimport shutil, sys\ndef main():\n    p = shutil.which(\"python3\") or shutil.which(\"python\")\n    print(\"which=\", p, \"executable=\", sys.executable)\n    assert p or sys.executable\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

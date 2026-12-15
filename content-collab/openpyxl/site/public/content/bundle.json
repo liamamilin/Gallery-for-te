@@ -1,0 +1,623 @@
+{
+  "generated": true,
+  "title": "openpyxl Gallery",
+  "description": "openpyxl：读写 Excel 工作簿、工作表与单元格。",
+  "taxonomy": [
+    {
+      "id": "workbook",
+      "name": "工作簿读写",
+      "description": "新建、保存、打开、读单元格。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "create",
+          "新建"
+        ],
+        [
+          "read",
+          "读取"
+        ]
+      ]
+    },
+    {
+      "id": "style-format",
+      "name": "样式与格式",
+      "description": "字体填充、数字格式、合并。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "style",
+          "样式"
+        ],
+        [
+          "merge",
+          "合并单元格"
+        ]
+      ]
+    },
+    {
+      "id": "structure",
+      "name": "结构与视图",
+      "description": "多工作表、冻结窗格、行高列宽。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sheets",
+          "多表"
+        ],
+        [
+          "freeze",
+          "冻结"
+        ],
+        [
+          "dims",
+          "行列尺寸"
+        ]
+      ]
+    },
+    {
+      "id": "formula-chart",
+      "name": "公式与图表",
+      "description": "写入公式、柱状图。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "formula",
+          "公式"
+        ],
+        [
+          "chart",
+          "图表"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "openpyxl": "3.1.5（本库）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "ox-docs": {
+      "title": "openpyxl 文档",
+      "url": "https://openpyxl.readthedocs.io/"
+    },
+    "ox-tutorial": {
+      "title": "Tutorial",
+      "url": "https://openpyxl.readthedocs.io/en/stable/tutorial.html"
+    },
+    "ox-styles": {
+      "title": "Styles",
+      "url": "https://openpyxl.readthedocs.io/en/stable/styles.html"
+    },
+    "ox-charts": {
+      "title": "Charts",
+      "url": "https://openpyxl.readthedocs.io/en/stable/charts/introduction.html"
+    },
+    "ox-pypi": {
+      "title": "PyPI",
+      "url": "https://pypi.org/project/openpyxl/"
+    }
+  },
+  "cases": [
+    {
+      "id": "add-bar-chart",
+      "domain": "formula-chart",
+      "group": "chart",
+      "level": "standard",
+      "title": "根据数据区域添加柱状图",
+      "goal": "BarChart + Reference 锚定工作表。",
+      "result": {
+        "summary": "工作表 _charts 非空。",
+        "sample": "charts=1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/add_bar_chart.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "BarChart",
+          "text": "柱状图对象。"
+        },
+        {
+          "target": "Reference",
+          "text": "数据引用。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改折线",
+          "how": "用 LineChart。"
+        }
+      ],
+      "limits": "图表外观依赖客户端。",
+      "refs": [
+        "ox-charts"
+      ],
+      "tags": [
+        "BarChart"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "write-formula"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nfrom openpyxl.chart import BarChart, Reference\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"chart.xlsx\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook(); ws = wb.active\n    ws.append([\"季度\", \"销量\"])\n    for row in [(\"Q1\", 12), (\"Q2\", 18), (\"Q3\", 15)]:\n        ws.append(list(row))\n    chart = BarChart()\n    chart.title = \"销量\"\n    data = Reference(ws, min_col=2, min_row=1, max_row=4)\n    cats = Reference(ws, min_col=1, min_row=2, max_row=4)\n    chart.add_data(data, titles_from_data=True)\n    chart.set_categories(cats)\n    ws.add_chart(chart, \"E2\")\n    wb.save(OUT)\n    assert len(load_workbook(OUT).active._charts) >= 1\n    print(\"charts=1\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "apply-cell-styles",
+      "domain": "style-format",
+      "group": "style",
+      "level": "basic",
+      "title": "设置字体加粗与单元格填充色",
+      "goal": "Font/PatternFill 应用到表头。",
+      "result": {
+        "summary": "表头 bold 且有填充。",
+        "sample": "styled A1 bold\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/apply_cell_styles.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Font",
+          "text": "字体样式。"
+        },
+        {
+          "target": "PatternFill",
+          "text": "填充色。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改红色字",
+          "how": "Font(color='FF0000')。"
+        }
+      ],
+      "limits": "主题色依赖 Excel 渲染。",
+      "refs": [
+        "ox-styles"
+      ],
+      "tags": [
+        "Font",
+        "PatternFill"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "merge-cells"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nfrom openpyxl.styles import Font, PatternFill\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"styled.xlsx\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook(); ws = wb.active\n    ws[\"A1\"] = \"表头\"\n    ws[\"A1\"].font = Font(bold=True, size=14)\n    ws[\"A1\"].fill = PatternFill(\"solid\", fgColor=\"D9E8FB\")\n    wb.save(OUT)\n    cell = load_workbook(OUT).active[\"A1\"]\n    assert cell.font.bold\n    print(\"styled A1 bold\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "create-workbook",
+      "domain": "workbook",
+      "group": "create",
+      "level": "basic",
+      "title": "新建工作簿写入单元格并保存",
+      "goal": "Workbook() 写 A1 后 save。",
+      "result": {
+        "summary": "文件存在且 A1 可读。",
+        "sample": "A1=hello\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/create_workbook.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Workbook()",
+          "text": "创建内存工作簿。"
+        },
+        {
+          "target": "cell.value",
+          "text": "读写单元格值。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "写中文",
+          "how": "改 A1 字符串。"
+        }
+      ],
+      "limits": "不演示 xls 旧格式。",
+      "refs": [
+        "ox-docs",
+        "ox-tutorial"
+      ],
+      "tags": [
+        "Workbook",
+        "save"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "read-cells"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"created.xlsx\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook()\n    ws = wb.active\n    ws[\"A1\"] = \"hello\"\n    wb.save(OUT)\n    assert load_workbook(OUT)[\"Sheet\"][\"A1\"].value == \"hello\" or load_workbook(OUT).active[\"A1\"].value == \"hello\"\n    val = load_workbook(OUT).active[\"A1\"].value\n    print(f\"A1={val}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "freeze-panes",
+      "domain": "structure",
+      "group": "freeze",
+      "level": "basic",
+      "title": "冻结首行便于滚动查看",
+      "goal": "freeze_panes = 'A2'。",
+      "result": {
+        "summary": "freeze_panes 为 A2。",
+        "sample": "freeze=A2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/freeze_panes.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "freeze_panes",
+          "text": "冻结到指定单元格左上。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "冻首列",
+          "how": "设为 'B1'。"
+        }
+      ],
+      "limits": "仅影响 Excel 视图。",
+      "refs": [
+        "ox-docs"
+      ],
+      "tags": [
+        "freeze_panes"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "row-col-dimensions"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"freeze.xlsx\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook(); ws = wb.active\n    ws[\"A1\"] = \"表头\"\n    for i in range(2, 30):\n        ws[f\"A{i}\"] = i\n    ws.freeze_panes = \"A2\"\n    wb.save(OUT)\n    assert str(load_workbook(OUT).active.freeze_panes) == \"A2\"\n    print(\"freeze=A2\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "merge-cells",
+      "domain": "style-format",
+      "group": "merge",
+      "level": "basic",
+      "title": "合并单元格区域写标题",
+      "goal": "merge_cells('A1:C1') 后写值。",
+      "result": {
+        "summary": "merged_cells 含该区域。",
+        "sample": "merged A1:C1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/merge_cells.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "merge_cells",
+          "text": "合并矩形区域。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "取消合并",
+          "how": "unmerge_cells。"
+        }
+      ],
+      "limits": "合并后仅左上角保留值。",
+      "refs": [
+        "ox-docs"
+      ],
+      "tags": [
+        "merge_cells"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "apply-cell-styles"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"merged.xlsx\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook(); ws = wb.active\n    ws.merge_cells(\"A1:C1\")\n    ws[\"A1\"] = \"跨列标题\"\n    wb.save(OUT)\n    ranges = list(load_workbook(OUT).active.merged_cells.ranges)\n    assert any(str(r) == \"A1:C1\" for r in ranges)\n    print(\"merged A1:C1\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "multi-worksheets",
+      "domain": "structure",
+      "group": "sheets",
+      "level": "basic",
+      "title": "创建多个工作表并切换",
+      "goal": "create_sheet 后按名访问。",
+      "result": {
+        "summary": "sheetnames 含两张表。",
+        "sample": "sheets=['数据','汇总']\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/multi_worksheets.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "create_sheet",
+          "text": "追加工作表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改表名",
+          "how": "ws.title = ...。"
+        }
+      ],
+      "limits": "默认表可删除或重命名。",
+      "refs": [
+        "ox-tutorial"
+      ],
+      "tags": [
+        "create_sheet"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "freeze-panes"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"multi.xlsx\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook()\n    wb.active.title = \"数据\"\n    wb.create_sheet(\"汇总\")\n    wb[\"数据\"][\"A1\"] = 1\n    wb[\"汇总\"][\"A1\"] = \"=数据!A1\"\n    wb.save(OUT)\n    names = load_workbook(OUT).sheetnames\n    assert names == [\"数据\", \"汇总\"]\n    print(f\"sheets={names}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "read-cells",
+      "domain": "workbook",
+      "group": "read",
+      "level": "basic",
+      "title": "打开 xlsx 读取指定单元格",
+      "goal": "load_workbook 读 A1/B2。",
+      "result": {
+        "summary": "值与写入一致。",
+        "sample": "A1=alpha B2=42\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/read_cells.py",
+      "input": "自建 fixtures/sample.xlsx。",
+      "explain": [
+        {
+          "target": "load_workbook",
+          "text": "从磁盘加载。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "读整行",
+          "how": "遍历 ws[1]。"
+        }
+      ],
+      "limits": "大文件可用 read_only。",
+      "refs": [
+        "ox-tutorial"
+      ],
+      "tags": [
+        "load_workbook"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "create-workbook"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nROOT = Path(__file__).resolve().parents[1]\nSRC = ROOT / \"fixtures\" / \"sample.xlsx\"\ndef main():\n    SRC.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook(); ws = wb.active\n    ws[\"A1\"] = \"alpha\"; ws[\"B2\"] = 42\n    wb.save(SRC)\n    loaded = load_workbook(SRC).active\n    assert loaded[\"A1\"].value == \"alpha\" and loaded[\"B2\"].value == 42\n    print(f\"A1={loaded['A1'].value} B2={loaded['B2'].value}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "row-col-dimensions",
+      "domain": "structure",
+      "group": "dims",
+      "level": "basic",
+      "title": "设置行高与列宽",
+      "goal": "row_dimensions / column_dimensions。",
+      "result": {
+        "summary": "行高与列宽已设置。",
+        "sample": "row1=22 colA=18\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/row_col_dimensions.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "row_dimensions",
+          "text": "行高。"
+        },
+        {
+          "target": "column_dimensions",
+          "text": "列宽。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加宽 B 列",
+          "how": "column_dimensions['B'].width=24。"
+        }
+      ],
+      "limits": "单位为 Excel 约定，非像素。",
+      "refs": [
+        "ox-docs"
+      ],
+      "tags": [
+        "dimensions"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "freeze-panes"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"dims.xlsx\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook(); ws = wb.active\n    ws[\"A1\"] = \"宽列\"\n    ws.row_dimensions[1].height = 22\n    ws.column_dimensions[\"A\"].width = 18\n    wb.save(OUT)\n    ws2 = load_workbook(OUT).active\n    assert ws2.row_dimensions[1].height == 22\n    assert ws2.column_dimensions[\"A\"].width == 18\n    print(\"row1=22 colA=18\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "write-formula",
+      "domain": "formula-chart",
+      "group": "formula",
+      "level": "basic",
+      "title": "写入 SUM 公式",
+      "goal": "C1 写 =A1+B1，data_only=False 读回公式。",
+      "result": {
+        "summary": "公式字符串保留。",
+        "sample": "C1==A1+B1\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install openpyxl==3.1.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "openpyxl"
+      ],
+      "run": "python examples/write_formula.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "cell.value='=...'",
+          "text": "写入公式文本。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "用 SUM",
+          "how": "='=SUM(A1:A3)'。"
+        }
+      ],
+      "limits": "计算结果需 Excel/LibreOffice 打开后才有；openpyxl 默认不计算。",
+      "refs": [
+        "ox-docs"
+      ],
+      "tags": [
+        "formula"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "add-bar-chart"
+      ],
+      "code": "from pathlib import Path\nfrom openpyxl import Workbook, load_workbook\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"formula.xlsx\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    wb = Workbook(); ws = wb.active\n    ws[\"A1\"] = 3; ws[\"B1\"] = 5\n    ws[\"C1\"] = \"=A1+B1\"\n    wb.save(OUT)\n    val = load_workbook(OUT).active[\"C1\"].value\n    assert val == \"=A1+B1\"\n    print(f\"C1={val}\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 8,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

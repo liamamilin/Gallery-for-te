@@ -1,0 +1,507 @@
+{
+  "generated": true,
+  "title": "docker SDK Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "env",
+      "name": "环境",
+      "description": "import / from_env。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "probe",
+          "探测"
+        ],
+        [
+          "client",
+          "客户端"
+        ]
+      ]
+    },
+    {
+      "id": "api",
+      "name": "API 结构",
+      "description": "签名与模型。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "sig",
+          "签名"
+        ],
+        [
+          "models",
+          "模型"
+        ]
+      ]
+    },
+    {
+      "id": "daemon",
+      "name": "守护进程操作",
+      "description": "需 Docker daemon。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "ping",
+          "ping"
+        ],
+        [
+          "list",
+          "列表"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "docker": "7.2.0",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "docker-py": {
+      "title": "docker-py",
+      "url": "https://docker-py.readthedocs.io/"
+    },
+    "docker-api": {
+      "title": "APIClient",
+      "url": "https://docker-py.readthedocs.io/en/stable/api.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "apiclient-vs-dockerclient",
+      "domain": "api",
+      "group": "models",
+      "level": "basic",
+      "title": "对比 APIClient 与 DockerClient",
+      "goal": "打印两类是否可构造引用。",
+      "result": {
+        "summary": "类可导入。",
+        "sample": "APIClient DockerClient"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "docker"
+      ],
+      "run": "python examples/apiclient_vs_dockerclient.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "DockerClient",
+          "text": "高级封装；APIClient 更底层。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "base_url",
+          "how": "传 unix://"
+        }
+      ],
+      "limits": "不连 daemon。",
+      "refs": [
+        "docker-api"
+      ],
+      "tags": [
+        "APIClient"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/apiclient_vs_dockerclient.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import docker\n    from docker import APIClient, DockerClient\n    print(\"APIClient=\", APIClient)\n    print(\"DockerClient=\", DockerClient)\n    print(\"from_env=\", docker.from_env)\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "container-model-attrs-doc",
+      "domain": "api",
+      "group": "models",
+      "level": "basic",
+      "title": "Container 模型属性文档化",
+      "goal": "列出 Container 公共方法名片段。",
+      "result": {
+        "summary": "含 start/stop/logs 等名。",
+        "sample": "methods=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "docker"
+      ],
+      "run": "python examples/container_model_attrs_doc.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "models.containers.Container",
+          "text": "资源对象。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "Image",
+          "how": "同样 dir(Image)"
+        }
+      ],
+      "limits": "仅结构。",
+      "refs": [
+        "docker-py"
+      ],
+      "tags": [
+        "model"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/container_model_attrs_doc.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from docker.models.containers import Container\n    names = [n for n in dir(Container) if not n.startswith(\"_\")]\n    print(\"methods_sample=\", [n for n in (\"start\", \"stop\", \"logs\", \"exec_run\", \"remove\") if n in names])\n    assert \"logs\" in names\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "daemon-ping-or-skip",
+      "domain": "daemon",
+      "group": "ping",
+      "level": "intermediate",
+      "title": "daemon ping（诚实 SKIP）",
+      "goal": "client.ping()；失败不伪造成功。",
+      "result": {
+        "summary": "OK 或 SKIP。",
+        "sample": "ping=True|SKIP"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "docker"
+      ],
+      "run": "python examples/daemon_ping_or_skip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "ping",
+          "text": "需 dockerd。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "DOCKER_HOST",
+          "how": "指向可用引擎"
+        }
+      ],
+      "limits": "无 daemon 时 SKIP。",
+      "refs": [
+        "docker-py"
+      ],
+      "tags": [
+        "ping"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "SKIP/daemon 未验证",
+        "evidence": "reports/logs/daemon_ping_or_skip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import docker\n    from docker.errors import DockerException\n    try:\n        client = docker.from_env()\n        print(\"ping=\", client.ping())\n        print(\"OK: daemon\")\n    except DockerException as e:\n        print(\"SKIP: daemon unavailable:\", type(e).__name__, e)\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "docker-import-probe",
+      "domain": "env",
+      "group": "probe",
+      "level": "basic",
+      "title": "探测 import docker",
+      "goal": "打印版本。",
+      "result": {
+        "summary": "可导入。",
+        "sample": "docker=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "docker"
+      ],
+      "run": "python examples/docker_import_probe.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "import docker",
+          "text": "SDK 包名 docker。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "升级",
+          "how": "pip install -U docker"
+        }
+      ],
+      "limits": "不等于 daemon 可用。",
+      "refs": [
+        "docker-py"
+      ],
+      "tags": [
+        "probe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/docker_import_probe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import docker\n    print(\"docker=\", getattr(docker, \"__version__\", \"?\"))\n    print(\"OK: import\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "from-env-client-shape",
+      "domain": "env",
+      "group": "client",
+      "level": "basic",
+      "title": "from_env 客户端对象结构",
+      "goal": "创建 client 并列出常用属性名（不强制 ping）。",
+      "result": {
+        "summary": "有 images/containers 属性。",
+        "sample": "attrs=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "docker"
+      ],
+      "run": "python examples/from_env_client_shape.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "from_env",
+          "text": "读 DOCKER_HOST 等。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "环境变量",
+          "how": "DOCKER_HOST"
+        }
+      ],
+      "limits": "创建对象不代表 daemon 通。",
+      "refs": [
+        "docker-py"
+      ],
+      "tags": [
+        "client"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过（无 daemon 亦可）",
+        "evidence": "reports/logs/from_env_client_shape.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"探测 DockerClient 集合属性；无 daemon 时用显式 version 构造，不假装 ping 成功。\"\"\"\nimport docker\nfrom docker.errors import DockerException\n\n\ndef main():\n    client = None\n    mode = \"from_env\"\n    try:\n        client = docker.from_env()\n    except DockerException as e:\n        # from_env 默认会拉 server version，无 socket 时失败——改用显式 API version 只看对象形状\n        print(\"WARN: from_env 需 daemon:\", type(e).__name__)\n        mode = \"DockerClient(version=explicit)\"\n        client = docker.DockerClient(\n            base_url=\"unix:///var/run/docker.sock\",\n            version=\"1.41\",\n        )\n    names = [n for n in (\"images\", \"containers\", \"volumes\", \"networks\", \"api\") if hasattr(client, n)]\n    print(\"mode=\", mode)\n    print(\"attrs=\", names)\n    assert \"images\" in names and \"containers\" in names\n    try:\n        client.close()\n    except Exception:\n        pass\n    print(\"OK: client shape（未要求 daemon ping）\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "inspect-containers-run-signature",
+      "domain": "api",
+      "group": "sig",
+      "level": "intermediate",
+      "title": "inspect containers.run 签名",
+      "goal": "打印关键字参数名。",
+      "result": {
+        "summary": "含 image/detach 等。",
+        "sample": "params=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "docker"
+      ],
+      "run": "python examples/inspect_containers_run_signature.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "inspect.signature",
+          "text": "结构分析，不调用 daemon。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "方法",
+          "how": "试 images.pull"
+        }
+      ],
+      "limits": "签名随版本变化。",
+      "refs": [
+        "docker-py"
+      ],
+      "tags": [
+        "signature"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过（无 daemon 亦可）",
+        "evidence": "reports/logs/inspect_containers_run_signature.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"inspect containers.run 签名；优先类方法，不依赖 daemon。\"\"\"\nimport inspect\n\nfrom docker.models.containers import ContainerCollection\n\n\ndef main():\n    sig = inspect.signature(ContainerCollection.run)\n    params = list(sig.parameters)\n    print(\"params=\", params[:15])\n    print(\"signature=\", sig)\n    # image 常为位置/关键字参数；若为 *args/**kwargs 则看 docstring/注解仍可打印\n    assert params, \"signature 应非空\"\n    assert \"image\" in params or \"kwargs\" in params or any(\"image\" in p for p in params)\n    print(\"OK: containers.run 签名（类方法，无 daemon）\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "list-containers-or-skip",
+      "domain": "daemon",
+      "group": "list",
+      "level": "advanced",
+      "title": "containers.list（诚实 SKIP）",
+      "goal": "列出容器；无 daemon 则 SKIP。",
+      "result": {
+        "summary": "列表或 SKIP。",
+        "sample": "n=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "docker"
+      ],
+      "run": "python examples/list_containers_or_skip.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "containers.list",
+          "text": "all=True 含停止。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "filters",
+          "how": "status=running"
+        }
+      ],
+      "limits": "需 daemon。",
+      "refs": [
+        "docker-py"
+      ],
+      "tags": [
+        "list"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "SKIP/daemon 未验证",
+        "evidence": "reports/logs/list_containers_or_skip.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import docker\n    from docker.errors import DockerException\n    try:\n        client = docker.from_env()\n        items = client.containers.list(all=True)\n        print(\"n=\", len(items))\n        for c in items[:5]:\n            print(\"id=\", c.short_id, \"status=\", c.status)\n        print(\"OK\")\n    except DockerException as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "types-overview-errors",
+      "domain": "api",
+      "group": "models",
+      "level": "basic",
+      "title": "errors 类型一览",
+      "goal": "导入常见 DockerException。",
+      "result": {
+        "summary": "类型可用。",
+        "sample": "DockerException"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "docker"
+      ],
+      "run": "python examples/types_overview_errors.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "docker.errors",
+          "text": "统一异常。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "捕获",
+          "how": "try/except APIError"
+        }
+      ],
+      "limits": "仅 import。",
+      "refs": [
+        "docker-py"
+      ],
+      "tags": [
+        "errors"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/types_overview_errors.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    from docker.errors import DockerException, APIError, ImageNotFound, NotFound\n    print([c.__name__ for c in (DockerException, APIError, ImageNotFound, NotFound)])\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 6,
+    "external": 0,
+    "unverified": 2,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

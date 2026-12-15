@@ -1,0 +1,594 @@
+{
+  "generated": true,
+  "title": "spaCy Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "env",
+      "name": "环境探测",
+      "description": "import 与模型可用性。",
+      "color": "slate",
+      "kind": "common",
+      "groups": [
+        [
+          "probe",
+          "探测"
+        ]
+      ]
+    },
+    {
+      "id": "doc",
+      "name": "Doc / Token",
+      "description": "blank 模型下的文档结构。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "blank",
+          "blank Language"
+        ],
+        [
+          "token",
+          "Token 属性"
+        ]
+      ]
+    },
+    {
+      "id": "rules",
+      "name": "规则匹配",
+      "description": "Matcher / EntityRuler 结构。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "matcher",
+          "Matcher"
+        ],
+        [
+          "ruler",
+          "EntityRuler"
+        ]
+      ]
+    },
+    {
+      "id": "pipe",
+      "name": "流水线",
+      "description": "组件注册与 pipe 名称。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "components",
+          "组件"
+        ],
+        [
+          "custom",
+          "自定义"
+        ]
+      ]
+    },
+    {
+      "id": "viz",
+      "name": "可视化",
+      "description": "displaCy HTML。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "html",
+          "HTML"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "spacy": ">=3.7",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "spacy-docs": {
+      "title": "spaCy Docs",
+      "url": "https://spacy.io/usage"
+    },
+    "spacy-lang": {
+      "title": "Language",
+      "url": "https://spacy.io/api/language"
+    },
+    "spacy-matcher": {
+      "title": "Matcher",
+      "url": "https://spacy.io/usage/rule-based-matching"
+    },
+    "spacy-displacy": {
+      "title": "displaCy",
+      "url": "https://spacy.io/usage/visualizers"
+    }
+  },
+  "cases": [
+    {
+      "id": "blank-language-factory",
+      "domain": "doc",
+      "group": "blank",
+      "level": "basic",
+      "title": "blank('en') 工厂创建空 Language",
+      "goal": "不下载模型创建 nlp 并造 Doc。",
+      "result": {
+        "summary": "blank 管道可本地跑。",
+        "sample": "doc.text=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/blank_language_factory.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "spacy.blank",
+          "text": "无统计模型的 Language。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "语言",
+          "how": "blank('zh') 需相应配置"
+        }
+      ],
+      "limits": "无 NER/tagger 权重。",
+      "refs": [
+        "spacy-lang"
+      ],
+      "tags": [
+        "blank"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构/API 分析；缺模型不伪造成功",
+        "evidence": "reports/logs/blank_language_factory.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import spacy\n    nlp = spacy.blank(\"en\")\n    doc = nlp(\"Hello spaCy gallery\")\n    print(\"pipes=\", list(nlp.pipe_names))\n    print(\"doc.text=\", doc.text)\n    print(\"tokens=\", [t.text for t in doc])\n    assert len(doc) >= 3\n    print(\"OK: blank Language\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "custom-component-register",
+      "domain": "pipe",
+      "group": "custom",
+      "level": "intermediate",
+      "title": "注册并调用自定义 pipe 组件",
+      "goal": "@Language.component 给 Doc 设扩展。",
+      "result": {
+        "summary": "自定义组件可本地跑。",
+        "sample": "doc._.flag=True"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/custom_component_register.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Language.component",
+          "text": "注册工厂名。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "扩展",
+          "how": "改 Doc.set_extension"
+        }
+      ],
+      "limits": "示例仅内存，不持久化。",
+      "refs": [
+        "spacy-docs"
+      ],
+      "tags": [
+        "custom"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构/API 分析；缺模型不伪造成功",
+        "evidence": "reports/logs/custom_component_register.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import spacy\n    from spacy.language import Language\n    from spacy.tokens import Doc\n    Doc.set_extension(\"flag\", default=False, force=True)\n    @Language.component(\"set_flag\")\n    def set_flag(doc):\n        doc._.flag = True\n        return doc\n    nlp = spacy.blank(\"en\")\n    nlp.add_pipe(\"set_flag\")\n    doc = nlp(\"x\")\n    print(\"flag=\", doc._.flag)\n    assert doc._.flag is True\n    print(\"OK: custom component\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "displacy-html-blank",
+      "domain": "viz",
+      "group": "html",
+      "level": "basic",
+      "title": "displaCy 渲染依赖树 HTML（无弧也可）",
+      "goal": "对 blank Doc 调 render(style=dep) 得 HTML 片段。",
+      "result": {
+        "summary": "返回 HTML 字符串。",
+        "sample": "<div..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/displacy_html_blank.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "displacy.render",
+          "text": "jupyter=False 返回 str。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "style",
+          "how": "ent 需有 ents"
+        }
+      ],
+      "limits": "无解析器时依赖弧为空仍可出骨架。",
+      "refs": [
+        "spacy-displacy"
+      ],
+      "tags": [
+        "displacy"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构/API 分析；缺模型不伪造成功",
+        "evidence": "reports/logs/displacy_html_blank.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import spacy\n    from spacy import displacy\n    nlp = spacy.blank(\"en\")\n    doc = nlp(\"Hello gallery\")\n    html = displacy.render(doc, style=\"dep\", jupyter=False)\n    print(\"html_prefix=\", html[:80].replace(\"\\n\", \" \"))\n    assert isinstance(html, str) and len(html) > 10\n    print(\"OK: displacy HTML\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "entity-ruler-patterns",
+      "domain": "rules",
+      "group": "ruler",
+      "level": "intermediate",
+      "title": "EntityRuler 注入自定义实体",
+      "goal": "把 Gallery 标为 PRODUCT。",
+      "result": {
+        "summary": "ents 含 PRODUCT。",
+        "sample": "Gallery PRODUCT"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/entity_ruler_patterns.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "EntityRuler",
+          "text": "pipe 组件，模式 label+pattern。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "label",
+          "how": "改成 ORG 等"
+        }
+      ],
+      "limits": "需先 add_pipe。",
+      "refs": [
+        "spacy-matcher"
+      ],
+      "tags": [
+        "entityruler"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构/API 分析；缺模型不伪造成功",
+        "evidence": "reports/logs/entity_ruler_patterns.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import spacy\n    nlp = spacy.blank(\"en\")\n    ruler = nlp.add_pipe(\"entity_ruler\")\n    ruler.add_patterns([{\"label\": \"PRODUCT\", \"pattern\": \"Gallery\"}])\n    doc = nlp(\"Operation Gallery rocks\")\n    print(\"ents=\", [(e.text, e.label_) for e in doc.ents])\n    assert any(e.label_ == \"PRODUCT\" for e in doc.ents)\n    print(\"OK: EntityRuler\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "load-pretrained-model-note",
+      "domain": "env",
+      "group": "probe",
+      "level": "advanced",
+      "title": "尝试 spacy.load 预训练模型（诚实 SKIP）",
+      "goal": "若无 en_core_web_sm 则说明获取方式，不伪造成功。",
+      "result": {
+        "summary": "有模型则跑；否则 SKIP。",
+        "sample": "SKIP or OK"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/load_pretrained_model_note.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "spacy.load",
+          "text": "需要已下载模型包。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模型",
+          "how": "spacy download en_core_web_sm"
+        }
+      ],
+      "limits": "本案例不自动下载大模型。",
+      "refs": [
+        "spacy-docs"
+      ],
+      "tags": [
+        "model"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "unverified",
+        "note": "缺预训练模型时诚实 SKIP，不标 local 成功",
+        "evidence": "reports/logs/load_pretrained_model_note.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import spacy\n    name = \"en_core_web_sm\"\n    if not spacy.util.is_package(name):\n        print(\"SKIP: model not installed:\", name)\n        print(\"HINT: python -m spacy download\", name)\n        return 0\n    nlp = spacy.load(name)\n    doc = nlp(\"Apple is looking at buying a U.K. startup.\")\n    print(\"ents=\", [(e.text, e.label_) for e in doc.ents])\n    print(\"OK: pretrained model\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "unverified"
+    },
+    {
+      "id": "matcher-api-structure",
+      "domain": "rules",
+      "group": "matcher",
+      "level": "intermediate",
+      "title": "Matcher 规则匹配 Hello",
+      "goal": "用 ORTH 模式匹配并打印 span。",
+      "result": {
+        "summary": "规则匹配可本地跑。",
+        "sample": "match Hello"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/matcher_api_structure.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Matcher.add",
+          "text": "模式是字典列表。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "模式",
+          "how": "加 LOWER 等属性"
+        }
+      ],
+      "limits": "仅规则，无统计 NER。",
+      "refs": [
+        "spacy-matcher"
+      ],
+      "tags": [
+        "matcher"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构/API 分析；缺模型不伪造成功",
+        "evidence": "reports/logs/matcher_api_structure.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import spacy\n    from spacy.matcher import Matcher\n    nlp = spacy.blank(\"en\")\n    matcher = Matcher(nlp.vocab)\n    matcher.add(\"HELLO\", [[{\"ORTH\": \"Hello\"}]])\n    doc = nlp(\"Hello world\")\n    matches = matcher(doc)\n    print(\"n_matches=\", len(matches))\n    for mid, s, e in matches:\n        print(\"span=\", doc[s:e].text, \"rule=\", nlp.vocab.strings[mid])\n    assert matches\n    print(\"OK: Matcher\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "pipeline-component-names",
+      "domain": "pipe",
+      "group": "components",
+      "level": "basic",
+      "title": "检查 pipe_names 与 analyze_pipes",
+      "goal": "打印组件列表与 analyze 摘要。",
+      "result": {
+        "summary": "结构可检查。",
+        "sample": "pipe_names=[]"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/pipeline_component_names.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "analyze_pipes",
+          "text": "返回问题/建议结构。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "组件",
+          "how": "add_pipe 后再看"
+        }
+      ],
+      "limits": "blank 默认无组件。",
+      "refs": [
+        "spacy-docs"
+      ],
+      "tags": [
+        "pipeline"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构/API 分析；缺模型不伪造成功",
+        "evidence": "reports/logs/pipeline_component_names.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import spacy\n    nlp = spacy.blank(\"en\")\n    print(\"pipe_names=\", list(nlp.pipe_names))\n    analysis = nlp.analyze_pipes(pretty=False)\n    print(\"analysis_keys=\", sorted(analysis.keys()))\n    print(\"OK: pipeline names\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "spacy-import-probe",
+      "domain": "env",
+      "group": "probe",
+      "level": "basic",
+      "title": "探测本机能否 import spaCy",
+      "goal": "打印版本或失败原因。",
+      "result": {
+        "summary": "不假装模型已加载。",
+        "sample": "spacy=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/spacy_import_probe.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "import spacy",
+          "text": "先确认包可导入。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "版本",
+          "how": "pip show spacy"
+        }
+      ],
+      "limits": "不含语言模型。",
+      "refs": [
+        "spacy-docs"
+      ],
+      "tags": [
+        "probe"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构/API 分析；缺模型不伪造成功",
+        "evidence": "reports/logs/spacy_import_probe.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\n\"\"\"探测 spaCy 是否可导入。\"\"\"\ndef main():\n    try:\n        import spacy\n        print(\"spacy=\", spacy.__version__)\n        print(\"OK: import spaCy\")\n    except Exception as e:\n        print(\"SKIP: cannot import spaCy:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "token-attrs-blank-doc",
+      "domain": "doc",
+      "group": "token",
+      "level": "basic",
+      "title": "检查 blank Doc 的 Token 基础属性",
+      "goal": "打印 i/text/is_space/is_punct。",
+      "result": {
+        "summary": "结构字段可读。",
+        "sample": "i=0 text=Hello"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "spacy"
+      ],
+      "run": "python examples/token_attrs_blank_doc.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Token",
+          "text": "blank 仍有切词与标志位。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "文本",
+          "how": "换输入字符串"
+        }
+      ],
+      "limits": "lemma_/pos_ 无模型时为空。",
+      "refs": [
+        "spacy-lang"
+      ],
+      "tags": [
+        "token"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "formal：结构/API 分析；缺模型不伪造成功",
+        "evidence": "reports/logs/token_attrs_blank_doc.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import spacy\n    nlp = spacy.blank(\"en\")\n    doc = nlp(\"Hello, spaCy!\")\n    for t in doc:\n        print(f\"i={t.i} text={t.text!r} is_punct={t.is_punct} is_space={t.is_space}\")\n    print(\"OK: token attrs\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 8,
+    "external": 0,
+    "unverified": 1,
+    "basic": 5,
+    "mock": 0,
+    "partial": 0
+  }
+}

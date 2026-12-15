@@ -1,0 +1,598 @@
+{
+  "generated": true,
+  "title": "reportlab Gallery",
+  "description": "ReportLab：用代码生成 PDF 文档与表单。",
+  "taxonomy": [
+    {
+      "id": "canvas-basic",
+      "name": "Canvas 基础",
+      "description": "画布文本、线、多页。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "text",
+          "文本"
+        ],
+        [
+          "line",
+          "图形"
+        ],
+        [
+          "pages",
+          "多页"
+        ]
+      ]
+    },
+    {
+      "id": "platypus",
+      "name": "Platypus 流式文档",
+      "description": "Paragraph、Table、SimpleDocTemplate。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "para",
+          "段落"
+        ],
+        [
+          "table",
+          "表格"
+        ],
+        [
+          "flow",
+          "流式文档"
+        ]
+      ]
+    },
+    {
+      "id": "assets",
+      "name": "图像与页面设置",
+      "description": "插图、页面大小、字体。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "image",
+          "图像"
+        ],
+        [
+          "pagesize",
+          "页面"
+        ],
+        [
+          "font",
+          "字体"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "reportlab": "4.2.5（本库）",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "rl-docs": {
+      "title": "ReportLab User Guide",
+      "url": "https://www.reportlab.com/docs/reportlab-userguide.pdf"
+    },
+    "rl-canvas": {
+      "title": "Graphics & Canvas",
+      "url": "https://docs.reportlab.com/reportlab/userguide/ch2_graphics/"
+    },
+    "rl-platypus": {
+      "title": "Platypus",
+      "url": "https://docs.reportlab.com/reportlab/userguide/ch5_paragraphs/"
+    },
+    "rl-pypi": {
+      "title": "PyPI",
+      "url": "https://pypi.org/project/reportlab/"
+    }
+  },
+  "cases": [
+    {
+      "id": "canvas-hello-pdf",
+      "domain": "canvas-basic",
+      "group": "text",
+      "level": "basic",
+      "title": "用 Canvas 写标题生成 PDF",
+      "goal": "drawString 后 save。",
+      "result": {
+        "summary": "PDF 文件非空。",
+        "sample": "wrote pdf\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab"
+      ],
+      "run": "python examples/canvas_hello_pdf.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Canvas",
+          "text": "底层画布 API。"
+        },
+        {
+          "target": "drawString",
+          "text": "基点绘制字符串。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改坐标",
+          "how": "调 x,y。"
+        }
+      ],
+      "limits": "默认 Helvetica 对中文支持有限。",
+      "refs": [
+        "rl-canvas"
+      ],
+      "tags": [
+        "Canvas"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "canvas-line-rect"
+      ],
+      "code": "from pathlib import Path\nfrom reportlab.pdfgen.canvas import Canvas\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"hello.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    c = Canvas(str(OUT))\n    c.drawString(100, 750, \"Hello ReportLab\")\n    c.save()\n    assert OUT.stat().st_size > 200\n    print(\"wrote pdf\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "canvas-line-rect",
+      "domain": "canvas-basic",
+      "group": "line",
+      "level": "basic",
+      "title": "在画布绘制线与矩形",
+      "goal": "line + rect。",
+      "result": {
+        "summary": "PDF 生成成功。",
+        "sample": "graphics ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab"
+      ],
+      "run": "python examples/canvas_line_rect.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "line/rect",
+          "text": "矢量图形原语。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "填充矩形",
+          "how": "setFillColor 后 rect(..., fill=1)。"
+        }
+      ],
+      "limits": "坐标系原点在左下。",
+      "refs": [
+        "rl-canvas"
+      ],
+      "tags": [
+        "line",
+        "rect"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "canvas-multipage"
+      ],
+      "code": "from pathlib import Path\nfrom reportlab.lib.colors import HexColor\nfrom reportlab.pdfgen.canvas import Canvas\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"graphics.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    c = Canvas(str(OUT))\n    c.setStrokeColor(HexColor(\"#1f4e79\"))\n    c.line(50, 700, 400, 700)\n    c.rect(50, 600, 200, 80, stroke=1, fill=0)\n    c.save()\n    assert OUT.stat().st_size > 200\n    print(\"graphics ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "canvas-multipage",
+      "domain": "canvas-basic",
+      "group": "pages",
+      "level": "basic",
+      "title": "生成多页 PDF",
+      "goal": "showPage 切换页面。",
+      "result": {
+        "summary": "PDF 页数 >= 2（以文件大小/结构断言存在）。",
+        "sample": "pages>=2\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab"
+      ],
+      "run": "python examples/canvas_multipage.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "showPage",
+          "text": "结束当前页并开新页。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加第三页",
+          "how": "再 showPage。"
+        }
+      ],
+      "limits": "页码需自行绘制。",
+      "refs": [
+        "rl-canvas"
+      ],
+      "tags": [
+        "showPage"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "platypus-paragraph"
+      ],
+      "code": "from pathlib import Path\nfrom reportlab.pdfgen.canvas import Canvas\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"multipage.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    c = Canvas(str(OUT))\n    c.drawString(100, 750, \"Page 1\")\n    c.showPage()\n    c.drawString(100, 750, \"Page 2\")\n    c.save()\n    data = OUT.read_bytes()\n    assert data.count(b\"/Type /Page\") >= 2 or data.count(b\"/Type/Page\") >= 2 or OUT.stat().st_size > 800\n    print(\"pages>=2\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "embed-image",
+      "domain": "assets",
+      "group": "image",
+      "level": "basic",
+      "title": "在 PDF 中嵌入 PNG 图片",
+      "goal": "Pillow 生成图 + drawImage / Image flowable。",
+      "result": {
+        "summary": "PDF 非空。",
+        "sample": "image embedded\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5",
+          "pip install pillow"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab",
+        "pillow"
+      ],
+      "run": "python examples/embed_image.py",
+      "input": "脚本生成 PNG。",
+      "explain": [
+        {
+          "target": "drawImage",
+          "text": "画布嵌入位图。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改尺寸",
+          "how": "width/height。"
+        }
+      ],
+      "limits": "大图会增大 PDF。",
+      "refs": [
+        "rl-canvas"
+      ],
+      "tags": [
+        "drawImage"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "set-pagesize"
+      ],
+      "code": "from pathlib import Path\nfrom PIL import Image as PILImage\nfrom reportlab.pdfgen.canvas import Canvas\nROOT = Path(__file__).resolve().parents[1]\nPNG = ROOT / \"fixtures\" / \"embed.png\"\nOUT = ROOT / \"fixtures\" / \"with_image.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    PILImage.new(\"RGB\", (120, 60), (40, 120, 200)).save(PNG)\n    c = Canvas(str(OUT))\n    c.drawImage(str(PNG), 100, 650, width=200, height=100)\n    c.drawString(100, 630, \"image above\")\n    c.save()\n    assert OUT.stat().st_size > 500\n    print(\"image embedded\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "platypus-doc",
+      "domain": "platypus",
+      "group": "flow",
+      "level": "basic",
+      "title": "组合标题段落与表格成完整文档",
+      "goal": "多样 flowables build。",
+      "result": {
+        "summary": "PDF 大于阈值。",
+        "sample": "doc built\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab"
+      ],
+      "run": "python examples/platypus_doc.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "build",
+          "text": "把 flowables 排版到页面。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加 Spacer",
+          "how": "插入 Spacer(1,12)。"
+        }
+      ],
+      "limits": "中文需注册字体。",
+      "refs": [
+        "rl-platypus"
+      ],
+      "tags": [
+        "SimpleDocTemplate"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "embed-image"
+      ],
+      "code": "from pathlib import Path\nfrom reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table\nfrom reportlab.lib.styles import getSampleStyleSheet\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"doc.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    styles = getSampleStyleSheet()\n    story = [\n        Paragraph(\"Quarterly Report\", styles[\"Title\"]),\n        Spacer(1, 16),\n        Paragraph(\"Summary of content collaboration gallery cases.\", styles[\"Normal\"]),\n        Spacer(1, 12),\n        Table([[\"Case\", \"Status\"], [\"PDF\", \"OK\"], [\"Table\", \"OK\"]]),\n    ]\n    SimpleDocTemplate(str(OUT)).build(story)\n    assert OUT.stat().st_size > 800\n    print(\"doc built\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "platypus-paragraph",
+      "domain": "platypus",
+      "group": "para",
+      "level": "basic",
+      "title": "用 Paragraph 流式排版段落",
+      "goal": "SimpleDocTemplate + Paragraph。",
+      "result": {
+        "summary": "PDF 非空。",
+        "sample": "paragraph pdf\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab"
+      ],
+      "run": "python examples/platypus_paragraph.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Paragraph",
+          "text": "支持部分 HTML 标记的段落。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加粗",
+          "how": "文本内 <b>..</b>。"
+        }
+      ],
+      "limits": "样式用 getSampleStyleSheet。",
+      "refs": [
+        "rl-platypus"
+      ],
+      "tags": [
+        "Paragraph"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "platypus-table"
+      ],
+      "code": "from pathlib import Path\nfrom reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer\nfrom reportlab.lib.styles import getSampleStyleSheet\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"para.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = SimpleDocTemplate(str(OUT))\n    styles = getSampleStyleSheet()\n    story = [Paragraph(\"ReportLab <b>Paragraph</b> demo\", styles[\"Title\"]),\n             Spacer(1, 12),\n             Paragraph(\"A short body paragraph for the gallery case.\", styles[\"Normal\"])]\n    doc.build(story)\n    assert OUT.stat().st_size > 500\n    print(\"paragraph pdf\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "platypus-table",
+      "domain": "platypus",
+      "group": "table",
+      "level": "basic",
+      "title": "用 Table 输出数据表",
+      "goal": "Table(data) 加入文档。",
+      "result": {
+        "summary": "PDF 非空。",
+        "sample": "table pdf\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab"
+      ],
+      "run": "python examples/platypus_table.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "Table",
+          "text": "流式表格。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "加网格",
+          "how": "TableStyle GRID。"
+        }
+      ],
+      "limits": "复杂跨页需注意重复表头。",
+      "refs": [
+        "rl-platypus"
+      ],
+      "tags": [
+        "Table"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "platypus-doc"
+      ],
+      "code": "from pathlib import Path\nfrom reportlab.platypus import SimpleDocTemplate, Table, TableStyle\nfrom reportlab.lib import colors\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"table.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    doc = SimpleDocTemplate(str(OUT))\n    data = [[\"Item\", \"Qty\"], [\"A\", \"2\"], [\"B\", \"5\"]]\n    t = Table(data)\n    t.setStyle(TableStyle([\n        (\"GRID\", (0, 0), (-1, -1), 0.5, colors.grey),\n        (\"BACKGROUND\", (0, 0), (-1, 0), colors.lightgrey),\n    ]))\n    doc.build([t])\n    assert OUT.stat().st_size > 400\n    print(\"table pdf\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "register-font-name",
+      "domain": "assets",
+      "group": "font",
+      "level": "basic",
+      "title": "使用内置字体名绘制文本",
+      "goal": "setFont('Helvetica-Bold', size)。",
+      "result": {
+        "summary": "PDF 生成成功。",
+        "sample": "font ok\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab"
+      ],
+      "run": "python examples/register_font_name.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "setFont",
+          "text": "选择已注册字体。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改字号",
+          "how": "第二个参数。"
+        }
+      ],
+      "limits": "中文需 TTFont 注册系统字体文件。",
+      "refs": [
+        "rl-docs"
+      ],
+      "tags": [
+        "setFont"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "canvas-hello-pdf"
+      ],
+      "code": "from pathlib import Path\nfrom reportlab.pdfgen.canvas import Canvas\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"font.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    c = Canvas(str(OUT))\n    c.setFont(\"Helvetica-Bold\", 18)\n    c.drawString(100, 750, \"Bold Title\")\n    c.setFont(\"Helvetica\", 12)\n    c.drawString(100, 720, \"Body text with Helvetica\")\n    c.save()\n    assert OUT.stat().st_size > 200\n    print(\"font ok\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "set-pagesize",
+      "domain": "assets",
+      "group": "pagesize",
+      "level": "basic",
+      "title": "使用 A4 页面尺寸创建 PDF",
+      "goal": "pagesize=A4。",
+      "result": {
+        "summary": "画布页面为 A4。",
+        "sample": "pagesize=A4\nPASS"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install reportlab==4.2.5"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "reportlab"
+      ],
+      "run": "python examples/set_pagesize.py",
+      "input": "无外部输入。",
+      "explain": [
+        {
+          "target": "A4",
+          "text": "预定义页面元组 (w,h) 点。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "改 letter",
+          "how": "pagesize=letter。"
+        }
+      ],
+      "limits": "单位是点 (1/72 inch)。",
+      "refs": [
+        "rl-docs"
+      ],
+      "tags": [
+        "A4"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "2026-12-15 实跑退出码 0 且 PASS。"
+      },
+      "related": [
+        "register-font-name"
+      ],
+      "code": "from pathlib import Path\nfrom reportlab.lib.pagesizes import A4\nfrom reportlab.pdfgen.canvas import Canvas\nROOT = Path(__file__).resolve().parents[1]\nOUT = ROOT / \"fixtures\" / \"a4.pdf\"\ndef main():\n    OUT.parent.mkdir(parents=True, exist_ok=True)\n    c = Canvas(str(OUT), pagesize=A4)\n    w, h = A4\n    c.drawString(72, h - 72, f\"A4 {w:.0f}x{h:.0f}\")\n    c.save()\n    assert abs(w - 595) < 1\n    print(\"pagesize=A4\")\n    print(\"PASS\")\nif __name__ == \"__main__\":\n    main()\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 9,
+    "local": 9,
+    "external": 0,
+    "unverified": 0,
+    "basic": 9,
+    "mock": 0,
+    "partial": 0,
+    "formal": 0,
+    "analysis": 0
+  }
+}

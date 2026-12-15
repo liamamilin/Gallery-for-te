@@ -1,0 +1,526 @@
+{
+  "generated": true,
+  "title": "pyspark Gallery",
+  "description": "PySpark：local 会话、DataFrame 变换、窗口、Join/SQL 与 Parquet（HEAVY formal，需 Java）。",
+  "taxonomy": [
+    {
+      "id": "session",
+      "name": "会话与 DataFrame",
+      "description": "SparkSession 与创建。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "start",
+          "启动"
+        ],
+        [
+          "create",
+          "创建"
+        ]
+      ]
+    },
+    {
+      "id": "transform",
+      "name": "变换",
+      "description": "select/filter/聚合/窗口。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "select",
+          "选择"
+        ],
+        [
+          "agg",
+          "聚合"
+        ],
+        [
+          "window",
+          "窗口"
+        ]
+      ]
+    },
+    {
+      "id": "join-sql",
+      "name": "连接与 SQL",
+      "description": "join 与临时视图。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "join",
+          "连接"
+        ],
+        [
+          "sql",
+          "SQL"
+        ]
+      ]
+    },
+    {
+      "id": "common",
+      "name": "通用操作",
+      "description": "写出。",
+      "color": "rose",
+      "kind": "common",
+      "groups": [
+        [
+          "write",
+          "写出"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "pyspark": ">=3.5",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "spark": {
+      "title": "PySpark",
+      "url": "https://spark.apache.org/docs/latest/api/python/"
+    },
+    "sql": {
+      "title": "Spark SQL Guide",
+      "url": "https://spark.apache.org/docs/latest/sql-programming-guide.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "create-dataframe-rows",
+      "domain": "session",
+      "group": "create",
+      "level": "basic",
+      "title": "createDataFrame 从行列表",
+      "goal": "创建两列 DF 并 count。",
+      "result": {
+        "summary": "2 行。",
+        "sample": "2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyspark",
+          "# 需要本机 Java 运行时"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyspark"
+      ],
+      "run": "python examples/create_dataframe_rows.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "createDataFrame",
+          "text": "从 Python 行构造。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "schema",
+          "how": "显式 StructType。"
+        }
+      ],
+      "limits": "大对象序列化成本高。",
+      "refs": [
+        "spark"
+      ],
+      "tags": [
+        "DataFrame"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 本机无可用 Java Runtime，PySpark 会话无法端到端启动。"
+      },
+      "related": [],
+      "code": "from pyspark.sql import SparkSession\ndef main() -> None:\n    spark = SparkSession.builder.master(\"local[1]\").appName(\"gallery\").getOrCreate()\n    df = spark.createDataFrame([(1, \"A\"), (2, \"B\")], [\"id\", \"sku\"])\n    n = df.count(); spark.stop(); assert n == 2; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "groupby-agg",
+      "domain": "transform",
+      "group": "agg",
+      "level": "basic",
+      "title": "groupBy 聚合求和",
+      "goal": "按 sku 求 qty 和。",
+      "result": {
+        "summary": "A=7。",
+        "sample": "7"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyspark",
+          "# 需要本机 Java 运行时"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyspark"
+      ],
+      "run": "python examples/groupby_agg.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "groupBy.agg",
+          "text": "分布式聚合。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "多指标",
+          "how": "avg/max。"
+        }
+      ],
+      "limits": "倾斜键需盐化。",
+      "refs": [
+        "sql"
+      ],
+      "tags": [
+        "groupBy"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 本机无可用 Java Runtime，PySpark 会话无法端到端启动。"
+      },
+      "related": [],
+      "code": "from pyspark.sql import SparkSession\nfrom pyspark.sql import functions as F\ndef main() -> None:\n    spark = SparkSession.builder.master(\"local[1]\").appName(\"gallery\").getOrCreate()\n    df = spark.createDataFrame([(\"A\", 2), (\"B\", 1), (\"A\", 5)], [\"sku\", \"qty\"])\n    rows = {r[\"sku\"]: r[\"s\"] for r in df.groupBy(\"sku\").agg(F.sum(\"qty\").alias(\"s\")).collect()}\n    spark.stop(); assert rows[\"A\"] == 7; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "join-inner",
+      "domain": "join-sql",
+      "group": "join",
+      "level": "standard",
+      "title": "DataFrame 等值 inner join",
+      "goal": "订单连接维表拿 category。",
+      "result": {
+        "summary": "命中 food。",
+        "sample": "food"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyspark",
+          "# 需要本机 Java 运行时"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyspark"
+      ],
+      "run": "python examples/join_inner.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "join",
+          "text": "按键连接。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "left",
+          "how": "how='left'。"
+        }
+      ],
+      "limits": "重复键膨胀。",
+      "refs": [
+        "sql"
+      ],
+      "tags": [
+        "join"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 本机无可用 Java Runtime，PySpark 会话无法端到端启动。"
+      },
+      "related": [],
+      "code": "from pyspark.sql import SparkSession\ndef main() -> None:\n    spark = SparkSession.builder.master(\"local[1]\").appName(\"gallery\").getOrCreate()\n    o = spark.createDataFrame([(1, \"A\")], [\"id\", \"sku\"])\n    d = spark.createDataFrame([(\"A\", \"food\")], [\"sku\", \"category\"])\n    cat = o.join(d, on=\"sku\", how=\"inner\").collect()[0][\"category\"]\n    spark.stop(); assert cat == \"food\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "select-filter",
+      "domain": "transform",
+      "group": "select",
+      "level": "basic",
+      "title": "select/filter 筛选列与行",
+      "goal": "保留 id>1 的 sku。",
+      "result": {
+        "summary": "1 行 B。",
+        "sample": "B"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyspark",
+          "# 需要本机 Java 运行时"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyspark"
+      ],
+      "run": "python examples/select_filter.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "filter",
+          "text": "列表达式过滤。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "where",
+          "how": "等价 where。"
+        }
+      ],
+      "limits": "惰性求值至 action。",
+      "refs": [
+        "spark"
+      ],
+      "tags": [
+        "filter"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 本机无可用 Java Runtime，PySpark 会话无法端到端启动。"
+      },
+      "related": [],
+      "code": "from pyspark.sql import SparkSession\nfrom pyspark.sql import functions as F\ndef main() -> None:\n    spark = SparkSession.builder.master(\"local[1]\").appName(\"gallery\").getOrCreate()\n    df = spark.createDataFrame([(1, \"A\"), (2, \"B\")], [\"id\", \"sku\"])\n    rows = df.filter(F.col(\"id\") > 1).select(\"sku\").collect()\n    spark.stop(); assert rows[0][\"sku\"] == \"B\"; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "spark-session-local",
+      "domain": "session",
+      "group": "start",
+      "level": "basic",
+      "title": "创建 local SparkSession",
+      "goal": "builder.master('local[1]') 获取 version。",
+      "result": {
+        "summary": "会话可用。",
+        "sample": "version str"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyspark",
+          "# 需要本机 Java 运行时"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyspark"
+      ],
+      "run": "python examples/spark_session_local.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "SparkSession.builder",
+          "text": "入口；local 模式单机。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "appName",
+          "how": "改应用名。"
+        }
+      ],
+      "limits": "必须有 Java。",
+      "refs": [
+        "spark"
+      ],
+      "tags": [
+        "SparkSession"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 本机无可用 Java Runtime，PySpark 会话无法端到端启动。"
+      },
+      "related": [],
+      "code": "from pyspark.sql import SparkSession\ndef main() -> None:\n    spark = SparkSession.builder.master(\"local[1]\").appName(\"gallery\").getOrCreate()\n    print(spark.version); assert spark.version; spark.stop(); print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "temp-view-sql",
+      "domain": "join-sql",
+      "group": "sql",
+      "level": "standard",
+      "title": "createOrReplaceTempView 跑 SQL",
+      "goal": "注册临时视图后 SQL 查询。",
+      "result": {
+        "summary": "COUNT=2。",
+        "sample": "2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyspark",
+          "# 需要本机 Java 运行时"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyspark"
+      ],
+      "run": "python examples/temp_view_sql.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "TempView",
+          "text": "用 SQL 查 DataFrame。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "全局",
+          "how": "createGlobalTempView。"
+        }
+      ],
+      "limits": "会话结束视图消失。",
+      "refs": [
+        "sql"
+      ],
+      "tags": [
+        "SQL"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "formal",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 本机无可用 Java Runtime，PySpark 会话无法端到端启动。"
+      },
+      "related": [],
+      "code": "from pyspark.sql import SparkSession\ndef main() -> None:\n    spark = SparkSession.builder.master(\"local[1]\").appName(\"gallery\").getOrCreate()\n    spark.createDataFrame([(1,), (2,)], [\"id\"]).createOrReplaceTempView(\"t\")\n    n = spark.sql(\"SELECT COUNT(*) AS c FROM t\").collect()[0][\"c\"]\n    spark.stop(); assert n == 2; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "formal"
+    },
+    {
+      "id": "window-rank",
+      "domain": "transform",
+      "group": "window",
+      "level": "advanced",
+      "title": "Window 按分区排名",
+      "goal": "对组内 qty 降序 rank。",
+      "result": {
+        "summary": "最大 qty rank=1。",
+        "sample": "1"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyspark",
+          "# 需要本机 Java 运行时"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyspark"
+      ],
+      "run": "python examples/window_rank.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Window",
+          "text": "分区排序窗口。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "dense_rank",
+          "how": "换函数。"
+        }
+      ],
+      "limits": "大窗口耗内存。",
+      "refs": [
+        "sql"
+      ],
+      "tags": [
+        "Window"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 本机无可用 Java Runtime，PySpark 会话无法端到端启动。"
+      },
+      "related": [],
+      "code": "from pyspark.sql import SparkSession, Window\nfrom pyspark.sql import functions as F\ndef main() -> None:\n    spark = SparkSession.builder.master(\"local[1]\").appName(\"gallery\").getOrCreate()\n    df = spark.createDataFrame([(\"A\", 5), (\"A\", 2), (\"B\", 9)], [\"sku\", \"qty\"])\n    w = Window.partitionBy(\"sku\").orderBy(F.col(\"qty\").desc())\n    rows = df.withColumn(\"rk\", F.rank().over(w)).filter(F.col(\"rk\") == 1).collect()\n    spark.stop(); assert {r[\"sku\"] for r in rows} == {\"A\", \"B\"}; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "analysis"
+    },
+    {
+      "id": "write-parquet",
+      "domain": "common",
+      "group": "write",
+      "level": "standard",
+      "title": "write.parquet 落盘再读回",
+      "goal": "写出 parquet 目录并 count。",
+      "result": {
+        "summary": "读回 2 行。",
+        "sample": "2"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install pyspark",
+          "# 需要本机 Java 运行时"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "pyspark"
+      ],
+      "run": "python examples/write_parquet.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "write.parquet",
+          "text": "列式落盘。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "分区",
+          "how": "partitionBy('sku')。"
+        }
+      ],
+      "limits": "目录输出非单文件。",
+      "refs": [
+        "spark"
+      ],
+      "tags": [
+        "parquet"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "analysis",
+        "note": "2026-12-15 按任务约束 HEAVY formal-only：未安装重依赖、未做端到端实跑；案例为完整可执行脚本，验证状态为 formal/analysis。 本机无可用 Java Runtime，PySpark 会话无法端到端启动。"
+      },
+      "related": [],
+      "code": "import shutil\nfrom pathlib import Path\nfrom pyspark.sql import SparkSession\ndef main() -> None:\n    spark = SparkSession.builder.master(\"local[1]\").appName(\"gallery\").getOrCreate()\n    path = Path(\"_tmp_spark_parquet\")\n    if path.exists(): shutil.rmtree(path)\n    spark.createDataFrame([(1, \"A\"), (2, \"B\")], [\"id\", \"sku\"]).write.mode(\"overwrite\").parquet(str(path))\n    n = spark.read.parquet(str(path)).count(); spark.stop(); shutil.rmtree(path, ignore_errors=True)\n    assert n == 2; print(\"PASS\")\nif __name__ == \"__main__\": main()\n",
+      "verification_status": "analysis"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 0,
+    "external": 0,
+    "unverified": 0,
+    "basic": 4,
+    "mock": 0,
+    "partial": 0,
+    "formal": 6,
+    "analysis": 2
+  }
+}

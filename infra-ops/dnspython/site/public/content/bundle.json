@@ -1,0 +1,529 @@
+{
+  "generated": true,
+  "title": "dnspython Gallery",
+  "description": "",
+  "taxonomy": [
+    {
+      "id": "query",
+      "name": "查询",
+      "description": "A/MX/TXT。",
+      "color": "mint",
+      "kind": "outcome",
+      "groups": [
+        [
+          "a",
+          "A"
+        ],
+        [
+          "mx",
+          "MX"
+        ],
+        [
+          "txt",
+          "TXT"
+        ]
+      ]
+    },
+    {
+      "id": "name",
+      "name": "名称",
+      "description": "dns.name。",
+      "color": "amber",
+      "kind": "outcome",
+      "groups": [
+        [
+          "parse",
+          "解析"
+        ]
+      ]
+    },
+    {
+      "id": "msg",
+      "name": "报文",
+      "description": "make_query。",
+      "color": "blue",
+      "kind": "outcome",
+      "groups": [
+        [
+          "build",
+          "构造"
+        ]
+      ]
+    },
+    {
+      "id": "cfg",
+      "name": "配置",
+      "description": "Resolver 超时等。",
+      "color": "rose",
+      "kind": "outcome",
+      "groups": [
+        [
+          "resolver",
+          "Resolver"
+        ]
+      ]
+    },
+    {
+      "id": "rev",
+      "name": "反向",
+      "description": "PTR。",
+      "color": "slate",
+      "kind": "outcome",
+      "groups": [
+        [
+          "ptr",
+          "PTR"
+        ]
+      ]
+    }
+  ],
+  "versions": {
+    "dnspython": ">=2.4",
+    "python": ">=3.10"
+  },
+  "refs": {
+    "dns-docs": {
+      "title": "dnspython",
+      "url": "https://dnspython.readthedocs.io/"
+    },
+    "dns-resolver": {
+      "title": "Resolver",
+      "url": "https://dnspython.readthedocs.io/en/stable/resolver-class.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "dns-name-parse",
+      "domain": "name",
+      "group": "parse",
+      "level": "basic",
+      "title": "dns.name.from_text",
+      "goal": "解析名称并看 labels。",
+      "result": {
+        "summary": "labels 可打印。",
+        "sample": "labels=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dnspython"
+      ],
+      "run": "python examples/dns_name_parse.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "from_text",
+          "text": "不需网络。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "相对名",
+          "how": "origin 参数"
+        }
+      ],
+      "limits": "非法标签抛异常。",
+      "refs": [
+        "dns-docs"
+      ],
+      "tags": [
+        "name"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/dns_name_parse.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import dns.name\n    n = dns.name.from_text(\"www.example.com\")\n    print(\"name=\", n, \"labels=\", list(n.labels))\n    assert n.labels\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "make-query-message",
+      "domain": "msg",
+      "group": "build",
+      "level": "basic",
+      "title": "make_query 构造报文",
+      "goal": "构造 A 查询并 to_text。",
+      "result": {
+        "summary": "报文含 QUESTION。",
+        "sample": "QUESTION..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dnspython"
+      ],
+      "run": "python examples/make_query_message.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "make_query",
+          "text": "离线构造。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "类型",
+          "how": "AAAA"
+        }
+      ],
+      "limits": "未发送。",
+      "refs": [
+        "dns-docs"
+      ],
+      "tags": [
+        "message"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/make_query_message.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import dns.message\n    import dns.rdatatype\n    q = dns.message.make_query(\"example.com\", dns.rdatatype.A)\n    text = q.to_text()\n    print(text)\n    assert \"QUESTION\" in text or \"example.com\" in text\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "rdatatype-from-text",
+      "domain": "msg",
+      "group": "build",
+      "level": "basic",
+      "title": "rdatatype.from_text",
+      "goal": "把 'A'/'MX' 转枚举值。",
+      "result": {
+        "summary": "数值正确。",
+        "sample": "A=1"
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dnspython"
+      ],
+      "run": "python examples/rdatatype_from_text.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "rdatatype",
+          "text": "类型常量。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "类型",
+          "how": "试 CNAME"
+        }
+      ],
+      "limits": "未知类型抛错。",
+      "refs": [
+        "dns-docs"
+      ],
+      "tags": [
+        "rdatatype"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/rdatatype_from_text.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import dns.rdatatype\n    for name in (\"A\", \"MX\", \"TXT\"):\n        print(name, \"=\", int(dns.rdatatype.from_text(name)))\n    assert int(dns.rdatatype.from_text(\"A\")) == 1\n    print(\"OK\")\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "resolve-a-record",
+      "domain": "query",
+      "group": "a",
+      "level": "basic",
+      "title": "解析 example.com A 记录",
+      "goal": "dns.resolver.resolve A。",
+      "result": {
+        "summary": "有地址或 SKIP。",
+        "sample": "A=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dnspython"
+      ],
+      "run": "python examples/resolve_a_record.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "resolve",
+          "text": "返回 Answer。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "域名",
+          "how": "换目标"
+        }
+      ],
+      "limits": "需出网。",
+      "refs": [
+        "dns-resolver"
+      ],
+      "tags": [
+        "A"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/resolve_a_record.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import dns.resolver\n    try:\n        ans = dns.resolver.resolve(\"example.com\", \"A\")\n        for r in ans:\n            print(\"A=\", r.to_text())\n        print(\"OK\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "resolve-mx-record",
+      "domain": "query",
+      "group": "mx",
+      "level": "basic",
+      "title": "解析 MX",
+      "goal": "example.com MX。",
+      "result": {
+        "summary": "MX 或 SKIP。",
+        "sample": "MX=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dnspython"
+      ],
+      "run": "python examples/resolve_mx_record.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "MX",
+          "text": "preference + exchange。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "域名",
+          "how": "换邮箱域"
+        }
+      ],
+      "limits": "需出网。",
+      "refs": [
+        "dns-resolver"
+      ],
+      "tags": [
+        "MX"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/resolve_mx_record.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import dns.resolver\n    try:\n        ans = dns.resolver.resolve(\"example.com\", \"MX\")\n        for r in ans:\n            print(\"MX=\", r.preference, r.exchange)\n        print(\"OK\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "resolve-txt-record",
+      "domain": "query",
+      "group": "txt",
+      "level": "basic",
+      "title": "解析 TXT",
+      "goal": "example.com TXT。",
+      "result": {
+        "summary": "TXT 或 SKIP。",
+        "sample": "TXT=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dnspython"
+      ],
+      "run": "python examples/resolve_txt_record.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "TXT",
+          "text": "可能多字符串。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "类型",
+          "how": "试 SPF 域"
+        }
+      ],
+      "limits": "需出网。",
+      "refs": [
+        "dns-resolver"
+      ],
+      "tags": [
+        "TXT"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/resolve_txt_record.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import dns.resolver\n    try:\n        ans = dns.resolver.resolve(\"example.com\", \"TXT\")\n        for r in ans:\n            print(\"TXT=\", r.to_text()[:120])\n        print(\"OK\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "resolver-timeout-config",
+      "domain": "cfg",
+      "group": "resolver",
+      "level": "intermediate",
+      "title": "自定义 Resolver 超时",
+      "goal": "lifetime/timeout 配置后查询。",
+      "result": {
+        "summary": "配置生效或 SKIP。",
+        "sample": "timeout=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dnspython"
+      ],
+      "run": "python examples/resolver_timeout_config.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "Resolver",
+          "text": "可设 nameservers。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "nameservers",
+          "how": "8.8.8.8"
+        }
+      ],
+      "limits": "网络失败则 SKIP。",
+      "refs": [
+        "dns-resolver"
+      ],
+      "tags": [
+        "timeout"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/resolver_timeout_config.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import dns.resolver\n    r = dns.resolver.Resolver(configure=True)\n    r.lifetime = 3.0\n    r.timeout = 2.0\n    print(\"timeout=\", r.timeout, \"lifetime=\", r.lifetime)\n    try:\n        ans = r.resolve(\"example.com\", \"A\")\n        print(\"n=\", len(ans))\n        print(\"OK\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    },
+    {
+      "id": "reverse-ptr-lookup",
+      "domain": "rev",
+      "group": "ptr",
+      "level": "intermediate",
+      "title": "反向 PTR 查询",
+      "goal": "对 8.8.8.8 做 PTR（可 SKIP）。",
+      "result": {
+        "summary": "PTR 或 SKIP。",
+        "sample": "PTR=..."
+      },
+      "setup": {
+        "python": ">=3.10",
+        "install": [
+          "pip install -r requirements.txt"
+        ],
+        "env": [],
+        "files": []
+      },
+      "packages": [
+        "dnspython"
+      ],
+      "run": "python examples/reverse_ptr_lookup.py",
+      "input": "无外部输入；数据在脚本内构造。",
+      "explain": [
+        {
+          "target": "resolve_address",
+          "text": "便捷反向。"
+        }
+      ],
+      "modify": [
+        {
+          "change": "IP",
+          "how": "换地址"
+        }
+      ],
+      "limits": "需出网且有 PTR。",
+      "refs": [
+        "dns-resolver"
+      ],
+      "tags": [
+        "PTR"
+      ],
+      "kind": "官方能力",
+      "verification": {
+        "status": "local",
+        "note": "本机实跑通过",
+        "evidence": "reports/logs/reverse_ptr_lookup.log"
+      },
+      "related": [],
+      "code": "#!/usr/bin/env python3\ndef main():\n    import dns.resolver\n    try:\n        ans = dns.resolver.resolve_address(\"8.8.8.8\")\n        for r in ans:\n            print(\"PTR=\", r.to_text())\n        print(\"OK\")\n    except Exception as e:\n        print(\"SKIP:\", type(e).__name__, e)\n    return 0\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "verification_status": "local"
+    }
+  ],
+  "stats": {
+    "cases": 8,
+    "local": 8,
+    "external": 0,
+    "unverified": 0,
+    "basic": 6,
+    "mock": 0,
+    "partial": 0
+  }
+}
