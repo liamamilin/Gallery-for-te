@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "pipe",
   "level": "basic",
-  "title": "DiffusionPipeline 结构",
-  "goal": "检查 from_pretrained 存在。",
+  "title": "认识万能总入口 DiffusionPipeline：检查 from_pretrained 加载接口",
+  "goal": "Hugging Face 上有上万个不同架构的扩散模型（SD 1.5、SDXL、Flux 等），难道每种都得记不同的类名？`DiffusionPipeline.from_pretrained(model_id)` 会自动读取模型目录里的 `model_index.json`，自动帮你挑出最匹配的具体管线类！",
   "result": {
-    "summary": "API 在。",
+    "summary": "成功导入 `DiffusionPipeline` 并验证 `hasattr(DiffusionPipeline, 'from_pretrained')` 为 `True`，零下载开销。",
     "sample": "from_pretrained"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "DiffusionPipeline",
-      "text": "统一入口。"
+      "target": "DiffusionPipeline 是所有生成管线的万能入口",
+      "text": "不管仓库里放的是文生图、图生图还是文生视频，只要调用 `DiffusionPipeline.from_pretrained('模型ID')`，它就会按配置文件自动组装好文本编码器、UNet/DiT、VAE 和调度器。"
+    },
+    {
+      "target": "本案例刻意不触发网络下载",
+      "text": "只验证类与接口存在性，避免一运行就往你硬盘里偷偷下 5 GB 的模型文件。"
+    },
+    {
+      "target": "支持本地目录与 Hugging Face Hub 无缝切换",
+      "text": "`from_pretrained` 既可以传在线模型名，也可以直接传你提前下好的本地文件夹路径（配合 `local_files_only=True` 纯离线加载）。"
     }
   ],
   "modify": [
     {
-      "change": "子类",
-      "how": "StableDiffusionPipeline"
+      "change": "真正加载模型时用半精度（fp16/bf16）直接省一半显存",
+      "how": "写成 `DiffusionPipeline.from_pretrained(model_id, torch_dtype=torch.float16).to('cuda')`。"
+    },
+    {
+      "change": "显存紧张时开启模型 CPU 卸载（CPU Offload）",
+      "how": "加载完调用 `pipe.enable_model_cpu_offload()`，把暂时不用的子模块挪回内存，8GB 显存也能跑大模型。"
     }
   ],
-  "limits": "不下载权重。",
+  "limits": "本案例仅检查 `DiffusionPipeline` 的 API 结构，不下载权重也不做实际图像推理。",
   "refs": [
     "diffusers"
   ],

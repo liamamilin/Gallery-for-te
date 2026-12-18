@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "files",
   "level": "standard",
-  "title": "COPY/读 Parquet 往返",
-  "goal": "表导出 parquet 再读回计数。",
+  "title": "把表导出成高性能 Parquet 列式文件，再直接用 SQL 读回验证",
+  "goal": "相比又大又慢的 CSV，Parquet 是现代数据工程最通用的列式压缩格式——体积常只有 CSV 的五分之一，还自带每列数据类型。本案例用 `COPY ... TO` 导出 Parquet 文件，再直接拿 SQL 读回统计行数。",
   "result": {
-    "summary": "2 行。",
+    "summary": "成功将数据导出为 `.parquet` 文件并重新用 SQL 读回，确认保留全部 2 行记录。",
     "sample": "2\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "COPY",
-      "text": "导出为 Parquet。"
+      "target": "COPY tbl TO '...parquet' (FORMAT PARQUET)",
+      "text": "DuckDB 原生高速导出语句，一条 SQL 就能把整张表或任意查询结果压成标准 Parquet 文件。"
+    },
+    {
+      "target": "SELECT * FROM 'file.parquet' 直查文件",
+      "text": "DuckDB 甚至不需要建表导入，直接把文件路径写在 `FROM` 后面就能像查数据库一样筛选和汇总。"
+    },
+    {
+      "target": "按列裁剪只读需要的列",
+      "text": "遇到几十列的宽表 Parquet 时，如果你只 `SELECT sku, qty`，DuckDB 压根不会去读硬盘上其他列，速度快到飞起。"
     }
   ],
   "modify": [
     {
-      "change": "压缩",
-      "how": "CODEC 'ZSTD'。"
+      "change": "开启更高压缩比节省硬盘空间",
+      "how": "在导出选项里加上 `(FORMAT PARQUET, COMPRESSION 'ZSTD')`。"
+    },
+    {
+      "change": "一次性把整个文件夹下几十个 Parquet 合并查",
+      "how": "直接写 `SELECT COUNT(*) FROM 'data/2026-*.parquet'`，通配符自动合并所有分片。"
     }
   ],
-  "limits": "需写权限路径。",
+  "limits": "导出目标目录必须已存在且具备写入权限；如果磁盘上已有同名文件，`COPY TO` 默认会直接覆盖。",
   "refs": [
     "dd-docs"
   ],

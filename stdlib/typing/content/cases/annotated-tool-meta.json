@@ -3,10 +3,10 @@
   "domain": "advanced",
   "group": "annotated",
   "level": "standard",
-  "title": "Annotated：读取 max_len 元数据",
-  "goal": "Query=Annotated[str, 32]，用 get_type_hints(include_extras=True) 取出。",
+  "title": "用 Annotated 给类型贴上额外约束元数据并在运行时读出来",
+  "goal": "用 Annotated[str, 32] 在不改变底层 str 类型的前提下给字段挂上最大长度元数据，再在运行时提取出来做校验。",
   "result": {
-    "summary": "origin Annotated，元数据 32。",
+    "summary": "成功通过 get_type_hints(..., include_extras=True) 和 get_args() 读出了底层类型 str 与附加的 MaxLen=32。",
     "sample": "origin <class 'typing.Annotated'> args (...)\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/annotated_tool_meta.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Annotated",
-      "text": "在类型上挂任意元数据，供校验库/框架读取。"
-    }
+    "Annotated[基础类型, 元数据1, 元数据2] 就像给类型贴便利贴：对静态类型检查器来说它就是普通 str，但 FastAPI、Pydantic 或你自己写的校验器能在运行时把贴纸上的信息读出来。",
+    "读取时务必给 get_type_hints(cls, include_extras=True) 加上 include_extras=True，否则默认会把 Annotated 外壳剥掉只剩裸 str。",
+    "再配合 get_origin() 确认是 Annotated、用 get_args() 取出元组里的 (str, 32)，就能在运行时自动执行长度截断或范围检查。"
   ],
   "modify": [
-    {
-      "change": "多元数据",
-      "how": "Annotated[str, MaxLen, 'query']。"
-    }
+    "把纯数字 32 升级成一个小 dataclass（如 MaxLen(32) 或 Range(min=0, max=100)），就能在一个字段上同时贴多种不冲突的规则元数据。",
+    "在写 Agent 工具声明时，用 Annotated[str, '搜索关键词'] 把字段说明直接和类型写在一起，自动生成 JSON Schema 给大模型看。"
   ],
-  "limits": "include_extras=True 需要 3.9+ 行为；3.10 可用。",
+  "limits": "Python 解释器本身不会自动执行 Annotated 里贴的规则，必须由你的框架（如 Pydantic/Typer）或你自己写的运行时检查函数去读取并执行。",
   "refs": [
     "py-typing"
   ],

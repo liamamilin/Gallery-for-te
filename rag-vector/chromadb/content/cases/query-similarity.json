@@ -3,10 +3,10 @@
   "domain": "add-query",
   "group": "query",
   "level": "basic",
-  "title": "用 query_texts 做相似度检索",
-  "goal": "collection.query",
+  "title": "用 collection.query(query_texts=...) 按相似度召回最相关的 Top-K 文档",
+  "goal": "把文档存进向量库后，最核心的动作就是“拿用户的问题去搜出最像的几段原文”。本案例演示 `collection.query` 的完整入参（`query_texts`、`n_results`）以及如何正确解包它返回的二维结果字典。",
   "result": {
-    "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+    "summary": "传入查询文本后按相似度排序召回 Top-K 文档、对应 ID、标签与距离分数。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "query",
-      "text": "collection.query"
+      "target": "query_texts=['你的问题'] 与 n_results=2",
+      "text": "`query_texts` 接收一个列表（支持一次批量搜多个问题），`n_results` 控制每个问题最多返回最相近的几条文档。"
     },
     {
-      "target": "HashEmbeddingFunction",
-      "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+      "target": "看懂二维返回结构：res['documents'][0]",
+      "text": "因为允许一次传多个问题，所以返回的 `ids`、`documents`、`metadatas`、`distances` 全都是两层嵌套列表；查单个问题时，记得先取 `[0]` 才是第 1 个问题的命中清单！"
+    },
+    {
+      "target": "distances 越小代表越相似",
+      "text": "ChromaDB 返回的是“距离”而不是“相似度百分比”，默认情况下距离值越接近 0，说明这条文档和你的问题越匹配。"
     }
   ],
   "modify": [
     {
-      "change": "换官方默认 embedding",
-      "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+      "change": "优雅地把命中的文档、标签和距离配对遍历打印",
+      "how": "用 `for doc, meta, dist in zip(res['documents'][0], res['metadatas'][0], res['distances'][0]): print(dist, meta, doc)`。"
+    },
+    {
+      "change": "一次批量查询两个不同问题",
+      "how": "传 `query_texts=['退货政策', '运费标准']`，然后分别从 `[0]` 和 `[1]` 取出各自结果。"
     }
   ],
-  "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+  "limits": "如果请求的 `n_results` 大于集合里实际总文档数，ChromaDB 会给出提示并自动截断为实际总数；本例用确定性 `HashEmbeddingFunction` 仅验证接口调用，真实语义召回需换真实嵌入模型。",
   "refs": [
     "chroma-docs"
   ],

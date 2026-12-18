@@ -3,10 +3,10 @@
   "domain": "model",
   "group": "gen",
   "level": "basic",
-  "title": "GPT-2 小配置 greedy generate（无下载）",
-  "goal": "GPT2Config 缩小后 generate 若干 token。",
+  "title": "用微型 GPT-2 做贪心续写生成（generate）",
+  "goal": "离线构造一个小尺寸 GPT2LMHeadModel，给定长度为 3 的起始词编号，使用贪心解码（每次选概率最高词）向后续写 5 个新词编号。",
   "result": {
-    "summary": "生成序列变长。",
+    "summary": "输入长度 3、输出长度 8（3 + 5），验证了自回归生成接口的端到端流程。",
     "sample": "out_len>in_len\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/generate_greedy_tiny.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "generate",
-      "text": "自回归生成入口；本例 greedy。"
-    }
+    "用 GPT2Config(vocab_size=100, n_embd=64, n_layer=2, n_head=4, n_positions=64) 创建语言模型配置并初始化 GPT2LMHeadModel：该类自带语言建模头，能把隐藏状态映射回词表概率分布。",
+    "调用 model.generate(ids, max_new_tokens=5, do_sample=False)：max_new_tokens=5 严格限制只新生成 5 个词，do_sample=False 关闭随机采样，采用确定性的贪心策略（每次挑得分最高的下一个词）。",
+    "断言 out.shape[1] == ids.shape[1] + 5：generate 返回的结果会把原始提示词和后续生成的词拼在同一条序列里，因此总长度正好增加 5。"
   ],
   "modify": [
-    {
-      "change": "采样",
-      "how": "do_sample=True, top_k=5。"
-    }
+    "把 do_sample=False 改成 do_sample=True, temperature=0.8, top_p=0.9，开启核采样（Nucleus Sampling）体验更丰富的随机生成结果。",
+    "设置 eos_token_id 与 pad_token_id，让模型在生成结束符时提前停下，并消除未配置 pad_token_id 时的控制台提示。"
   ],
-  "limits": "随机权重文本无意义。",
+  "limits": "随机初始化的小模型生成的只是无语义的词编号；在真实大模型上用 generate 时，还需结合 Tokenizer 的 decode 把编号还原成可读文本并注意显存占用。",
   "refs": [
     "hf"
   ],

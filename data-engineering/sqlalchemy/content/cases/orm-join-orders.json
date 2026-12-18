@@ -3,10 +3,10 @@
   "domain": "orm",
   "group": "query",
   "level": "standard",
-  "title": "用户与订单 relationship 联查",
-  "goal": "通过 relationship 取用户订单金额列表。",
+  "title": "建立“用户 → 多笔订单”一对多关联，直接通过属性读取名下订单",
+  "goal": "业务系统里表和表之间总有关系（一个用户下过多笔订单）。本案例用 `ForeignKey` 和 `relationship` 把 `User` 和 `Order` 串起来，查到用户后直接访问 `user.orders` 就能拿到她名下全部订单金额。",
   "result": {
-    "summary": "Ada 有两笔订单。",
+    "summary": "通过关联属性成功取出 `Ada` 名下的全部 2 笔订单金额列表。",
     "sample": "[10,20]\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "relationship",
-      "text": "映射一对多导航属性。"
+      "target": "ForeignKey('users.id')",
+      "text": "在订单表里登记外键指向用户表主键，从数据库层面保证每笔订单都有合法归属用户。"
+    },
+    {
+      "target": "relationship(back_populates=...)",
+      "text": "在 Python 对象层面架起双向桥梁：既能从 `user.orders` 拿全部订单，也能从 `order.user` 反查下单人。"
+    },
+    {
+      "target": "级联保存省去手填外键 ID",
+      "text": "往 `user.orders.append(Order(...))` 追加对象后直接 `commit()`，SQLAlchemy 会自动先插用户、拿到新 ID 再填进订单外键。"
     }
   ],
   "modify": [
     {
-      "change": "显式 join",
-      "how": "select(Order).join(User)。"
+      "change": "用显式 SQL JOIN 筛选特定金额的订单",
+      "how": "写成 `select(Order).join(User).where(User.name == 'Ada', Order.amount > 10)`。"
+    },
+    {
+      "change": "批量查 100 个用户及其订单时避免 N+1 慢查询",
+      "how": "查询时加上预加载选项：`select(User).options(selectinload(User.orders))`，把 101 条 SQL 压成 2 条。"
     }
   ],
-  "limits": "N+1 查询需 joinedload。",
+  "limits": "默认懒加载模式下，必须在 `Session` 尚未关闭前访问 `user.orders`，否则会报 `DetachedInstanceError`；批量遍历子列表时务必配合 `selectinload`/`joinedload` 防止 N+1 性能陷阱。",
   "refs": [
     "sa-orm"
   ],

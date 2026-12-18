@@ -3,10 +3,10 @@
   "domain": "train",
   "group": "device",
   "level": "basic",
-  "title": "accelerator.device：查看当前设备",
-  "goal": "打印 acc.device，CPU 环境下为 cpu。",
+  "title": "用 accelerator.device 自动识别当前可用的计算设备",
+  "goal": "初始化 Accelerator 后直接读取 acc.device，自动拿到当前环境对应的计算设备标识（CPU、CUDA 显卡或 Apple MPS）。",
   "result": {
-    "summary": "device 可读。",
+    "summary": "成功打印当前设备名并确认属于合法设备集合（cpu/cuda/cuda:0/mps）。",
     "sample": "device=cpu\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/accelerator_device.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "device",
-      "text": "避免手写 cuda 判断。"
-    }
+    "创建 acc = Accelerator() 时，框架会自动探测当前机器是否装有可用的 NVIDIA CUDA、Apple Silicon MPS 或其他加速器，没有时平滑回退到 CPU。",
+    "读取 acc.device 即可拿到一个标准的 torch.device 对象，用来把新创建的临时张量放到与模型一致的设备上。",
+    "通过断言验证返回值属于常见设备集合，省去了到处手写 torch.cuda.is_available() 的繁琐判断。"
   ],
   "modify": [
-    {
-      "change": "to device",
-      "how": "tensor.to(acc.device)。"
-    }
+    "调试阶段想强制在 CPU 上跑而不动用显卡时，只需改成 Accelerator(cpu=True) 即可一键切换。",
+    "打印 acc.num_processes、acc.process_index 和 acc.mixed_precision，在训练脚本开头输出一份清晰的环境自检摘要。"
   ],
-  "limits": "本机无 CUDA。",
+  "limits": "本机演示环境没有独立 CUDA 显卡，因此默认探测到的是 CPU 或本机可用设备；在多卡环境下，每个进程拿到的 acc.device 会自动对应各自专属的那张卡（如 cuda:0、cuda:1）。",
   "refs": [
     "acc"
   ],

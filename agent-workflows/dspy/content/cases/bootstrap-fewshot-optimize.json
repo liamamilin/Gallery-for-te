@@ -3,10 +3,10 @@
   "domain": "optimize",
   "group": "bootstrap",
   "level": "advanced",
-  "title": "用 BootstrapFewShot 从小样本编译情感分类 demos",
-  "goal": "准备 4 条标注 Example，用 metric 过滤成功轨迹，compile 后再测一条新评论。",
+  "title": "给 4 条标注样例，让 BootstrapFewShot 自动编译挑出最佳示范（免手调 Prompt）",
+  "goal": "传统调 Prompt 靠人工玄学改字眼；DSPy 的核心理念是“写程序 + 给样例 + 定评分标准，让编译器自动优化”。本案例只准备 4 条情感分类标注样例和一个简单的对错判断函数 `metric`，让 `BootstrapFewShot` 自动跑出有效示范（demos）并装进模型。",
   "result": {
-    "summary": "打印测试评论的 sentiment，以及各 Predict 上的 demos 数量。",
+    "summary": "编译完成后对新评论预测情感倾向，并打印编译出的 `demos` 示范条数。",
     "sample": "review: 屏幕清晰…\nsentiment: 正面\npredictor=... demos=2"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "内置 4 条 trainset + 1 条测试评论。",
   "explain": [
     {
-      "target": "BootstrapFewShot.compile",
-      "text": "teacher 跑训练集，metric 为真的轨迹写入 demos；可限制 max_bootstrapped_demos。"
+      "target": "dspy.Example(...).with_inputs('review')",
+      "text": "构造带标准答案的训练样本，并用 `.with_inputs(...)` 标明哪个字段是输入、剩下的就是期望模型答对的标准输出。"
     },
     {
-      "target": "dspy.Example.with_inputs",
-      "text": "必须声明哪些键是输入，否则优化器无法正确喂给程序。"
+      "target": "def metric(example, pred, trace=None) -> bool",
+      "text": "你定下的“阅卷标准”——只有模型在训练样本上跑出符合 `metric` 的结果，这条成功示范才会被 `BootstrapFewShot` 挑中留下来。"
+    },
+    {
+      "target": "optimizer.compile(student, trainset=...) 自动装入 demos",
+      "text": "编译会返回一个强化后的新程序（里面自动填好了筛选出的 few-shot 示范样例），之后正常调用它就行，还能用 `.save()` 保存到文件复用。"
     }
   ],
   "modify": [
     {
-      "change": "换任务",
-      "how": "改 Signature、trainset 标签与 metric；保持 Example.with_inputs 一致。"
+      "change": "把编译好的优化程序存盘，下次直接加载不用重跑编译",
+      "how": "编译完调用 `compiled.save('sentiment_opt.json')`，下次新建模块后 `prog.load('sentiment_opt.json')`。"
     },
     {
-      "change": "更强优化",
-      "how": "尝试 MIPROv2 / SIMBA（更慢、更多 LM 调用）。"
+      "change": "控制最多塞入多少条自动生成的示范样例",
+      "how": "初始化时传 `BootstrapFewShot(metric=metric, max_bootstrapped_demos=3)`。"
     }
   ],
-  "limits": "本地小模型上 bootstrap 可能较慢或不稳定；失败时标 partial，代码仍完整可跑。",
+  "limits": "编译过程会反复调用大模型跑训练集，本地小模型上耗时较长且若样本太难可能筛不出足够通过 `metric` 的轨迹；生产级优化通常需要 20–50 条以上高质量标注集。",
   "refs": [
     "bootstrap-fewshot",
     "optimizers",

@@ -3,10 +3,10 @@
   "domain": "assert",
   "group": "assert",
   "level": "basic",
-  "title": "assert_test 跑自定义指标",
-  "goal": "通过则静默/打印 OK。",
+  "title": "用 assert_test() 把大模型质量门槛直接写进 pytest 自动化测试",
+  "goal": "改完一句 System Prompt，怎么防止把原本答得很好的老问题给改坏了？用 `deepeval.assert_test(tc, [metric])`，把大模型回答评测变成跟普通单元测试一模一样的断言：达标就绿灯放行，不达标立刻红灯拦住。",
   "result": {
-    "summary": "不断言失败。",
+    "summary": "用 `KeywordOverlapMetric(threshold=0.5)` 校验 `'hello world'` 对参考 `'hello'` 的覆盖度，`assert_test` 顺利通过且无异常。",
     "sample": "OK"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "assert_test",
-      "text": "pytest 风格断言封装。"
+      "target": "assert_test(test_case, [metric1, metric2])",
+      "text": "可以一次传入多个指标（比如“关键词覆盖 ≥ 0.5”且“无违禁词”），所有指标全部达标才算通过，任何一项不达标就会直接抛出断言失败。"
+    },
+    {
+      "target": "原生兼容 pytest 和 deepeval test run",
+      "text": "把这段代码放进 `test_llm.py` 的 `def test_xxx():` 函数里，直接跑 `pytest` 或 `deepeval test run test_llm.py` 就能集成到 CI/CD 流水线。"
+    },
+    {
+      "target": "把“凭感觉看几条回复”升级成可复现的回归护栏",
+      "text": "每次换模型、调温度或改 Prompt 前后跑一遍，有没有退化一眼便知。"
     }
   ],
   "modify": [
     {
-      "change": "多指标",
-      "how": "传入 metrics 列表"
+      "change": "在一条用例上同时挂多个指标联合把关",
+      "how": "把 `[metric]` 扩展成 `[KeywordOverlapMetric(0.5), FormatValidMetric(), NoForbiddenWordMetric()]`。"
+    },
+    {
+      "change": "用 `pytest.mark.parametrize` 驱动几十条测试问答",
+      "how": "在 pytest 文件里把问答对列表交给 `@pytest.mark.parametrize('q,expected', CASES)`，每条自动生成一条独立测试结果。"
     }
   ],
-  "limits": "失败会抛 AssertionError/DeepEvalError。",
+  "limits": "只要指标列表中任意一项低于阈值，`assert_test` 就会抛出 `AssertionError` 终止当前测试函数；如果要完整跑完 100 条用例再统一汇总通过率，请改用 `evaluate()`。",
   "refs": [
     "deepeval-docs"
   ],

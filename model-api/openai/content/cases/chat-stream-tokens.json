@@ -3,10 +3,10 @@
   "domain": "chat",
   "group": "stream",
   "level": "basic",
-  "title": "流式打印 Chat Completions 增量 token",
-  "goal": "stream=True 迭代 chunk.choices[0].delta.content，边打印边汇总。",
+  "title": "像聊天网页一样，边生成边逐字打印模型回复（流式输出）",
+  "goal": "如果等大模型把几百字全部写完才一起显示，用户会干等好几秒。开启流式模式（stream=True）后，模型每吐出几个字就会立刻推给客户端，终端可以实时打字般显示，同时把碎片拼成完整回复。",
   "result": {
-    "summary": "终端逐步打印 stream，再打印 gathered。",
+    "summary": "终端按字块实时滚动打印回复内容，最后汇总输出完整的拼接文本。",
     "sample": "stream: ...\ngathered: ..."
   },
   "setup": {
@@ -29,16 +29,28 @@
   "explain": [
     {
       "target": "stream=True",
-      "text": "返回迭代器；每个 chunk 含 delta 增量。"
+      "text": "开启流式传输开关后，接口不再一次性返回完整结果，而是返回一个可逐步遍历的片段流（chunk 迭代器）。"
+    },
+    {
+      "target": "chunk.choices[0].delta.content",
+      "text": "每个数据包里的 delta 只包含“这一瞬间新吐出来的几个字”，必须一边打印一边存进列表最后拼起来。"
+    },
+    {
+      "target": "flush=True 实时刷新",
+      "text": "在终端打印增量文本时及时刷新输出缓冲，用户才能立刻看到打字机效果而不是卡到最后一起出现。"
     }
   ],
   "modify": [
     {
-      "change": "同时收 reasoning",
-      "how": "delta 上读取 reasoning 字段（若网关提供）。"
+      "change": "把流式内容同步推送给网页前端",
+      "how": "把循环里的 `print()` 换成 FastAPI 的 `yield`，即可无缝做成网页端的实时打字机。"
+    },
+    {
+      "change": "同时展示思考模型的推理过程",
+      "how": "在循环里检查 `delta` 是否有 `reasoning` 字段，有的话先用灰色字打印思考过程。"
     }
   ],
-  "limits": "不同网关 chunk 字段可能不同。",
+  "limits": "不同第三方兼容网关对流式末尾的用量统计（usage）支持不一致，如需统计 token 需传入 `stream_options={'include_usage': True}` 并做空值保护。",
   "refs": [
     "streaming",
     "chat-completions"

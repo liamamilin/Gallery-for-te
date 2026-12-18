@@ -3,19 +3,63 @@
   "domain": "nav",
   "group": "wait",
   "level": "basic",
-  "title": "wait_for_selector：等待延迟节点",
-  "goal": "200ms 后出现 #late，读取文本就绪。",
-  "result": {"summary": "text=就绪。", "sample": "text='就绪'\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": []},
-  "packages": ["playwright"],
+  "title": "聪明等待动态加载出来的元素，彻底告别不靠谱的 time.sleep",
+  "goal": "现代网页里很多内容是接口返回后延迟几百毫秒才画出来的；写死 `time.sleep(3)` 既浪费时间又可能在网慢时依然报错。本案例演示等待 200ms 后才出现的 `#late` 节点，一出现就立刻读取文本“就绪”。",
+  "result": {
+    "summary": "无需死等固定秒数，在 `#late` 出现后立即捕获并读出 `text=就绪`。",
+    "sample": "text='就绪'\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/wait_for_selector.py",
   "input": "无。",
-  "explain": [{"target": "wait_for_selector", "text": "也可 locator.wait_for；推荐自动等待的 locator 操作。"}],
-  "modify": [{"change": "隐藏", "how": "state='hidden' 等待消失。"}],
-  "limits": "超时抛 TimeoutError。",
-  "refs": ["pw-python"],
-  "tags": ["wait_for_selector"],
+  "explain": [
+    {
+      "target": "page.wait_for_selector('#late')",
+      "text": "持续监听页面 DOM 变化，只要目标节点一出现并可见就立刻往下走，通常比写死 `sleep` 快得多也稳得多。"
+    },
+    {
+      "target": "可配置的 timeout 上限",
+      "text": "默认等待 30 秒，也可以单独传 `timeout=5000`（单位毫秒），超时未出现就立刻抛出清晰异常，不会无限死等。"
+    },
+    {
+      "target": "与 Locator 自动等待配合",
+      "text": "日常点击或取文本时，直接用 `page.locator('#late').text_content()` 其实已内置了同样的自动等待机制。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "等待“加载中...”转圈动画消失后再继续",
+      "how": "传入状态参数：`page.wait_for_selector('.spinner', state='hidden')` 或 `state='detached'`。"
+    },
+    {
+      "change": "使用更现代的 Locator 写法等待",
+      "how": "改写为 `page.locator('#late').wait_for(state='visible', timeout=5000)`。"
+    }
+  ],
+  "limits": "如果页面接口挂了导致元素永远不会出现，超过 `timeout` 后会抛出 `TimeoutError`，需在自动化脚本里做好重试或截图留证。",
+  "refs": [
+    "pw-python"
+  ],
+  "tags": [
+    "wait_for_selector"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["goto-data-url"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "goto-data-url"
+  ]
 }

@@ -3,10 +3,10 @@
   "domain": "sync",
   "group": "rlock",
   "level": "basic",
-  "title": "RLock：同一线程可重入加锁",
-  "goal": "在持有 RLock 时再次 with 同一锁调用嵌套函数，证明不会自死锁。",
+  "title": "用 RLock 可重入锁，让同一线程嵌套调用加锁函数不自锁死",
+  "goal": "当外层函数 outer() 已经持锁、又调用了同样需要加锁的内层函数 inner() 时，用 RLock 允许同一线程安全重入。",
   "result": {
-    "summary": "嵌套调用成功完成。",
+    "summary": "outer() 持锁期间顺利调用 inner() 完成二次加锁和累加，未发生自死锁。",
     "sample": "value=3\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/rlock_reentrant.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "RLock",
-      "text": "可重入锁：同一线程可多次 acquire，需同样次数 release。"
-    }
+    "普通 Lock 不认“是不是自己人”：如果一个线程已经拿着 Lock 又再次 with lock:，它会傻傻地等自己释放锁，程序当场永久卡死。",
+    "RLock（Reentrant Lock，可重入锁）会记住当前持锁的线程 ID 和加锁次数：同一线程再次进入时直接放行并把计数加 1，退出相应次数后才真正释放给别的线程。",
+    "这在面向对象类里特别常见——一个加锁的公开方法需要复用另一个也加了同一把锁的内部方法，用 RLock 就能两全其美。"
   ],
   "modify": [
-    {
-      "change": "换成 Lock",
-      "how": "会自死锁；仅作对比理解。"
-    }
+    "写递归函数且每层都要保护共享状态时，把锁类型从 Lock 换成 RLock 即可避免第二层递归直接死锁。",
+    "若不涉及嵌套或递归持锁，优先继续用更轻量、性能稍高的普通 Lock。"
   ],
-  "limits": "跨线程仍互斥。",
+  "limits": "RLock 只能由加锁的那个线程自己解锁，不能在 A 线程加锁、B 线程解锁；且如果代码中过度依赖重入锁，往往提示类的方法边界可以进一步拆清“对外加锁入口 + 对内无锁实现”。",
   "refs": [
     "py-th"
   ],

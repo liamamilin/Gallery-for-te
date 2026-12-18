@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "timeout",
   "level": "basic",
-  "title": "timeout：卡住的工具被终止",
-  "goal": "sleep 5 的子进程在 0.2s 超时，抛 TimeoutExpired。",
+  "title": "给外部命令加 timeout 硬超时，卡死时自动杀进程并抛错",
+  "goal": "对一个故意休眠卡住的子进程设置极短 timeout，验证超时后自动终止子进程并抛出 TimeoutExpired。",
   "result": {
-    "summary": "e.timeout == 0.2。",
+    "summary": "子进程在超时瞬间被自动杀掉，主进程准确捕获 subprocess.TimeoutExpired 恢复控制。",
     "sample": "超时秒数: 0.2\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/timeout_kill.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "timeout=",
-      "text": "到期向子进程发终止；仍可能残留孙进程。"
-    }
+    "调用外部命令（尤其是网络请求、外部编译器或陌生脚本）最怕对方一直挂死不返回；给 subprocess.run(..., timeout=...) 设上限是最基本的防御。",
+    "时间一到，subprocess 会自动杀死超时的子进程、收集它死前已经吐出的部分输出，并抛出 subprocess.TimeoutExpired。",
+    "捕获异常后你依然可以通过 exc.stdout 和 exc.stderr 查看它在卡死前最后打印了什么，极大方便定位卡在哪个环节。"
   ],
   "modify": [
-    {
-      "change": "更长超时",
-      "how": "timeout=30。"
-    }
+    "在批量跑外部工具或代码评测时，把 timeout 设为可配置的合理秒数（如 10s 或 60s），捕获 TimeoutExpired 后标记该条为“超时失败”并继续下一条。",
+    "若子进程本身又派生了孙进程（进程树），在 Linux/macOS 上可用 start_new_session=True 配合 os.killpg 按进程组整棵树一起杀掉。"
   ],
-  "limits": "需要杀进程组时用 start_new_session + os.killpg（进阶）。",
+  "limits": "在 shell=True 模式下，timeout 杀掉的往往只是外层 /bin/sh 壳进程，里面启动的孙进程可能会变成孤儿继续留在后台跑，这也是尽量避免 shell=True 的又一重要原因。",
   "refs": [
     "py-subprocess"
   ],

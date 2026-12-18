@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "parquet",
   "level": "basic",
-  "title": "Parquet 写入再读回",
-  "goal": "write_table / read_table 往返相等。",
+  "title": "把 Arrow Table 写成 Parquet 列式文件再无损读回",
+  "goal": "使用 pyarrow.parquet 将两行浮点与整数表落盘为 .parquet，再重新读回并与原表逐列比对确认完全相等。",
   "result": {
-    "summary": "往返 Table 相等。",
+    "summary": "back.equals(t) 为 True，完整保留了数值和精确 Schema。",
     "sample": "equal=True\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/parquet_roundtrip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "pq.write_table",
-      "text": "列式压缩存储。"
-    }
+    "Parquet 是现代数据工程、DuckDB、Spark 和数据湖的事实标准存储格式：按列压缩体积只有 CSV 的几分之一，且文件头自带完整 Schema，读回不会把整数变字符串。",
+    "pq.write_table(t, path) 与 pq.read_table(path) 是最简洁的单文件读写入口。",
+    "调用 back.equals(t) 同时校验列名、类型和每一行的值完全一致。"
   ],
   "modify": [
-    {
-      "change": "压缩",
-      "how": "compression='zstd'。"
-    }
+    "写出时加 compression='zstd' 获得更高压缩比，读入时传 columns=['id'] 只读需要的列（列裁剪），大宽表查询可提速几十倍。",
+    "读入前先用 pq.read_metadata(path) 或 pq.read_schema(path) 秒查超大文件的行数和字段结构，不用加载数据。"
   ],
-  "limits": "嵌套类型需匹配 reader。",
+  "limits": "对于包含深度嵌套 struct/list/map 的复杂类型，不同语言或旧版读取器对 Parquet 版本（version='1.0' vs '2.6'）的兼容性需提前确认。",
   "refs": [
     "pa-parquet"
   ],

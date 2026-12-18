@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "encode",
   "level": "basic",
-  "title": "ServerSentEvent.encode 编码",
-  "goal": "检查 data/event/id/retry 字段。",
+  "title": "透视 SSE 协议真相：用 ServerSentEvent.encode() 看清底层纯文本帧",
+  "goal": "SSE 听起来高大上，其实协议简单到令人发指——它就是几行 `键: 值` 拼起来的纯文本，最后用两个换行结束一帧！调用 `ServerSentEvent.encode()` 把 `data`、`event`、`id`、`retry` 编码出来，一眼看懂全协议规范。",
   "result": {
-    "summary": "编码串含各字段。",
+    "summary": "对包含多行 `data='hello\\nworld'`、`event='msg'`、`id='7'`、`retry=3000` 的事件调用 `encode()`，验证正确生成多行 `data:` 与全部控制字段。",
     "sample": "id: 7"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "encode()",
-      "text": "多行 data 会拆成多行 data:。"
+      "target": "多行 data 会自动拆成多条 data: 行",
+      "text": "`'hello\\nworld'` 编码后会变成 `data: hello` 和 `data: world` 两行，客户端收到后会自动用 `\\n` 拼还原，绝不会破坏协议格式。"
+    },
+    {
+      "target": "id 与 retry 的实战含义",
+      "text": "`id: 7` 让浏览器记住最后收到的消息号以便断线续传；`retry: 3000` 告诉浏览器“万一断线，请等 3000 毫秒（3 秒）后再重连”，单位是**毫秒**！"
+    },
+    {
+      "target": "帧末尾的双换行（\\r\\n\\r\\n 或 \\n\\n）是消息边界",
+      "text": "浏览器就是靠检测到连续两个换行符，才知道这一条事件已经收齐、可以触发回调了。"
     }
   ],
   "modify": [
     {
-      "change": "多行",
-      "how": "data 含换行"
+      "change": "自定义行分隔符为标准 Unix 换行 `\\n`",
+      "how": "构造时传入 `ServerSentEvent(data='hi', sep='\\n')`，方便与某些只认 `\\n` 的简易客户端对接。"
+    },
+    {
+      "change": "手写一个极简纯文本注释心跳帧",
+      "how": "调用 `ServerSentEvent(comment='ping').encode()`，生成的就是标准的 `: ping\\r\\n\\r\\n`。"
     }
   ],
-  "limits": "retry 单位毫秒。",
+  "limits": "`retry` 字段的单位是**毫秒**而不是秒（传 `3` 会让浏览器每 3 毫秒疯狂重连一次，务必传 `3000`）；且不同版本 `encode()` 返回值可能是 `bytes` 或 `str`，使用时注意做类型兼容。",
   "refs": [
     "mdn-sse"
   ],

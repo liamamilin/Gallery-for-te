@@ -3,52 +3,73 @@
   "domain": "stream",
   "group": "iterable",
   "level": "standard",
-  "title": "create_iterable：每解析完一个人就 yield 一条 User",
-  "goal": "一次流式响应里抽出多个人，用 create_iterable 在整表完成前就开始处理已完成的记录。",
+  "title": "流式逐条产出列表（create_iterable）：每抽出一个人就立刻处理一条",
+  "goal": "要从长文档里一口气抽 20 条联系人或 50 道题时，如果等全部生成完才开始写库或发通知，延迟太高。用 `create_iterable` 配合 `stream=True`，模型每完整吐出一条 `User` 记录就会立刻 `yield` 出来，边抽边落库。",
   "result": {
-    "summary": "依次 yield 王安/陈丽/赵强；请求 stream=True；最终共 3 人。",
+    "summary": "在流式响应过程中依次 `yield` 出王安、陈丽、赵强 3 位完整 `User` 对象，底层请求确认开启 `stream=True`。",
     "sample": "yield: {'name': '王安', 'age': 30}\nyield: {'name': '陈丽', 'age': 27}\nyield: {'name': '赵强', 'age': 35}\n共 3 人: ['王安', '陈丽', '赵强']\nOK: create_iterable 在单次流式响应中逐条产出已校验的 User"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install instructor openai pydantic"],
+    "install": [
+      "pip install instructor openai pydantic"
+    ],
     "env": [
       "OPENAI_API_KEY（可选；未设置则走 Mock）",
       "OPENAI_API_BASE / OPENAI_MODEL（可选）"
     ],
     "files": []
   },
-  "packages": ["instructor", "openai", "pydantic"],
+  "packages": [
+    "instructor",
+    "openai",
+    "pydantic"
+  ],
   "run": "python examples/stream_iterable_users.py",
   "input": "脚本内置：「会上有三人：王安 30 岁、陈丽 27 岁、赵强 35 岁。」",
   "explain": [
     {
-      "target": "create_iterable(response_model=User)",
-      "text": "传入「单条」模型类型；instructor 负责流式拆出多条并逐个校验后 yield。"
+      "target": "create_iterable vs create_partial 的核心区别",
+      "text": "`create_partial` 针对单个大对象，吐出“字段还在慢慢填的半成品”；`create_iterable` 针对列表，每次吐出的都是**已经完整的单条记录**，拿到就能直接入库。"
     },
     {
-      "target": "与 List[User] 的差别",
-      "text": "List/包装模型适合一次拿齐；iterable 适合边收边处理（写库、推送、提前展示）。"
+      "target": "流式边解析边消费，降低首条结果延迟（TTFB）",
+      "text": "哪怕总列表要生成 15 秒，第 1 条记录往往 1 秒多就能 `yield` 出来，下游 UI 列表或异步队列马上就能动起来。"
+    },
+    {
+      "target": "每条产出对象都经过完整 Pydantic 校验",
+      "text": "只有当某条记录的 JSON 对象闭合且通过 `User` 模型校验后才会被 `yield`，不会把残缺半条塞进你的数据库。"
     }
   ],
   "modify": [
     {
-      "change": "提前结束",
-      "how": "在 for 循环里凑够 N 条就 break；注意仍应关闭底层流（或耗尽）以免挂起连接。"
+      "change": "在异步服务（FastAPI）里用 `async for` 逐条消费",
+      "how": "用 `instructor.from_openai(AsyncOpenAI())` 创建异步客户端，然后 `async for user in client.chat.completions.create_iterable(...)`。"
     },
     {
-      "change": "异构记录",
-      "how": "response_model 可用 Union[A, B]（需 mode/provider 支持 anyOf）；见官方 iterable 文档。"
+      "change": "把已成功产出的记录实时写入列表，防止中途断流前功尽弃",
+      "how": "在 `for user in stream:` 里每收到一条就立刻 `saved.append(user)` 或写库，并外层捕获 `IncompleteOutputException` 保留已完成部分。"
     }
   ],
-  "limits": "流在半条记录处断开会抛 IncompleteOutputException；已 yield 的前几条通常仍可用。",
-  "refs": ["instructor-iterable", "instructor-lists"],
-  "tags": ["create_iterable", "stream", "逐条", "多实体"],
+  "limits": "如果响应在半条记录处因达到 `max_tokens` 或网络断开而截断，会抛出 `IncompleteOutputException`；不过在这之前已经 `yield` 出来的完整记录通常仍可正常保留使用。",
+  "refs": [
+    "instructor-iterable",
+    "instructor-lists"
+  ],
+  "tags": [
+    "create_iterable",
+    "stream",
+    "逐条",
+    "多实体"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "partial",
     "note": "2026-12-14 Mock 下流式逐条产出 3 人，exit 0。无真实 LLM。",
     "evidence": "reports/logs/stream_iterable_users.log"
   },
-  "related": ["extract-list-contacts", "stream-partial-user"]
+  "related": [
+    "extract-list-contacts",
+    "stream-partial-user"
+  ]
 }

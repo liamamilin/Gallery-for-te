@@ -3,10 +3,10 @@
   "domain": "orm",
   "group": "query",
   "level": "basic",
-  "title": "select + where 过滤活跃用户",
-  "goal": "查出 active=True 的用户名列表。",
+  "title": "用 SQLAlchemy 2.0 的 select + where 按条件筛选活跃用户",
+  "goal": "从数据库里按条件挑出一批记录是最日常的查询需求。本案例展示 SQLAlchemy 2.0 现代查询风格：用 `select(User).where(...)` 写出清晰易懂的过滤条件，并取出所有活跃用户名。",
   "result": {
-    "summary": "仅 Ada。",
+    "summary": "精准筛出 `active=True` 的活跃用户列表，结果仅包含 `Ada`。",
     "sample": "['Ada']\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "select",
-      "text": "2.0 风格查询构造。"
+      "target": "select(User).where(User.active.is_(True))",
+      "text": "SQLAlchemy 2.0 统一采用贴近原生 SQL 的 `select().where()` 写法，替代了旧版复杂的 `session.query()`。"
+    },
+    {
+      "target": "session.scalars(...).all()",
+      "text": "`scalars()` 会自动帮你把每行结果的单元素元组拆包，直接返回干净的 `User` 对象列表。"
+    },
+    {
+      "target": "强类型列属性防拼错",
+      "text": "条件里直接写 `User.active` 类属性，如果手滑把列名拼错，运行前编辑器就能标红提醒。"
     }
   ],
   "modify": [
     {
-      "change": "排序",
-      "how": "order_by(User.name)。"
+      "change": "给查出来的结果排序并限制最多返回 10 条",
+      "how": "链式追加 `.order_by(User.name.asc()).limit(10)`。"
+    },
+    {
+      "change": "组合多个筛选条件（且 / 或）",
+      "how": "多个“且”条件直接用逗号分隔 `.where(cond1, cond2)`；“或”条件用 `or_(cond1, cond2)`。"
     }
   ],
-  "limits": "懒加载需会话未关闭。",
+  "limits": "如果会话关闭后还要继续访问模型上未预先加载的关联属性，会触发懒加载报错；返回给外部前建议转成 Pydantic 模型或提前加载所需关系。",
   "refs": [
     "sa-orm"
   ],

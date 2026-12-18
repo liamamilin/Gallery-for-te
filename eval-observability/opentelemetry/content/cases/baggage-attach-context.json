@@ -3,10 +3,10 @@
   "domain": "context",
   "group": "baggage",
   "level": "basic",
-  "title": "Baggage 写入上下文",
-  "goal": "set_baggage(tenant) 后在 span 中读回。",
+  "title": "用 Baggage 在整条调用链上下文里透传租户 ID（tenant=acme）",
+  "goal": "在多层函数调用里，最烦的就是为了打个日志或埋个点，被迫把 `tenant_id` 从入口一路传 6 层参数到底层函数！用 OpenTelemetry 的 `baggage.set_baggage('tenant', 'acme')` 挂到当前上下文里，沿途任何深层函数随时 `baggage.get_baggage('tenant')` 就能直接取出来。",
   "result": {
-    "summary": "tenant=acme。",
+    "summary": "将 `tenant='acme'` 写入 Baggage 并绑定到当前上下文，在子 Span 内部成功读回 `tenant='acme'` 并优雅恢复上下文。",
     "sample": "tenant=acme"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "",
   "explain": [
     {
-      "target": "baggage.set_baggage",
-      "text": "跨进程需注入 propagator。"
+      "target": "baggage.set_baggage(...) + context.attach(ctx)",
+      "text": "`set_baggage` 返回一个带新行李的不可变上下文对象，必须再调 `context.attach(ctx)` 把它激活为当前上下文，下游代码才能读到。"
+    },
+    {
+      "target": "记得用 try ... finally: context.detach(token) 卸掉行李",
+      "text": "请求结束后一定要用 `attach` 返回的 `token` 执行 `context.detach(token)` 还原现场，防止线程/协程复用时把 A 租户的信息串到 B 租户身上！"
+    },
+    {
+      "target": "Baggage 不会自动变成 Span 属性（重要！）",
+      "text": "为了避免泄露敏感数据或撑爆监控存储，Baggage 只负责“透传数据”，如果你想在监控看板里按 `tenant` 搜 Span，需要显式 `span.set_attribute('tenant', baggage.get_baggage('tenant'))`。"
     }
   ],
   "modify": [
     {
-      "change": "多键",
-      "how": "再 set_baggage('region',..)"
+      "change": "写一个轻量 `SpanProcessor` 自动把指定白名单 Baggage 拷贝到每个 Span 属性上",
+      "how": "继承 `SpanProcessor`，在 `on_start(span, parent_context)` 里读取 `baggage.get_baggage('tenant', parent_context)` 并自动 `span.set_attribute('tenant', val)`。"
+    },
+    {
+      "change": "跨 HTTP 微服务透传 Baggage",
+      "how": "借助 `opentelemetry.propagate.inject(headers)`，Baggage 会自动通过标准 `baggage: tenant=acme` HTTP 头传给下游服务。"
     }
   ],
-  "limits": "baggage 不会自动变成 span 属性，需手动拷。",
+  "limits": "Baggage 里的键值对不会自动出现在 Span 属性里，需要手动拷贝或配合自定义 Processor；另外切勿往 Baggage 里塞密码、Token 等敏感凭据，因为它可能随 HTTP 请求头透传到外部服务。",
   "refs": [
     "otel-baggage"
   ],

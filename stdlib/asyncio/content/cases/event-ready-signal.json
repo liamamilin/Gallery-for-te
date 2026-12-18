@@ -3,10 +3,10 @@
   "domain": "pipeline",
   "group": "event",
   "level": "basic",
-  "title": "Event：客户端就绪后再批量请求",
-  "goal": "warmup 协程 set Event，batch 协程 wait 后再返回结果。",
+  "title": "用 asyncio.Event 当“起跑发令枪”：等初始化就绪后再批量发请求",
+  "goal": "很多程序启动时需要先拉取配置、建立连接池或预热模型客户端，其他批量任务必须等这一步完成才能开工。与其写笨拙的 `while not ready: sleep(0.1)` 轮询，不如用 `asyncio.Event` 实现零浪费的“绿灯放行”。",
   "result": {
-    "summary": "批量结果 ok1/ok2，Event 已 set。",
+    "summary": "批处理协程先挂起等待，待 `warmup` 打印“客户端就绪”并亮绿灯后立刻执行，返回 `['ok1', 'ok2']`。",
     "sample": "等待就绪…\n客户端就绪\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "asyncio.Event",
-      "text": "wait/set/clear；适合一次性就绪信号或闸门。"
+      "target": "ready = asyncio.Event()（状态信号灯）",
+      "text": "内部只维护一个布尔开关，初始为未就绪（红灯）。多个等待方可以同时盯着同一盏灯。"
+    },
+    {
+      "target": "await ready.wait()（挂起等待不占 CPU）",
+      "text": "如果是红灯，当前协程会直接挂起让出 CPU；一旦亮绿灯，所有等在这盏灯前的协程会被瞬间全部唤醒继续执行。"
+    },
+    {
+      "target": "ready.set()（点亮绿灯）",
+      "text": "初始化完成后调一次 `set()`，之后哪怕又有新任务来调 `wait()`，也会立刻通过不再阻塞。"
     }
   ],
   "modify": [
     {
-      "change": "可重复闸门",
-      "how": "每次 batch 前 clear，完成后再 set。"
+      "change": "需要重新进入“等待中”状态（比如连接断开重连）",
+      "how": "调用 `ready.clear()` 把信号灯重新拨回红灯，重连成功后再 `ready.set()`。"
+    },
+    {
+      "change": "防止初始化永远失败导致等待方无限卡死",
+      "how": "给等待加上超时：`await asyncio.wait_for(ready.wait(), timeout=5.0)`。"
     }
   ],
-  "limits": "Event 不传递数据；要传数据用 Queue 或 Future。",
+  "limits": "`asyncio.Event` 只传递“好了没”这一位布尔信号，不能附带具体数据；如果既要通知就绪又要把结果对象传过去，请改用 `asyncio.Future` 或 `asyncio.Queue`。",
   "refs": [
     "py-asyncio-sync"
   ],

@@ -4,87 +4,87 @@
   "taxonomy": [
     {
       "id": "agents",
-      "name": "Agent 入门",
-      "description": "用 CodeAgent / ToolCallingAgent 完成最小可运行任务，弄清两种动作范式的差异。",
+      "name": "两种核心 Agent 入门（写代码 vs 调 JSON）",
+      "description": "动手体验 Hugging Face `smolagents` 的两种范式：直接写 Python 代码干活的 `CodeAgent`，以及传统发 JSON 调工具的 `ToolCallingAgent`。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "code",
-          "CodeAgent"
+          "写代码执行（CodeAgent）"
         ],
         [
           "toolcalling",
-          "ToolCallingAgent"
+          "JSON 调工具（ToolCallingAgent）"
         ]
       ]
     },
     {
       "id": "tools",
-      "name": "自定义工具",
-      "description": "用 @tool 或 Tool 子类把业务函数挂到 Agent，形成可复用的工具面。",
+      "name": "用 @tool 挂载自定义业务工具",
+      "description": "把商品 SKU 查询函数包成标准工具，让 `CodeAgent` 在代码里像调普通函数一样直接调用。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "decorator",
-          "@tool 装饰器"
+          "装饰器定义业务工具"
         ]
       ]
     },
     {
       "id": "models",
-      "name": "模型接入",
-      "description": "把本地 Ollama（OpenAI 兼容）或其他后端接到 smolagents 的 Model 抽象。",
+      "name": "对接本机 Ollama 模型的两条通路",
+      "description": "同时验证 OpenAI 兼容客户端（`OpenAIModel`）和 `LiteLLMModel` 两条线路接入本机免费模型。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "openai-compat",
-          "OpenAI 兼容"
+          "OpenAI 兼容与 LiteLLM 接入"
         ]
       ]
     },
     {
       "id": "memory",
-      "name": "多步与记忆",
-      "description": "观察多步 ReAct 过程、读写 AgentMemory，以及跨 run 保留对话历史。",
+      "name": "多步任务链与执行过程回放观测",
+      "description": "让 Agent 自主完成“查表 → 过滤 → 求和”多步协作，并学会流式监听、回放和导出每一步记忆日志。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "multistep",
-          "多步任务"
+          "多步查数过滤汇总"
         ],
         [
           "inspect",
-          "日志与回放"
+          "流式监听与日志回放"
         ]
       ]
     },
     {
       "id": "multi",
-      "name": "多 Agent",
-      "description": "用 managed_agents 做主从委派，让经理 Agent 调用专职子 Agent。",
+      "name": "经理与专职子 Agent 主从委派",
+      "description": "用 `managed_agents` 让不带工具的经理 Agent 把专业查询活外包给持有知识库工具的子 Agent。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "managed",
-          "主从委派"
+          "主从委派（managed_agents）"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "运行配置、代码执行安全边界、导入白名单等跨案例通用操作。",
+      "name": "代码执行安全边界与导入白名单",
+      "description": "亲眼验证 `CodeAgent` 内置解释器如何默认拦截危险模块导入，以及如何按需授权白名单。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "security",
-          "代码执行安全"
+          "模块导入白名单防护"
         ]
       ]
     }
@@ -136,10 +136,10 @@
       "domain": "tools",
       "group": "decorator",
       "level": "basic",
-      "title": "用 @tool 定义 SKU 查询并交给 CodeAgent",
-      "goal": "把业务查询函数变成 Tool，让 CodeAgent 以函数调用形式查询 SKU-2002。",
+      "title": "用 @tool 包装商品 SKU 查询函数，让 CodeAgent 像写普通代码一样调用它",
+      "goal": "在 `smolagents` 里，给 `CodeAgent` 挂工具特别自然：用 `@tool` 装饰好一个商品查询函数后，Agent 在思考时就会直接写出 `info = sku_lookup(sku='SKU-2002')` 这行 Python 代码，拿到价格和库存后再判断能不能下单。",
       "result": {
-        "summary": "输出机械键盘价格与库存，并判断可下单。",
+        "summary": "Agent 调用 `sku_lookup` 查出 `SKU-2002`（机械键盘）的价格和库存，并给出是否可下单的明确结论。",
         "sample": "机械键盘，399 元，库存 12，可下单。"
       },
       "setup": {
@@ -164,25 +164,29 @@
       "input": "固定任务：查询 SKU-2002 并判断库存是否可下单。",
       "explain": [
         {
-          "target": "@tool",
-          "text": "从带类型注解与 Args 文档的函数动态生成 Tool；名称与描述会写入 Agent system prompt。"
+          "target": "@tool 要求写齐 Google 风格 Args 说明与类型注解",
+          "text": "`smolagents` 会强制校验工具函数的参数类型、返回值类型和 docstring 里的 `Args:` 说明——写不全会直接报错提醒，这样能倒逼你给模型提供最清晰的工具说明书。"
         },
         {
-          "target": "CodeAgent(tools=[sku_lookup])",
-          "text": "工具在代码动作中作为可调用函数出现，例如 sku_lookup(sku=\"SKU-2002\")。"
+          "target": "CodeAgent 直接在 Python 代码里调用工具",
+          "text": "相比发 JSON 一次只能调一个工具，`CodeAgent` 可以在一段代码里循环调用 `sku_lookup`、做价格对比再算总价，步数更少、表达力更强。"
+        },
+        {
+          "target": "工具返回可读字符串或结构化信息",
+          "text": "工具返回清晰的价格与库存文本后，Agent 就能直接基于真实目录数据做下单判断，不靠瞎猜。"
         }
       ],
       "modify": [
         {
-          "change": "换成真实库存 API",
-          "how": "改 sku_lookup 内部实现，保持签名。"
+          "change": "让 Agent 一次对比两个 SKU 哪个更便宜",
+          "how": "把提问改成“对比 SKU-1001 和 SKU-2002 的价格和库存，推荐有货且便宜的”，`CodeAgent` 会在同一段代码里连调两次工具对比。"
         },
         {
-          "change": "增加更多工具",
-          "how": "再写一个 @tool 函数并加入 tools 列表。"
+          "change": "需要维护数据库连接等状态时改用 Tool 子类",
+          "how": "继承 `from smolagents import Tool`，定义 `name`、`description`、`inputs`、`output_type` 和 `forward()` 方法。"
         }
       ],
-      "limits": "文档字符串质量直接影响工具选择正确率；目录为内存假数据。",
+      "limits": "工具文档字符串和参数示例写得越清楚，小模型调对的概率越高；本例使用的是内存假商品字典，上线需对接真实商品库或接口。",
       "refs": [
         "guided-tour",
         "tools-ref"
@@ -210,10 +214,10 @@
       "domain": "agents",
       "group": "code",
       "level": "basic",
-      "title": "用最小 CodeAgent 算出 1 到 20 的和",
-      "goal": "不挂业务工具，只用 CodeAgent 写 Python 代码完成算术，理解「代码即动作」范式。",
+      "title": "体验“代码即动作”：用最简 CodeAgent 自己写 Python 算出 1 到 20 的和",
+      "goal": "为什么大模型老是算错数学题？因为它在用“猜下一个字”的方式硬算！Hugging Face 的 `CodeAgent` 换了个聪明思路：不让模型自己心算，而是让它写一小段 Python 代码（比如 `sum(range(1, 21))`）在安全解释器里跑完再报答案。本案例不挂任何外部工具，带你零门槛体验这种范式。",
       "result": {
-        "summary": "终端打印 Agent 的最终答案（应为 210）。",
+        "summary": "Agent 自动生成并执行求和 Python 代码，准确打印最终答案 `210`。",
         "sample": "210"
       },
       "setup": {
@@ -238,29 +242,29 @@
       "input": "固定任务：计算 1..20 的和并 final_answer。",
       "explain": [
         {
-          "target": "CodeAgent",
-          "text": "tools=[] 时 Agent 仍可用内置 final_answer 与安全 Python 解释器执行算术代码。"
+          "target": "CodeAgent(tools=[], model=model, max_steps=6)",
+          "text": "就算 `tools=[]` 一个外部工具都不给，`CodeAgent` 天生就会写 Python 代码来算术、处理字符串和做逻辑推理；`max_steps=6` 防止出错时无限重试。"
         },
         {
-          "target": "OpenAIModel / make_openai_model",
-          "text": "通过 OpenAI 兼容接口连本机 Ollama；OpenAIServerModel 是同名别名。"
+          "target": "“代码即动作”为什么更稳、更省步数",
+          "text": "遇到复杂计算或循环筛选时，写 3 行 Python 一步算准，比用 JSON 工具来回调用十几次省 Token 得多，也彻底杜绝算术幻觉。"
         },
         {
-          "target": "agent.run",
-          "text": "同步跑完整 ReAct 循环，返回最终答案字符串/对象。"
+          "target": "verbosity_level=1 查看思考与执行日志",
+          "text": "在终端可以直观看到模型每一轮写了什么代码、解释器跑出了什么结果，非常适合教学和排错。"
         }
       ],
       "modify": [
         {
-          "change": "换成别的算术题",
-          "how": "改 task 字符串，例如求阶乘或列表均值。"
+          "change": "给它出一道更难的数学题（比如求 100 以内所有质数之和）",
+          "how": "直接改 `agent.run('计算 100 以内所有质数的和')`，体验它自己写循环筛质数秒出准确结果。"
         },
         {
-          "change": "换云端模型",
-          "how": "设置真实 OPENAI_API_KEY 与 OPENAI_API_BASE，覆盖 OPENAI_MODEL。"
+          "change": "静默运行只输出最终结果",
+          "how": "把 `verbosity_level=1` 改成 `verbosity_level=0`。"
         }
       ],
-      "limits": "依赖本地 Ollama 或兼容 Chat Completions 的模型；复杂题可能超过 max_steps。",
+      "limits": "需要底座模型具备基本的写 Python 代码能力；如果题目太复杂导致多次写错代码，超过 `max_steps` 后会提前中止。",
       "refs": [
         "index",
         "guided-tour",
@@ -289,10 +293,10 @@
       "domain": "multi",
       "group": "managed",
       "level": "standard",
-      "title": "经理 Agent 委派 FAQ 子 Agent",
-      "goal": "用 managed_agents 建立主从结构：manager 无工具，faq_specialist 持有 faq_lookup。",
+      "title": "主从多 Agent 委派（managed_agents）：经理自己没工具，把售后问题派给 FAQ 专员",
+      "goal": "把所有部门的工具全塞给同一个大管家容易混乱。在 `smolagents` 里，你可以建一个持有 `faq_lookup` 工具的“售后专员 Agent”，再把它放进“经理 Agent”的 `managed_agents=[faq_specialist]` 里——经理自己零工具，遇到售后问题直接像调函数一样把任务委派给专员。",
       "result": {
-        "summary": "经理委派后返回退款规则的中文说明。",
+        "summary": "经理 Agent 把退款咨询委派给 `faq_specialist`，专员查完 FAQ 工具回报后，经理整理输出中文退款规则说明。",
         "sample": "退款规则：需在签收后7天内申请……退款将原路退回……处理时间为3-7个工作日。"
       },
       "setup": {
@@ -317,25 +321,29 @@
       "input": "固定问题：退款规则是什么？",
       "explain": [
         {
-          "target": "name / description",
-          "text": "子 Agent 必须带 name 与 description，才会被写进经理的 system prompt 当作可调用单元。"
+          "target": "子 Agent 必须写清 name 和 description",
+          "text": "经理是靠子 Agent 的 `name`（如 `faq_specialist`）和 `description` 来知道“手下有谁、各自擅长干嘛”的，这两个字段写得越具体，委派越准。"
         },
         {
-          "target": "managed_agents=[specialist]",
-          "text": "MultiStepAgent 构造参数；经理通过调用同名工具入口委派任务。"
+          "target": "CodeAgent(tools=[], managed_agents=[faq_specialist])",
+          "text": "对经理来说，调用子 Agent 就像调用一个高级 Python 函数（例如 `faq_specialist(task='查询退款政策')`），职责边界非常干净。"
+        },
+        {
+          "target": "隔离复杂工具，防止主脑上下文爆炸",
+          "text": "每个专职子 Agent 只看自己领域的那几个工具和中间步骤，最后只把精炼结论汇报给经理。"
         }
       ],
       "modify": [
         {
-          "change": "增加第二个专家",
-          "how": "再建一个带不同工具的 CodeAgent，一并放入 managed_agents。"
+          "change": "再给经理配第二位“物流专员”子 Agent",
+          "how": "新建带物流查询工具的 `shipping_specialist`，并放进 `managed_agents=[faq_specialist, shipping_specialist]`。"
         },
         {
-          "change": "扩展 FAQ",
-          "how": "编辑 FAQ 字典与 faq_lookup 匹配逻辑。"
+          "change": "把经理换成更强的模型、专员保留本机轻量模型",
+          "how": "分别为 `manager` 和 `faq_specialist` 传入不同的 `model` 实例。"
         }
       ],
-      "limits": "本地小模型可能不会稳定委派；失败时检查 verbosity 日志中是否出现对 faq_specialist 的调用。",
+      "limits": "本地参数量较小的模型担任经理时，偶尔会出现不委派、自己胡乱回答的情况；排查时可把 `verbosity_level` 调高，确认日志中确实出现了对 `faq_specialist` 的调用。",
       "refs": [
         "multi-agents",
         "guided-tour",
@@ -364,10 +372,10 @@
       "domain": "memory",
       "group": "multistep",
       "level": "standard",
-      "title": "多步工具链汇总上海订单金额",
-      "goal": "让 CodeAgent 先 list_orders、再筛上海订单、再 sum_amounts，展示多步 ReAct 与 succinct memory。",
+      "title": "多步自主分析：让 CodeAgent 自己连跑“拉订单 → 筛上海 → 算总金额”",
+      "goal": "真实办公数据往往不能一步到位：需要先查出全量订单，再筛选出上海地区的记录，最后把金额加总。本案例给 `CodeAgent` 挂上查询和汇总工具，看它如何在多轮思考与代码执行中自己拆步骤、记住中间结果并算出精准总和。",
       "result": {
-        "summary": "给出上海订单 id 与总金额（225）。",
+        "summary": "Agent 依次查出订单列表、筛出上海的 `A1/A3/A5` 三笔订单并算出总金额 `225`。",
         "sample": "上海订单 A1,A3,A5，总金额 225。"
       },
       "setup": {
@@ -392,25 +400,29 @@
       "input": "固定多步任务：列订单→筛上海→求和。",
       "explain": [
         {
-          "target": "list_orders / sum_amounts",
-          "text": "两个独立 @tool，强迫模型分步调用而不是一步硬编码。"
+          "target": "多步 ReAct 记忆自动衔接上下文",
+          "text": "第一步拿到订单列表后，`CodeAgent` 会把变量保留在当前执行环境与记忆里，第二步直接拿上一步的变量做筛选和汇总，不用人工干预。"
         },
         {
-          "target": "agent.memory.get_succinct_steps",
-          "text": "跑完后可读精简步骤，确认多步轨迹。"
+          "target": "代码过滤比让模型肉眼数数准 100 倍",
+          "text": "在 Python 里写 `[o for o in orders if o['city'] == 'Shanghai']` 绝不会漏行或算错加法，非常适合表格和报表分析任务。"
+        },
+        {
+          "target": "合理设置 max_steps 留足推理余量",
+          "text": "多步任务通常需要 3–6 轮思考与纠错，`max_steps` 设太小（比如 2）容易还没汇总完就被强制掐断。"
         }
       ],
       "modify": [
         {
-          "change": "换城市或阈值",
-          "how": "改 ORDERS 数据与 task 文案。"
+          "change": "让它改为按城市分组统计所有城市的订单总额",
+          "how": "把提问改成“统计每个城市的订单数量和总金额，按金额从高到低输出”。"
         },
         {
-          "change": "提高步数上限",
-          "how": "增大 max_steps。"
+          "change": "开启规划步（planning_interval）先列计划再干活",
+          "how": "在 `CodeAgent(..., planning_interval=3)` 里设置规划间隔，复杂长任务更不容易跑偏。"
         }
       ],
-      "limits": "小模型可能漏筛或跳过工具；max_steps 过小会提前截断。",
+      "limits": "本地小模型偶尔会偷懒跳过工具或漏掉某一条过滤条件；涉及关键财务统计时建议在最终输出里同时要求列出明细 ID 以便核对。",
       "refs": [
         "agents-ref",
         "guided-tour"
@@ -438,10 +450,10 @@
       "domain": "models",
       "group": "openai-compat",
       "level": "basic",
-      "title": "用 OpenAIModel / LiteLLM 接入本机 Ollama",
-      "goal": "验证两条本地模型通路：OpenAI 兼容客户端与 LiteLLM openai/ 路由，各跑一道算术 Agent。",
+      "title": "两种方式把 smolagents 接到本机 Ollama：OpenAIModel 与 LiteLLMModel 对比",
+      "goal": "`smolagents` 不绑定 Hugging Face 云端推理服务，本地跑免费 Ollama 有两条最稳的路：一是轻量直接的 `OpenAIModel`（即 `OpenAIServerModel`）走 `/v1` 兼容口，二是可以通吃上百家厂商的 `LiteLLMModel`。本案例两条路各跑一道算术题，直观验证都畅通。",
       "result": {
-        "summary": "分别打印 OpenAIModel 与 LiteLLMModel 驱动的 CodeAgent 最终数字答案。",
+        "summary": "打印环境配置并确认 `OpenAIServerModel is OpenAIModel`，随后两条通路各自驱动 `CodeAgent` 算出正确数字答案。",
         "sample": "OpenAIModel RESULT: 323\\nLiteLLMModel RESULT: 55"
       },
       "setup": {
@@ -467,25 +479,29 @@
       "input": "两道固定算术：17*19 与 21+34。",
       "explain": [
         {
-          "target": "OpenAIModel",
-          "text": "api_base/api_key/model_id 直连任意 OpenAI 兼容服务；OpenAIServerModel 是同对象别名。"
+          "target": "路径 A：OpenAIModel（轻量直连 /v1）",
+          "text": "直接用官方 `openai` 客户端连接 `http://127.0.0.1:11434/v1`，启动快、依赖轻，只连 Ollama 或 OpenAI 兼容服务时首选它。"
         },
         {
-          "target": "LiteLLMModel",
-          "text": "model_id 使用 openai/<name>，同样传 api_base 指向 Ollama /v1。"
+          "target": "路径 B：LiteLLMModel（跨百款厂商统一路由）",
+          "text": "如果项目里要频繁在 Ollama、Claude、Gemini、DeepSeek 之间切换，用 `LiteLLMModel` 只需改模型前缀字符串就能无缝迁移。"
+        },
+        {
+          "target": "OpenAIServerModel is OpenAIModel（新旧类名等价）",
+          "text": "网上老教程常见 `OpenAIServerModel`，新版已简化为 `OpenAIModel`，两者其实指向同一个类，不用纠结。"
         }
       ],
       "modify": [
         {
-          "change": "换模型名",
-          "how": "export OPENAI_MODEL=你的 Ollama 标签后重跑。"
+          "change": "改连云端 OpenAI 或 DeepSeek API",
+          "how": "把 `api_base` 换成云端地址并传入真实 `api_key`（建议从环境变量 `os.environ['...']` 读取，不要明文写进代码）。"
         },
         {
-          "change": "只保留一条通路",
-          "how": "删除另一半 agent 代码即可。"
+          "change": "调整模型最大生成长度防止长代码被截断",
+          "how": "在初始化模型时传入 `max_tokens=2048`。"
         }
       ],
-      "limits": "需 Ollama 已拉取模型；LiteLLM 导入较慢。",
+      "limits": "`LiteLLMModel` 首次导入时因为要加载大量厂商配置表会比 `OpenAIModel` 慢一两秒；运行前务必确认本机 Ollama 已启动且目标模型已下载。",
       "refs": [
         "models-ref",
         "guided-tour"
@@ -513,10 +529,10 @@
       "domain": "common",
       "group": "security",
       "level": "basic",
-      "title": "演示 CodeAgent 导入白名单安全边界",
-      "goal": "用与 CodeAgent 相同的 LocalPythonExecutor 展示：默认允许 math、拒绝 json、授权后放行。",
+      "title": "亲眼看懂 CodeAgent 的安全护栏：默认拦截未授权 import，加白名单才放行",
+      "goal": "很多开发者一听“让 AI 自己写 Python 代码并执行”第一反应就是“那它把我家文件删了怎么办？”。`smolagents` 内置了受限的 `LocalPythonExecutor`：默认只放行 `math`、`re` 等极少数安全基础库，哪怕 `import json` 或 `import os` 都会被当场拦截，只有你显式加入白名单才放行。",
       "result": {
-        "summary": "三段执行：math 成功、json 被 InterpreterError 拦截、授权 json 后成功。",
+        "summary": "三段测试清晰展示：`import math` 默认通过、`import json` 被 `InterpreterError` 拦截、加入白名单授权后 `import json` 顺利通过。",
         "sample": "OK logs='12.0\\n'\\nBLOCKED/ERROR: InterpreterError: Import of json is not allowed...\\nOK logs='{\"a\": 1}'"
       },
       "setup": {
@@ -536,29 +552,29 @@
       "input": "无 LLM 任务；直接对解释器喂三段代码。",
       "explain": [
         {
-          "target": "BASE_BUILTIN_MODULES",
-          "text": "默认安全导入集合（math、datetime 等），不含 json/os。"
+          "target": "默认极小安全白名单（BASE_BUILTIN_MODULES）",
+          "text": "`LocalPythonExecutor` 解析代码的抽象语法树（AST）逐行解释执行，不在默认白名单里的模块（如 `os`、`subprocess`、`shutil`）一律禁止导入，挡住常见误删和命令执行风险。"
         },
         {
-          "target": "additional_authorized_imports",
-          "text": "CodeAgent 同名参数；本案例直接传给 LocalPythonExecutor 以确定性演示。"
+          "target": "additional_authorized_imports=['json'] 按需放权",
+          "text": "当你的业务确实需要 Agent 用 `pandas`、`numpy` 或 `json` 处理数据时，只把需要的库名加进白名单，做到“最小权限原则”。"
         },
         {
-          "target": "InterpreterError",
-          "text": "未授权 import 会在执行期失败，不会真正加载模块。"
+          "target": "为什么还要区分本地受限解释器与容器沙箱",
+          "text": "本机 AST 解释器足以防住普通模型乱写代码，但如果面向外部不可信用户开放，仍应把代码执行隔离到 Docker / E2B / Modal 等独立沙箱里。"
         }
       ],
       "modify": [
         {
-          "change": "在真实 Agent 里授权",
-          "how": "CodeAgent(..., additional_authorized_imports=['json','pandas'])。"
+          "change": "在真实 `CodeAgent` 里允许它使用 `json` 和 `datetime`",
+          "how": "初始化时传 `CodeAgent(tools=[], model=model, additional_authorized_imports=['json', 'datetime'])`。"
         },
         {
-          "change": "测试危险模块",
-          "how": "尝试 import os，应被拒绝；切勿在生产授权 os/subprocess。"
+          "change": "测试拦截危险的 `import os` 会报什么错",
+          "how": "把测试代码里的 `import json` 换成 `import os; os.listdir('.')`，确认同样被 `InterpreterError` 拦下。"
         }
       ],
-      "limits": "本地执行仍非完整沙箱；高风险场景应改用 executor_type=e2b/docker/modal 等。",
+      "limits": "`LocalPythonExecutor` 属于进程内 AST 受限解释器，不是操作系统级强隔离沙箱；处理不可信公网用户输入时，切勿授权 `os`/`subprocess`/`pathlib`，并优先改用容器沙箱执行器（`executor_type='docker'` 或 `'e2b'`）。",
       "refs": [
         "secure-code",
         "guided-tour",
@@ -587,10 +603,10 @@
       "domain": "memory",
       "group": "inspect",
       "level": "standard",
-      "title": "流式观察 Agent 中间步骤与回放",
-      "goal": "用 run(stream=True)、replay()、write_memory_to_messages() 检查中间 MemoryStep。",
+      "title": "实时流式观察 Agent 每一步做了什么（stream=True），并事后回放完整记忆",
+      "goal": "多步 Agent 一旦跑了 5 秒没出结果，开发者最想知道“它现在卡在第几步？写了啥代码？工具返回了啥？”。本案例演示用 `agent.run(..., stream=True)` 边跑边拿每一步事件，跑完后还能用 `replay()` 和 `write_memory_to_messages()` 回放完整轨迹。",
       "result": {
-        "summary": "打印逐步 yield 的步骤类型、最终结果，以及 memory 消息视图片段。",
+        "summary": "逐条打印流式产出的 `MemoryStep` 类型与最终结果，并展示回放日志和导出的标准消息视图片段。",
         "sample": "- yielded: ToolCall\n- yielded: ActionStep\n- yielded: FinalAnswerStep\nFinalAnswerStep(output=42)"
       },
       "setup": {
@@ -615,25 +631,29 @@
       "input": "调用 double(21) 得到 42。",
       "explain": [
         {
-          "target": "run(stream=True)",
-          "text": "返回生成器，必须迭代才会继续执行；每步 yield MemoryStep 或最终输出。"
+          "target": "agent.run(task, stream=True) 实时吐出每步事件",
+          "text": "开启 `stream=True` 后返回值变成生成器，每走完一个思考/执行步就会立刻 `yield` 一个步骤对象，非常适合给 Web 前端推实时进度条。"
         },
         {
-          "target": "agent.replay / write_memory_to_messages",
-          "text": "跑完后可回放或把 memory 转成聊天消息列表便于调试。"
+          "target": "agent.replay() 事后一键重放排错",
+          "text": "任务跑完后调 `replay()` 可以把当时每一步的思考、代码和报错原汁原味重新打印一遍，复盘极方便。"
+        },
+        {
+          "target": "agent.write_memory_to_messages() 导出标准对话记录",
+          "text": "把内部步骤记忆转成标准的 role/content 消息列表，方便存进数据库审计日志或做后续评测分析。"
         }
       ],
       "modify": [
         {
-          "change": "接到 UI",
-          "how": "在 for 循环里把 step 推到前端或 Gradio。"
+          "change": "只把执行出错的步骤单独高亮记录下来",
+          "how": "在 `for step in agent.run(..., stream=True):` 循环里检查 `getattr(step, 'error', None)`，非空时写入告警日志。"
         },
         {
-          "change": "详细回放",
-          "how": "agent.replay(detailed=True)。"
+          "change": "连续追问第二个问题时保留上一轮记忆",
+          "how": "第二次调用时传 `agent.run('再把刚才的结果加 10', reset=False)`，不清空历史记忆接着算。"
         }
       ],
-      "limits": "stream 模式必须消费生成器；verbosity_level=0 时终端日志较少，依赖自行打印。",
+      "limits": "开启 `stream=True` 时必须用 `for` 循环把生成器消费完，Agent 才会真正一步步跑完；若只调了 `agent.run(..., stream=True)` 而不迭代，任务根本不会启动。",
       "refs": [
         "agents-ref",
         "guided-tour"
@@ -662,10 +682,10 @@
       "domain": "agents",
       "group": "toolcalling",
       "level": "basic",
-      "title": "用 ToolCallingAgent 查本地天气工具",
-      "goal": "体验 JSON 工具调用范式：自定义 get_weather，让 ToolCallingAgent 查 Shanghai 天气并中文总结。",
+      "title": "用传统 JSON 工具调用范式（ToolCallingAgent）查本地城市天气并中文总结",
+      "goal": "如果你的底座模型擅长标准 JSON Function Calling，或者团队出于安全合规策略不想让模型生成任何可执行 Python 代码，就可以改用 `ToolCallingAgent`——它只输出结构化 JSON 来调用你注册好的工具，绝不执行自由代码。",
       "result": {
-        "summary": "Agent 调用 get_weather 后输出含温度与天气状况的中文摘要。",
+        "summary": "Agent 通过标准 JSON 工具调用触发 `get_weather` 查出上海多云 22°C，并整理成中文天气摘要。",
         "sample": "上海当前天气为 22°C，多云。"
       },
       "setup": {
@@ -690,25 +710,29 @@
       "input": "固定任务：查询 Shanghai 天气并一句中文总结。",
       "explain": [
         {
-          "target": "ToolCallingAgent",
-          "text": "用模型原生/模拟的 JSON tool call，不执行任意 Python，适合原子工具调度。"
+          "target": "ToolCallingAgent vs CodeAgent 核心区别",
+          "text": "`CodeAgent` 通过写 Python 代码组合工具（强在循环、算术和数据处理）；`ToolCallingAgent` 通过输出标准 JSON 一次调一个工具（强在安全可控、零代码执行风险）。"
         },
         {
-          "target": "@tool get_weather",
-          "text": "本地字典假数据，避免外网；函数需类型注解与 Args 文档字符串。"
+          "target": "同一套 @tool 工具两边无缝通用",
+          "text": "写好的 `@tool def get_weather(city: str) -> str:` 既可以传给 `CodeAgent`，也可以原封不动传给 `ToolCallingAgent`，随时按需切换范式。"
+        },
+        {
+          "target": "确定性本地字典保障离线可复现",
+          "text": "开发和测试阶段先用内置 `_WEATHER` 字典跑通完整调用链，确认模型能准确传出 `city='shanghai'` 后再换真实天气 API。"
         }
       ],
       "modify": [
         {
-          "change": "接真实天气 API",
-          "how": "改 get_weather 内部请求，保留同名参数与返回字符串。"
+          "change": "让工具兼容中文城市名（如用户问“上海”而不是“Shanghai”）",
+          "how": "在 `_WEATHER` 里同时支持中文键或在函数内把常见中文城市名映射成拼音键后再查表。"
         },
         {
-          "change": "改城市",
-          "how": "扩展 _WEATHER 字典并改 task 中的城市名。"
+          "change": "把 `ToolCallingAgent` 一行换成 `CodeAgent` 对比两种运行日志",
+          "how": "只改类名、工具和提问完全不变，运行后对比两者的步骤数与日志形态。"
         }
       ],
-      "limits": "工具调用质量依赖模型；小模型可能参数格式出错。天气数据为演示假数据。",
+      "limits": "`ToolCallingAgent` 高度依赖底座模型的原生 JSON 工具调用能力；部分小模型容易拼错参数名或漏传必填字段。演示天气为固定假数据，不反映真实气象。",
       "refs": [
         "guided-tour",
         "agents-ref",

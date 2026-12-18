@@ -5,74 +5,74 @@
   "taxonomy": [
     {
       "id": "tcp",
-      "name": "TCP",
-      "description": "本地回环。",
+      "name": "本地 TCP 回显通信、HTTP 探活与超时防卡死",
+      "description": "用 SOCK_STREAM 建立可靠 TCP 连接，演练本地回环收发、用 create_connection 发 HTTP HEAD 以及设 settimeout 防挂死。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "echo",
-          "回显"
+          "TCP 本地收发与 HTTP 探活"
         ],
         [
           "timeout",
-          "超时"
+          "连接与读写超时控制"
         ]
       ]
     },
     {
       "id": "udp",
-      "name": "UDP",
-      "description": "数据报。",
+      "name": "无连接 UDP 数据报本地回显",
+      "description": "用 SOCK_DGRAM 演示无需三次握手、直接 sendto/recvfrom 丢包的轻量 UDP 通信。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "echo",
-          "回显"
+          "UDP 数据报本地回显"
         ]
       ]
     },
     {
       "id": "addr",
-      "name": "地址",
-      "description": "getaddrinfo。",
+      "name": "用 getaddrinfo 兼容 IPv4/IPv6 解析主机地址",
+      "description": "使用现代跨协议栈的 socket.getaddrinfo() 解析 localhost 等主机名，同时拿到 IPv4 与 IPv6 地址族。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "gai",
-          "解析"
+          "跨协议地址解析（getaddrinfo）"
         ]
       ]
     },
     {
       "id": "opts",
-      "name": "选项",
-      "description": "SO_REUSEADDR 等。",
+      "name": "启用端口快速复用（SO_REUSEADDR）与自动分配空闲端口",
+      "description": "解决重启服务报 Address already in use 的经典问题，并学会绑定端口 0 让系统自动挑一个不冲突的空闲端口。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "reuse",
-          "复用"
+          "端口快速复用（SO_REUSEADDR）"
         ],
         [
           "bind",
-          "绑定"
+          "自动分配空闲临时端口"
         ]
       ]
     },
     {
       "id": "unix",
-      "name": "UNIX",
-      "description": "AF_UNIX。",
+      "name": "用 AF_UNIX 本地套接字做高性能本机进程通信",
+      "description": "在 macOS/Linux 上绕开 TCP 网络栈，直接通过本地文件路径建立极速低延迟的 Unix Domain Socket 通信。",
       "color": "slate",
       "kind": "outcome",
       "groups": [
         [
           "stream",
-          "流"
+          "Unix 域流式套接字"
         ]
       ]
     }
@@ -92,10 +92,10 @@
       "domain": "unix",
       "group": "stream",
       "level": "intermediate",
-      "title": "AF_UNIX 流套接字",
-      "goal": "临时路径上 UNIX 回显；不支持则 SKIP。",
+      "title": "用 AF_UNIX 本地套接字文件在本机进程间高速通信",
+      "goal": "在临时目录创建一个 Unix Domain Socket（AF_UNIX）服务端和客户端，绕开 TCP/IP 协议栈完成本机回显通信。",
       "result": {
-        "summary": "UNIX 或 SKIP。",
+        "summary": "成功通过本地 .sock 文件完成双向收发并清理临时文件（不支持 AF_UNIX 的平台优雅跳过）。",
         "sample": "unix-ok"
       },
       "setup": {
@@ -110,18 +110,15 @@
       "run": "python examples/af_unix_stream.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "AF_UNIX",
-          "text": "本机 IPC。"
-        }
+        "Nginx 与 Gunicorn、本机 Docker CLI 与 /var/run/docker.sock 之间通信用的都不是 IP+端口，而是 AF_UNIX（Unix 域套接字）。",
+        "它把一个本地文件系统路径当作通信地址：数据完全在操作系统内核内存里拷贝，不走网卡、不占端口号、延迟极低，还能直接用文件权限控制谁能连。",
+        "绑定前要确保路径不存在（否则报 Address already in use），用完后在临时目录里干净删除 .sock 文件。"
       ],
       "modify": [
-        {
-          "change": "路径",
-          "how": "换 socket 文件"
-        }
+        "本机部署 Python 后端服务给 Nginx 反向代理时，用 Unix Socket 替代 127.0.0.1:8000 能省去端口冲突烦恼并略微降低延迟。",
+        "通过 os.chmod(sock_path, 0o600) 把套接字文件权限锁死为仅当前用户可读写，比监听本机端口更安全。"
       ],
-      "limits": "Windows 旧版不支持。",
+      "limits": "AF_UNIX 只能用于同一台机器（或共享同一挂载卷的容器）内部进程通信，无法跨网络连别的服务器；且路径总长度受系统限制（通常不超过 104～108 字节）。",
       "refs": [
         "py-socket"
       ],
@@ -143,10 +140,10 @@
       "domain": "opts",
       "group": "bind",
       "level": "basic",
-      "title": "绑定临时端口",
-      "goal": "bind(...,0) 后 getsockname。",
+      "title": "绑定端口 0 让操作系统自动分配一个绝对空闲的临时端口",
+      "goal": "调用 s.bind(('127.0.0.1', 0))，再通过 s.getsockname() 读出系统刚分配好的真实可用端口号。",
       "result": {
-        "summary": "port>0。",
+        "summary": "成功绑定 127.0.0.1 并由内核自动分配了一个非零空闲端口。",
         "sample": "port=..."
       },
       "setup": {
@@ -161,18 +158,15 @@
       "run": "python examples/bind_ephemeral_port.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "port 0",
-          "text": "内核分配。"
-        }
+        "写自动化集成测试或在本地同时起好几个临时调试服务时，如果硬编码端口 8000 或 8080，稍微并行跑两个测试就会撞上 Address already in use 报错。",
+        "把端口号传成 0 是一个极其好用的系统约定：操作系统内核会自动从临时端口池里挑一个此刻 100% 空闲的端口绑给你的套接字。",
+        "随后立刻调用 host, port = s.getsockname() 拿到真实分配的端口号，告诉测试客户端去连这个端口即可。"
       ],
       "modify": [
-        {
-          "change": "双栈",
-          "how": "AF_INET6"
-        }
+        "不要用“先绑 0 拿端口号 -> 关掉 socket -> 再把这个端口号传给子进程”的方式（中间那几毫秒端口可能被别人抢走），最好直接把监听 socket 留着直接 listen() 使用。",
+        "只允许本机访问时务必绑 '127.0.0.1'，千万别随手绑 '0.0.0.0' 把测试服务暴露给整个局域网。"
       ],
-      "limits": "权限不足时失败。",
+      "limits": "每次运行拿到的随机临时端口号都不同，不适合需要固定入口端口供外部长期配置的生产服务。",
       "refs": [
         "py-socket"
       ],
@@ -194,10 +188,10 @@
       "domain": "tcp",
       "group": "echo",
       "level": "intermediate",
-      "title": "create_connection 发 HTTP HEAD（可 SKIP）",
-      "goal": "连 example.com:80 发 HEAD。",
+      "title": "用 socket.create_connection() 发起原始 TCP 连接并手发 HTTP HEAD",
+      "goal": "通过高层便捷函数 socket.create_connection(('example.com', 80), timeout=3) 建立连接，发送原始 HTTP/1.1 HEAD 请求并读取状态行（无网则优雅跳过）。",
       "result": {
-        "summary": "有响应或 SKIP。",
+        "summary": "在线环境成功收到 HTTP/1.1 响应头；无外网受限环境诚实捕获异常跳过。",
         "sample": "HTTP/..."
       },
       "setup": {
@@ -212,18 +206,15 @@
       "run": "python examples/create_connection_http_head.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "create_connection",
-          "text": "封装 getaddrinfo+connect。"
-        }
+        "相比手动 socket() + connect()，socket.create_connection((host, port), timeout=...) 会自动调用 getaddrinfo 同时尝试 IPv4 和 IPv6，并统一设置超时，是建立客户端 TCP 连接的首选。",
+        "HTTP 协议本质上就是跑在 TCP 之上的纯文本约定：用 s.sendall() 发几行以 \\r\\n 结尾的请求头，再 s.recv(4096) 就能亲眼看到服务器吐回的原始响应。",
+        "发送数据务必用 sendall() 而不是 send()，因为 send() 可能只发出去一半字节，而 sendall() 会循环确保全部发完。"
       ],
       "modify": [
-        {
-          "change": "HTTPS",
-          "how": "用 ssl.wrap"
-        }
+        "写极简的端口存活探活器（检查某个数据库 5432 或 Redis 6379 端口开没开）时，只需 with socket.create_connection((host, port), timeout=2): return True，零第三方依赖。",
+        "实际业务发 HTTPS 请求请直接用 httpx 或 requests，不要手写底层 HTTP 解析（分块传输、TLS 证书校验和重定向很复杂）。"
       ],
-      "limits": "需出网。",
+      "limits": "原始明文 TCP 套接字不带 TLS 加密，直接连 443 端口必须再用 ssl.create_default_context().wrap_socket() 包装，且手写 recv(4096) 未必一次收全超长响应头。",
       "refs": [
         "py-socket"
       ],
@@ -245,10 +236,10 @@
       "domain": "addr",
       "group": "gai",
       "level": "basic",
-      "title": "getaddrinfo 解析 localhost",
-      "goal": "列出 family/sockaddr。",
+      "title": "用 getaddrinfo() 同时解析域名的 IPv4 与 IPv6 套接字地址",
+      "goal": "调用 socket.getaddrinfo('localhost', 80, type=socket.SOCK_STREAM)，查看返回的协议族（AF_INET/AF_INET6）与标准 sockaddr 元组。",
       "result": {
-        "summary": "至少一条。",
+        "summary": "准确解析出了 localhost 对应的 IPv4（127.0.0.1）和/或 IPv6（::1）地址族信息。",
         "sample": "sockaddr=..."
       },
       "setup": {
@@ -263,18 +254,15 @@
       "run": "python examples/getaddrinfo_localhost.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "getaddrinfo",
-          "text": "协议无关解析。"
-        }
+        "老教程常用的 socket.gethostbyname() 只支持过时的 IPv4，遇到纯 IPv6 环境直接失效；现代跨协议栈标准写法是 socket.getaddrinfo()。",
+        "它返回一个五元组列表 (family, type, proto, canonname, sockaddr)，你可以直接把 (family, type, proto) 传给 socket.socket(...)、把 sockaddr 传给 connect()，一套代码天生双栈兼容 IPv4 与 IPv6。",
+        "传入 type=socket.SOCK_STREAM 可以过滤掉重复的 UDP/RAW 条目，只保留 TCP 候选地址。"
       ],
       "modify": [
-        {
-          "change": "类型",
-          "how": "SOCK_STREAM"
-        }
+        "如果只想查纯 IPv4 地址，加上参数 family=socket.AF_INET；只查 IPv6 则传 family=socket.AF_INET6。",
+        "验证用户配置的域名在当前机器能不能解析时，用 getaddrinfo() 并捕获 socket.gaierror（Get Address Info Error）即可给出明确提示。"
       ],
-      "limits": "结果依系统。",
+      "limits": "socket.getaddrinfo() 是同步阻塞调用且不支持直接传 timeout 参数；在 asyncio 异步服务里应改用 await loop.getaddrinfo(...) 避免卡住事件循环。",
       "refs": [
         "py-socket"
       ],
@@ -296,10 +284,10 @@
       "domain": "opts",
       "group": "reuse",
       "level": "basic",
-      "title": "SO_REUSEADDR",
-      "goal": "设置并读回复用选项。",
+      "title": "开启 SO_REUSEADDR，防止服务刚重启就报端口被占用",
+      "goal": "在服务端 bind() 之前调用 setsockopt(SOL_SOCKET, SO_REUSEADDR, 1) 并用 getsockopt() 读回验证开关生效。",
       "result": {
-        "summary": "值为 1。",
+        "summary": "成功为套接字启用 SO_REUSEADDR 选项，getsockopt 核验返回值非零。",
         "sample": "SO_REUSEADDR=1"
       },
       "setup": {
@@ -314,18 +302,15 @@
       "run": "python examples/so_reuseaddr_option.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "setsockopt",
-          "text": "SOL_SOCKET 级。"
-        }
+        "开发网络服务端时最常见的烦人报错就是：刚按 Ctrl+C 停掉服务，立刻重启就报 OSError: [Errno 48/98] Address already in use。",
+        "原因是 TCP 协议规定主动关闭连接后端口会进入 1～2 分钟的 TIME_WAIT 保护期；在 bind() 之前设置 SO_REUSEADDR=1，就允许新进程立刻重新绑定处于 TIME_WAIT 状态的同一端口。",
+        "因此几乎所有正经的 TCP 服务端代码在 bind() 前第一行都会固定写上这句选项设置。"
       ],
       "modify": [
-        {
-          "change": "其它选项",
-          "how": "SO_KEEPALIVE"
-        }
+        "在设置低延迟交互协议（如实时终端或 RPC）时，还常配合 TCP_NODELAY（s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)）关闭 Nagle 合并延迟。",
+        "注意一定要在 s.bind() **之前**调用 setsockopt，绑定之后再设就晚了。"
       ],
-      "limits": "Windows 语义略不同。",
+      "limits": "SO_REUSEADDR 只允许接管 TIME_WAIT 状态的端口，并不能抢占另一个活跃进程正在正常监听的端口（除非在支持的系统上额外显式使用 SO_REUSEPORT 做多进程负载均衡）。",
       "refs": [
         "py-socket"
       ],
@@ -347,10 +332,10 @@
       "domain": "tcp",
       "group": "timeout",
       "level": "basic",
-      "title": "settimeout 超时",
-      "goal": "对未监听端口短超时 connect 期望超时。",
+      "title": "用 settimeout() 给套接字设硬超时，防止连不通时程序永远卡死",
+      "goal": "调用 s.settimeout(0.3) 限定 300 毫秒超时上限，连接关闭或不可达端口时快速捕获超时或连接拒绝异常。",
       "result": {
-        "summary": "timeout 触发。",
+        "summary": "在 0.3 秒超时上限内迅速收到连接拒绝/超时异常并干净退出，未发生阻塞挂起。",
         "sample": "timed out"
       },
       "setup": {
@@ -365,18 +350,15 @@
       "run": "python examples/socket_settimeout.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "settimeout",
-          "text": "阻塞操作时限。"
-        }
+        "Python 新建的 socket 默认是阻塞且**永不超时**（timeout=None）的！一旦对方防火墙丢包或网线拔掉，connect() 或 recv() 可能死卡几十分钟直到操作系统放弃。",
+        "调用 s.settimeout(0.3) 后，任何阻塞网络操作（connect/accept/recv/sendall）超过 0.3 秒就会立刻抛出 TimeoutError（socket.timeout），把控制权还给你。",
+        "注意连接本机明确关闭的端口（如 127.0.0.1:1）会瞬间收到操作系统发回的 RST 拒绝包（ConnectionRefusedError），比超时更快返回。"
       ],
       "modify": [
-        {
-          "change": "秒数",
-          "how": "改 timeout"
-        }
+        "调用 s.settimeout(0.0) 等价于非阻塞模式（setblocking(False)），此时没数据可读会立刻抛 BlockingIOError，适合配合 selectors 做事件驱动 IO。",
+        "写自定义网络协议客户端时，养成一创建 socket 就立刻设默认超时的习惯，或直接用 create_connection(..., timeout=5.0)。"
       ],
-      "limits": "选一高位端口。",
+      "limits": "socket.settimeout() 控制的是单次底层系统调用（如单次 recv）的等待上限，如果对方恶意每秒只慢悠悠吐 1 个字节，单次 recv 永远不超时，仍需在业务层结合 time.monotonic() 做总截止时间（deadline）控制。",
       "refs": [
         "py-socket"
       ],
@@ -398,10 +380,10 @@
       "domain": "tcp",
       "group": "echo",
       "level": "basic",
-      "title": "TCP 本地回显",
-      "goal": "线程服务器 echo 客户端消息。",
+      "title": "用多线程在 127.0.0.1 跑通完整的 TCP 客户端-服务端回显通信",
+      "goal": "后台线程启动本地 TCP 监听服务端（bind/listen/accept/recv/sendall），主线程发起连接发消息并核对原样回显。",
       "result": {
-        "summary": "收到 PONG。",
+        "summary": "TCP 服务端与客户端在本地自动分配端口上完成可靠握手、双向收发与干净关闭。",
         "sample": "PONG"
       },
       "setup": {
@@ -416,18 +398,15 @@
       "run": "python examples/tcp_echo_localhost.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "bind/listen/accept",
-          "text": "标准阻塞套接字。"
-        }
+        "这段 20 来行代码浓缩了整个互联网 TCP 编程的骨架：服务端按 socket -> setsockopt -> bind -> listen -> accept 五步接单，客户端 connect 连上去，双方用 sendall/recv 读写字节流。",
+        "示例把服务端放进后台线程并绑端口 0，主线程直接连 srv.getsockname()，零端口冲突、毫秒级自给自足跑通完整双向通信。",
+        "使用 with socket.socket(...) as s: 上下文管理器能确保哪怕中间报错也能立刻关闭套接字释放文件描述符。"
       ],
       "modify": [
-        {
-          "change": "端口",
-          "how": "0 表示临时端口"
-        }
+        "真实 TCP 是“字节流”而不是“消息包”（一次 sendall 发 100 字节，对方 recv 可能分两次收到 40+60 字节），正式协议里务必约定消息边界（例如末尾加 \\n 换行符或开头加 4 字节长度头）。",
+        "要同时服务成百上千个并发客户端时，别给每个连接起一个线程，改用标准库 asyncio.start_server() 或 selectors 多路复用。"
       ],
-      "limits": "仅演示 localhost。",
+      "limits": "示例里的单次 recv(1024) 仅适用于极短消息演示；在真实公网环境里绝不能假设一次 recv() 就能收全整条大消息，必须循环读取直到收齐协议结束符或长度。",
       "refs": [
         "py-socket"
       ],
@@ -449,10 +428,10 @@
       "domain": "udp",
       "group": "echo",
       "level": "basic",
-      "title": "UDP 本地回显",
-      "goal": "UDP server/client 交换。",
+      "title": "用 SOCK_DGRAM 在本机跑通无连接的 UDP 数据报收发",
+      "goal": "创建 UDP 套接字（SOCK_DGRAM），不经历三次握手直接用 sendto() 发包、recvfrom() 收包并沿原地址回传。",
       "result": {
-        "summary": "收到数据。",
+        "summary": "UDP 客户端与服务端成功通过 sendto/recvfrom 完成数据报往返，确认消息完整回显。",
         "sample": "udp-ok"
       },
       "setup": {
@@ -467,18 +446,15 @@
       "run": "python examples/udp_echo_localhost.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "SOCK_DGRAM",
-          "text": "无连接。"
-        }
+        "相比 TCP（SOCK_STREAM），UDP（SOCK_DGRAM）是面向“独立数据报”的无连接协议：不需要 listen() 和 accept()，谁想发直接往目标 (ip, port) 调 sendto() 就行。",
+        "服务端调用 data, addr = srv.recvfrom(4096) 会同时拿到数据包内容和发件人的 (ip, port) 地址，直接再 srv.sendto(data, addr) 就能原路回复。",
+        "DNS 查询、实时音视频推流、在线游戏状态同步和轻量监控埋点（StatsD）都偏爱 UDP 的零握手极低延迟。"
       ],
       "modify": [
-        {
-          "change": "载荷",
-          "how": "改 bytes"
-        }
+        "记得给客户端 UDP 套接字加上 cli.settimeout(1.0)，因为 UDP 不保证对方一定收到或回复，不设超时一旦丢包就会永远卡在 recvfrom()。",
+        "单条 UDP 数据报大小尽量控制在 1200～1400 字节以内（小于常见网络 MTU 1500），避免被路由器分片导致高丢包率。"
       ],
-      "limits": "丢包本例忽略。",
+      "limits": "UDP 不保证送达、不保证顺序也不做拥塞控制，跨公网传输时可能丢包或乱序；需要可靠送达的数据（文件、交易、网页）应选 TCP。",
       "refs": [
         "py-socket"
       ],

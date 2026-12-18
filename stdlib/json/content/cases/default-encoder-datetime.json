@@ -3,10 +3,10 @@
   "domain": "custom",
   "group": "encode",
   "level": "standard",
-  "title": "default=：编码 datetime 与 set",
-  "goal": "自定义 default 把 datetime→isoformat、set→sorted list。",
+  "title": "把 datetime 日期和 set 集合也能存进 JSON（不报 TypeError）",
+  "goal": "Python 原生 `json.dumps` 只认字典、列表、字符串、数字等基础类型，一旦字典里混了时间对象（`datetime`）或集合（`set`）就会直接报错。本案例教你用 `default=` 回调函数，遇到不认识的类型时自动转换成 JSON 支持的格式。",
   "result": {
-    "summary": "可 loads 回字典。",
+    "summary": "把包含 UTC 时间和标签集合的字典成功转成 JSON 字符串，并能无损读回字典。",
     "sample": "{\"ts\": \"2026-12-14T...\"}\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "default",
-      "text": "dumps 遇到未知类型时回调；仍失败则 TypeError。"
+      "target": "default= 兜底转换函数",
+      "text": "`json.dumps` 只有在遇到自己搞不定的类型时才会调用 `default(o)`，你可以在这里按类型定义转换规则，而不需要改动原始数据结构。"
+    },
+    {
+      "target": "datetime → isoformat()，set → sorted(o)",
+      "text": "时间转成国际标准的 ISO 8601 字符串（如 `2026-12-14T00:00:00+00:00`），集合转成排好序的列表，既合法又保证了输出顺序稳定。"
+    },
+    {
+      "target": "末尾保留 raise TypeError(type(o))",
+      "text": "对真正没预料到的未知类型继续报错，避免静默转换成奇怪的字符串掩盖 Bug。"
     }
   ],
   "modify": [
     {
-      "change": "编码 Path",
-      "how": "isinstance(o, Path): return str(o)。"
+      "change": "同时支持 `pathlib.Path` 路径和 `Decimal` 金额",
+      "how": "在 `default(o)` 里追加 `if isinstance(o, Path): return str(o)` 和 `if isinstance(o, Decimal): return float(o)`（高精度金额建议用 `str(o)`）。"
+    },
+    {
+      "change": "只是临时打印调试，不想写完整转换函数",
+      "how": "可以直接传 `json.dumps(obj, default=str, ensure_ascii=False)`，把所有不认识的对象粗略转成字符串查看。"
     }
   ],
-  "limits": "与 JSONEncoder 子类二选一即可。",
+  "limits": "`default=` 只负责“存进去”，读回来时 `ts` 仍是字符串、`tags` 仍是列表；如果希望读回来自动变回 `datetime` 对象，需要配合读取侧解析或使用 Pydantic。",
   "refs": [
     "py-json"
   ],

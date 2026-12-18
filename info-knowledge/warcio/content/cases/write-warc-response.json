@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "response",
   "level": "basic",
-  "title": "写入一条 WARC response 记录",
-  "goal": "用 WARCWriter 创建带 HTTP 头的 response 记录并写入缓冲。",
+  "title": "把抓取到的 HTTP 状态行、响应头和网页正文写成 WARC response 记录",
+  "goal": "用 StatusAndHeaders 封装 HTTP 200 响应头，搭配 WARCWriter.create_warc_record(..., 'response') 写出一条标准网页快照记录。",
   "result": {
-    "summary": "缓冲中含 WARC/1.0 与目标 URI。",
+    "summary": "成功生成符合 ISO 28500 标准的 WARC response 记录，自动补齐了记录 ID、时间戳与内容摘要。",
     "sample": "has_warc=True\nuri_ok=True\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/write_warc_response.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "WARCWriter.create_warc_record",
-      "text": "构造指定类型记录。"
-    },
-    {
-      "target": "StatusAndHeaders",
-      "text": "封装 HTTP 状态行与头部。"
-    }
+    "StatusAndHeaders('200 OK', headers_list, protocol='HTTP/1.1') 负责把网页服务器返回的 HTTP 状态与响应头规范拼装好。",
+    "writer.create_warc_record(uri, 'response', payload=BytesIO(body), http_headers=...) 会自动计算 Content-Length、SHA-1 内容摘要和随机 UUID 的 WARC-Record-ID，再由 writer.write_record() 落盘。",
+    "把爬虫抓到的原始页面顺手存一份 WARC，以后解析规则改版时随时可以离线重跑，不用再重新去骚扰目标网站。"
   ],
   "modify": [
-    {
-      "change": "gzip=True",
-      "how": "写 gzip 容器 WARC。"
-    }
+    "结合 requests/httpx 抓取时，把 resp.status_code、list(resp.headers.items()) 和 resp.content 原封不动喂给 StatusAndHeaders 与 create_warc_record，几行代码就搭出自己的网页时光机。",
+    "传入 warc_headers_dict={'WARC-IP-Address': '93.184.216.34'} 记录抓取当时的服务器 IP，满足合规存档需求。"
   ],
-  "limits": "本例写内存缓冲；生产写文件对象。",
+  "limits": "传入 payload 的流必须处于起始位置（必要时先 seek(0)），且如果传入的 http_headers 已经声明了错误的长度或分块传输编码，可能导致下游工具解析异常。",
   "refs": [
     "warcio-docs"
   ],

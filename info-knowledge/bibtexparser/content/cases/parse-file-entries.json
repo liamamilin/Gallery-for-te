@@ -3,10 +3,10 @@
   "domain": "parse",
   "group": "file",
   "level": "basic",
-  "title": "parse_file 从 .bib 文件加载书目",
-  "goal": "写入临时 .bib 后用 parse_file 读取全部条目键。",
+  "title": "用 parse_file() 直接读取本地 .bib 文献文件",
+  "goal": "把本地 .bib 文件路径传给 bibtexparser.parse_file()，一次性解析全部文献条目并校验总数与类型。",
   "result": {
-    "summary": "读出两个 key。",
+    "summary": "成功从本地 .bib 文件读取并解析出全部 @article 和 @book 文献条目。",
     "sample": "keys=['a', 'b']\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/parse_file_entries.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "parse_file",
-      "text": "按路径解析 BibTeX 文件。"
-    }
+    "parse_file(path) 是处理本地文献库最直接的入口，支持传入 pathlib.Path 或路径字符串，底层默认以 UTF-8 编码读取。",
+    "解析结果是一个 Library 对象，里面不仅有正常解析出的 .entries，还把文件里的注释、@string 宏定义和解析失败块（.failed_blocks）分门别类收好。",
+    "检查 len(lib.failed_blocks) == 0 是验证一份大型 .bib 文件有没有语法坏块的绝佳方法。"
   ],
   "modify": [
-    {
-      "change": "指定编码",
-      "how": "按库文档传 encoding 参数（若支持）。"
-    }
+    "遇到从旧系统导出的 GBK/Latin-1 编码 .bib 文件时，先用 Path.read_text(encoding='latin-1') 读进字符串再喂给 parse_string()。",
+    "把这段逻辑做成 Git 提交前检查钩子（pre-commit），每次改完 refs.bib 自动查一次有没有语法坏块或重复键。"
   ],
-  "limits": "巨型 .bib 注意内存。",
+  "limits": "本示例基于 bibtexparser v2 API（parse_file / parse_string / Library）；如果你安装的是老版本 1.x（bibtexparser.load），接口名称完全不同，安装时请注意版本号。",
   "refs": [
     "bib-docs"
   ],

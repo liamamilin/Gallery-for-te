@@ -3,10 +3,10 @@
   "domain": "train",
   "group": "gather",
   "level": "basic",
-  "title": "gather：汇总张量（单进程即原样）",
-  "goal": "acc.gather 预测张量，形状保持。",
+  "title": "用 acc.gather 汇总各进程预测张量用于统一算指标",
+  "goal": "调用 acc.gather 收集本地张量，演示在评估阶段如何把分散在不同显卡上的预测结果拼成完整张量再算准确率。",
   "result": {
-    "summary": "gather 后 shape 不变（单进程）。",
+    "summary": "在单进程下成功返回形状保持为 [4] 的张量；多卡环境下则自动拼接所有卡的批次结果。",
     "sample": "torch.Size([4])\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/gather_for_metrics.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "gather",
-      "text": "多进程拼接各卡张量；单进程返回自身。"
-    }
+    "在多卡评估时，验证集会被拆到每张卡上各算一部分，如果只在本地算准确率，每张卡看到的都不是完整验证集。",
+    "调用 g = acc.gather(t) 会把所有进程上的张量 t 收集并沿第 0 维拼成一份全局完整张量，方便统一计算精准的评估指标。",
+    "单进程运行时 gather 会原样返回，因此同一套评估代码无需为单机和集群写两套分支。"
   ],
   "modify": [
-    {
-      "change": "gather_for_metrics",
-      "how": "处理不等长末 batch。"
-    }
+    "评估验证集样本数不能被卡数整除时，改用 acc.gather_for_metrics((preds, labels))：它会自动剔除分布式采样器为凑齐整除而重复补出来的尾部样本，防止评估指标虚高或偏移。",
+    "在 gather 之前如果各张卡上的序列长度不同，先用 acc.pad_across_processes(t, dim=1, pad_index=pad_id) 拉齐维度再汇总。"
   ],
-  "limits": "多进程才体现拼接。",
+  "limits": "单进程运行时输出形状与输入完全相同，只有在多进程/多卡环境下才会看到第 0 维按进程数成倍拼接；另外传入 gather 的张量在各卡上除第 0 维外其余维度必须一致。",
   "refs": [
     "acc"
   ],

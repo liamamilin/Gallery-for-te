@@ -3,15 +3,17 @@
   "domain": "client-setup",
   "group": "openai-env",
   "level": "basic",
-  "title": "用 OPENAI_API_KEY / BASE / MODEL 接任意 OpenAI 兼容网关",
-  "goal": "按环境变量约定组装 OpenAI(...) 再 from_openai；无 Key 时明确降级 Mock，有 Key 时指向兼容 Chat Completions 端点。",
+  "title": "用三件套环境变量把 Instructor 接到任意 OpenAI 兼容网关",
+  "goal": "国内开发经常用 DeepSeek、硅基流动、OneAPI、Ollama 或公司自建代理，不想把密钥和地址写死在代码里。按 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL` 三个通用环境变量组装客户端再交给 `from_openai`，一套代码就能在各大平台间无缝切换。",
   "result": {
-    "summary": "打印三件套探测结果；抽出 Contact(韩梅梅, han@example.com)；请求 model 字段等于 OPENAI_MODEL（默认 gpt-4o-mini）。",
+    "summary": "探测三件套环境变量，成功抽取 `Contact(name='韩梅梅', email='han@example.com')`，请求中的 `model` 字段严格等于 `OPENAI_MODEL`（默认 `gpt-4o-mini`）。",
     "sample": "环境探测:\n  OPENAI_API_KEY  : 未设置 → Mock\n  OPENAI_API_BASE : (默认官方/SDK 内置)\n  OPENAI_MODEL    : gpt-4o-mini\n结果: {'name': '韩梅梅', 'email': 'han@example.com'}\n实际请求 model 字段: gpt-4o-mini\nOK: 客户端按环境变量组装；无 Key 时降级 Mock，有 Key 时指向兼容网关"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install instructor openai pydantic"],
+    "install": [
+      "pip install instructor openai pydantic"
+    ],
     "env": [
       "OPENAI_API_KEY：真实模式必填",
       "OPENAI_API_BASE 或 OPENAI_BASE_URL：兼容网关根路径，如 https://api.openai.com/v1",
@@ -19,41 +21,58 @@
     ],
     "files": []
   },
-  "packages": ["instructor", "openai", "pydantic"],
+  "packages": [
+    "instructor",
+    "openai",
+    "pydantic"
+  ],
   "run": "python examples/openai_compatible_env.py",
   "input": "脚本内置联系人短句；网关与模型完全由环境变量决定。",
   "explain": [
     {
-      "target": "OPENAI_API_BASE / OPENAI_BASE_URL",
-      "text": "二者任一即可；传入 OpenAI(base_url=...)。为 None 时 SDK 使用默认官方地址。"
+      "target": "OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL 约定",
+      "text": "几乎所有兼容 OpenAI 协议的网关和本地服务都只需改 `base_url` 和 `model` 就能接入；用环境变量注入既安全（不进 Git），又方便在开发/生产环境间切换。"
     },
     {
-      "target": "OPENAI_MODEL",
-      "text": "只是 create(model=...) 的字符串；兼容网关常要求自己的模型 id（如本地部署名）。"
+      "target": "先组装原生 OpenAI(...)，再套 instructor.from_openai(...)",
+      "text": "超时设置、代理、自定义请求头、网关地址全在原生 `OpenAI(...)` 里配好，Instructor 会原封不动继承这些传输配置。"
     },
     {
-      "target": "USE_MOCK = not API_KEY",
-      "text": "本 Gallery 的统一约定：没 Key 不假装连外网，改走 MockTransport，并在输出标明。"
+      "target": "无 Key 时明确降级为本地 Mock",
+      "text": "案例脚本检查到未配置密钥时会自动走本地 Mock 响应，保证教学和 CI 离线也能跑通，同时清楚打印当前模式避免误以为连上了真服务。"
     }
   ],
   "modify": [
     {
-      "change": "接本地 vLLM / 代理",
-      "how": "export OPENAI_API_BASE=http://127.0.0.1:8000/v1 OPENAI_API_KEY=dummy OPENAI_MODEL=your-model"
+      "change": "一键切换到本地 Ollama 或 DeepSeek 接口",
+      "how": "终端执行 `export OPENAI_BASE_URL=http://localhost:11434/v1 OPENAI_API_KEY=ollama OPENAI_MODEL=qwen2.5:7b` 再运行，一行代码都不用改。"
     },
     {
-      "change": "改用 from_provider",
-      "how": "新版文档推荐 instructor.from_provider(\"openai/...\")；接自定义 base_url 时 from_openai 更直观。"
+      "change": "遇到某些只支持 JSON 模式的兼容网关时指定 Mode",
+      "how": "把 `instructor.from_openai(raw)` 改成 `instructor.from_openai(raw, mode=instructor.Mode.JSON)`。"
     }
   ],
-  "limits": "「兼容」只保证 Chat Completions 形态接近；tool calling / json_object / 流式细节因网关而异，需实测。",
-  "refs": ["instructor-openai", "instructor-quickstart", "instructor-home"],
-  "tags": ["OPENAI_API_KEY", "OPENAI_API_BASE", "OPENAI_MODEL", "兼容网关", "环境变量"],
+  "limits": "各家厂商号称的“OpenAI 兼容”通常只保证基础对话接口形态一致；对 Function Calling（`tools`）、`json_object` 和流式结构化的支持细节差异很大，切新网关后务必跑一遍实测。",
+  "refs": [
+    "instructor-openai",
+    "instructor-quickstart",
+    "instructor-home"
+  ],
+  "tags": [
+    "OPENAI_API_KEY",
+    "OPENAI_API_BASE",
+    "OPENAI_MODEL",
+    "兼容网关",
+    "环境变量"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "partial",
     "note": "2026-12-14 无 API Key，验证了环境探测与 Mock 组装路径；未连接真实外部网关。",
     "evidence": "reports/logs/openai_compatible_env.log"
   },
-  "related": ["extract-basic-user-info", "mode-json-vs-tools"]
+  "related": [
+    "extract-basic-user-info",
+    "mode-json-vs-tools"
+  ]
 }

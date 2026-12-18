@@ -3,10 +3,10 @@
   "domain": "pipe",
   "group": "feat",
   "level": "basic",
-  "title": "本地小模型 feature 前向（无 Hub）",
-  "goal": "用 Config 小 Bert 做 mean pooling 句向量，不走下载。",
+  "title": "不用下载模型，手工用平均池化提取句子向量",
+  "goal": "离线搭建微型 BertModel，拿到每个词的隐藏向量后结合 attention_mask 做加权平均池化（Mean Pooling），把变长句子压缩成固定维度的单条句向量。",
   "result": {
-    "summary": "向量维数=hidden。",
+    "summary": "成功提取出形状为 [1, 32] 的定长句子向量，向量维度与模型 hidden_size=32 一致。",
     "sample": "dim=32\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/pipeline_feature_extraction.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "句向量",
-      "text": "用 last_hidden_state 平均池化模拟 feature-extraction。"
-    }
+    "用 BertConfig(hidden_size=32, ...) 构建小模型并调用 .eval()，在 torch.no_grad() 下把输入编号和全 1 的 attention_mask 传入，得到形状 [1, 6, 32] 的逐词隐藏状态 h。",
+    "核心公式 (h * mask.unsqueeze(-1)).sum(1) / mask.sum(1, keepdim=True) 实现了掩码平均池化：先用 mask 把补齐位置的向量乘 0 消掉，再按真实词数求平均，避免空白补齐位拉偏句向量。",
+    "最终输出形状为 [1, 32]：无论输入句子有 6 个词还是 60 个词，都能变成同样长度的 32 维向量，方便后续算余弦相似度或存入向量数据库。"
   ],
   "modify": [
-    {
-      "change": "CLS 向量",
-      "how": "取 [:,0,:]。"
-    }
+    "在得到 emb 后加上 torch.nn.functional.normalize(emb, p=2, dim=-1) 做 L2 归一化，之后直接用矩阵点积就能算出句子间的余弦相似度。",
+    "把随机初始化的 BertModel 换成预训练好的中文/多语言编码模型（如 BGE 或 MiniLM），即可用于真实的语义检索任务。"
   ],
-  "limits": "非 sentence-transformers 训练空间。",
+  "limits": "随机权重得到的向量没有语义区分度；此外不同检索模型推荐的池化方式不同（有的取 [CLS] 位置，有的取 Mean Pooling），落地时需遵循对应模型的官方文档。",
   "refs": [
     "hf"
   ],

@@ -3,10 +3,10 @@
   "domain": "ocr-api",
   "group": "lang",
   "level": "basic",
-  "title": "分析 get_languages 语言包查询 API",
-  "goal": "确认 get_languages 签名；在无二进制时捕获异常而不伪造语言列表。",
+  "title": "检查 get_languages 接口，了解如何查询本机已安装的 OCR 语言包",
+  "goal": "通过 inspect 检查 pytesseract.get_languages() 的函数签名与可调用性，明确多语言识别前如何核对语言包清单。",
   "result": {
-    "summary": "API 存在；无二进制则记录错误类型。",
+    "summary": "确认 get_languages 接口签名就绪，在有二进制环境时可返回如 ['eng', 'chi_sim'] 的语言列表。",
     "sample": "callable=True\nparams=['config']\nstatus=no_binary\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/get_languages_api.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_languages",
-      "text": "查询 tesseract 已安装的 traineddata 语言码。"
-    }
+    "Tesseract 默认安装往往只带英文语言包（eng）；直接传 lang='chi_sim' 识别中文如果没有对应 traineddata 文件会直接报错。",
+    "pytesseract.get_languages(config='') 会查询系统 tessdata 目录并返回所有可用语言代码列表（如 eng、chi_sim、jpn）。",
+    "做中英混排文档识别时，语言参数支持用加号拼接，如 lang='chi_sim+eng'。"
   ],
   "modify": [
-    {
-      "change": "指定 config",
-      "how": "部分版本支持向底层传参。"
-    }
+    "在真实 OCR 任务启动前写一行断言：assert 'chi_sim' in pytesseract.get_languages(), '请先安装 tesseract-lang 中文包'。",
+    "如果你把自定义下载的高精度 tessdata_best 放在项目目录里，通过 config='--tessdata-dir /path/to/tessdata' 传给 get_languages 和 OCR 函数即可。"
   ],
-  "limits": "语言列表来自本机 tessdata，不可在无二进制时捏造。",
+  "limits": "get_languages 需要调用底层 tesseract --list-langs 命令；在未安装 tesseract 二进制的机器上调用会抛出 TesseractNotFoundError。",
   "refs": [
     "pytess-pypi"
   ],

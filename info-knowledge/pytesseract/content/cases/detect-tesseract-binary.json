@@ -3,10 +3,10 @@
   "domain": "setup",
   "group": "binary",
   "level": "basic",
-  "title": "检测 tesseract 二进制是否可用",
-  "goal": "调用 get_tesseract_version；缺失时捕获 TesseractNotFoundError 并给出安装提示。",
+  "title": "安全检测本机是否安装了系统级 tesseract 二进制程序",
+  "goal": "调用 pytesseract.get_tesseract_version() 探测底层引擎版本，并在缺失时诚实捕获异常而不伪造识别成功。",
   "result": {
-    "summary": "明确报告二进制缺失（形式验证环境）。",
+    "summary": "准确报告了当前环境是否检测到 tesseract 二进制及其版本号（未安装时给出明确提示）。",
     "sample": "status=missing\nerror_type=TesseractNotFoundError\nPASS"
   },
   "setup": {
@@ -24,22 +24,15 @@
   "run": "python examples/detect_tesseract_binary.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_tesseract_version()",
-      "text": "探测 PATH / tesseract_cmd 指向的二进制。"
-    },
-    {
-      "target": "TesseractNotFoundError",
-      "text": "找不到可执行文件时抛出。"
-    }
+    "pip install pytesseract 只装了一个轻量的 Python 胶水包，真正的文字识别工作是由系统里单独安装的 tesseract 可执行程序完成的。",
+    "在脚本启动前先包一层 try/except 调 pytesseract.get_tesseract_version()，如果抛出 TesseractNotFoundError 就能立刻给用户明确的安装指引（如 brew install tesseract 或 apt install tesseract-ocr）。",
+    "这种诚实探测机制在容器部署和跨机器交付时能省去大量排查时间。"
   ],
   "modify": [
-    {
-      "change": "自定义路径",
-      "how": "设置 pytesseract.pytesseract.tesseract_cmd。"
-    }
+    "如果检测到系统未装 tesseract，可以引导用户安装，或者自动降级切换到纯 Python/ONNX 的离线 OCR 引擎（如 RapidOCR）。",
+    "在 CI 健康检查接口里把 get_tesseract_version() 和 get_languages() 一起上报，确保线上容器语言包齐全。"
   ],
-  "limits": "仅检测可用性，不执行 OCR。",
+  "limits": "仅检测到 tesseract 二进制存在还不代表装好了中文语言包（chi_sim / chi_tra），中文识别前还需核对 get_languages()。",
   "refs": [
     "pytess-pypi"
   ],

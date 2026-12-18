@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "compact",
   "level": "basic",
-  "title": "sort_keys + separators：稳定缓存键",
-  "goal": "生成无空格且键排序的紧凑 JSON。",
+  "title": "固定键排序并去掉多余空格：生成可做缓存键或哈希的“唯一标准 JSON”",
+  "goal": "在 Python 里 `{\"b\": 2, \"a\": 1}` 和 `{\"a\": 1, \"b\": 2}` 逻辑上完全一样，但直接转成字符串却不相等——拿它做缓存键（Cache Key）或算 MD5/SHA256 签名就会命中失败。本案例用 `sort_keys=True` 和 `separators=(',', ':')` 生成紧凑且永远一致的标准串。",
   "result": {
-    "summary": "得到 {\"a\":1,\"b\":2}。",
+    "summary": "无论原字典键顺序如何，都稳定输出无多余空格的 `{\"a\":1,\"b\":2}`。",
     "sample": "{\"a\":1,\"b\":2}\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "separators",
-      "text": "(',', ':') 去掉空白，适合签名/缓存。"
+      "target": "sort_keys=True（按键名字母表排序）",
+      "text": "递归把所有层级的字典键按字母顺序排好，彻底消除键插入顺序不同带来的字符串差异。"
+    },
+    {
+      "target": "separators=(',', ':')（去掉冒号和逗号后的默认空格）",
+      "text": "`json.dumps` 默认会在逗号和冒号后各加一个空格（`(', ', ': ')`）；改成无空格分隔符后体积更小，也和多数语言的标准紧凑格式一致。"
+    },
+    {
+      "target": "适合做缓存键、去重指纹与接口签名",
+      "text": "把这样生成的字符串再做一次 `hashlib.sha256(...)`，就能稳定地给任意复杂请求参数生成唯一指纹。"
     }
   ],
   "modify": [
     {
-      "change": "保留空格",
-      "how": "去掉 separators 参数。"
+      "change": "直接算出这条参数的 SHA-256 缓存键",
+      "how": "引入 `hashlib`，接一句 `key = hashlib.sha256(s.encode('utf-8')).hexdigest()`。"
+    },
+    {
+      "change": "里面包含中文时也保持紧凑可读",
+      "how": "再叠加一个参数 `ensure_ascii=False`。"
     }
   ],
-  "limits": "键类型必须是 str。",
+  "limits": "`sort_keys=True` 要求字典的键全部是可比较的类型（JSON 规范本身也要求键为字符串）；另外注意列表（`list`）里的元素顺序不会被排序，如果列表顺序不影响语义，需在序列化前手动 `sorted()`。",
   "refs": [
     "py-json"
   ],

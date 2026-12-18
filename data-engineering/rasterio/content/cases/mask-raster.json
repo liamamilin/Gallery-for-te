@@ -3,10 +3,10 @@
   "domain": "geo",
   "group": "mask",
   "level": "advanced",
-  "title": "mask 用几何裁剪栅格",
-  "goal": "多边形 mask 后得到裁剪数组。",
+  "title": "用矢量多边形（mask）从栅格中精准裁出目标区域",
+  "goal": "用 Shapely 构造 [1,3]×[1,3] 的矩形多边形，调用 rasterio.mask.mask(..., crop=True) 从 8×8 影像中裁出对应子块。",
   "result": {
-    "summary": "裁剪数组非空。",
+    "summary": "成功按多边形范围裁出非空栅格数组，范围外的像元全部剔除。",
     "sample": "masked"
   },
   "setup": {
@@ -26,18 +26,15 @@
   "run": "python examples/mask_raster.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "mask.mask",
-      "text": "几何裁剪/掩膜。"
-    }
+    "rasterio.mask.mask(ds, [mapping(box(1, 1, 3, 3))], crop=True) 实现了“按行政区划/农田边界切遥感图”的标准流程。",
+    "shapely.geometry.mapping(...) 把 Shapely 几何对象转换成 GeoJSON 字典格式供 Rasterio 识别；crop=True 会把裁完后多余的外围空白行列一并切紧，并返回更新后的新 transform。",
+    "断言裁剪结果数组 out.size > 0，确认几何与栅格有重叠且成功提取了区域像素。"
   ],
   "modify": [
-    {
-      "change": "crop",
-      "how": "crop=True。"
-    }
+    "把 crop=True 后的第二个返回值 out_transform 填回新 profile（同时更新 height=out.shape[1], width=out.shape[2]），即可把裁剪结果保存成新的小 GeoTIFF。",
+    "传入 all_touched=True，只要像素格哪怕只擦到多边形边缘就纳入保留（默认只保留像素中心点落入多边形内的像元）。"
   ],
-  "limits": "几何须同 CRS。",
+  "limits": "传入的矢量多边形必须与栅格处于完全相同的坐标系（CRS），若不一致会报“输入几何与栅格不相交”的 ValueError；此外多边形完全落在影像外也会报错。",
   "refs": [
     "rio"
   ],

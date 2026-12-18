@@ -3,10 +3,10 @@
   "domain": "vision",
   "group": "image",
   "level": "basic",
-  "title": "本地 PNG base64 视觉问答",
-  "goal": "1×1 PNG + 文本。",
+  "title": "把本地图片转成 Base64 发给 Claude，实现看图问答",
+  "goal": "想让 Claude 帮你看懂报错截图、图表或设计稿，就需要把本地图片作为图像内容块塞进消息里。本案例读取一张 1×1 的 PNG 示例图，按 Anthropic 的要求编码为 Base64 并配合文字提问发送。",
   "result": {
-    "summary": "返回文本。",
+    "summary": "成功发送图文混合消息并拿到模型的文字回复。",
     "sample": "text 非空"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "image content block",
-      "text": "base64 source。"
+      "target": "image 内容块",
+      "text": "在 `messages` 的 `content` 列表里放入 `type='image'` 的字典，与 `type='text'` 的问题并排传给模型。"
+    },
+    {
+      "target": "source={'type': 'base64', ...}",
+      "text": "Anthropic 要求把图片字节先做 Base64 文本编码，并显式标明 `media_type`（如 `image/png`）。"
+    },
+    {
+      "target": "多图同传能力",
+      "text": "因为 `content` 是列表结构，你可以在同一条消息里放多张图片，让模型对比两张截图的差异。"
     }
   ],
   "modify": [
     {
-      "change": "jpeg",
-      "how": "media_type=image/jpeg"
+      "change": "改为发送 JPG 或 WebP 图片",
+      "how": "把 `media_type` 改成 `image/jpeg` 或 `image/webp`，并读取对应图片文件的二进制字节。"
+    },
+    {
+      "change": "把图片放前面、问题放后面",
+      "how": "Anthropic 官方推荐在图文问答时把图片块放在文字问题前面，效果通常更稳。"
     }
   ],
-  "limits": "真实需视觉模型权限。",
+  "limits": "真实识别需要支持视觉的 Claude 模型权限，且单张图片有体积与像素上限，超大图发前应先压缩。",
   "refs": [
     "anthropic-messages"
   ],

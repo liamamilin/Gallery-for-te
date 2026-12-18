@@ -3,10 +3,10 @@
   "domain": "read",
   "group": "extract",
   "level": "basic",
-  "title": "extract 单个成员",
-  "goal": "解压到 fixtures/extract_out。",
+  "title": "不解压全包，用 extract() 只把你要的那一个文件精准解出来",
+  "goal": "调用 zf.extract(member_name, path=target_dir) 从包含多个文件的压缩包里只解压指定的单个成员并校验内容。",
   "result": {
-    "summary": "文件存在。",
+    "summary": "精准提取了目标单个文件到指定目录，压缩包内其余无关成员未被解压。",
     "sample": "out/hi.txt"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/extract_one_member.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "extract",
-      "text": "可指定路径。"
-    }
+    "面对几 GB 的备份包或数据集包，你往往只需要里面某一个 config.json 或 report.csv；zf.extract('target.txt', path=out_dir) 能直接跳到该成员偏移处秒速解出。",
+    "如果连落地硬盘都不需要、只想直接在内存里读内容，直接调 zf.read('target.txt').decode('utf-8')（或 with zf.open('target.txt') as f: 流式读取）甚至更干脆。",
+    "相比 extractall() 一股脑全铺出来，按需单文件提取既省磁盘又省时间。"
   ],
   "modify": [
-    {
-      "change": "extractall",
-      "how": "解压全部"
-    }
+    "只读取大压缩包里的某个 CSV 喂给 pandas 时，直接写 with zf.open('data.csv') as f: df = pd.read_csv(f)，全程零临时文件落盘。",
+    "解压来自外部不可信用户的压缩包时，务必先校验成员名不含 '..' 且解压后的目标路径 .resolve().is_relative_to(out_dir.resolve())，防范 Zip Slip 路径穿越攻击。"
   ],
-  "limits": "校验目标在目录内。",
+  "limits": "解压带有加密密码的 ZIP 文件需要传入 pwd=b'password'，且标准库 zipfile 只支持传统弱加密 ZipCrypto，不支持现代 AES-256 加密 ZIP（需用第三方包 pyzipper）。",
   "refs": [
     "py-zipfile"
   ],

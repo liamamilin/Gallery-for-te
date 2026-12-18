@@ -3,10 +3,10 @@
   "domain": "scenarios",
   "group": "llm",
   "level": "standard",
-  "title": "模拟 LLM 抖动：429→超时→503 后成功，带 jitter 指数退避",
-  "goal": "用 FakeLLM 脚本化地抛出限流/超时/不可用，再成功；用 wait_random_exponential 退避；400 类错误不重试；持续限流则 6 次后原样抛出。",
+  "title": "模拟大模型 API 限流与超时：429 → 超时 → 503 抖动退避，400 错立刻停",
+  "goal": "调大模型 API 是线上最容易遇到随机限流（429）、超时和服务不可用（503）的场景。本案例用本地 `FakeLLM` 还原这套典型组合拳：可恢复故障用带随机抖动的指数退避救回，请求格式错（400）绝不重试，持续限流 6 次后原样抛出。",
   "result": {
-    "summary": "FakeLLM 第 4 次调用返回回答；退避秒数每次不超过当次窗口（1、2、4）；BadRequest 只调用 1 次；持续 429 时调用 6 次后抛 RateLimitError。",
+    "summary": "`FakeLLM` 第 4 次调用成功返回回答，退避秒数严格落在当次抖动窗口（1、2、4）内；`BadRequest` 只调用 1 次即抛出；持续 429 调用 6 次后原样抛出 `RateLimitError`。",
     "sample": "== 429 -> 超时 -> 503 -> 成功 ==\n回答: 你好，这是模型回答。 | 调用次数: 4\n退避秒数(含 jitter): [0.639, 0.05, 1.1]\n== 400 参数错误：不重试 ==\n立即抛出: prompt too long | 调用次数: 1\n== 一直限流：6 次后放弃，原样抛出 ==\n放弃，调用次数: 6\nPASS\n（random.seed(42) 固定抖动；具体秒数以实跑为准）"
   },
   "setup": {
@@ -24,33 +24,29 @@
   "input": "无；FakeLLM 脚本化异常序列，不访问任何真实模型。",
   "explain": [
     {
-      "target": "wait_random_exponential(multiplier=1, max=20)",
-      "text": "Full Jitter：每次在 [0, 指数窗口] 内随机等待，减轻多客户端同时重试的『惊群』。设计依据见 AWS 文章。"
+      "target": "wait_random_exponential(multiplier=1, max=30) 黄金大模型退避",
+      "text": "每次失败后在 `[0, min(multiplier * 2^(n-1), max)]` 区间内随机等一会儿（Full Jitter），既能快速退让避免继续撞限流墙，又能错开多并发请求。"
     },
     {
-      "target": "retry_if_exception_type(RETRYABLE)",
-      "text": "只对 429/503/超时重试；400 立即抛出，不浪费配额。"
+      "target": "精准白名单：(RateLimitError, APITimeoutError, ServiceUnavailableError)",
+      "text": "只重试这三类服务端临时抖动；像 `BadRequestError`（提示词超长、参数填错、密钥无效）立刻抛出，不白白多烧一次请求时间。"
     },
     {
-      "target": "random.seed(42)",
-      "text": "固定随机种子使输出可复现；生产不要固定。"
-    },
-    {
-      "target": "FakeLLM（模拟）",
-      "text": "这是本地模拟的客户端，不是任何真实 SDK。接入 openai 等 SDK 时只需把异常类换成 SDK 的 RateLimitError/APITimeoutError。"
+      "target": "stop_after_attempt(6) + reraise=True 兼顾韧性与可观测性",
+      "text": "给足 6 次抢救机会应对高峰期限流；如果连试 6 次依然过不去，原样抛出 `RateLimitError` 让业务层切换到备用模型或提示用户稍后再试。"
     }
   ],
   "modify": [
     {
-      "change": "接入真实 SDK",
-      "how": "把 FakeLLM.complete 换成 client.chat.completions.create(...)，retry 白名单换为 SDK 的限流/超时异常。注意 SDK 自身可能已内置重试，避免双重重试。"
+      "change": "直接套在真实 OpenAI / Anthropic SDK 上使用",
+      "how": "把白名单里的异常换成 `openai.RateLimitError, openai.APITimeoutError, openai.InternalServerError, openai.APIConnectionError`，其余代码几乎不用动。"
     },
     {
-      "change": "保留 jitter 且设下限",
-      "how": "wait_random_exponential(multiplier=1, min=0.5, max=30)。"
+      "change": "主模型重试 3 次全限流后，自动降级切到备用模型",
+      "how": "在外层 `try/except RateLimitError:` 里捕获耗尽后的异常，转而调用备用模型（如 `gpt-4o-mini` 或其他供应商）。"
     }
   ],
-  "limits": "LLM 为本地模拟，未调用任何真实 API；验证状态因此标记为 mock，仅证明 tenacity 策略逻辑。",
+  "limits": "本案例中的 `FakeLLM` 为本地模拟对象，未发起真实大模型网络请求（验证状态记为 `mock`），仅用来严格验证 Tenacity 的退避、白名单和止损逻辑本身正确。",
   "refs": [
     "tenacity-api",
     "aws-jitter",

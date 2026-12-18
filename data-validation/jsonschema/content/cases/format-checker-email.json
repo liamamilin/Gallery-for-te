@@ -3,44 +3,67 @@
   "domain": "formats-refs",
   "group": "format",
   "level": "basic",
-  "title": "FormatChecker：打开后才强制 format=email",
-  "goal": "对比未传 / 传入 FormatChecker 时，畸形邮箱字符串的不同行为。",
+  "title": "为什么写了 format: email 还是放行了乱填的邮箱？记得打开 FormatChecker！",
+  "goal": "这是 `jsonschema` 排名第一的新手大坑：Schema 里明明写了 `'format': 'email'`，结果传 `'not-an-email'` 居然校验通过了！因为规范里 `format` 默认只当“注释”不强制检查，必须显式传入 `format_checker=FormatChecker()` 才会真正生效。",
   "result": {
-    "summary": "无 checker 时 not-an-email 仍 is_valid；有 checker 时抛 format 错误；合法邮箱通过。",
+    "summary": "不传 `FormatChecker` 时 `'not-an-email'` 仍返回 `is_valid=True`；传入 `FormatChecker()` 后立刻抛出 `format` 错误，合法邮箱正常通过。",
     "sample": "== 无 FormatChecker：畸形 email 也会通过 ==\nbare.is_valid(not-an-email) = True\n== 有 FormatChecker：拒绝畸形 email ==\n捕获: 'not-an-email' is not a 'email'\n== 合法 email ==\n通过: {'email': 'user@example.com'}\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install jsonschema==4.26.0"],
+    "install": [
+      "pip install jsonschema==4.26.0"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["jsonschema"],
+  "packages": [
+    "jsonschema"
+  ],
   "run": "python examples/format_checker_email.py",
   "input": "无。",
   "explain": [
     {
-      "target": "format 默认不强制",
-      "text": "JSON Schema 规范把 format 标为注解性；python-jsonschema 需显式传入 format_checker=FormatChecker() 才会校验。"
+      "target": "为什么默认不校验 format？",
+      "text": "JSON Schema 2020-12 标准把 `format` 默认定义为“注解（annotation）”而非硬性断言，因此 `Draft202012Validator(schema)` 不传 `format_checker` 时会直接忽略所有 `format` 规则。"
     },
     {
-      "target": "FormatChecker()",
-      "text": "内置 email、uri、date、ipv4 等；具体集合见文档。自定义见 custom-format-checker。"
+      "target": "显式开启：format_checker=FormatChecker()",
+      "text": "构造 Validator 时传入 `FormatChecker()`（或 `Draft202012Validator.FORMAT_CHECKER`），就会对内置支持的 `email`、`ipv4`、`date-time` 等格式执行严格校验。"
+    },
+    {
+      "target": "部分内置 format 需要额外可选依赖",
+      "text": "像 `email` 基础检查自带可用，而 `uri`、`date-time`、`idn-email` 等更复杂的格式往往需要安装 `jsonschema[format]` 扩展包才会生效。"
     }
   ],
   "modify": [
     {
-      "change": "改成校验 date",
-      "how": "把 format 改为 date，实例用 2026-12-14 / 昨天 对比。"
+      "change": "把 `format_checker` 也顺手传给单次 `validate()` 函数",
+      "how": "写成 `validate(data, schema, format_checker=FormatChecker())` 即可生效。"
+    },
+    {
+      "change": "对邮箱做更严格的业务正则校验（比如只允许公司域名邮箱）",
+      "how": "在 Schema 字段里同时加上 `'pattern': r'^[^@\\s]+@company\\.com$'`，不依赖内置 `email` 的宽松检查。"
     }
   ],
-  "limits": "内置 email 检查不是完整 RFC 5322；严格业务规则请用自定义 format 或 pattern。",
-  "refs": ["jsonschema-format", "jsonschema-validate", "json-schema-org"],
-  "tags": ["FormatChecker", "email", "format"],
+  "limits": "内置 `email` 检查只是轻量级校验，并不是完整的 RFC 5322 邮箱规范；如果业务对邮箱、URL 或日期格式有极高要求，请配合 `pattern` 正则或自定义 `FormatChecker`。",
+  "refs": [
+    "jsonschema-format",
+    "jsonschema-validate",
+    "json-schema-org"
+  ],
+  "tags": [
+    "FormatChecker",
+    "email",
+    "format"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["custom-format-checker", "llm-tool-args-validate"]
+  "related": [
+    "custom-format-checker",
+    "llm-tool-args-validate"
+  ]
 }

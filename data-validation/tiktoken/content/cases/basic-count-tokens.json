@@ -3,10 +3,10 @@
   "domain": "budget",
   "group": "count",
   "level": "basic",
-  "title": "给任意文本数 token，并对用户输入安全计数",
-  "goal": "写一个 count_tokens(text, model)：按模型选编码、对含特殊 token 字样的用户文本也不报错，并看各类文本的字符/token 比。",
+  "title": "写一个线上可直接复用的 count_tokens()：安全计数还不怕用户输入特殊字符",
+  "goal": "给任意文本统计 Token 数是最常用的高频需求，但顺手写错一个参数就可能被用户输入里的特殊字符搞崩溃。本案例封装一个开箱即用的 `count_tokens(text, model)`，同时带你直观感受英文、中文、代码、JSON 的字符/Token 换算比例。",
   "result": {
-    "summary": "打印 6 类文本的字符数、UTF-8 字节数、token 数与字符/token；对含 <|endoftext|> 的文本，encode 报错而 encode_ordinary 计数为 16。",
+    "summary": "打印 6 类文本的字符数、UTF-8 字节数、Token 数与字符/Token 比；验证遇到含 `<|endoftext|>` 的文本时，普通 `encode` 报错而 `encode_ordinary` 安全计数为 `16`。",
     "sample": "英文短句 44 字符 10 tokens 4.40；中文短句 15 字符 16 tokens 0.94\nenc.encode 默认会拒绝： Encountered text corresponding to disallowed special token '<|endoftext|>'.\nencode_ordinary 计数 = 16"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "脚本内置 英文、中文、数字串、Python 代码、含特殊 token 字样的文本、空字符串。",
   "explain": [
     {
-      "target": "len(enc.encode_ordinary(text))",
-      "text": "计数的核心；encode_ordinary 不识别特殊 token，对不可信输入最安全。"
+      "target": "内部用 encode_ordinary 而不是 encode",
+      "text": "用户随便贴一段网页或报错日志进来，里面万一带有 `<|endoftext|>`，`encode()` 会直接抛 `ValueError`；`encode_ordinary()` 把它当普通字数完，线上零崩溃。"
     },
     {
-      "target": "encoding_for_model → KeyError → o200k_base",
-      "text": "未知模型兜底（工程选择）。"
+      "target": "不同语种的“字符/Token 比”差异很大",
+      "text": "英文通常 3.5～4 个字母才占 1 个 Token，而中文常常 0.6～1.5 个字就占 1 个 Token，纯 JSON/代码因符号多换算比也不同，不能一概用“字数除以 4”瞎估。"
     },
     {
-      "target": "字符/token 比",
-      "text": "英文约 4.4，中文在 o200k_base 下这段短文本仅 0.94；仅此样例，不是通用结论。"
+      "target": "模型名自动选编码 + 未知模型兜底",
+      "text": "把 `encoding_for_model` 和默认回退封装在函数内部，业务调用方只需要传 `(text, model='gpt-4o')` 一行搞定。"
     }
   ],
   "modify": [
     {
-      "change": "统计文件",
-      "how": "text = Path(f).read_text(encoding='utf-8') 后调用 count_tokens。"
+      "change": "顺手估算本次输入大概花多少美元",
+      "how": "拿到 `n = count_tokens(text, model)` 后，按当前模型每百万输入 Token 的官方单价算 `n / 1_000_000 * price_per_1m`。"
     },
     {
-      "change": "缓存编码对象",
-      "how": "高频调用时把 enc 放到模块级或用 functools.lru_cache 包装，避免每次 encoding_for_model。"
+      "change": "在接口入口拦截超长用户输入，防止恶意刷爆账单",
+      "how": "收到请求先算 `if count_tokens(user_msg) > 4000: raise HTTPException(400, '输入过长')`。"
     }
   ],
-  "limits": "计数只对 OpenAI 系模型有意义；其他厂商模型分词器不同。这里不含聊天消息的封装开销（见对话估算案例）。",
+  "limits": "精确计数只对 OpenAI 系模型有意义，其他厂商模型分词器不同；另外这里只算纯文本本身的 Token，不包含 Chat 接口每条消息的 `role` 封装开销（详见对话估算案例）。",
   "refs": [
     "tiktoken-core",
     "tiktoken-model",

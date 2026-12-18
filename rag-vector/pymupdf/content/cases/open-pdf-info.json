@@ -3,10 +3,10 @@
   "domain": "open-extract",
   "group": "open",
   "level": "basic",
-  "title": "打开 PDF 并打印页数与标题",
-  "goal": "fitz.open 后读取 page_count / metadata。",
+  "title": "打开 PDF 文件并快速查看总页数、格式有效性与文档标题",
+  "goal": "批量处理一堆未知来源的 PDF 之前，先做一次“体检”非常重要：确认文件没损坏、看看一共多少页、标题叫什么，再决定是整本直接抽文本还是分批处理。本案例演示 `fitz.open()` 最基础的打开与信息检查。",
   "result": {
-    "summary": "脚本退出码 0 并打印 PASS。",
+    "summary": "打开样例 PDF，打印文件名、总页数（≥ 2）、`is_pdf=True` 以及元数据里的标题字段。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "本地 PDF fixture",
   "explain": [
     {
-      "target": "fitz.open",
-      "text": "fitz.open 后读取 page_count / metadata。"
+      "target": "import pymupdf as fitz（现代推荐导入名）",
+      "text": "老教程常见 `import fitz`，新版官方推荐 `import pymupdf`（或 `import pymupdf as fitz` 兼容老写法），避免和同名第三方库冲突。"
+    },
+    {
+      "target": "doc.page_count 与 doc.is_pdf",
+      "text": "`PyMuPDF` 不仅能开 PDF，还能开 EPUB、XPS、漫画 CBZ 等多种格式；先检查 `doc.is_pdf` 和 `doc.page_count` 可以稳妥过滤掉异常文件。"
+    },
+    {
+      "target": "doc.metadata.get('title') 安全取值",
+      "text": "用 `.get()` 防止某些缺失字段返回 `KeyError`，并注意用完调用 `doc.close()`（或使用 `with fitz.open(...) as doc:`）。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的 PDF",
-      "how": "把 ensure_sample_pdf() 换成你的路径。"
+      "change": "检查 PDF 是否被密码加密，并用密码解锁",
+      "how": "打开后判断 `if doc.is_encrypted: doc.authenticate('你的密码')`。"
+    },
+    {
+      "change": "查看第一页的页面宽高尺寸（单位为点 pt）",
+      "how": "读取 `doc[0].rect`（例如标准 A4 约为 `595 × 842`）。"
     }
   ],
-  "limits": "复杂表单/数字签名未覆盖。",
+  "limits": "遇到严重截断或损坏的 PDF 文件时 `fitz.open()` 会直接抛出 `FileDataError`，批处理脚本里记得外层套 `try / except` 跳过坏文件并记录日志。",
   "refs": [
     "pymupdf-docs"
   ],

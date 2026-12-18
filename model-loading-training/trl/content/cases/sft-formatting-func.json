@@ -3,10 +3,10 @@
   "domain": "sft",
   "group": "data",
   "level": "basic",
-  "title": "formatting_func：把多列拼成训练字符串",
-  "goal": "演示把 instruction/output 拼成 text 的函数，供 SFT 使用。",
+  "title": "用 formatting_func 把指令和回答多列拼成训练文本",
+  "goal": "编写并测试一个格式转换函数，把结构化的 instruction（指令）和 output（标准回答）两列拼成统一模板字符串供 SFT 训练使用。",
   "result": {
-    "summary": "拼接结果正确。",
+    "summary": "成功拼接出同时包含 'add' 和 '1+1=2' 的格式化训练文本。",
     "sample": "prompt...\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/sft_formatting_func.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "formatting_func",
-      "text": "灵活对接自定义 schema。"
-    }
+    "真实业务数据往往分成 instruction、input、output 等多个字段，formatting_func 的作用就是在送进模型前把它们按统一模板（例如 ### Instruction / ### Response）拼成一段连续文本。",
+    "示例直接向 formatting_func 传入样例字典 {'instruction': 'add', 'output': '1+1=2'} 并检查输出字符串同时包含指令与答案，把模板逻辑单独拿出来做单元测试非常稳妥。",
+    "把 formatting_func 传给 SFTTrainer 后，无需提前在磁盘上另存一份拼接好的冗余数据集。"
   ],
   "modify": [
-    {
-      "change": "加 system",
-      "how": "字符串前加 system 段。"
-    }
+    "适配最新 TRL 批处理或单条约定，在模板末尾显式追加 tokenizer.eos_token（结束符），让模型学会在答完后及时停下来。",
+    "用 tokenizer.apply_chat_template(messages, tokenize=False) 替代手写字符串拼接，确保与 Qwen/Llama 等基座模型的官方对话标记完全一致。"
   ],
-  "limits": "与 dataset_text_field 二选一常见。",
+  "limits": "在 SFTTrainer 中，formatting_func 与 dataset_text_field 通常二选一；不同 TRL 版本对 formatting_func 接收单条 dict 还是批量 dict 列表的签名有差异，接入前需核对当前版本。",
   "refs": [
     "trl"
   ],

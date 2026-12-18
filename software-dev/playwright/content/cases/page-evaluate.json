@@ -3,19 +3,63 @@
   "domain": "page-api",
   "group": "eval",
   "level": "basic",
-  "title": "evaluate：页面内 JS 求值",
-  "goal": "读取 data-x 并返回 doubled。",
-  "result": {"summary": "doubled=14。", "sample": "result={...}\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": []},
-  "packages": ["playwright"],
+  "title": "在浏览器页面内部执行一段 JavaScript，把结果带回 Python",
+  "goal": "有时候你需要读取网页自定义属性（如 `data-x`）、浏览器窗口尺寸或前端全局状态，这些光靠点按钮拿不到。本案例用 `page.evaluate()` 在页面上下文里跑一小段 JS，算出翻倍结果后无缝传回 Python 变量。",
+  "result": {
+    "summary": "成功读取页面元素的 `data-x` 属性并在 JS 内翻倍，Python 端收到整数 `doubled=14`。",
+    "sample": "result={...}\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/page_evaluate.py",
   "input": "无。",
-  "explain": [{"target": "page.evaluate", "text": "在浏览器上下文执行；可传参 arg。"}],
-  "modify": [{"change": "传参", "how": "page.evaluate('(n) => n+1', 41)。"}],
-  "limits": "返回值需可 JSON 序列化。",
-  "refs": ["pw-python"],
-  "tags": ["evaluate"],
+  "explain": [
+    {
+      "target": "page.evaluate('() => ...')",
+      "text": "把一段 JavaScript 函数直接送进当前网页的运行环境里执行，能访问完整的 `window`、`document` 和 DOM 树。"
+    },
+    {
+      "target": "自动跨语言数据转换",
+      "text": "JS 返回的数字、字符串、数组和普通对象会自动序列化成对应的 Python `int`/`str`/`list`/`dict`。"
+    },
+    {
+      "target": "从 Python 向 JS 安全传参",
+      "text": "不要手拼字符串插值（容易被引号搞坏），而是把参数作为第二个参数传给 `evaluate('(n) => n + 1', 41)`。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "把 Python 数据传进页面里计算或写入",
+      "how": "写成 `page.evaluate('({a, b}) => a + b', {'a': 10, 'b': 32})`（多个参数打包成一个字典传入）。"
+    },
+    {
+      "change": "一次性抓取页面上所有链接地址",
+      "how": "运行 `page.evaluate('() => Array.from(document.querySelectorAll(\"a\")).map(a => a.href)')`。"
+    }
+  ],
+  "limits": "`evaluate` 的返回值必须能被 JSON 序列化，不能直接把浏览器的 DOM 元素节点或函数对象返回给 Python（需要引用元素请用 `Locator`）。",
+  "refs": [
+    "pw-python"
+  ],
+  "tags": [
+    "evaluate"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["route-mock"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "route-mock"
+  ]
 }

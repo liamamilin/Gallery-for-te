@@ -3,10 +3,10 @@
   "domain": "linalg",
   "group": "random",
   "level": "basic",
-  "title": "Generator 可复现采样",
-  "goal": "用 SeedSequence 固定正态样本均值符号。",
+  "title": "用新版随机数生成器做可复现抽样，每次重跑结果一模一样",
+  "goal": "做蒙特卡洛模拟、划分训练集或写测试时，如果每次跑出来的随机数都不一样，出了 bug 根本没法复现。本案例用 NumPy 推荐的新版 `default_rng` 搭配固定随机种子，产出完全可复现的正态分布样本。",
   "result": {
-    "summary": "可复现序列。",
+    "summary": "多次运行均稳定产出完全一致的正态分布随机序列。",
     "sample": "same=True\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "default_rng",
-      "text": "新式 Generator API。"
+      "target": "np.random.default_rng(seed)",
+      "text": "NumPy 新一代随机数生成器（`Generator`），统计质量更高、速度更快，官方已明确推荐用它取代老旧的全局 `np.random.seed()`。"
+    },
+    {
+      "target": "独立状态不互相干扰",
+      "text": "每个 `rng` 对象自己管自己的随机流，不会像全局随机种子那样因为某个第三方库悄悄抽了几个随机数就把你的序列全打乱。"
+    },
+    {
+      "target": "SeedSequence 固定种子",
+      "text": "只要传入相同的种子编号，在不同时间、不同机器上重跑都能复现同一批实验数据。"
     }
   ],
   "modify": [
     {
-      "change": "均匀",
-      "how": "rng.random。"
+      "change": "改成生成 0 到 1 之间的均匀分布随机数",
+      "how": "把 `rng.normal(...)` 换成 `rng.random(size=5)`。"
+    },
+    {
+      "change": "从列表里随机不放回抽样或打乱顺序",
+      "how": "用 `rng.choice(items, size=3, replace=False)` 抽样，或 `rng.shuffle(arr)` 原地洗牌。"
     }
   ],
-  "limits": "旧 RandomState 不推荐。",
+  "limits": "老式 `np.random.RandomState` 已处于维护状态不再推荐用于新代码；此外 NumPy 随机数仅适合科学计算，绝不要用于生成密码或安全令牌（安全场景请用标准库 `secrets`）。",
   "refs": [
     "np-docs"
   ],

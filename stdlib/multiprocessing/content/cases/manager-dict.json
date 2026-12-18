@@ -3,10 +3,10 @@
   "domain": "shared",
   "group": "manager",
   "level": "basic",
-  "title": "Manager().dict：代理字典收集各进程结果",
-  "goal": "各子进程把自身 pid 结果写入 Manager 字典，主进程汇总。",
+  "title": "用 Manager().dict 让多个子进程把结果写进同一个共享字典",
+  "goal": "通过 multiprocessing.Manager() 创建跨进程代理字典，让多个独立子进程并发写入各自键值对并由主进程汇总。",
   "result": {
-    "summary": "字典含全部 worker 键。",
+    "summary": "各子进程写入的键值在主进程读取的 Manager 字典中全部完整可见。",
     "sample": "keys=['w0', 'w1', 'w2']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/manager_dict.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Manager.dict",
-      "text": "经代理进程同步的可变映射，可在多进程间共享。"
-    }
+    "普通 Python dict 放进子进程里会被复制一份，子进程改完主进程根本看不到；Manager() 会在后台起一个轻量托管进程，把字典包装成跨进程代理对象。",
+    "所有子进程对这个代理字典的读写都会通过进程间通信转发到托管进程，因此主进程等子进程 join() 后就能直接读出汇总好的字典。",
+    "在 Windows 打包或 macOS spawn 模式下，入口调用 freeze_support() 并放在 if __name__ == '__main__': 下是保障多进程安全启动的规范写法。"
   ],
   "modify": [
-    {
-      "change": "改用 list",
-      "how": "mgr.list() 并 append。"
-    }
+    "如果是修改字典里嵌套的可变列表（如 d['items'].append(1)），单纯改内层列表不会自动同步回代理，必须整体重新赋值（lst = d['items']; lst.append(1); d['items'] = lst）。",
+    "把 Manager().dict() 换成 Manager().list() 或 Manager().Namespace()，即可在进程间共享列表或属性对象。"
   ],
-  "limits": "每次操作走 IPC，热路径性能差于 Value/Array。",
+  "limits": "Manager 代理的每次读写都要经过进程间序列化通信，吞吐远低于本机普通字典，不适合在高频内层循环里每秒读写上万次。",
   "refs": [
     "py-mp-managers"
   ],

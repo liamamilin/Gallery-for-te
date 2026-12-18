@@ -4,51 +4,51 @@
   "taxonomy": [
     {
       "id": "lora",
-      "name": "LoRA 配置与附着",
-      "description": "LoraConfig、get_peft_model、可训参数。",
+      "name": "配置并挂载 LoRA 轻量适配器",
+      "description": "用 LoraConfig 指定低秩维度和目标模块，把极少量的可训练旁路参数挂到冻结的基座模型上，并核对可训参数占比与权重字典。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "config",
-          "LoraConfig"
+          "导出适配器权重字典"
         ],
         [
           "attach",
-          "附着"
+          "挂载 LoRA 到基座"
         ],
         [
           "params",
-          "可训参数"
+          "统计可训练参数占比"
         ],
         [
           "targets",
-          "target_modules"
+          "精准指定适配模块"
         ]
       ]
     },
     {
       "id": "adapt",
-      "name": "适配器生命周期",
-      "description": "保存/加载、禁用、合并。",
+      "name": "适配器的保存、加载、开关与合并",
+      "description": "掌握轻量适配器独立存盘、重新加载到基座、推理时临时关闭适配器对比基座效果，以及把 LoRA 永久合并回基座权重。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "save",
-          "保存"
+          "单独保存适配器"
         ],
         [
           "load",
-          "加载"
+          "重新加载适配器"
         ],
         [
           "disable",
-          "禁用"
+          "临时禁用适配器"
         ],
         [
           "merge",
-          "合并"
+          "合并权重回基座"
         ]
       ]
     }
@@ -71,10 +71,10 @@
       "domain": "adapt",
       "group": "disable",
       "level": "basic",
-      "title": "disable_adapter_layers：临时禁用 LoRA",
-      "goal": "禁用后前向仍可运行（回退基座行为）。",
+      "title": "用 disable_adapter 上下文临时关闭 LoRA，对比基座原貌",
+      "goal": "在 with model.disable_adapter(): 代码块内运行前向推理，临时屏蔽 LoRA 旁路、回退到原始基座行为，退出代码块后自动恢复。",
       "result": {
-        "summary": "禁用上下文可跑。",
+        "summary": "打印 disabled ok，禁用上下文内前向输出维度保持 32，无需重新加载模型即可随时 A/B 对比。",
         "sample": "disabled ok\\nPASS"
       },
       "setup": {
@@ -93,18 +93,15 @@
       "run": "python examples/disable_adapter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "disable_adapter",
-          "text": "对比有无适配器输出差异时常用。"
-        }
+        "用 with model.disable_adapter(): 包裹前向计算时，PEFT 会在进入块时跳过所有 LoRA 旁路加法，只跑原始基座权重，退出块时自动恢复启用。",
+        "这在开发和线上评测时非常实用：只需在显存里放一份模型，就能对同一条提示词分别跑出“微调前基座回答”和“微调后 LoRA 回答”做直观对比。",
+        "验证输出维度依然为 32，证明开关适配器完全不影响接口形态。"
       ],
       "modify": [
-        {
-          "change": "enable",
-          "how": "退出上下文自动恢复。"
-        }
+        "把同一个 ids 分别在 with model.disable_adapter(): 内外各跑一次，计算两次输出张量的最大差值，确认训练后的 LoRA 确实改变了模型输出。",
+        "在需要同时保留基座通用能力和特定领域能力的服务里，按请求路由动态决定是否进入 disable_adapter()。"
       ],
-      "limits": "API 名随版本可能是 disable_adapter()。",
+      "limits": "不同历史版本的 PEFT 上下文方法名可能叫 disable_adapter() 或 disable_adapter_layers()；且如果已经执行过 merge_and_unload() 把权重焊死进基座，就无法再临时禁用了。",
       "refs": [
         "peft"
       ],
@@ -127,10 +124,10 @@
       "domain": "adapt",
       "group": "load",
       "level": "basic",
-      "title": "PeftModel.from_pretrained：加载已保存适配器",
-      "goal": "保存后再加载到同结构基座。",
+      "title": "用 PeftModel.from_pretrained 把已存适配器挂回基座",
+      "goal": "把刚保存到临时目录的 LoRA 适配器重新加载到一个全新的同结构 BertModel 基座上，并跑通一次前向推理。",
       "result": {
-        "summary": "加载后仍可前向。",
+        "summary": "打印 loaded ok，加载后的模型输出批次维度正确，完整复原了适配器推理能力。",
         "sample": "loaded ok\\nPASS"
       },
       "setup": {
@@ -149,18 +146,15 @@
       "run": "python examples/load_adapter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "from_pretrained",
-          "text": "基座 + 适配器目录。"
-        }
+        "先将训练好的 LoRA 存到临时目录 td，再新建一个干净基座 BertModel(cfg) 并调用 PeftModel.from_pretrained(BertModel(cfg), td)。",
+        "from_pretrained 会自动读取目录下的 adapter_config.json，把对应层改成 LoRA 包装并载入权重，无需在推理代码里重复写一遍 LoraConfig。",
+        "喂入随机输入断言输出批次维度为 1，确认加载后的组合模型可直接投入推理。"
       ],
       "modify": [
-        {
-          "change": "多适配器",
-          "how": "load_adapter / set_adapter。"
-        }
+        "如果加载进来是打算继续训练而不是纯推理，务必传入 is_trainable=True（默认 False 会冻结适配器参数）。",
+        "给同一个基座多次调用 loaded.load_adapter(dir2, adapter_name='style2')，再通过 loaded.set_adapter('style2') 毫秒级热切换不同风格。"
       ],
-      "limits": "基座结构必须一致。",
+      "limits": "加载适配器时传入的基座模型结构必须与训练时完全一致（层数、隐藏维度、词表大小均不能变），否则权重形状对不上会报错。",
       "refs": [
         "peft"
       ],
@@ -183,10 +177,10 @@
       "domain": "lora",
       "group": "attach",
       "level": "basic",
-      "title": "LoRA：给小 Bert 附着适配器",
-      "goal": "LoraConfig + get_peft_model，前向成功。",
+      "title": "给微型 BERT 挂上 LoRA 低秩适配器并跑通前向",
+      "goal": "定义 LoraConfig（秩 r=2、缩放系数 lora_alpha=4），用 get_peft_model 把适配器挂到离线小 BERT 的 query 和 value 层上，验证前向推理正常。",
       "result": {
-        "summary": "输出 shape 正确。",
+        "summary": "挂载 LoRA 后成功前向推理，输出隐藏状态最后一维保持 32。",
         "sample": "ok forward\\nPASS"
       },
       "setup": {
@@ -205,18 +199,15 @@
       "run": "python examples/lora_config_attach.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_peft_model",
-          "text": "按配置注入低秩适配器。"
-        }
+        "先用 BertConfig 离线建出两层微型基座模型，再用 LoraConfig(r=2, lora_alpha=4, target_modules=['query', 'value'], bias='none') 配置低秩旁路：LoRA 冻结原权重，只在指定线性层旁边并联一对很瘦的低秩矩阵 A 和 B。",
+        "调用 get_peft_model(base, peft_cfg) 自动完成原参数冻结和旁路注入，返回的 PeftModel 保持与原模型完全一致的前向接口。",
+        "输入随机词编号验证 out.last_hidden_state.shape[-1] == 32，说明挂载适配器不改变输出维度，可直接接入下游任务头。"
       ],
       "modify": [
-        {
-          "change": "改 r",
-          "how": "LoraConfig(r=4, lora_alpha=8)。"
-        }
+        "把 r=2, lora_alpha=4 调整为实际微调常用配置（如 r=16, lora_alpha=32, lora_dropout=0.05），增大适配器表达能力。",
+        "如果是序列分类或因果语言模型微调，在 LoraConfig 中显式加上 task_type=TaskType.CAUSAL_LM 或 TaskType.SEQ_CLS。"
       ],
-      "limits": "target_modules 需匹配结构。",
+      "limits": "target_modules 的名字必须与基座模型里的子模块名匹配（BERT 是 query/value，Llama/Qwen 通常是 q_proj/v_proj/k_proj/o_proj），填错会报错找不到模块。",
       "refs": [
         "peft"
       ],
@@ -239,10 +230,10 @@
       "domain": "lora",
       "group": "targets",
       "level": "basic",
-      "title": "指定 target_modules：只适配 query",
-      "goal": "仅 target query，检查 peft 层命名含 lora。",
+      "title": "只针对 query 层挂载 LoRA 并核对参数命名",
+      "goal": "把 target_modules 缩小为仅包含 ['query']，遍历模型参数名确认成功注入了带 'lora_' 前缀的旁路权重。",
       "result": {
-        "summary": "存在 lora 参数名。",
+        "summary": "打印 has_lora=True，确认仅在目标注意力层上生成了 LoRA 参数。",
         "sample": "has_lora=True\\nPASS"
       },
       "setup": {
@@ -261,18 +252,15 @@
       "run": "python examples/lora_target_modules.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "target_modules",
-          "text": "按模块名后缀匹配注入点。"
-        }
+        "通过 target_modules=['query'] 精确控制只在注意力机制的 Query 投影层插入低秩矩阵，其余层保持原样冻结。",
+        "检查 [n for n, _ in model.named_parameters()] 中是否存在 'lora_' 子串：PEFT 注入的旁路参数会规范命名为 lora_A.default.weight / lora_B.default.weight。",
+        "在适配非标准自定义模型结构前，先打印参数名确认挂在了预期层上，是避免白训一轮的好习惯。"
       ],
       "modify": [
-        {
-          "change": "加 dense",
-          "how": "target_modules=['query','value','dense']。"
-        }
+        "把 target_modules 改成 'all-linear'，让 PEFT 自动找出模型里除输出头外的所有线性层统一挂载 LoRA，省去手查层名。",
+        "用列表推导 [n for n, p in model.named_parameters() if p.requires_grad] 打印出所有被激活训练的具体层名逐一核对。"
       ],
-      "limits": "名字不匹配则无适配器。",
+      "limits": "如果 target_modules 填的模块名在基座模型里不存在，get_peft_model 会直接抛出 ValueError；不同模型家族的层命名并不统一，需先检查 model.named_modules()。",
       "refs": [
         "peft"
       ],
@@ -295,10 +283,10 @@
       "domain": "adapt",
       "group": "merge",
       "level": "basic",
-      "title": "merge_and_unload：把 LoRA 合并回基座",
-      "goal": "合并后得到普通 BertModel 并可前向。",
+      "title": "用 merge_and_unload 把 LoRA 永久合并回基座模型",
+      "goal": "把训练好的 LoRA 旁路权重按数学等价公式直接加回原线性层权重，并卸载 PEFT 外壳，得到零额外推理延迟的普通 BertModel。",
       "result": {
-        "summary": "合并成功。",
+        "summary": "打印 merged，合并后的纯原版模型前向推理正常，不再依赖 PEFT 运行时开销。",
         "sample": "merged\\nPASS"
       },
       "setup": {
@@ -317,18 +305,15 @@
       "run": "python examples/merge_and_unload.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "merge_and_unload",
-          "text": "部署时常合并以去掉运行时适配器开销。"
-        }
+        "训练完 LoRA 后，推理时每经过一层都要额外算一次低秩旁路再相加；调用 merged = model.merge_and_unload() 会直接把 W + (alpha/r) * B @ A 算好覆写进原权重 W。",
+        "同时剥离所有 PEFT 包装层，返回一个干干净净的原生 BertModel，推理速度与原始模型完全一致，也能直接交给 vLLM、llama.cpp 或 ONNX 导出。",
+        "合并后立即跑一次前向并验证输出维度为 32，确认模型完好可用。"
       ],
       "modify": [
-        {
-          "change": "unmerge",
-          "how": "部分版本支持；合并前先保存适配器。"
-        }
+        "合并完成后直接调用 merged.save_pretrained('./merged-model') 并同步保存分词器，产出可直接上线部署的一体化完整模型。",
+        "如果合并后还想保留拆分和切换多个适配器的灵活性，可改用 model.merge_adapter() / model.unmerge_adapter() 而不是彻底 unload。"
       ],
-      "limits": "合并后难以再分离。",
+      "limits": "merge_and_unload 是原地不可逆操作（会修改基座权重且移除适配器结构），合并后无法再分离回原基座；另外若基座是 4bit/8bit 量化加载的，不建议直接合并（精度损失大），应加载 fp16/bf16 基座再合并。",
       "refs": [
         "peft"
       ],
@@ -351,10 +336,10 @@
       "domain": "lora",
       "group": "config",
       "level": "basic",
-      "title": "get_peft_model_state_dict：只导出适配器权重",
-      "goal": "导出 state_dict，键名含 lora。",
+      "title": "用 get_peft_model_state_dict 只导出轻量适配器权重",
+      "goal": "从挂载了 LoRA 的完整模型中单独抽取出适配器权重字典，确认字典非空且只包含 LoRA 相关参数键。",
       "result": {
-        "summary": "非空且含 lora。",
+        "summary": "成功导出仅含 LoRA 权重的精简 state_dict（体积远小于基座模型），键名包含 lora 字样。",
         "sample": "keys>0\\nPASS"
       },
       "setup": {
@@ -373,18 +358,15 @@
       "run": "python examples/peft_model_state_dict.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_peft_model_state_dict",
-          "text": "便于自定义保存逻辑。"
-        }
+        "如果直接调用 model.state_dict()，会把冻结的庞大基座权重也一起导出来，既占硬盘又难分发。",
+        "改用 peft.utils.get_peft_model_state_dict(model) 会精准过滤出所有 LoRA 旁路参数，一个 7B 大模型的 LoRA 权重通常只有几十 MB。",
+        "断言 len(sd) > 0 且键名包含 'lora'，确保导出内容有效，可直接配合 safetensors 或网络传输同步。"
       ],
       "modify": [
-        {
-          "change": "set_peft_model_state_dict",
-          "how": "加载回模型。"
-        }
+        "用 safetensors.torch.save_file(sd, 'lora_only.safetensors') 把抽出来的适配器权重单独存成安全文件。",
+        "在多适配器场景下传入 adapter_name='task_a'，只导出指定业务线的那一份 LoRA 参数。"
       ],
-      "limits": "需与配置匹配。",
+      "limits": "单独导出的 state_dict 只有权重张量，不含 LoraConfig 超参数（如 r 和 lora_alpha）；完整交付时应搭配 adapter_config.json 或直接用 save_pretrained。",
       "refs": [
         "peft"
       ],
@@ -407,10 +389,10 @@
       "domain": "lora",
       "group": "params",
       "level": "basic",
-      "title": "print_trainable_parameters：可训练参数占比",
-      "goal": "附着 LoRA 后打印可训参数，确认远小于全量。",
+      "title": "统计挂载 LoRA 后的可训练参数量与占比",
+      "goal": "挂上 LoRA 适配器后，调用内置 print_trainable_parameters 并手动汇总 requires_grad 参数数量，验证只需训练极小比例参数。",
       "result": {
-        "summary": "可训参数 < 总参数。",
+        "summary": "打印可训练参数量与总参数量，断言 0 < trainable < total，直观体现 LoRA 的低成本优势。",
         "sample": "trainable < total\\nPASS"
       },
       "setup": {
@@ -429,18 +411,15 @@
       "run": "python examples/print_trainable_params.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "print_trainable_parameters",
-          "text": "快速确认只训适配器。"
-        }
+        "挂载 LoRA 后，PEFT 会把基座模型所有参数的 requires_grad 设为 False，只把新增的 lora_A、lora_B 旁路参数保持为 True。",
+        "脚本同时展示了两种查看方式：手动遍历 model.named_parameters() 累加 numel()，以及直接调用官方快捷方法 model.print_trainable_parameters()。",
+        "确认可训参数远小于总参数：训练时优化器只需为这一小撮参数维护梯度和动量，大幅降低显存占用与训练耗时。"
       ],
       "modify": [
-        {
-          "change": "bias=all",
-          "how": "LoraConfig(bias='all')。"
-        }
+        "把 target_modules 从 ['query', 'value'] 扩充到 ['query', 'key', 'value', 'dense']，对比可训练参数占比的变化。",
+        "在训练脚本启动日志里加上这段统计，防止误把基座参数也解冻导致显存暴涨。"
       ],
-      "limits": "统计方式随 peft 版本略有差异。",
+      "limits": "不同版本 PEFT 对内置 print_trainable_parameters() 的打印格式或 4bit 量化参数计数方式可能略有差异，精确审计时可结合手写循环核对。",
       "refs": [
         "peft"
       ],
@@ -463,10 +442,10 @@
       "domain": "adapt",
       "group": "save",
       "level": "basic",
-      "title": "save_pretrained：只保存 LoRA 适配器",
-      "goal": "保存到临时目录，确认出现 adapter 配置文件。",
+      "title": "用 save_pretrained 只把 LoRA 适配器存到本地目录",
+      "goal": "将 PeftModel 保存到临时文件夹并列出生成的文件，确认里面包含轻量配置文件 adapter_config.json 与适配器权重。",
       "result": {
-        "summary": "目录含 adapter_config。",
+        "summary": "保存成功，目录中生成了 adapter_config.json 与适配器权重文件，未重复拷贝基座模型。",
         "sample": "saved\\nPASS"
       },
       "setup": {
@@ -485,18 +464,15 @@
       "run": "python examples/save_adapter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "save_pretrained",
-          "text": "默认只存适配器权重，体积小。"
-        }
+        "对 PeftModel 调用 model.save_pretrained(td) 时，框架会自动识别只保存增量适配器，而不是把整个基座模型再存一遍。",
+        "列出目录文件并断言存在 'adapter_config'：该 JSON 文件记录了秩 r、alpha、目标模块名等全部结构信息，配合 adapter_model.safetensors 就能完整还原适配器。",
+        "这样同一份基座大模型可以搭配几十个几 MB 大小的不同任务适配器，极大节省存储与部署成本。"
       ],
       "modify": [
-        {
-          "change": "safe_serialization",
-          "how": "True 写 safetensors。"
-        }
+        "在 save_pretrained(td, selected_adapters=['default']) 中显式指定要导出的适配器名，适合多任务联合训练后分别打包。",
+        "配合版本目录命名（如 ./adapters/customer-service-v2），方便线上按业务动态切换加载。"
       ],
-      "limits": "需另存基座模型。",
+      "limits": "保存出来的目录只含增量适配器，不包含基座模型本体；加载时必须同时提供同结构、同版本的基座模型。",
       "refs": [
         "peft"
       ],

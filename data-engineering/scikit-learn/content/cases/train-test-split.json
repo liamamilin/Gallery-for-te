@@ -3,10 +3,10 @@
   "domain": "prep",
   "group": "split",
   "level": "basic",
-  "title": "train_test_split 分层划分",
-  "goal": "按 stratify 划分鸢尾花数据。",
+  "title": "用分层抽样（stratify）划分训练集与测试集，保证各类比例不失衡",
+  "goal": "做机器学习必须留出一份模型从未见过的“独立考卷（测试集）”来检验真实泛化能力。如果直接纯随机切分，小样本里可能出现某一类全分进训练集、测试集里一个没有的尴尬。本案例加上 `stratify=y`，确保两边类别比例完全一致。",
   "result": {
-    "summary": "测试集约 25%。",
+    "summary": "按分层抽样切分鸢尾花数据，测试集占约 25% 且三类花的占比与原始数据集严格一致。",
     "sample": "test=38\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "stratify",
-      "text": "保持类别比例。"
+      "target": "train_test_split(X, y, test_size=0.25, random_state=42)",
+      "text": "一行代码把特征矩阵 `X` 和标签 `y` 同步打乱并按比例切开；固定 `random_state` 确保每次重跑切分完全一致。"
+    },
+    {
+      "target": "stratify=y 分层保比例",
+      "text": "按标签 `y` 的原始分布等比抽样——例如原数据正负样本是 1:9，切完后的训练集和测试集也严格保持 1:9。"
+    },
+    {
+      "target": "严守测试集隔离底线",
+      "text": "测试集只用来在最后考一次真实成绩，切记不要拿测试集去反复调参选模型。"
     }
   ],
   "modify": [
     {
-      "change": "比例",
-      "how": "test_size=0.3。"
+      "change": "把测试集比例调成 30%",
+      "how": "把 `test_size=0.25` 改成 `test_size=0.3`。"
+    },
+    {
+      "change": "时间序列数据（如股价、明日销量）如何划分",
+      "how": "绝对不能随机打乱切分（会用未来预测过去），应传 `shuffle=False` 按时间顺序把最近一段留作测试集。"
     }
   ],
-  "limits": "极小样本分层可能失败。",
+  "limits": "开启 `stratify=y` 时，每个类别至少要有 2 条以上样本才能分进两边，否则会报错；此外时间序列或带用户分组的数据应分别用 `TimeSeriesSplit` 或 `GroupShuffleSplit`。",
   "refs": [
     "sk-docs"
   ],

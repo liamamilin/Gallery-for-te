@@ -3,10 +3,10 @@
   "domain": "encode",
   "group": "ids",
   "level": "basic",
-  "title": "encode / decode：文本 ↔ token ids",
-  "goal": "编码再解码，得到可识别文本。",
+  "title": "文本转编号再还原回文字（encode / decode）",
+  "goal": "把英文短句先编码成整数编号列表（ids），再把这串编号解码回可读文本，核对核心单词没有丢失。",
   "result": {
-    "summary": "decode 覆盖原词。",
+    "summary": "成功完成编码与解码往返，还原后的字符串同时包含 'hello' 和 'world'。",
     "sample": "decoded contains hello\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/encode_decode_ids.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "encode/decode",
-      "text": "核心双向 API。"
-    }
+    "先用 40 条样例短句快速训练出一个小型 BPE 分词器，让 'hello' 和 'world' 进入词表。",
+    "tok.encode('hello world').ids 把字符串切分成子词并查表转成整数列表，这是喂给神经网络的真实输入形态。",
+    "tok.decode(ids) 把整数列表查表拼回文本，并用断言确认原词均被正确还原；模型生成完新编号后正是靠这一步把结果呈现给用户。"
   ],
   "modify": [
-    {
-      "change": "skip_special_tokens",
-      "how": "decode(ids, skip_special_tokens=True)。"
-    }
+    "传入 tok.decode(ids, skip_special_tokens=False)，查看解码结果里是否包含 [CLS]、[SEP] 或 [PAD] 等特殊标记。",
+    "若使用 ByteLevel 或 WordPiece 分词模型，需同时配置对应的 decoder（如 decoders.ByteLevel()），否则还原出的文本会带有特殊前缀符号。"
   ],
-  "limits": "空白/归一化会影响完全相等。",
+  "limits": "因为预分词器和归一化规则会合并多余空格或改变大小写，decode(encode(text)) 并不保证与原始字符串逐字符完全相等，只能保证语义 token 一致。",
   "refs": [
     "tok"
   ],

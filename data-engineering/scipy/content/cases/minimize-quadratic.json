@@ -3,10 +3,10 @@
   "domain": "optimize",
   "group": "min",
   "level": "basic",
-  "title": "minimize 求二次函数最小值",
-  "goal": "优化 (x-3)^2 得到 x≈3。",
+  "title": "用 scipy.optimize.minimize 自动求目标函数最小值",
+  "goal": "从初始猜测 x0=[0.0] 出发，数值求解二次函数 (x - 3)² 的极小值点，验证收敛到真实最优解 x ≈ 3。",
   "result": {
-    "summary": "x≈3。",
+    "summary": "优化器稳定收敛到 x ≈ 3.0，误差小于 1e-5。",
     "sample": "3.0\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/minimize_quadratic.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "minimize",
-      "text": "标量目标无约束优化。"
-    }
+    "scipy.optimize.minimize 是通用无约束/有约束数值优化总入口：只需传入目标函数和初始点 x0，无需手推导数，默认采用 BFGS 拟牛顿法自动迭代寻优。",
+    "目标函数 lambda x: (x[0] - 3.0) ** 2 接收一维数组 x，返回标量损失值；结果对象 res.x 保存找到的最优参数向量。",
+    "断言 abs(res.x[0] - 3.0) < 1e-5 确认找到了精确极小值，这类方法广泛用于参数拟合、投资组合权重优化和工程寻优。"
   ],
   "modify": [
-    {
-      "change": "边界",
-      "how": "bounds=[(0,1)]。"
-    }
+    "加上 bounds=[(0, 10)] 限制参数搜索区间（会自动切换为 L-BFGS-B 算法），或传 constraints=... 添加等式/不等式业务约束。",
+    "如果目标函数有解析梯度，传 jac=grad_fn 可大幅减少函数评估次数并提高高维求解精度；始终建议检查 res.success 是否为 True。"
   ],
-  "limits": "非凸可能局部最优。",
+  "limits": "局部优化算法（如 BFGS）只保证对凸函数找到全局最优；遇到多峰非凸函数时容易陷进局部极小值，需要多起点重启或改用 differential_evolution 等全局优化器。",
   "refs": [
     "sp-docs"
   ],

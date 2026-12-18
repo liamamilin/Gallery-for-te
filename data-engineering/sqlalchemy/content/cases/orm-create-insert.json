@@ -3,10 +3,10 @@
   "domain": "orm",
   "group": "crud",
   "level": "basic",
-  "title": "ORM：建表并插入用户",
-  "goal": "DeclarativeBase 模型 create_all 后 add/commit。",
+  "title": "用 Python 类定义用户表，自动建表并插入第一条记录（ORM 入门）",
+  "goal": "ORM（对象关系映射）的核心好处是让你把数据库表当成普通 Python 类来写代码。本案例用 SQLAlchemy 2.0 新式 `DeclarativeBase` 声明 `User` 模型，一行命令自动建表，再通过 `Session` 把用户对象存进数据库。",
   "result": {
-    "summary": "插入 1 行。",
+    "summary": "自动创建用户表并成功插入 1 条用户记录落库。",
     "sample": "id=1 name=Ada\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "Session.add",
-      "text": "把实例放入会话，commit 落库。"
+      "target": "DeclarativeBase + Mapped[str]",
+      "text": "SQLAlchemy 2.0 现代写法：直接用标准 Python 类型注解声明字段类型，编辑器和静态检查工具都能给出精准提示。"
+    },
+    {
+      "target": "Base.metadata.create_all(engine)",
+      "text": "把所有继承了 `Base` 的模型自动翻译成 `CREATE TABLE IF NOT EXISTS` 语句执行，省去手写建表 SQL。"
+    },
+    {
+      "target": "Session.add(...) + session.commit()",
+      "text": "`add` 只是把对象登记到待保存清单，真正调用 `commit()` 时才会打包发给数据库落盘。"
     }
   ],
   "modify": [
     {
-      "change": "批量",
-      "how": "add_all([...])。"
+      "change": "一次性插入多个用户对象",
+      "how": "改用 `session.add_all([User(name='Ada'), User(name='Bob')])` 后统一 `session.commit()`。"
+    },
+    {
+      "change": "给字段加上唯一约束或默认值",
+      "how": "写成 `email: Mapped[str] = mapped_column(unique=True)` 或 `active: Mapped[bool] = mapped_column(default=True)`。"
     }
   ],
-  "limits": "忘记 commit 不会持久化。",
+  "limits": "如果只调用了 `session.add()` 而忘了 `session.commit()`，退出 `with Session(engine)` 时变更会被自动丢弃；此外生产环境表结构变更应使用 Alembic 迁移工具而非 `create_all`。",
   "refs": [
     "sa-orm"
   ],

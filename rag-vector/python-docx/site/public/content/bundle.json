@@ -4,69 +4,69 @@
   "taxonomy": [
     {
       "id": "create-read",
-      "name": "创建与读取文档",
-      "description": "从零写 docx、打开已有文件、遍历段落文本。",
+      "name": "新建与读取 Word 文档",
+      "description": "不打开 Word 软件，直接用 Python 从零生成 `.docx` 文件，或把已有文档里的正文段落全部提取出来。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "create",
-          "创建文档"
+          "从零生成文档"
         ],
         [
           "read",
-          "读取段落"
+          "提取正文段落"
         ]
       ]
     },
     {
       "id": "styles-runs",
-      "name": "标题样式与 Run 格式",
-      "description": "Heading 样式、加粗/字号等 Run 级格式。",
+      "name": "多级标题与局部文字格式",
+      "description": "给文档加上可生成目录的多级标题（Heading 1/2/3），以及在同一句话里给个别词单独加粗、斜体或改字号。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "heading",
-          "标题样式"
+          "多级标题样式"
         ],
         [
           "runs",
-          "Run 格式"
+          "句内加粗/斜体/字号"
         ]
       ]
     },
     {
       "id": "tables",
-      "name": "表格读写",
-      "description": "添加表格、填单元格、再读回校验。",
+      "name": "Word 表格写入与提取",
+      "description": "用代码创建带边框的网格表格并填数据，或把 Word 里的表格批量读成 Python 二维列表，方便入库或做知识库切分。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "write-table",
-          "写表格"
+          "新建并填充表格"
         ],
         [
           "read-table",
-          "读表格"
+          "读取表格数据"
         ]
       ]
     },
     {
       "id": "structure-meta",
-      "name": "分页与文档属性",
-      "description": "分页符与 core_properties 元数据。",
+      "name": "分页控制与文档属性",
+      "description": "在指定段落间强制换页，以及读写 Word 文件的隐藏属性信息（标题、作者、主题）。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "pagebreak",
-          "分页"
+          "插入分页符"
         ],
         [
           "props",
-          "文档属性"
+          "读写文件属性"
         ]
       ]
     }
@@ -107,10 +107,10 @@
       "domain": "structure-meta",
       "group": "props",
       "level": "basic",
-      "title": "设置并读回 title / author / subject",
-      "goal": "写 core_properties 后 save，再打开断言三项属性。",
+      "title": "给 Word 文档写入并读取内置文件属性（标题、作者、主题）",
+      "goal": "企业批量归档合同或知识库入库时，除了正文，往往还需要记录“这份文件是谁生成的、属于什么主题”。用 `doc.core_properties` 可以直接读写 Word 文件自带的隐藏元数据卡片（右键属性里能看到），无需把这些信息硬塞进正文。",
       "result": {
-        "summary": "title=Gallery Demo, author=gallery-bot, subject=python-docx。",
+        "summary": "写入 `title='Gallery Demo'`、`author='gallery-bot'`、`subject='python-docx'` 并保存，重开后断言三项属性完全一致。",
         "sample": "title='Gallery Demo' author='gallery-bot' subject='python-docx'\nPASS"
       },
       "setup": {
@@ -128,17 +128,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "core_properties",
-          "text": "对应 OOXML 核心文档属性（Dublin Core 一类字段）。"
+          "target": "doc.core_properties 属性对象",
+          "text": "对应 Word 菜单「文件 → 信息/属性」里的标准元数据，支持 `title`（标题）、`author`（作者）、`subject`（主题）、`keywords`（关键词）、`comments`（备注）等常用字段。"
+        },
+        {
+          "target": "保存后重开校验元数据持久化",
+          "text": "修改属性后必须调用 `doc.save()` 才会写入压缩包内的 `docProps/core.xml`；重开后直接读取 `doc2.core_properties` 即可验证。"
+        },
+        {
+          "target": "做文档索引与审计追踪很省事",
+          "text": "在知识库抓取流程中，可以顺手把 `author`、`created`、`modified` 抽出来写进向量库的 metadata，方便按作者或更新时间筛选文档。"
         }
       ],
       "modify": [
         {
-          "change": "加关键词",
-          "how": "设置 cp.keywords = 'docx,gallery'。"
+          "change": "同时写入关键词、分类和备注信息",
+          "how": "继续赋值 `cp.keywords = 'RAG, 合同'`、`cp.category = '法务归档'`、`cp.comments = '由自动化流水线生成'`。"
+        },
+        {
+          "change": "批量扫描整个文件夹下所有 Word 的作者和最后修改时间",
+          "how": "用 `Path('docs').glob('*.docx')` 遍历文件，读 `doc.core_properties.author` 和 `doc.core_properties.modified` 汇总成清单。"
         }
       ],
-      "limits": "自定义属性需其它 API，不在 core_properties。",
+      "limits": "`core_properties` 只涵盖 Office 标准内置属性；如果你需要在 Word 里添加公司专属的“自定义属性”（Custom Properties，如合同编号、审批状态），需要通过其它 XML 扩展或专用 API 实现。",
       "refs": [
         "python-docx-api"
       ],
@@ -161,10 +173,10 @@
       "domain": "create-read",
       "group": "create",
       "level": "basic",
-      "title": "从零创建含标题与两段正文的 docx",
-      "goal": "用 Document() 新建文件，add_heading / add_paragraph 后 save，再打开核对段落文本。",
+      "title": "从零新建一份带标题和正文的 Word 文档并保存",
+      "goal": "想用脚本批量生成合同、周报或说明文档，但不想手动打开 Word 敲字？用 `Document()` 建一个空白文档对象，调 `add_heading` 和 `add_paragraph` 往里塞内容再 `save()`，几行代码就能生成标准 `.docx` 文件。",
       "result": {
-        "summary": "写出 fixtures/created_simple.docx，重开后首段为标题且至少 3 段非空。",
+        "summary": "成功生成 `fixtures/created_simple.docx`（大于 1 KB），重新打开校验首段为标题且至少包含 3 段非空文本。",
         "sample": "wrote .../created_simple.docx\nparagraphs=3\nPASS"
       },
       "setup": {
@@ -182,25 +194,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "Document()",
-          "text": "创建空白 Word 文档对象；尚未落盘。"
+          "target": "doc = Document() 新建内存文档对象",
+          "text": "不传路径调用 `Document()` 时，库会自动加载内置的空白 Word 模板，后续所有标题、段落、表格都先加到内存里，直到调用 `save()` 才真正落盘。"
         },
         {
-          "target": "add_heading / add_paragraph",
-          "text": "向文档追加段落；heading 会套用 Heading N 样式。"
+          "target": "add_heading(..., level=1) 与 add_paragraph(...)",
+          "text": "`add_heading` 会添加带层级样式的标题段落（level=1 是一级大标题），`add_paragraph` 则追加普通正文段落，每次调用都会自动换行起新段。"
         },
         {
-          "target": "save",
-          "text": "把 OOXML 包写到指定路径。"
+          "target": "重新打开校验（Round-trip 验证）",
+          "text": "保存后用 `Document(str(OUT))` 再读一遍并过滤空段，既确认文件没损坏，也确认写进去的中文内容能原样读回。"
         }
       ],
       "modify": [
         {
-          "change": "改成英文标题",
-          "how": "改 add_heading 字符串后重跑。"
+          "change": "基于公司现有 Word 模板（带页眉 Logo 和固定字体）生成新文档",
+          "how": "把 `Document()` 改成 `Document('company_template.docx')`，追加内容后另存为新文件名，就能直接沿用模板的样式和版式。"
+        },
+        {
+          "change": "往文档里插入一张本地图片",
+          "how": "引入 `from docx.shared import Inches`，调用 `doc.add_picture('chart.png', width=Inches(5.5))` 即可把图表按指定宽度插进正文。"
         }
       ],
-      "limits": "不覆盖页眉页脚与复杂节属性。",
+      "limits": "本案例只演示最基础的正文与标题写入，未涉及页眉页脚、分栏或复杂页面边距设置；且 `python-docx` 只支持 `.docx` 格式，无法直接读写老式的 `.doc` 二进制文件。",
       "refs": [
         "python-docx-docs",
         "python-docx-api"
@@ -226,10 +242,10 @@
       "domain": "tables",
       "group": "write-table",
       "level": "basic",
-      "title": "创建 2×3 表格并填充表头与数据行",
-      "goal": "add_table 后按 cell(r,c).text 写入，保存后核对。",
+      "title": "在 Word 里创建带网格边框的 2×3 表格并填入表头与数据",
+      "goal": "自动生成报价单、评分表或实验结果汇总时，手动对齐空格极易跑偏。用 `doc.add_table(rows, cols)` 直接画出一个带网格线的真表格，再按行列坐标把数据填进单元格，导出后在 Word 里随时可以继续编辑。",
       "result": {
-        "summary": "表格 2 行 3 列；表头「姓名」、数据「95」可读回。",
+        "summary": "成功写出含 2 行 3 列网格表格的 `fixtures/table_write.docx`，重开校验表头「姓名」与数据「95」完整可读回。",
         "sample": "rows=2 cols=3\nPASS"
       },
       "setup": {
@@ -247,21 +263,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "add_table(rows, cols)",
-          "text": "追加空表格。"
+          "target": "table = doc.add_table(rows=2, cols=3)",
+          "text": "按指定行数和列数创建表格对象；如果数据行数动态变化，也可以先建 1 行表头，后续用 `table.add_row()` 逐行追加。"
         },
         {
-          "target": "cell(r, c).text",
-          "text": "写入会替换单元格内段落文本。"
+          "target": "table.style = 'Table Grid'",
+          "text": "`python-docx` 默认创建的表格是“无边框透明网格”，加上 `'Table Grid'` 样式才会显示清晰的黑色实线边框。"
+        },
+        {
+          "target": "table.cell(r, c).text = val",
+          "text": "用从 0 开始的行号 `r` 和列号 `c` 定位单元格并写入文字，双层循环即可把 Python 二维列表直接灌进表格。"
         }
       ],
       "modify": [
         {
-          "change": "合并单元格",
-          "how": "cell.merge(other_cell)。"
+          "change": "让第一行表头文字自动加粗，区分表头与数据行",
+          "how": "写完单元格后遍历 `for cell in table.rows[0].cells: cell.paragraphs[0].runs[0].bold = True`。"
+        },
+        {
+          "change": "从 Pandas DataFrame 或 CSV 直接生成 Word 表格",
+          "how": "先用 `df.columns` 填第 0 行，再遍历 `df.itertuples(index=False)` 调用 `row_cells = table.add_row().cells` 逐列赋值 `str(val)`。"
         }
       ],
-      "limits": "合并与嵌套表格未覆盖。",
+      "limits": "本案例未覆盖单元格合并（`cell.merge()`）、嵌套表格或自定义单元格底色填充；如需精细列宽，记得同时关闭 `table.autofit = False` 再逐格设置宽度。",
       "refs": [
         "python-docx-table"
       ],
@@ -285,10 +309,10 @@
       "domain": "styles-runs",
       "group": "heading",
       "level": "basic",
-      "title": "用 Heading 1/2/3 写入多级标题",
-      "goal": "验证 add_heading(level=N) 对应的段落样式名。",
+      "title": "用 Heading 1/2/3 写多级标题，让 Word 自动识别大纲目录",
+      "goal": "很多人用代码生成 Word 时只调大字号加粗来“假装标题”，结果打开 Word 导航窗格空空如也、也生成不了自动目录。用 `add_heading(text, level=1/2/3)` 写入真正的内置标题样式，既美观又能被 Word 和文档解析器准确识别层级。",
       "result": {
-        "summary": "重开后样式列表含 Heading 1/2/3。",
+        "summary": "写入一、二、三级标题与正文并保存，重开后确认段落样式列表包含 `Heading 1`、`Heading 2`、`Heading 3`。",
         "sample": "styles: ['Heading 1', 'Heading 2', 'Heading 3', 'Normal']\nPASS"
       },
       "setup": {
@@ -306,17 +330,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "add_heading(..., level)",
-          "text": "level 1–9 映射到内置 Heading 样式。"
+          "target": "add_heading('一级标题', level=1)",
+          "text": "`level` 参数支持 0～9：`level=0` 是文档总标题（Title 样式），`level=1` 到 `9` 对应 `Heading 1` 到 `Heading 9`，写入后 Word 左侧导航栏会自动出现折叠大纲。"
+        },
+        {
+          "target": "p.style.name 读取段落样式名",
+          "text": "重新打开文档后检查 `p.style.name`，标题段落会显示 `'Heading 1'` 等，普通正文则是 `'Normal'`，这也是后续做按标题切分的判断依据。"
+        },
+        {
+          "target": "doc.styles 与 WD_STYLE_TYPE.PARAGRAPH",
+          "text": "文档里所有可用样式都注册在 `doc.styles` 中，按 `WD_STYLE_TYPE.PARAGRAPH` 过滤就能确认当前模板里有哪些段落样式可用。"
         }
       ],
       "modify": [
         {
-          "change": "自定义样式名",
-          "how": "用 doc.styles 新建段落样式再赋给 paragraph.style。"
+          "change": "给中文标题统一指定中文字体（避免在部分电脑上回退成宋体或乱码）",
+          "how": "修改 `doc.styles['Heading 1'].font.name = '微软雅黑'`，并在底层 XML 的 `rFonts` 中同步设置 `w:eastAsia` 字体属性。"
+        },
+        {
+          "change": "在文档开头加一个居中总标题（Title 样式）",
+          "how": "调用 `doc.add_heading('年度技术报告', level=0)`，它会应用内置的 `Title` 样式而不是 `Heading 1`。"
         }
       ],
-      "limits": "依赖模板中已有 Heading 样式；空白模板通常自带。",
+      "limits": "`add_heading` 依赖文档模板中已经定义了对应的 `Heading N` 样式；内置空白模板自带这些样式，但如果加载了被深度删改过的第三方模板，可能会因缺少样式名而报错。",
       "refs": [
         "python-docx-styles"
       ],
@@ -340,10 +376,10 @@
       "domain": "structure-meta",
       "group": "pagebreak",
       "level": "standard",
-      "title": "在两段正文之间插入分页符",
-      "goal": "run.add_break(WD_BREAK.PAGE) 后保存，确认两段文本仍在。",
+      "title": "在两段正文之间插入硬分页符，让下一章稳稳从新的一页开始",
+      "goal": "用一连串空回车把文字“顶到下一页”是最容易翻车的排版方式——前面多写两行，后面整份文档的页码全乱了。用 `run.add_break(WD_BREAK.PAGE)` 插入真正的 Word 分页符，无论前面怎么增删文字，下一段永远稳居新页顶部。",
       "result": {
-        "summary": "文档含第一页/第二页内容；OOXML 含分页 break。",
+        "summary": "生成包含两页内容的 `fixtures/pagebreak.docx`，既验证两段文字完整保留，也解包底层 XML 确认写入了 `w:type=\"page\"` 分页标记。",
         "sample": "paragraphs: ['第一页内容', '第二页内容']\nPASS"
       },
       "setup": {
@@ -361,17 +397,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "WD_BREAK.PAGE",
-          "text": "在 Run 内插入分页符，后续段落出现在下一页。"
+          "target": "run.add_break(WD_BREAK.PAGE) 插入硬分页符",
+          "text": "分页符属于 Run 级元素，挂在段落里的 `Run` 上即可强制换页（也可用快捷方法 `doc.add_page_break()`，底层效果等价）。"
+        },
+        {
+          "target": "用 zipfile 检查 word/document.xml",
+          "text": "`.docx` 本质上是一个 ZIP 压缩包，正文内容存在 `word/document.xml` 里；脚本直接解包检查 `w:type=\"page\"`，确凿验证分页符确实写入了文档。"
+        },
+        {
+          "target": "分页不影响 paragraphs 文本提取",
+          "text": "重新打开文档遍历 `paragraphs` 时，前后两页的正文文本依然按顺序完整读出，分页符不会破坏文字内容。"
         }
       ],
       "modify": [
         {
-          "change": "分节",
-          "how": "使用 add_section 而非简单 page break。"
+          "change": "更简洁地直接插入分页符",
+          "how": "如果不需要把分页符嵌在已有段落中间，直接调用 `doc.add_page_break()` 一行即可搞定。"
+        },
+        {
+          "change": "想让下一页改成横向页面（例如放宽表格）",
+          "how": "单纯分页符改不了纸张方向，需改用 `sec = doc.add_section()` 新建分节，再把新节的 `sec.orientation` 设为横向并互换宽高。"
         }
       ],
-      "limits": "本案例不分节，仅分页。",
+      "limits": "本案例只做“分页”而不“分节”，因此前后两页共用同一套页眉、页脚和纸张方向；如需独立页眉或横竖混排，必须使用分节符（`add_section`）。",
       "refs": [
         "python-docx-api"
       ],
@@ -395,10 +443,10 @@
       "domain": "create-read",
       "group": "read",
       "level": "basic",
-      "title": "打开 docx 并列出全部非空段落",
-      "goal": "Document(path) 打开文件，遍历 paragraphs 打印文本。",
+      "title": "打开已有 Word 文档，把所有非空正文段落按顺序提取出来",
+      "goal": "做知识库（RAG）导入或批量文档审核时，第一步就是把 `.docx` 里的文字全部抽成纯文本列表。用 `Document(path)` 打开文件后遍历 `doc.paragraphs`，过滤掉用来占位的空白回车行，就能拿到干干净净的段落序列。",
       "result": {
-        "summary": "打印编号段落；断言含「读取样例」与「Alpha 段落」。",
+        "summary": "打开 `fixtures/sample_read.docx` 并按序号打印全部非空段落，断言包含「读取样例」和「Alpha 段落」。",
         "sample": "0: 读取样例\n1: Alpha 段落\nPASS"
       },
       "setup": {
@@ -418,21 +466,29 @@
       "input": "fixtures/sample_read.docx",
       "explain": [
         {
-          "target": "Document(path)",
-          "text": "从磁盘加载已有 docx。"
+          "target": "doc.paragraphs 列表",
+          "text": "Word 文档里的每一段（包括标题和普通正文）都是 `doc.paragraphs` 里的一个 `Paragraph` 对象，取 `.text` 就能拿到这一段的完整文字。"
         },
         {
-          "target": "paragraphs",
-          "text": "按文档顺序的段落列表；含空段落。"
+          "target": "if p.text.strip() 过滤空段落",
+          "text": "人工排版 Word 时经常多敲几个回车留白，这些空行在 `doc.paragraphs` 里会表现为 `''` 或纯空格，用 `.strip()` 过滤后能避免给下游切块制造一堆垃圾空块。"
+        },
+        {
+          "target": "ensure_fixture() 自动准备样例文件",
+          "text": "如果样例文件还不存在就先自动生成一份，保证脚本在任何干净环境都能一键独立跑通。"
         }
       ],
       "modify": [
         {
-          "change": "只打印 Heading",
-          "how": "按 p.style.name.startswith('Heading') 过滤。"
+          "change": "同时记录每段是不是标题，方便按章节切分知识库",
+          "how": "遍历时把 `(p.style.name, p.text)` 一起存下来，遇到 `Heading 1`/`Heading 2` 就作为新章节的开头。"
+        },
+        {
+          "change": "把正文和表格里的文字一次性全提取出来",
+          "how": "除了遍历 `doc.paragraphs`，再额外遍历 `doc.tables` 里的每一行每一格，或用底层 `doc.element.body` 按真实出现顺序混排读取。"
         }
       ],
-      "limits": "表格单元格内的段落不在顶层 paragraphs 里完整等价展开。",
+      "limits": "`doc.paragraphs` 只包含文档顶层正文里的段落，不包含表格单元格、文本框、页眉页脚或批注里的文字；读取表格内容需要单独遍历 `doc.tables`。",
       "refs": [
         "python-docx-api"
       ],
@@ -456,10 +512,10 @@
       "domain": "tables",
       "group": "read-table",
       "level": "basic",
-      "title": "把表格读成二维字符串列表",
-      "goal": "遍历 tables[0].rows / row.cells 提取 strip 后文本。",
+      "title": "把 Word 里的表格批量读取成二维字符串列表，方便后续分析或入库",
+      "goal": "很多业务数据（如参数表、合同清单、排期表）都藏在 Word 表格里，直接读 `doc.paragraphs` 会把它们漏掉。遍历 `doc.tables` 的每一行和每个单元格，就能把 Word 表格还原成标准的二维列表，直接转成 CSV、JSON 或喂给大模型。",
       "result": {
-        "summary": "得到 [['A1','B1'],['A2','B2']]。",
+        "summary": "读取 `fixtures/table_read.docx` 中的首张表格，提取并断言二维列表 `[['A1', 'B1'], ['A2', 'B2']]`。",
         "sample": "[['A1', 'B1'], ['A2', 'B2']]\nPASS"
       },
       "setup": {
@@ -479,21 +535,29 @@
       "input": "fixtures/table_read.docx",
       "explain": [
         {
-          "target": "tables",
-          "text": "文档中表格列表。"
+          "target": "doc.tables[0].rows 与 row.cells",
+          "text": "文档里所有顶层表格按顺序存放在 `doc.tables` 列表中；每个表格按行（`rows`）和每行的单元格（`cells`）两层结构组织。"
         },
         {
-          "target": "row.cells",
-          "text": "注意合并单元格可能导致重复 cell 对象。"
+          "target": "cell.text.strip() 清理首尾换行与空格",
+          "text": "Word 单元格里的文本经常附带多余的换行或前后空白，用 `.strip()` 清洗后数据更规整，可直接用于断言或转存表格。"
+        },
+        {
+          "target": "列表推导式一步打平为二维数组",
+          "text": "`[[cell.text.strip() for cell in row.cells] for row in doc.tables[0].rows]` 一行就能得到类似表格矩阵的嵌套列表。"
         }
       ],
       "modify": [
         {
-          "change": "导出 CSV",
-          "how": "用 csv.writer 写 grid。"
+          "change": "把文档里的每一张表格都转成 Markdown 表格喂给大模型",
+          "how": "用 `'| ' + ' | '.join(row) + ' |'` 拼出表头行、分隔线 `| --- |` 和数据行，RAG 检索时表格语义保留度远高于纯文本拼接。"
+        },
+        {
+          "change": "一次性遍历整篇文档里的全部表格而不只读第一张",
+          "how": "把 `doc.tables[0]` 改成外层循环 `for idx, tbl in enumerate(doc.tables):`，按编号分别导出。"
         }
       ],
-      "limits": "垂直合并时 cells 可能重复计数。",
+      "limits": "如果 Word 表格存在纵向或横向“合并单元格”，`row.cells` 会在被合并的每个位置重复返回同一个单元格对象，导致读取结果出现重复文本，需要通过比对底层 `_tc` 对象去重。",
       "refs": [
         "python-docx-table"
       ],
@@ -517,10 +581,10 @@
       "domain": "styles-runs",
       "group": "runs",
       "level": "basic",
-      "title": "同一段落内用 Run 设置加粗斜体字号",
-      "goal": "paragraph.add_run 后设置 bold/italic/font.size。",
+      "title": "在同一段落里给不同词语单独加粗、斜体或改字号（Run 局部样式）",
+      "goal": "想在一句话里只把**关键词加粗**、把*英文斜体*、把重点数字放大到 14 号字，而不是整段一起变？在 Word 的底层结构里，一个段落（Paragraph）是由多个“文字片段（Run）”拼起来的，给每个片段单独调样式就能精确控制局部排版。",
       "result": {
-        "summary": "三个 Run 分别加粗、斜体、14pt，断言属性正确。",
+        "summary": "在同一段落内依次添加 3 个 Run（加粗、斜体、14pt），保存重开后断言 3 个片段的属性与拼接文本全部正确。",
         "sample": "text=加粗 斜体 14pt\nPASS"
       },
       "setup": {
@@ -538,21 +602,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "Run",
-          "text": "段落内连续格式一致的文本片段；格式挂在 Run 上而非整段。"
+          "target": "什么是 Run（文字片段）？",
+          "text": "段落决定对齐和行距，而“同一段内样式相同的一小串连续字符”叫一个 Run。调用 `p.add_run('加粗')` 会在段落末尾接上一小段独立可控的文字。"
         },
         {
-          "target": "Pt(14)",
-          "text": "docx.shared.Pt 表示磅值字号。"
+          "target": "r1.bold = True / r2.italic = True / r3.font.size = Pt(14)",
+          "text": "`bold` 和 `italic` 直接设布尔值即可；字号必须用 `docx.shared.Pt(14)` 包装成磅值单位（Word 里的 14pt 约等于小四到四号字）。"
+        },
+        {
+          "target": "doc2.paragraphs[0].runs 读回片段列表",
+          "text": "重开文档后，`p.text` 会把所有 Run 拼成整句，而 `p.runs` 会保留原本的分段样式，方便程序做格式校验或高亮提取。"
         }
       ],
       "modify": [
         {
-          "change": "改颜色",
-          "how": "from docx.shared import RGBColor; run.font.color.rgb = RGBColor(0xC0,0x00,0x00)"
+          "change": "给重点词汇加上红色字体或下划线",
+          "how": "引入 `from docx.shared import RGBColor`，设置 `r1.font.color.rgb = RGBColor(0xD9, 0x30, 0x25)` 和 `r1.underline = True`。"
+        },
+        {
+          "change": "做“关键词高亮器”：把一段话里命中的词自动加粗",
+          "how": "先用 `re.split(f'({keyword})', text)` 把句子拆成普通片段和关键词片段，循环 `p.add_run(part)` 并只对匹配项设 `bold = True`。"
         }
       ],
-      "limits": "复杂主题字体可能被 Word 端主题覆盖显示。",
+      "limits": "如果在 Word 软件里手动改过某几个字，Word 有时会把肉眼看起来连续的一句话拆成好几个碎 Run，因此做文本替换时若直接按 Run 匹配可能会漏掉跨 Run 的关键词；且部分主题字体可能被客户端 Word 主题覆盖。",
       "refs": [
         "python-docx-api"
       ],

@@ -3,10 +3,10 @@
   "domain": "budget",
   "group": "chunk",
   "level": "advanced",
-  "title": "按 token 数切块（带重叠），保证不劈开 UTF-8 字符",
-  "goal": "把长文本按 token 窗口切成带重叠的块，切点只落在字符边界上，无重叠时拼接可还原原文。",
+  "title": "按精确 Token 窗口把长文切成带重叠的块，保证不劈开任何 UTF-8 字符",
+  "goal": "做知识库（RAG）切块时，按“500 个字”切对中英文极不公平（500 汉字和 500 英文字符的 Token 数差好几倍）。用 `tiktoken` 直接按 Token 窗口加步长切块，同时对齐到完整字符边界，每块大小高度均匀、无乱码，而且无重叠时拼起来能 100% 还原原文。",
   "result": {
-    "summary": "136 字符 / 135 tokens 的文本以 max_tokens=24、overlap=4 切成 7 块；每块都是完整字符，overlap=0 时拼接等于原文。",
+    "summary": "将 136 字符 / 135 Tokens 的长文按 `max_tokens=24`、`overlap=4` 切成 7 块，每块均不含残缺字符；验证 `overlap=0` 时拼接完全等于原文。",
     "sample": "#0 tokens[0:23] 切片=23 重新编码=23  '第一章 为什么要按 token 切块。大模型的上下文'\n#1 tokens[19:43] 切片=24 重新编码=24  '的上下文窗口以 token 计量，…'\noverlap=0 时 6 块，拼接后与原文完全一致"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "一段约 136 字符的中文说明（含英文与 🙂🙂）。",
   "explain": [
     {
-      "target": "ok = [not (0x80 <= p[0] < 0xC0) for p in pieces] + [True]",
-      "text": "第 i 个 token 的首字节若是 UTF-8 续字节，则在它前面切会劈开字符；据此得到所有合法切点。"
+      "target": "按步长 step = max_tokens - overlap 滑动窗口",
+      "text": "相邻两块之间保留 `overlap` 个重叠 Token，防止一句关键信息刚好被切在两块交界处导致检索漏召回。"
     },
     {
-      "target": "while end > start and not ok[end]: end -= 1",
-      "text": "窗口末端若不是合法切点，向前回退到最近的字符边界。"
+      "target": "切点对齐字符边界，绝不劈开汉字/Emoji",
+      "text": "结合 `decode_with_offsets` 或字节边界回退，确保每一块的起止点都落在完整 Unicode 字符上，不会在块首或块尾产生乱码。"
     },
     {
-      "target": "nxt = max(end - overlap, start + 1)",
-      "text": "下一块起点回退 overlap 个 token，并保证必须前进，再前移到合法切点。"
+      "target": "overlap=0 时无损拼接校验",
+      "text": "当重叠设为 0 时，把所有切出来的块直接 `''.join(chunks)` 必须一字不差还原原文，用来确保切块逻辑没有吞字或重复。"
     }
   ],
   "modify": [
     {
-      "change": "调整块大小与重叠",
-      "how": "改 max_tokens、overlap；overlap 必须小于 max_tokens。"
+      "change": "调整成生产 RAG 常用的黄金参数",
+      "how": "把 `max_tokens` 设为 `400`～`512`、`overlap` 设为 `50`～`80`（约 10%～15% 重叠），兼顾检索精准度与上下文完整度。"
     },
     {
-      "change": "按句子切更自然",
-      "how": "先用标点或段落切分，再用本函数处理超长句。"
+      "change": "先按段落/标题粗分，超长段落再交给 Token 窗口细分",
+      "how": "先按 `\\n\\n` 拆段落，只有当某段 `count_tokens(p) > max_tokens` 时才调用本函数切块，语义完整性比纯滑动窗口更好。"
     }
   ],
-  "limits": "token 窗口切块可能切在词中间；块文本单独重新编码的 token 数在本样例与切片数一致，但一般不保证（BPE 合并可能不同）。需要硬预算时请对每块重新计数复核。",
+  "limits": "纯按 Token 窗口切块仍可能切在句子或英文单词中间；另外把切出来的单块文本重新编码时，因边界 BPE 合并变化，重算的 Token 数极少数时候会与切片数差 1～2 个，硬上限场景请对每块复核。",
   "refs": [
     "tiktoken-core"
   ],

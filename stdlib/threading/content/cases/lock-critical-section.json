@@ -3,10 +3,10 @@
   "domain": "sync",
   "group": "lock",
   "level": "basic",
-  "title": "Lock：保护共享计数器临界区",
-  "goal": "多线程在 Lock 下对 counter += 1，验证最终值正确。",
+  "title": "用 Lock 互斥锁保护共享计数器，杜绝多线程竞态丢数",
+  "goal": "让多个线程并发对同一个全局计数器执行大量递增操作，通过 with lock: 确保每次“读-加-写”不被打断。",
   "result": {
-    "summary": "counter == 线程数 × 次数。",
+    "summary": "所有线程并发递增完毕后，最终计数器值严格等于线程数乘以单线程次数，零误差。",
     "sample": "counter=1000\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/lock_critical_section.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Lock",
-      "text": "非重入互斥锁；with lock 获取/释放。"
-    }
+    "哪怕在有 GIL 的 Python 里，counter += 1 在字节码层面也可能在“读取旧值”和“写回新值”之间被切换线程，导致两次加 1 只生效一次。",
+    "with lock: 划出了一段“临界区”：同一时刻只允许一个线程拿着这把锁进入修改 counter，其他线程自动排队等锁释放。",
+    "务必用 with lock: 而不是手写 lock.acquire() / lock.release()，确保即使临界区里抛异常也能自动解锁，绝不造成死锁。"
   ],
   "modify": [
-    {
-      "change": "去掉锁看竞态",
-      "how": "注释 with lock（演示用，结果可能不稳定）。"
-    }
+    "需要控制临界区里只包真正读写共享变量的那一两行，把耗时的网络请求或复杂计算放在锁外面，才能最大化并发吞吐。",
+    "如果想尝试抢锁但不愿死等，可以用 acquired = lock.acquire(blocking=False) 或 timeout=0.5 做非阻塞试探。"
   ],
-  "limits": "锁粒度过大损害吞吐。",
+  "limits": "如果两段代码以相反顺序同时申请两把锁（A 拿锁1等锁2、B 拿锁2等锁1），就会发生经典的永久死锁；多锁场景必须约定全局一致的加锁顺序。",
   "refs": [
     "py-th"
   ],

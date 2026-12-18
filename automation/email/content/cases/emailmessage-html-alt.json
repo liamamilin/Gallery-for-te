@@ -3,10 +3,10 @@
   "domain": "msg",
   "group": "html",
   "level": "basic",
-  "title": "HTML 与 plain 替代",
-  "goal": "add_alternative HTML。",
+  "title": "用 add_alternative() 同时提供纯文本和 HTML 双版本正文",
+  "goal": "先用 set_content() 写纯文本兜底版本，再调用 add_alternative(..., subtype='html') 附上精美 HTML 版本，兼顾所有收件客户端。",
   "result": {
-    "summary": "multipart/alternative。",
+    "summary": "成功构造 multipart/alternative 双版本邮件，现代客户端渲染 HTML、老客户端自动回退纯文本。",
     "sample": "text/html"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/emailmessage_html_alt.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "add_alternative",
-      "text": "多部件。"
-    }
+    "直接只发 HTML 邮件不仅在手表、纯文本终端或无障碍读屏器上体验差，还更容易被反垃圾邮件过滤器扣分。",
+    "标准做法是先 set_content('纯文本正文')，再紧跟 msg.add_alternative('<b>HTML 正文</b>', subtype='html')，邮件会自动包装成 multipart/alternative。",
+    "收件客户端会优先展示排在后面的富文本 HTML 版本，不支持时无缝回退到纯文本版本，既美观又高送达率。"
   ],
   "modify": [
-    {
-      "change": "纯 HTML",
-      "how": "subtype"
-    }
+    "如果想在 HTML 正文里内嵌图片（而不是作为底部附件），给 html 部分调用 add_related(img_bytes, maintype='image', subtype='png', cid=make_msgid()) 并在 <img src='cid:...'> 引用。",
+    "用 Jinja2 模板渲染好 HTML 邮件正文，再用 BeautifulSoup 抽出纯文本作为 set_content() 的兜底版本，一份模板同步产出两版。"
   ],
-  "limits": "客户端选择部件。",
+  "limits": "各大邮件客户端（尤其是 Outlook 和 Gmail）对现代 CSS（如 Flexbox、Grid、外部样式表）支持极差，HTML 邮件排版应坚持使用内联 style 和简单表格布局。",
   "refs": [
     "py-email"
   ],

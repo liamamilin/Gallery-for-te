@@ -3,10 +3,10 @@
   "domain": "quant",
   "group": "config",
   "level": "basic",
-  "title": "BitsAndBytesConfig：4bit NF4 配置",
-  "goal": "构造 load_in_4bit + bnb_4bit_quant_type='nf4'。",
+  "title": "构造 4 位 NF4 双重量化配置（QLoRA 核心设置）",
+  "goal": "配置 load_in_4bit=True、NF4 正态浮点量化类型和双重量化（double quant），为单卡微调大模型准备省显存参数。",
   "result": {
-    "summary": "配置成功或跳过。",
+    "summary": "成功创建 4bit NF4 配置并核对字段，无依赖时输出 SKIP_EXTERNAL 诚实跳过。",
     "sample": "nf4\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/bitsandbytes_config_4bit.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "4bit",
-      "text": "QLoRA 常用 NF4。"
-    }
+    "bnb_4bit_quant_type='nf4'（NormalFloat 4-bit）是专门针对神经网络权重呈正态分布设计的 4 位格式，比普通均匀 4 位整数保留更多精度。",
+    "bnb_4bit_use_double_quant=True 会对量化常数本身再做一次量化，每个参数平均还能再省约 0.4 位显存，是 QLoRA 论文推荐的默认组合。",
+    "先在脚本里验证配置对象能正确实例化，再交给大模型加载入口，可在拉取几十 GB 权重前提前排掉参数拼写错误。"
   ],
   "modify": [
-    {
-      "change": "double quant",
-      "how": "bnb_4bit_use_double_quant=True。"
-    }
+    "补充 bnb_4bit_compute_dtype=torch.bfloat16（Ampere 及以上显卡）或 torch.float16，让计算阶段自动用半精度提速，避免默认 float32 拖慢推理。",
+    "把 nf4 换成 fp4 做消融对比，观察同一模型在相同任务上的显存与困惑度差异。"
   ],
-  "limits": "加载需 GPU。",
+  "limits": "仅构造配置可在任意机器通过，但实际 4bit 推理与 QLoRA 训练高度依赖 NVIDIA CUDA 显卡和较新的 bitsandbytes/transformers 版本。",
   "refs": [
     "bnb"
   ],

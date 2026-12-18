@@ -2,10 +2,10 @@
   "id": "audit-requirements-fixture",
   "domain": "cli-audit",
   "group": "req",
-  "title": "审计 requirements 夹具",
-  "goal": "对 requirements_vuln.txt 运行 pip-audit。",
+  "title": "扫描 requirements.txt 依赖清单，揪出带已知漏洞的旧版包",
+  "goal": "调用 python -m pip_audit -r requirements.txt 扫描固定版本的依赖文件，列出所有命中的安全漏洞与推荐修复版本。",
   "result": {
-    "summary": "发现 jinja2 漏洞。",
+    "summary": "成功扫描测试用 requirements 夹具，准确检出其中已知漏洞依赖与建议升级版本。",
     "sample": "returncode 1\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/audit_requirements_fixture.py",
   "input": "fixtures；需外网。",
   "explain": [
-    {
-      "target": "-r",
-      "text": "指定 requirements 依赖源。"
-    }
+    "用 -r requirements.txt 扫描的好处是**不需要真的把这些旧版高危包安装到本机环境里**——pip-audit 直接拿着“包名 + 版本号”清单就能查漏。",
+    "报告表格会清晰列出包名、当前版本、漏洞 ID（如 PYSEC/GHSA）以及“升到哪个版本就安全了（Fix Versions）”。",
+    "把这条命令加进 GitHub Actions，每周定时扫一次生产项目的 requirements.txt，新爆出高危 CVE 时当天就能收到预警。"
   ],
   "modify": [
-    {
-      "change": "多文件",
-      "how": "多次 -r。"
-    }
+    "如果清单里的依赖已经全部锁死精确版本号（如 pkg==1.2.3）且不想触发缓慢的传递依赖解析，加上 --no-deps --disable-pip 速度会快十倍。",
+    "把漏洞数据源切换成 --vulnerability-service osv 可同时覆盖更广泛的开源漏洞库记录。"
   ],
-  "limits": "需外网。",
+  "limits": "如果 requirements.txt 里只写了包名没锁版本（如只写 requests），未解析或版本浮动可能导致扫描结果与线上实际安装版本不一致；生产务必扫锁定文件。",
   "refs": [
     "pip-audit-gh",
     "pip-audit-pypi"

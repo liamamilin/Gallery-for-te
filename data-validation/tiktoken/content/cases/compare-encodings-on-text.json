@@ -3,10 +3,10 @@
   "domain": "encoding",
   "group": "compare",
   "level": "standard",
-  "title": "对比 r50k / p50k / cl100k / o200k 对同一批文本的 token 数",
-  "goal": "用同一组英文、中文、日文、代码、emoji、长数字文本，横向比较各代 encoding 的 token 开销，直观看到新编码对中文/emoji 更省。",
+  "title": "横向对比四代分词器（r50k / p50k / cl100k / o200k），看新词表到底多省钱",
+  "goal": "常听说 GPT-4o 用的 `o200k_base` 词表更大、对中文和代码更省 Token，到底能省多少？把同一组英文、中文、日文、代码、Emoji 和长数字喂给四代分词器横向一比，数字差距一目了然。",
   "result": {
-    "summary": "打印词表大小、6 类文本 × 4 种编码的 token 数表、合计与相对比例，以及同一句话在各编码下完全不同的 id。",
+    "summary": "打印 4 种编码的词表大小、6 类文本的 Token 对比表与总计比例，并展示同一句话在不同编码下的 Token ID 完全不同。",
     "sample": "合计  r50k=145  p50k=143  cl100k=111  o200k=93\no200k_base 相对 cl100k_base = 0.84x\n'hello world': cl100k [15339, 1917] / o200k [24912, 2375]"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "脚本内置 6 段短文本；可替换为你自己的典型业务文本。",
   "explain": [
     {
-      "target": "encs = {name: tiktoken.get_encoding(name) ...}",
-      "text": "一次性加载 4 个编码；每个首次都会下载对应 BPE 文件。"
+      "target": "词表扩容：从 5 万（r50k）到 20 万（o200k）",
+      "text": "词表越大，常见汉字、词组和代码片段就越容易被合并成单个 Token，而不是拆成两三个碎字节，从而直接减少计费 Token 数。"
     },
     {
-      "target": "e.encode_ordinary(text)",
-      "text": "计数时用 encode_ordinary，避免文本中的特殊 token 字样触发 ValueError。"
+      "target": "中文、日文与 Emoji 收益最明显",
+      "text": "在早期 `r50k_base` 里一个汉字常占 2～3 个 Token，到了 `o200k_base` 往往只要 1 个左右，同样字数的中文文档成本几乎腰斩。"
     },
     {
-      "target": "token id 对比",
-      "text": "同样的 'hello world' 在 cl100k 与 o200k 下 id 不同——不同编码的 id 不能混用。"
+      "target": "不同编码的 Token ID 互不通用",
+      "text": "同一句话用 `cl100k_base` 编出来的数字 ID 绝对不能交给 `o200k_base` 去解码，否则会解出一堆牛头不对马嘴的乱码。"
     }
   ],
   "modify": [
     {
-      "change": "加入你的真实语料",
-      "how": "替换 TEXTS 字典，建议每类至少放一段真实长度的文本以减小偶然性。"
+      "change": "拿你自己业务的真实文档测算切换模型后的 Token 节省比例",
+      "how": "把示例里的 6 条测试文本替换成你实际的客服记录或知识库片段，就能算出切到 `gpt-4o` 后大概省多少比例。"
     },
     {
-      "change": "加入 o200k_harmony / gpt2",
-      "how": "往 ENCODINGS 追加名称，名称见 tiktoken.list_encoding_names()。"
+      "change": "顺便比较不同编码下的字符/Token 换算经验值",
+      "how": "额外打印 `len(text) / len(tokens)`，为后续做粗略预算估算积累针对自己语料的经验系数。"
     }
   ],
-  "limits": "样本很小（6 段短文本），比例只代表这批文本，不代表任何语料的统计结论。p50k_edit 与 o200k_harmony 未纳入对比。",
+  "limits": "本示例只用了 6 段短文本做直观展示，省出来的百分比只代表这 6 段话，不能直接外推成所有中文或代码语料的通用统计结论；且未纳入 `p50k_edit` 与 `o200k_harmony`。",
   "refs": [
     "tiktoken-public",
     "tiktoken-core",

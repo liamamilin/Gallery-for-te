@@ -3,10 +3,10 @@
   "domain": "cm",
   "group": "closing",
   "level": "basic",
-  "title": "closing：为只有 close() 的对象提供 with",
-  "goal": "对自定义 closeable 使用 closing，确保 close 被调用。",
+  "title": "用 closing() 给只有 close() 方法的对象加上 with 自动关闭",
+  "goal": "遇到只提供 .close() 方法、但没实现上下文协议的第三方或旧版对象时，用 closing 包装它实现离开即关闭。",
   "result": {
-    "summary": "closed=True。",
+    "summary": "自定义 Handle 对象被 closing() 包装后，离开 with 块时自动调用了 close() 且 closed 变为 True。",
     "sample": "closed=True\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/closing_filelike.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "closing",
-      "text": "包装带 close() 的对象，__exit__ 调 close。"
-    }
+    "并不是所有老库或底层句柄（比如某些 urllib 响应或自定义连接对象）都实现了 __enter__ 和 __exit__，直接写 with obj: 会报 TypeError。",
+    "contextlib.closing(obj) 会帮你套一层极薄的壳：进入 with 时原样交出 obj，退出时不管是否报错都自动调用 obj.close()。",
+    "这样就不必每次都在业务代码里手写冗长的 try ... finally: obj.close()。"
   ],
   "modify": [
-    {
-      "change": "包装 urlopen",
-      "how": "with closing(urlopen(url)) as r。"
-    }
+    "处理需要显式释放的第三方网络连接、游标或临时句柄时，顺手包一层 with closing(conn) as c: 防止句柄泄漏。",
+    "如果对象的关闭方法不叫 close()（比如叫 disconnect()），改用 ExitStack.callback(obj.disconnect) 同样简洁。"
   ],
-  "limits": "现代文件对象本身已是上下文管理器。",
+  "limits": "closing 只会在退出时调用无参的 .close() 方法，如果对象没有 close 方法或关闭需要传参，运行时会报错。",
   "refs": [
     "py-ctx"
   ],

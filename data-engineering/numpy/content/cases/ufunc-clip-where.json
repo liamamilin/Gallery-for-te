@@ -3,10 +3,10 @@
   "domain": "ops",
   "group": "ufunc",
   "level": "standard",
-  "title": "clip 与 where 限幅替换",
-  "goal": "把数组限制在 [0,1] 并用 where 标记。",
+  "title": "批量把离群数值限制在 [0, 1] 区间，并用 where 做向量化条件替换",
+  "goal": "清洗数据时，经常要把超界的异常分数强行压回 `[0, 1]` 合法区间，或者把超过阈值的数字打上标记。本案例用 `np.clip` 一步限幅，再配合 `np.where` 实现整列“如果…就…否则…”的向量化替换。",
   "result": {
-    "summary": "限幅后最大值 1。",
+    "summary": "所有超界数值被精准截断在 `[0, 1]` 内（最大值变为 1），并按条件完成批量标记替换。",
     "sample": "max=1\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "np.clip",
-      "text": "按上下界截断。"
+      "target": "np.clip(arr, 0, 1)",
+      "text": "相当于给整组数字装上地板和天花板：小于 0 的全抬到 0，大于 1 的全压到 1，中间的保持不动。"
+    },
+    {
+      "target": "np.where(cond, a, b)",
+      "text": "向量化版本的 `if/else`：对数组里每个位置逐一判断，满足 `cond` 就取 `a`，不满足就取 `b`，一行处理百万数据。"
+    },
+    {
+      "target": "通用函数（ufunc）加速",
+      "text": "这类按元素并行计算的内置函数全部在底层 C 循环里跑完，比 Python 手写 `if` 循环快上百倍。"
     }
   ],
   "modify": [
     {
-      "change": "out=",
-      "how": "就地写入。"
+      "change": "直接原地修改原数组不额外占内存",
+      "how": "在 `np.clip(arr, 0, 1, out=arr)` 里传入 `out=arr` 就地写入。"
+    },
+    {
+      "change": "只找满足条件的下标位置",
+      "how": "只传一个参数 `np.where(arr > 0.5)`，会返回所有达标元素的坐标索引。"
     }
   ],
-  "limits": "where 与 if 不同，是向量化。",
+  "limits": "`np.where(cond, a, b)` 会把 `a` 和 `b` 两个分支都先算出来再按条件挑选；如果某个分支含除零等危险运算（如 `1 / x`），应先做好保护避免警告或产生 `inf`。",
   "refs": [
     "np-docs"
   ],

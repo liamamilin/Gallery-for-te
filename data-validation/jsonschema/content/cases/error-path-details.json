@@ -3,44 +3,66 @@
   "domain": "validate-data",
   "group": "errors",
   "level": "standard",
-  "title": "读 ValidationError：absolute_path / schema_path / validator_value",
-  "goal": "在嵌套对象上触发 maximum 失败，打印定位字段所需的全部错误字段。",
+  "title": "读懂 ValidationError 里的路径与限制值，精准定位深层嵌套字段",
+  "goal": "当三层嵌套的字典里 `user.profile.age` 填成了 `200` 报错时，光看一长串英文报错很难直接高亮到前端对应输入框。学会读取 `absolute_path`、`schema_path` 和 `validator_value`，就能把任何深层错误精准翻译成中文提示。",
   "result": {
-    "summary": "age=200 触发 maximum；absolute_path 为 user.profile.age；validator_value=150。",
+    "summary": "`age=200` 触发 `maximum` 错误，精确读取出 `absolute_path` 为 `user.profile.age`、违规上限 `validator_value=150`。",
     "sample": "== 嵌套字段越界 ==\nmessage: 200 is greater than the maximum of 150\nabsolute_path: ['user', 'profile', 'age']\nabsolute_schema_path: ['properties', 'user', ... 'maximum']\nvalidator: maximum\nvalidator_value: 150\ninstance 片段: 200\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install jsonschema==4.26.0"],
+    "install": [
+      "pip install jsonschema==4.26.0"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["jsonschema"],
+  "packages": [
+    "jsonschema"
+  ],
   "run": "python examples/error_path_details.py",
   "input": "无。",
   "explain": [
     {
-      "target": "absolute_path",
-      "text": "实例中的路径，可直接映射到 UI 字段或 JSON Pointer。"
+      "target": "err.absolute_path（出错字段在数据里的坐标）",
+      "text": "返回一个由键名和数组下标组成的队列（如 `['user', 'profile', 'age']`），用 `.` 拼起来就是人类一眼看懂的 `user.profile.age`（新版本也可直接读 `err.json_path`）。"
     },
     {
-      "target": "validator / validator_value",
-      "text": "失败的关键字及其约束值（如 maximum → 150），便于生成中文提示：『年龄不能超过 150』。"
+      "target": "err.validator 与 err.validator_value",
+      "text": "`validator` 告诉你触犯了哪条规矩（`'maximum'`），`validator_value` 告诉你规矩里的具体门槛值（`150`），`err.instance` 则是用户实际填的脏值（`200`）。"
+    },
+    {
+      "target": "err.schema_path（触犯了 Schema 里的哪一行规则）",
+      "text": "调试复杂嵌套 Schema 时，`schema_path` 会标出规则在 Schema 字典里的位置，方便定位是不是规则本身写得太严。"
     }
   ],
   "modify": [
     {
-      "change": "改成缺必填",
-      "how": "删掉 age，断言 absolute_path 停在 profile，validator 为 required。"
+      "change": "把英文报错自动翻译成友好的中文表单提示",
+      "how": "根据 `err.validator` 查模板字典，例如 `'maximum': f'{path} 不能超过 {err.validator_value}（当前为 {err.instance}）'`。"
+    },
+    {
+      "change": "直接读取标准 JSONPath 字符串",
+      "how": "在 `jsonschema` 4.x 中可以直接访问 `err.json_path`，它会直接返回 `'$.user.profile.age'`。"
     }
   ],
-  "limits": "message 默认英文；面向用户时请用 validator + path 自己拼文案。",
-  "refs": ["jsonschema-errors", "jsonschema-docs"],
-  "tags": ["absolute_path", "validator_value", "嵌套"],
+  "limits": "`err.message` 默认始终是英文技术描述，不适合直接弹给普通中文用户；面向最终用户时请结合 `absolute_path`、`validator` 和 `validator_value` 自行组装中文文案。",
+  "refs": [
+    "jsonschema-errors",
+    "jsonschema-docs"
+  ],
+  "tags": [
+    "absolute_path",
+    "validator_value",
+    "嵌套"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["iter-all-errors", "common-validation-failures"]
+  "related": [
+    "iter-all-errors",
+    "common-validation-failures"
+  ]
 }

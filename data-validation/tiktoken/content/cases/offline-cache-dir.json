@@ -3,10 +3,10 @@
   "domain": "ops",
   "group": "cache",
   "level": "standard",
-  "title": "用 TIKTOKEN_CACHE_DIR 让 tiktoken 离线可用",
-  "goal": "理解首次 get_encoding 会下载 BPE 文件并按 URL 的 sha1 缓存，用环境变量指定缓存目录，并用子进程在不可达代理下验证离线可用。",
+  "title": "配置 TIKTOKEN_CACHE_DIR 离线缓存词表，让无外网的内网服务器照样跑通",
+  "goal": "很多团队把代码部署到断网的内网服务器或容器里，一调 `tiktoken.get_encoding('cl100k_base')` 就卡死报错——因为它第一次运行会偷偷去公网下载 1.68 MB 的 BPE 词表文件！用 `TIKTOKEN_CACHE_DIR` 指定预下载好的本地缓存目录，彻底告别离线启动失败。",
   "result": {
-    "summary": "缓存目录里只有一个以 URL sha1 命名的 1.68 MB 文件；有缓存时子进程在断网（代理不可达）下仍成功，空缓存时失败。",
+    "summary": "验证缓存目录中仅存在一个以词表 URL 的 SHA-1 命名的 1.68 MB 文件；子进程在刻意配置不可达代理（模拟断网）时，有缓存成功加载，空缓存则明确失败。",
     "sample": "缓存目录文件：['9b5ad71b2ce5302211f9c61530b329a4922fc6a4']（1.68 MB）\n[有缓存 + 不可达代理] OK cl100k_base 100277 [15339, 1917]\n[空缓存 + 不可达代理]  returncode = 1 | requests.exceptions.ProxyError: ..."
   },
   "setup": {
@@ -26,33 +26,29 @@
   "input": "无需外部输入；脚本在临时目录里建立缓存目录并清理。",
   "explain": [
     {
-      "target": "TIKTOKEN_CACHE_DIR / DATA_GYM_CACHE_DIR",
-      "text": "按 load.py：先看 TIKTOKEN_CACHE_DIR，再看 DATA_GYM_CACHE_DIR，都没有则用 <临时目录>/data-gym-cache；设为空串表示禁用缓存。"
+      "target": "tiktoken 的缓存文件名规则（URL 的 SHA-1 哈希）",
+      "text": "下载下来的 `.tiktoken` 词表文件并不是按 `cl100k_base.tiktoken` 命名，而是以官方下载 URL 的 SHA-1 哈希值作为文件名存在缓存目录里。"
     },
     {
-      "target": "hashlib.sha1(URL.encode())",
-      "text": "缓存文件名是下载 URL 的 sha1；缓存命中时还会校验 sha256，不符则删除重下。"
+      "target": "设置环境变量 TIKTOKEN_CACHE_DIR",
+      "text": "只要在启动程序前把 `TIKTOKEN_CACHE_DIR` 指向包含该哈希文件的目录，`tiktoken` 会直接从本地磁盘秒读，完全不发起任何网络请求。"
     },
     {
-      "target": "run_child",
-      "text": "子进程把所有代理指向 127.0.0.1:9 模拟断网，仅凭缓存目录完成加载。"
-    },
-    {
-      "target": "prepare_cache",
-      "text": "默认缓存已有文件则复制，否则联网加载一次（两条路径均已实测）。"
+      "target": "子进程 + 不可达代理实现真·离线回归测试",
+      "text": "脚本用 `HTTP_PROXY`/`HTTPS_PROXY` 指向无效端口模拟断网环境，正反对比“有缓存成功 vs 空缓存失败”，确凿证明离线部署方案有效。"
     }
   ],
   "modify": [
     {
-      "change": "打包进镜像",
-      "how": "构建阶段设 TIKTOKEN_CACHE_DIR 并预加载所需编码，把该目录拷入运行镜像并设同名环境变量。"
+      "change": "在 Dockerfile 构建阶段就把词表打包进镜像，运行时零外网依赖",
+      "how": "在 `Dockerfile` 里写 `ENV TIKTOKEN_CACHE_DIR=/app/tiktoken_cache` 并在构建时跑一句 `RUN python -c \"import tiktoken; tiktoken.get_encoding('o200k_base'); tiktoken.get_encoding('cl100k_base')\"`。"
     },
     {
-      "change": "预热其它编码",
-      "how": "把脚本里的 cl100k_base 换成 o200k_base 等，URL 见 tiktoken_ext/openai_public.py。"
+      "change": "同时预缓存 `o200k_base` 和 `cl100k_base` 两套常用词表",
+      "how": "在联网机器上先后调用一次 `get_encoding('o200k_base')` 和 `get_encoding('cl100k_base')`，然后把整个缓存文件夹打包拷进内网。"
     }
   ],
-  "limits": "仅验证了 cl100k_base；是否能在完全无外网的真实内网环境运行，取决于你预先拿到缓存文件的方式。缓存规则以 0.14.0 的 load.py 为准，未来版本可能变化。",
+  "limits": "本案例仅实测了 `cl100k_base`；内网是否能顺利跑通取决于你预先拷贝缓存文件的方式（记得保留哈希文件名）；且缓存哈希规则以当前版本 `load.py` 实现为准，跨大版本升级时建议复测。",
   "refs": [
     "tiktoken-load",
     "tiktoken-public",

@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "controlled",
   "level": "standard",
-  "title": "退款工具调用前用 HITL 中间件等待批准",
-  "goal": "模型提出 refund 时由 HumanInTheLoopMiddleware 中断；Command(resume=approve) 后才执行退款副作用。",
+  "title": "退款工具执行前自动刹车：用人工审批中间件（HITL）等人类点头再放行",
+  "goal": "让 AI 助手帮用户查单没风险，但如果它决定调用 `refund` 工具真退 500 块钱，直接执行太危险。本案例给 `create_agent` 挂上官方 `HumanInTheLoopMiddleware`（人工介入中间件）：只要模型一发起退款调用就自动暂停存档，等人工传入批准指令后才真正执行退款。",
   "result": {
-    "summary": "第一次 invoke 打印 paused_payload；批准前 REFUNDS 为空，批准后含 A100/500，并打印最终中文答复。",
+    "summary": "第一次运行在发起退款时暂停并打印待审信息（此时退款记录仍为空）；传入 `Command(resume=...)` 批准后才真正写入 `A100/500` 退款记录并输出中文确认。",
     "sample": "paused_payload {...action_requests...}\\nrefunds_before_approve []\\nrefunds_after_approve [{'order_id': 'A100', 'amount': 500}]"
   },
   "setup": {
@@ -32,29 +32,29 @@
   "input": "固定用户消息：给订单 A100 退款 500 元；脚本自动 approve。",
   "explain": [
     {
-      "target": "HumanInTheLoopMiddleware",
-      "text": "interrupt_on 声明 refund 需人工决策；这是 create_agent 官方 HITL 路径，不是裸 StateGraph interrupt 教学。"
+      "target": "HumanInTheLoopMiddleware（工具级审批闸门）",
+      "text": "不用把整个 Agent 拆成复杂底层图，直接在 `create_agent(..., middleware=[...])` 里声明“哪个工具需要人工审批”，模型调用其他只读工具时照常自动跑，只有撞到退款工具才踩刹车。"
     },
     {
-      "target": "checkpointer + Command(resume)",
-      "text": "HITL 依赖 checkpointer 与 thread_id；resume 传入 decisions 列表（batched 默认模式）。"
+      "target": "必须配合 checkpointer（存档器）与 thread_id",
+      "text": "暂停后程序要把当前对话和待执行的工具参数存起来，等人工点批准时拿同一个 `thread_id` 恢复续跑，所以 `InMemorySaver`（或数据库存档器）必不可少。"
     },
     {
-      "target": "refund 副作用",
-      "text": "工具内写入内存账本；批准前列表必须为空，证明中断发生在工具执行前。"
+      "target": "区分中间件审批 vs 裸 interrupt",
+      "text": "在高层 `create_agent` 拦截敏感工具用 `HumanInTheLoopMiddleware` 最省事；如果是自己手写 LangGraph 自定义状态图，则直接在节点里调用 `interrupt()`。"
     }
   ],
   "modify": [
     {
-      "change": "拒绝退款",
-      "how": "Command(resume={\"decisions\": [{\"type\": \"reject\", \"message\": \"金额超限\"}]})。"
+      "change": "测试人工“拒绝退款”并告诉模型原因",
+      "how": "在恢复指令里把决策改成 `reject`（拒绝）并附上一句理由，模型收到拒绝反馈后会礼貌通知用户退款未获批准。"
     },
     {
-      "change": "per_call 模式",
-      "how": "HumanInTheLoopMiddleware(..., interrupt_mode=\"per_call\")，按 interrupt.id 回答单个 Decision。"
+      "change": "人工在批准前把退款金额从 500 改成 300 再放行",
+      "how": "中间件支持 `edit` 决策，允许人工修改即将执行的工具参数后再放行调用。"
     }
   ],
-  "limits": "演示用 InMemorySaver；需支持 tool calling 的模型。与 workflows 域 human-approve-action（裸 interrupt）对照，勿混为一谈。",
+  "limits": "演示用 `InMemorySaver` 仅存在进程内存中，重启即丢；真实线上审批需换持久化数据库存档器，并要求底层模型支持稳定的工具调用（Tool Calling）。",
   "refs": [
     "create-agent",
     "interrupts",

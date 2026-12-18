@@ -3,10 +3,10 @@
   "domain": "table",
   "group": "build",
   "level": "basic",
-  "title": "用数组构造 Arrow Table",
-  "goal": "pa.table 构造三列并打印 nrows/schema。",
+  "title": "用字典数组构造 Apache Arrow 列式表（Table）",
+  "goal": "把包含 id、sku、qty 三列的 Python 字典交给 pa.table，构建内存列存表并打印表内容与 Schema 定义。",
   "result": {
-    "summary": "3 行表。",
+    "summary": "成功构造 3 行 3 列的 Arrow Table，自动推断出 int64 和 string 字段类型。",
     "sample": "num_rows=3\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/table_from_arrays.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "pa.table",
-      "text": "列名映射到 Array/list。"
-    }
+    "pa.table({'id': [1, 2, 3], 'sku': ['A', 'B', 'A'], 'qty': [2, 1, 5]}) 按列在连续内存中紧密排列数据（Columnar Format），CPU 缓存命中率极高且支持跨语言零拷贝共享。",
+    "打印 t.schema 可以一目了然地看到每一列的精确底层类型（int64、string），避免像纯 Python 列表那样混入脏类型。",
+    "验证 t.num_rows == 3 确认建表完整。"
   ],
   "modify": [
-    {
-      "change": "加列",
-      "how": "增加 region 列。"
-    }
+    "建表时显式传入 schema=pa.schema([('id', pa.int32()), ('sku', pa.string()), ('qty', pa.int16())])，把默认 64 位整数收窄成 16/32 位以减半内存占用。",
+    "打印 t.nbytes 查看这张列存表在内存中实际占用了多少字节。"
   ],
-  "limits": "列长必须一致。",
+  "limits": "传入字典的每一列长度必须完全一致，否则会直接报错；另外 Arrow Table 是不可变对象（immutable），增删改列都会返回新 Table（但未修改的列会零拷贝复用内存）。",
   "refs": [
     "pa-docs"
   ],

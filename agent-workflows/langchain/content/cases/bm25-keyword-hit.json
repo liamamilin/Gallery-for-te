@@ -3,10 +3,10 @@
   "domain": "rag",
   "group": "retrieve",
   "level": "basic",
-  "title": "用 BM25 精确命中错误码文档",
-  "goal": "从本地 error_codes.md 解析 ERR-* 行，对查询 ERR-4021 做 BM25 关键词召回并打印命中。",
+  "title": "用 BM25 关键词检索精准命中错误码文档（无需任何大模型，纯离线秒查）",
+  "goal": "向量语义检索很擅长理解意思，但遇到 `ERR-4021`、产品型号 `SKU-9981` 这种精确代码时，向量往往会“大概差不多”把 `ERR-4022` 排到前面。此时传统经典的 **BM25 关键词检索** 反而一击即中，而且完全离线、零模型开销、毫秒级返回。",
   "result": {
-    "summary": "命中 id=ERR-4021 的支付拒付说明行。",
+    "summary": "从本地 `error_codes.md` 中精准命中 `id=ERR-4021` 对应的支付拒付说明行。",
     "sample": "ERR-4021 ERR-4021 Payment declined by the issuing bank..."
   },
   "setup": {
@@ -27,25 +27,29 @@
   "input": "固定查询：ERR-4021；语料为 fixtures/bm25-keyword-hit/error_codes.md 中的错误码行。",
   "explain": [
     {
-      "target": "bm25_search (rank_bm25)",
-      "text": "用 rank_bm25.BM25Okapi 对 Document 列表打分排序，不依赖已日落的 langchain-community BM25Retriever。"
+      "target": "BM25 为什么特别适合查错误码、专有名词和单号",
+      "text": "BM25 基于精确词频和逆文档频率打分（词越稀有权重越高），像 `ERR-4021` 这种只在某一行出现过的精确编码，得分会断层式排第一。"
     },
     {
-      "target": "ERR-* 行解析",
-      "text": "按行加载错误码，把码本身写入 metadata.id，便于精确命中断言。"
+      "target": "零 LLM、零 Embedding，纯本地毫秒级离线跑通",
+      "text": "不需要启动 Ollama 也不需要联网调任何 API，只要本地有文本就能跑，非常适合先做初筛或和向量检索组合成混合检索。"
+    },
+    {
+      "target": "把每行解析成带 metadata 的 Document",
+      "text": "保持统一的 LangChain `Document(page_content=..., metadata={'id': ...})` 结构，方便后续无缝接入任何 RAG 或混合检索链路。"
     }
   ],
   "modify": [
     {
-      "change": "返回前 3 条",
-      "how": "构造时设 k=3，再循环打印 hits。"
+      "change": "让 BM25 支持中文长句分词检索",
+      "how": "接入 `jieba.lcut` 替换默认的按空格分词，中文关键词召回率会立刻大幅提升。"
     },
     {
-      "change": "换成自己的错误码表",
-      "how": "编辑 fixtures/bm25-keyword-hit/error_codes.md，保持每行以 ERR- 开头。"
+      "change": "返回前 3 条候选结果做模糊排查",
+      "how": "把 `bm25_search(..., k=1)` 里的 `k` 改成 `3`。"
     }
   ],
-  "limits": "默认空白分词；中文长句命中弱，精确码/英文词更稳。无聊天与 embedding，可离线 local。 刻意避免 langchain-community sunset 警告。",
+  "limits": "默认空白分词对没有空格的中文句子效果较弱，且无法理解同义词（比如文档写“退货”而用户搜“退款”就搜不到），遇到语义问法需要结合向量检索。",
   "refs": [
     "retrievers",
     "rag"

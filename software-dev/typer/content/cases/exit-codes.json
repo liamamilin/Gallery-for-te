@@ -3,10 +3,10 @@
   "domain": "ux-test",
   "group": "exit",
   "level": "basic",
-  "title": "typer.Exit 自定义退出码",
-  "goal": "--fail 时 Exit(code=3)。",
+  "title": "用 typer.Exit 主动返回成功或失败的进程退出码",
+  "goal": "根据业务检查结果主动抛出 typer.Exit(code=...)，让脚本调用方和 CI 流水线能准确判断命令是否成功。",
   "result": {
-    "summary": "命令行为符合预期。",
+    "summary": "正常分支退出码为 0，触发异常分支抛出 typer.Exit(code=...) 后返回了对应的非零退出码。",
     "sample": "good=0 bad=3\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/exit_codes.py",
   "input": "CliRunner 注入 argv。",
   "explain": [
-    {
-      "target": "typer.Exit",
-      "text": "抛出后 CliRunner 报告对应 exit_code。"
-    }
+    "在命令行世界里，退出码 0 代表成功，非 0（如 1、2）代表不同类型的失败，上游 Shell 脚本的 && 或 CI 流水线都靠它判断下一步。",
+    "raise typer.Exit(code=1) 会在不打印丑陋 Python 堆栈跟踪的前提下，优雅地结束当前命令并把指定状态码交给操作系统。",
+    "配合 typer.echo(..., err=True) 把错误原因打到标准错误流，可以防止错误信息污染管道下游要解析的正常数据输出。"
   ],
   "modify": [
-    {
-      "change": "改选项名",
-      "how": "调整 Option 的长/短选项。"
-    }
+    "约定不同退出码代表不同原因（例如 2 表示参数校验失败、3 表示远端超时），方便自动化运维脚本精准重试。",
+    "把 raise typer.Abort() 用在用户取消敏感操作的分支，自动打印 Aborted! 并返回退出码 1。"
   ],
-  "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+  "limits": "在代码里用 try/except Exception 捕获异常时注意不要把 typer.Exit（继承自 Click 的 Exit 异常）吞掉，否则会导致退出码意外变成 0。",
   "refs": [
     "typer-docs"
   ],

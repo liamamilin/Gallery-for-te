@@ -3,10 +3,10 @@
   "domain": "timeout-cancel",
   "group": "cancel",
   "level": "standard",
-  "title": "取消 Task：在 finally/CancelledError 中清理",
-  "goal": "create_task 启动长任务后 cancel，验证 CancelledError 路径执行清理。",
+  "title": "中途取消长时间运行的任务，并在取消路径里做好收尾清理",
+  "goal": "用户点了“停止生成”或主任务已经超时，后台还在跑的协程不能不管不顾地泄露资源。本案例演示如何用 `task.cancel()` 发送取消信号，并在任务内部捕获 `asyncio.CancelledError` 完成清理工作。",
   "result": {
-    "summary": "清理计数为 1 且 task.cancelled() 为真。",
+    "summary": "长任务在 0.02 秒后被取消，内部清理逻辑被准确执行 1 次，`task.cancelled()` 返回 `True`。",
     "sample": "任务被取消，已清理\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "Task.cancel",
-      "text": "向任务注入 CancelledError；任务应重新抛出以正确标记取消状态。"
+      "target": "task.cancel() 发送取消请求",
+      "text": "调用后不会暴力杀线程，而是会在任务下一次停在 `await` 处时向它注入一个 `asyncio.CancelledError` 异常，让它有机会体面退出。"
+    },
+    {
+      "target": "捕获 CancelledError 清理后必须重新 raise",
+      "text": "在 `except asyncio.CancelledError:` 里做完释放锁、关连接或记日志后，务必再 `raise` 出去——如果吞掉它，外部就会误以为任务正常结束了，取消状态也会失效。"
+    },
+    {
+      "target": "await task 确认清理真正完成",
+      "text": "发完 `cancel()` 后再 `await task`（并捕获 `CancelledError`），可以确保任务里的清理代码已经执行完毕，避免程序直接退出把清理逻辑截断。"
     }
   ],
   "modify": [
     {
-      "change": "屏蔽取消",
-      "how": "一般不要 except CancelledError: pass；会破坏取消语义。"
+      "change": "不管正常结束、报错还是被取消都要释放资源",
+      "how": "把清理代码放进 `finally:` 块（例如关闭文件或数据库连接），这样连 `raise` 都不用操心，Python 会自动继续传播取消异常。"
+    },
+    {
+      "change": "取消前给清理动作留一点异步收尾时间（如写一条取消日志）",
+      "how": "在 `except asyncio.CancelledError:` 里可以 `await` 短暂的清理协程，但要避免再做耗时的重操作。"
     }
   ],
-  "limits": "Python 3.11+ 有 TaskGroup / ExceptionGroup，本案例保持 3.10 兼容。",
+  "limits": "`cancel()` 只能在任务遇到 `await` 挂起点时生效，如果任务正卡在一个纯同步的死循环或阻塞 IO 里，取消信号无法立刻打断它；另外 Python 3.11+ 新增了更结构化的 `asyncio.TaskGroup`。",
   "refs": [
     "py-asyncio-task"
   ],

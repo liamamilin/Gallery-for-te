@@ -3,10 +3,10 @@
   "domain": "multimodal",
   "group": "image",
   "level": "basic",
-  "title": "图片字节多模态描述",
-  "goal": "1×1 PNG Part.from_bytes。",
+  "title": "把本地图片二进制字节直接喂给 Gemini，让它看图描述",
+  "goal": "Gemini 原生支持多模态理解，且新版 SDK 不需要你手动做 Base64 拼串。本案例把本地 1×1 PNG 图片的原始字节用 `Part.from_bytes` 封装后，连同提问一起发给模型完成看图回答。",
   "result": {
-    "summary": "返回文本。",
+    "summary": "成功将本地图片字节与文字问题组合提交，并返回模型的描述文本。",
     "sample": "text=..."
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "Part.from_bytes",
-      "text": "本地字节入模。"
+      "target": "types.Part.from_bytes",
+      "text": "直接接收图片的原始二进制字节（`bytes`）和类型说明（`mime_type`），省去手动 Base64 编码的麻烦。"
+    },
+    {
+      "target": "contents 混合列表",
+      "text": "只要把图片 Part 和文字提问放进同一个 `contents=[img_part, '描述这张图']` 列表，Gemini 就会同时理解图和文。"
+    },
+    {
+      "target": "离线模式说明",
+      "text": "无密钥时模拟模式会走纯文本占位路径来验证调用流程，真实看图效果需配置密钥后调用。"
     }
   ],
   "modify": [
     {
-      "change": "jpeg",
-      "how": "mime_type=image/jpeg"
+      "change": "换成识别本地 JPG 照片或 PDF 文件",
+      "how": "读取目标文件字节，并把 `mime_type` 改成 `'image/jpeg'` 或 `'application/pdf'`（Gemini 原生支持读 PDF）。"
+    },
+    {
+      "change": "上传几十 MB 的大视频或长音频",
+      "how": "超过几 MB 的大媒体文件不要用 `from_bytes` 内联传，改用 `client.files.upload()` 先上传再引用。"
     }
   ],
-  "limits": "mock 走纯文本路径。",
+  "limits": "离线模拟模式不会真的分析图片像素；内联字节方式适合中小体积图片，大文件应走 Files API。",
   "refs": [
     "genai-guide"
   ],

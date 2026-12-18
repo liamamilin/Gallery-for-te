@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "table",
   "level": "basic",
-  "title": "Dataframe：按城市过滤",
-  "goal": "表格按城市过滤并返回两行北京记录。",
+  "title": "用 gr.Dataframe 展示交互表格并按城市输入框实时过滤",
+  "goal": "把包含北京和上海销售数据的 pandas DataFrame 放进 gr.Dataframe，绑定城市输入框的 change 事件实时筛出匹配行。",
   "result": {
-    "summary": "2 行北京。",
+    "summary": "输入 '北京' 时准确筛出 2 行北京记录，输入为空时返回完整原表。",
     "sample": "[...]\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/dataframe_filter.py",
   "input": "脚本内 DataFrame。",
   "explain": [
-    {
-      "target": "gr.Dataframe",
-      "text": "可交互表格组件。"
-    }
+    "gr.Dataframe 原生支持直接传入和返回 pandas DataFrame，甚至开启 interactive=True 后允许用户在网页上像 Excel 一样直接改单元格数字。",
+    "filter_rows 先做了空表和空关键词兜底（df is None or df.empty / not city），再用布尔索引 df[df['城市'] == city].reset_index(drop=True) 筛出目标城市。",
+    "绑定 city.change(filter_rows, inputs=[table, city], outputs=out)，实现边输入边刷新过滤结果。"
   ],
   "modify": [
-    {
-      "change": "多条件",
-      "how": "销量阈值。"
-    }
+    "把城市文本框换成 gr.Dropdown(choices=['全部', '北京', '上海'], value='全部')，避免用户打错字查不到结果。",
+    "加上模糊匹配 df[df['城市'].str.contains(city, na=False)]，支持按关键字部分检索。"
   ],
-  "limits": "未 UI 交互。",
+  "limits": "不适合在网页表格里一次性渲染几十万行原始数据（浏览器会严重卡顿），大表应在后端过滤分页后只返回前几百行展示。",
   "refs": [
     "gr-docs"
   ],

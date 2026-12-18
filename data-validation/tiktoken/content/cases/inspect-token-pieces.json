@@ -3,10 +3,10 @@
   "domain": "tokens",
   "group": "inspect",
   "level": "standard",
-  "title": "查看文本被切成哪些 token：字节、id 与字符偏移",
-  "goal": "用 decode_tokens_bytes 与 decode_with_offsets 把一段文本逐 token 展开，调试「为什么这句话这么贵」。",
+  "title": "透视一句话被切成了哪些 Token 碎片：逐个看字节、ID 与字符位置",
+  "goal": "有时候一段看着挺短的话，算出来的 Token 数却贵得离谱（比如一串奇怪的符号、缩进空格或生僻词）。用 `decode_tokens_bytes` 和 `decode_with_offsets` 把文本逐个 Token 摊开成明细表，一眼就能揪出“Token 刺客”。",
   "result": {
-    "summary": "对 4 段文本各打印一张 token 明细表，并演示 encode_single_token。",
+    "summary": "对 4 段中英文/代码文本逐一打印 Token 明细表（序号、ID、原始字节、覆盖字符区间），并演示 `encode_single_token` 精确反查单个 Token 的 ID。",
     "sample": "'hello world': #0 15339 b'hello' [0,5)  #1 1917 b' world' [5,11)\n'12345678': b'123' b'456' b'78'（数字按最多 3 位一组）\n'你好，世界': 6 tokens，其中 '世' 被拆成 b'\\xe4\\xb8' + b'\\x96'"
   },
   "setup": {
@@ -26,33 +26,29 @@
   "input": "四段短文本：hello world、' world'、数字串、中文。",
   "explain": [
     {
-      "target": "enc.decode_with_offsets(tokens)",
-      "text": "返回 (文本, 每个 token 的字符起始下标)。若 token 边界落在字符中间，偏移指向包含该 token 字节的第一个字符；整体字节必须是合法 UTF-8，否则抛错。"
+      "target": "decode_tokens_bytes(ids) 看清每个 Token 的真实字节",
+      "text": "它返回一个字节串列表，每个元素正好对应一个 Token，能直观看出英文单词前面常带着空格（如 `b' world'`），而汉字有时会被拆成 2 个字节碎片。"
     },
     {
-      "target": "enc.decode_tokens_bytes(tokens)",
-      "text": "每个 token 的原始字节，用于可视化切分。"
+      "target": "decode_with_offsets(ids) 拿到每个 Token 在原文里的字符起止位置",
+      "text": "返回解码文本和每个 Token 对应的字符偏移列表，前端做“Token 彩色高亮可视化”靠的就是它。"
     },
     {
-      "target": "' world' 与 'world'",
-      "text": "前导空格并入 token，所以单词前有无空格是不同 token。"
-    },
-    {
-      "target": "enc.encode_single_token(text)",
-      "text": "要求文本恰好是一个 token，否则抛 KeyError。"
+      "target": "encode_single_token(b'...') 精准查单个词元",
+      "text": "检查某个词或字节串在词表里是不是恰好是一个完整 Token（如果是则返回单个整数 ID，不是则抛 `KeyError`），调 Prompt 省钱或做 logit bias 时很常用。"
     }
   ],
   "modify": [
     {
-      "change": "查看自己的提示词",
-      "how": "在 main() 中调用 show(enc, 你的文本)。"
+      "change": "排查为什么某个 Prompt 模板特别费 Token",
+      "how": "把你的 System Prompt 丢进这个明细函数，统计哪些重复分隔符（比如 `========` 或多余空格）被切成了大量碎 Token，顺手精简掉。"
     },
     {
-      "change": "高亮到网页",
-      "how": "用 offsets 切出每个 token 对应的字符片段，按交替背景色渲染。"
+      "change": "把明细结果导出成 JSON 给前端画彩色 Token 分词演示图",
+      "how": "用 `zip(ids, offsets)` 把每个 Token 的 ID、字节 repr 和文本片段组装成列表传给前端按序号轮换底色。"
     }
   ],
-  "limits": "表中 '覆盖的字符' 在 token 切到字符内部时可能为空串，因为偏移是字符级而 token 是字节级；展示的是 cl100k_base。",
+  "limits": "当一个多字节汉字被拆成 2 个以上 Token 时，因为偏移量是“字符级”而 Token 是“字节级”，明细表里中间那几个残缺 Token 对应的「覆盖字符」可能显示为空串；本案例基于 `cl100k_base` 展示。",
   "refs": [
     "tiktoken-core",
     "tiktoken-readme"

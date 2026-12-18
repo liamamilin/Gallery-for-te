@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "other",
   "level": "basic",
-  "title": "Feather 往返读写",
-  "goal": "write_feather / read_feather 保持数据。",
+  "title": "用 Feather 格式极速往返读写 Arrow 内存表",
+  "goal": "将两行字符串与整数表通过 pyarrow.feather 写出为 .feather 文件并读回，核对行数与列表内容一致。",
   "result": {
-    "summary": "往返成功。",
+    "summary": "往返读回 2 行，n 列准确恢复为 [1, 2]。",
     "sample": "num_rows=2\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/feather_roundtrip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "feather",
-      "text": "适合快速本地交换的 Arrow IPC 文件。"
-    }
+    "Feather（Arrow IPC 格式）直接把内存里的 Arrow 列布局原样落盘，几乎不做重编码，因此本地磁盘读写速度极快，甚至支持内存映射（memory_map）秒开。",
+    "feather.write_feather(t, path) 与 feather.read_table(path) 非常适合在 Python、R 或同一台机器的不同分析脚本之间高速传递中间临时结果。",
+    "验证 back.num_rows == 2 且 n 列转回 Python 列表等于 [1, 2]。"
   ],
   "modify": [
-    {
-      "change": "压缩",
-      "how": "compression='lz4'。"
-    }
+    "写出时传 compression='lz4'（默认）或 'uncompressed'（配合 memory_map=True 实现超大表零拷贝秒读）。",
+    "如果只需要读回某几列，调用 feather.read_table(path, columns=['n']) 同样支持列裁剪。"
   ],
-  "limits": "跨语言优先 Parquet。",
+  "limits": "Feather 定位偏向短中期本地高速缓存与内存交换，压缩率低于 Parquet；长期归档或跨大数据平台（Spark/Snowflake/BigQuery）共享时应优先选 Parquet。",
   "refs": [
     "pa-docs"
   ],

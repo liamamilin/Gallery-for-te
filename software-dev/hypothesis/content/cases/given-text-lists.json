@@ -3,10 +3,10 @@
   "domain": "given",
   "group": "collections",
   "level": "basic",
-  "title": "@given(text/lists)：列表拼接长度",
-  "goal": "断言 list 拼接后长度等于长度之和；text 非 None。",
+  "title": "用 lists 和 text 策略自动测试集合与字符串属性",
+  "goal": "自动生成随机整数列表和长度不超过 32 的 Unicode 字符串，验证列表拼接长度守恒与字符串非空对象性质。",
   "result": {
-    "summary": "集合策略属性成立。",
+    "summary": "列表拼接长度属性与字符串策略全部通过，覆盖空列表、多语言和特殊符号。",
     "sample": "lists+text ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/given_text_lists.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "lists/text",
-      "text": "分别生成列表与 Unicode 字符串。"
-    }
+    "lists(integers()) 会自动构造空列表 []、单元素列表、含重复值和负数的长列表；断言 len(xs + ys) == len(xs) + len(ys) 验证拼接长度守恒。",
+    "text(max_size=32) 会自动测试空串、中文、Emoji、控制字符和换行符，专门暴露手写正则或编码转换里的隐藏漏洞。",
+    "通过 max_size=32 给字符串长度加上合理上限，避免无界随机生成过长文本拖慢测试。"
   ],
   "modify": [
-    {
-      "change": "元素策略",
-      "how": "lists(integers(), max_size=5)。"
-    }
+    "给 text 指定 alphabet=characters(whitelist_categories=('Lu', 'Ll', 'Nd')) 或 from_regex(r'[a-z0-9_-]{1,16}')，只生成符合用户名/邮箱格式的文本。",
+    "给 lists 加上 min_size=1, unique=True，强制生成非空且元素互不重复的列表。"
   ],
-  "limits": "无界 text 可能很慢；用 alphabet / max_size 约束。",
+  "limits": "不加任何约束的无界 text() 或嵌套 lists() 可能生成极大对象导致测试变慢或触及健康检查警告，建议按业务边界合理设置 max_size 和 alphabet。",
   "refs": [
     "hyp-strategies"
   ],

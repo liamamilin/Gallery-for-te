@@ -3,10 +3,10 @@
   "domain": "process",
   "group": "pool",
   "level": "basic",
-  "title": "Pool.map：多进程批量映射 CPU 任务",
-  "goal": "用 Pool(processes=2).map 对列表做平方，验证结果顺序与输入一致。",
+  "title": "用 Pool.map 把一批纯计算任务分发给多核进程池",
+  "goal": "使用 multiprocessing.Pool.map 对输入列表做并行平方计算，体验最简洁的多核批处理写法。",
   "result": {
-    "summary": "map 返回与输入同序的平方列表。",
+    "summary": "进程池在多个工作进程间并行完成全部计算，保序返回平方结果列表。",
     "sample": "[0, 1, 4, 9, 16]\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/process_pool_map.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Pool.map",
-      "text": "把可调用对象映射到可迭代输入；阻塞直到全部完成，结果保序。"
-    }
+    "with Pool(processes=...) 会按指定数量拉起常驻工作进程，把整批任务切片派发下去并行算完，离开 with 时自动回收所有子进程。",
+    "与手动创建十几个 Process 对象相比，Pool 帮你管好了进程复用、任务排队和结果按序拼接，代码简洁得多。",
+    "在 macOS 和 Windows 上务必把 Pool 调用放进 if __name__ == '__main__': 保护块内，避免子进程重新导入脚本时无限套娃。"
   ],
   "modify": [
-    {
-      "change": "改进程数",
-      "how": "Pool(processes=os.cpu_count())。"
-    }
+    "不传 processes 参数时 Pool 默认自动取本机 CPU 核心数（os.cpu_count()），通常建议预留 1～2 核给系统，写成 max(1, os.cpu_count() - 1)。",
+    "如果每个子进程都要先加载一个很重的只读模型或词典，通过 initializer 和 initargs 参数让每个工作进程只在启动时加载一次。"
   ],
-  "limits": "任务太短时进程开销可能大于收益。",
+  "limits": "启动多进程本身要耗费几十到几百毫秒，如果总计算量很小（比如只算几百个数字），串行循环反而比多进程快得多。",
   "refs": [
     "py-mp",
     "py-mp-pool"

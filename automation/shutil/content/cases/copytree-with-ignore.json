@@ -3,10 +3,10 @@
   "domain": "copy",
   "group": "tree",
   "level": "intermediate",
-  "title": "copytree + ignore_patterns",
-  "goal": "复制目录并忽略 *.tmp。",
+  "title": "用 copytree + ignore_patterns 复制整目录时自动跳过垃圾文件",
+  "goal": "递归复制整个文件夹树，同时用 shutil.ignore_patterns('*.tmp', '__pycache__') 自动排除不需要的缓存和临时文件。",
   "result": {
-    "summary": "无 tmp。",
+    "summary": "源目录结构与业务文件完整复制到目标路径，匹配忽略规则的临时文件被自动跳过。",
     "sample": "ok"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/copytree_with_ignore.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ignore_patterns",
-      "text": "返回 ignore 回调。"
-    }
+    "shutil.copytree(src, dst) 递归复制整个目录树下的全部子目录和文件，省去了手写 os.walk() 建目录再逐个拷文件的繁琐代码。",
+    "传入 ignore=shutil.ignore_patterns('*.pyc', '__pycache__', '.git', '*.tmp')，就能在复制项目模板或打包发布产物时干干净净滤掉缓存垃圾。",
+    "Python 3.8+ 还支持 dirs_exist_ok=True，允许往已经存在的目标文件夹里合并覆盖复制，不再报 FileExistsError。"
   ],
   "modify": [
-    {
-      "change": "dirs_exist_ok",
-      "how": "Py3.8+"
-    }
+    "把 copytree(..., dirs_exist_ok=True, ignore=shutil.ignore_patterns('.DS_Store', 'node_modules', '.venv')) 用在脚手架初始化或构建产物同步里非常顺手。",
+    "如果需要按文件大小或自定义逻辑决定是否跳过，可以把 ignore 换成自定义函数 def my_ignore(dirpath, names) -> set[str]:。"
   ],
-  "limits": "目标已存在需处理。",
+  "limits": "默认 dirs_exist_ok=False 时如果目标目录已经存在会直接报错；另外遇到循环符号链接（symlink 指向父目录）时需注意设置 symlinks=True 防止无限递归。",
   "refs": [
     "py-shutil"
   ],

@@ -3,10 +3,10 @@
   "domain": "payload",
   "group": "files",
   "level": "standard",
-  "title": "用 UploadFile 接收 multipart 文件",
-  "goal": "POST /upload 读取文件名、类型与字节内容。",
+  "title": "做一个文件上传接口：读取上传文件的名字、类型和内容预览",
+  "goal": "想让用户把文档、图片或 CSV 传给你的 Python 程序处理，就需要专门的文件上传接口（multipart 表单，而不是普通 JSON）。本案例展示如何接收上传文件，安全读取它的文件名、MIME 类型、字节大小和文本预览。",
   "result": {
-    "summary": "返回 filename/size/preview。",
+    "summary": "上传 note.txt 后返回状态码 200，正确拿到文件名、text/plain 类型、18 字节大小以及前几行内容预览。",
     "sample": "上传结果: 200 {'filename': 'note.txt', 'content_type': 'text/plain', 'size': 18, 'preview': 'hello upload\\nline2'}"
   },
   "setup": {
@@ -25,20 +25,28 @@
   "explain": [
     {
       "target": "UploadFile",
-      "text": "对 SpooledTemporaryFile 的异步封装。"
+      "text": "FastAPI 用来接住上传文件的对象：小文件放内存，大文件会自动暂存到临时磁盘文件，不会一下子把服务器内存撑爆。"
     },
     {
       "target": "File(...)",
-      "text": "标记该参数来自 multipart 文件字段。"
+      "text": "明确告诉框架“这个参数来自表单上传的文件字段”，三个点 `...` 表示该文件是必传项。"
+    },
+    {
+      "target": "await file.read()",
+      "text": "异步读取文件的原始字节内容；文本文件再按 UTF-8 解码成字符串，就能做预览或后续解析。"
     }
   ],
   "modify": [
     {
-      "change": "限制大小",
-      "how": "读完后若 len(data)>N 则 raise HTTPException(413)。"
+      "change": "限制上传文件最大体积",
+      "how": "读取字节后判断 `if len(data) > 5 * 1024 * 1024: raise HTTPException(413, '文件超过 5MB')`。"
+    },
+    {
+      "change": "只允许上传特定格式（如 PDF/CSV）",
+      "how": "检查 `file.content_type` 或文件后缀，不符合就返回 400 错误提示用户。"
     }
   ],
-  "limits": "极大文件应流式落盘，勿一次性 read() 进内存。",
+  "limits": "遇到几百 MB 的超大文件时，不要一次性 `await file.read()` 全读进内存，而应分块循环读取并边读边写入磁盘或对象存储。",
   "refs": [
     "request-files",
     "testing"

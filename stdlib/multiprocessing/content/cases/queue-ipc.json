@@ -3,10 +3,10 @@
   "domain": "ipc",
   "group": "queue",
   "level": "basic",
-  "title": "Queue IPC：生产者进程投递、消费者进程取走",
-  "goal": "一个进程 put 任务字符串，另一个 get 并回写 ACK。",
+  "title": "用 multiprocessing.Queue 搭跨进程生产者-消费者流水线",
+  "goal": "主进程往任务队列投递多条数据并在末尾放 None 结束哨兵，子进程循环消费并把回执放进结果队列。",
   "result": {
-    "summary": "主进程收到全部 ACK。",
+    "summary": "消费者进程有序处理完所有任务并回传 ACK，收到 None 哨兵后优雅退出。",
     "sample": "acks=['ACK:a', 'ACK:b', 'ACK:c']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/queue_ipc.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Queue.put/get",
-      "text": "跨进程 FIFO；可设 timeout 避免永久阻塞。"
-    }
+    "Queue 内部自带进程锁和管道缓冲，支持多个生产者进程和多个消费者进程安全并发读写，是最稳妥的跨进程通信方式。",
+    "因为消费者里写的是 while True 死循环，约定往队列末尾塞一个特殊哨兵值（sentinel，如 None），消费者读到它就知道“活干完了，可以下班退出”。",
+    "用“输入队列 + 输出队列”两条单向通道把任务派发和结果回收解耦，可以非常容易地把消费者扩展成 4 个、8 个并行工作进程。"
   ],
   "modify": [
-    {
-      "change": "多消费者",
-      "how": "启动多个 consumer Process 共享同一 Queue。"
-    }
+    "如果有 N 个并行消费者进程，主进程在所有任务发完后需要连续 put N 个 None 哨兵，保证每个消费者都能收到一个退出信号。",
+    "给 Queue(maxsize=100) 设队列容量上限，防止生产者塞得太快、消费者来不及处理把内存撑爆（天然形成背压）。"
   ],
-  "limits": "大对象序列化有成本；二进制大数据考虑共享内存。",
+  "limits": "放进 Queue 的对象每次都要经历 pickle 序列化和管道拷贝；如果要传几百 MB 的大数组或图像，建议改用 multiprocessing.shared_memory 共享内存，队列里只传内存块名字。",
   "refs": [
     "py-mp"
   ],

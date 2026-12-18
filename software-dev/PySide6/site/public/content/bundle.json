@@ -5,73 +5,73 @@
   "taxonomy": [
     {
       "id": "app",
-      "name": "应用与窗口",
-      "description": "QApplication、QWidget、QMainWindow。",
+      "name": "启动桌面应用与搭建主窗口菜单",
+      "description": "初始化 Qt 核心应用实例（QApplication），以及用 QMainWindow 创建带菜单栏和动作（QAction）的桌面窗口。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "bootstrap",
-          "启动"
+          "创建应用实例"
         ],
         [
           "window",
-          "窗口"
+          "主窗口与菜单动作"
         ]
       ]
     },
     {
       "id": "widgets",
-      "name": "常用控件",
-      "description": "按钮、标签、输入框、列表。",
+      "name": "常用交互控件与信号槽绑定",
+      "description": "用按钮点击、输入框同步标签和列表选中体验 Qt 最核心的信号槽（Signal/Slot）事件驱动机制。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "button",
-          "按钮"
+          "按钮点击信号"
         ],
         [
           "text",
-          "文本"
+          "输入框同步标签"
         ],
         [
           "list",
-          "列表"
+          "列表添加与选中"
         ]
       ]
     },
     {
       "id": "layout",
-      "name": "布局与对话框",
-      "description": "QVBoxLayout、QFileDialog。",
+      "name": "自动排版布局与文件选择框",
+      "description": "用垂直盒式布局（QVBoxLayout）自动排列控件，以及配置 QFileDialog 的文件模式与后缀过滤。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "box",
-          "盒式布局"
+          "垂直盒式布局"
         ],
         [
           "dialog",
-          "对话框"
+          "文件选择对话框"
         ]
       ]
     },
     {
       "id": "asyncui",
-      "name": "定时与线程",
-      "description": "QTimer 与 QThread worker 信号。",
+      "name": "定时器与后台线程不卡界面",
+      "description": "用 QTimer 安排事件循环定时回调，用 QThread + Worker 信号把耗时任务放后台并安全传回主线程。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "timer",
-          "定时器"
+          "单次定时器回调"
         ],
         [
           "thread",
-          "线程"
+          "后台线程回传信号"
         ]
       ]
     }
@@ -108,10 +108,10 @@
       "domain": "layout",
       "group": "dialog",
       "level": "basic",
-      "title": "QFileDialog：构造与选项草图",
-      "goal": "构造 QFileDialog，设置文件模式与过滤器（不 exec 弹窗）。",
+      "title": "配置 QFileDialog 文件选择器的选择模式与后缀过滤",
+      "goal": "实例化 QFileDialog，设置只能选已存在的单个文件（ExistingFile）并限定过滤 'Python (*.py)'，在不弹窗的前提下核对配置。",
       "result": {
-        "summary": "过滤器含 Python。",
+        "summary": "模式确认为 ExistingFile，过滤器列表首项包含 'Python (*.py)'。",
         "sample": "mode=ExistingFile filter=Python (*.py)\nPASS"
       },
       "setup": {
@@ -130,22 +130,15 @@
       "run": "python examples/file_dialog_sketch.py",
       "input": "不调用 exec()。",
       "explain": [
-        {
-          "target": "setNameFilter",
-          "text": "限制可选文件类型。"
-        },
-        {
-          "target": "ExistingFile",
-          "text": "选择已存在文件。"
-        }
+        "QFileDialog 用来调起系统原生的“打开/保存文件”对话框；这里通过对象方式构造并设置 setFileMode(ExistingFile) 与 setNameFilter('Python (*.py)')。",
+        "在脚本和自动化测试中刻意不调用 dlg.exec()（否则会弹出模态系统窗口卡住进程），而是直接读取 dlg.fileMode() 和 dlg.nameFilters() 核对配置是否正确。",
+        "这种先断言配置再弹窗的拆分方式，让桌面软件的文件选择逻辑也能纳入 CI 回归测试。"
       ],
       "modify": [
-        {
-          "change": "多选",
-          "how": "setFileMode(QFileDialog.ExistingFiles)。"
-        }
+        "在真实界面交互中，最省事的一行写法是静态方法 path, _ = QFileDialog.getOpenFileName(win, '选择脚本', '', 'Python (*.py);;All (*)')。",
+        "需要让用户选整个文件夹而不是单个文件时，把模式改为 QFileDialog.FileMode.Directory 或直接用 getExistingDirectory。"
       ],
-      "limits": "形式验证；不弹系统对话框。",
+      "limits": "本例仅做对象配置的形式验证，不弹出真实操作系统文件选择器，也未模拟用户选中具体路径。",
       "refs": [
         "qt-widgets"
       ],
@@ -168,10 +161,10 @@
       "domain": "widgets",
       "group": "text",
       "level": "basic",
-      "title": "QLabel + QLineEdit：文本同步",
-      "goal": "LineEdit textChanged 时更新 Label。",
+      "title": "将单行输入框 QLineEdit 的文字变化实时同步到 QLabel",
+      "goal": "把 edit.textChanged 信号直接连到 label.setText 槽方法，写入 '你好' 后核对标签文字同步更新。",
       "result": {
-        "summary": "Label 显示输入文本。",
+        "summary": "输入框写入 '你好' 后，QLabel 内容立即同步为 '你好'。",
         "sample": "label=你好\nPASS"
       },
       "setup": {
@@ -190,18 +183,15 @@
       "run": "python examples/label_lineedit_bind.py",
       "input": "setText 触发信号。",
       "explain": [
-        {
-          "target": "textChanged",
-          "text": "输入变化时发出；槽更新 Label。"
-        }
+        "edit.textChanged.connect(label.setText) 展示了 Qt 信号槽最优雅的直连用法：textChanged 发射的新字符串参数正好与 label.setText(str) 的入参签名匹配，连中间胶水函数都不用写。",
+        "调用 edit.setText('你好') 会立即触发 textChanged 信号，推动 QLabel 实时刷新成同样文字。",
+        "这正是桌面表单里“实时预览标题、即时搜索过滤”的标准实现模式。"
       ],
       "modify": [
-        {
-          "change": "占位符",
-          "how": "edit.setPlaceholderText('输入…')。"
-        }
+        "如果希望用户按回车或移出焦点后才触发（避免每敲一个字都查数据库），把 textChanged 换成 editingFinished 信号。",
+        "加上 edit.setPlaceholderText('请输入关键词...') 给空输入框提供灰色提示文案。"
       ],
-      "limits": "形式验证。",
+      "limits": "本例为形式验证，验证的是信号槽数据流；若界面上有耗时更新，频繁触发 textChanged 时应配合 QTimer 做防抖（debounce）。",
       "refs": [
         "qt-widgets",
         "qt-signals"
@@ -226,10 +216,10 @@
       "domain": "widgets",
       "group": "list",
       "level": "basic",
-      "title": "QListWidget：添加与选中项",
-      "goal": "添加三项并选中第二项，读 currentText。",
+      "title": "用 QListWidget 批量添加列表项并切换当前选中项",
+      "goal": "向列表控件添加 alpha、beta、gamma 三项，用代码选中第 2 项（索引 1）并读出当前选中文本。",
       "result": {
-        "summary": "当前项为 beta。",
+        "summary": "列表总数 count() 为 3，当前选中项文本准确为 'beta'。",
         "sample": "current=beta\nPASS"
       },
       "setup": {
@@ -248,22 +238,15 @@
       "run": "python examples/list_widget_items.py",
       "input": "不 show。",
       "explain": [
-        {
-          "target": "addItems",
-          "text": "批量添加字符串项。"
-        },
-        {
-          "target": "setCurrentRow",
-          "text": "按行选中。"
-        }
+        "QListWidget 是开箱即用的便捷列表控件，直接调用 lst.addItems([...]) 就能批量插入多条字符串选项，省去手写复杂 Model/View 的门槛。",
+        "lst.setCurrentRow(1) 按 0-based 下标把焦点切到第二项 'beta'，随后通过 lst.currentItem().text() 即可取出当前选中的文字。",
+        "同时断言总数等于 3 且当前项为 'beta'，确保增删选逻辑可靠。"
       ],
       "modify": [
-        {
-          "change": "清空",
-          "how": "lst.clear()。"
-        }
+        "连接 lst.currentTextChanged.connect(on_select) 监听用户用鼠标或上下方向键切换选中项的事件。",
+        "当列表数据超过几万条时，改用基于模型视图架构的 QListView + QAbstractListModel 避免一次性创建海量控件卡顿。"
       ],
-      "limits": "形式验证。",
+      "limits": "如果列表为空或尚未选中任何行，lst.currentItem() 会返回 None，生产代码取值前务必先判空。",
       "refs": [
         "qt-widgets"
       ],
@@ -286,10 +269,10 @@
       "domain": "app",
       "group": "window",
       "level": "basic",
-      "title": "QMainWindow：菜单栏 QAction",
-      "goal": "主窗口菜单添加 Quit 动作并触发。",
+      "title": "给 QMainWindow 主窗口添加 File 菜单和 Quit 动作",
+      "goal": "在主窗口顶部菜单栏创建 'File' 菜单并挂载 'Quit' QAction，将 triggered 信号连到回调函数后用代码触发验证。",
       "result": {
-        "summary": "动作触发 quit_called。",
+        "summary": "触发 QAction 后回调函数成功执行（quit_called=True），菜单首项文本为 'Quit'。",
         "sample": "quit_called=True\nPASS"
       },
       "setup": {
@@ -308,22 +291,15 @@
       "run": "python examples/mainwindow_menu_actions.py",
       "input": "trigger 动作，不 show。",
       "explain": [
-        {
-          "target": "menuBar().addMenu",
-          "text": "创建菜单。"
-        },
-        {
-          "target": "QAction.triggered",
-          "text": "菜单项被激活时发射。"
-        }
+        "QMainWindow 是标准桌面软件的主骨架，自带顶部菜单栏（menuBar()）、工具栏、状态栏和中央内容区。",
+        "QAction('Quit', win) 把一个命令动作封装成可复用对象（可同时挂到菜单栏、工具栏和快捷键），再用 act.triggered.connect(do_quit) 绑定点击后的业务逻辑。",
+        "测试时直接调用 act.trigger() 就能以代码方式模拟用户点菜单，验证回调确实被触发。"
       ],
       "modify": [
-        {
-          "change": "快捷键",
-          "how": "act.setShortcut('Ctrl+Q')。"
-        }
+        "给动作加上快捷键 act.setShortcut('Ctrl+Q')，并把真实退出逻辑连到 app.quit。",
+        "用 win.statusBar().showMessage('就绪') 在窗口底部加上实时状态栏提示。"
       ],
-      "limits": "形式验证。",
+      "limits": "本例用代码 trigger() 做无头形式验证，未调用 win.show() 展示真实菜单栏视觉效果。",
       "refs": [
         "qt-widgets"
       ],
@@ -347,10 +323,10 @@
       "domain": "app",
       "group": "bootstrap",
       "level": "basic",
-      "title": "QApplication：创建应用实例",
-      "goal": "创建 QApplication 并打印实例与 applicationName。",
+      "title": "创建 Qt 桌面应用总控实例（QApplication）",
+      "goal": "安全复用或新建 QApplication 实例，设置应用名为 'Gallery' 并核对生效，不调用阻塞事件循环以便脚本自动验证。",
       "result": {
-        "summary": "应用名 Gallery。",
+        "summary": "成功初始化 QApplication 并读回应用名 'Gallery'。",
         "sample": "app=Gallery\nPASS"
       },
       "setup": {
@@ -369,18 +345,15 @@
       "run": "python examples/qapplication_bootstrap.py",
       "input": "需显示后端或 offscreen。",
       "explain": [
-        {
-          "target": "QApplication",
-          "text": "每个进程通常一个应用对象，管理事件循环。"
-        }
+        "在 PySide6 里，创建任何按钮或窗口前都必须先有且仅有一个 QApplication 实例负责管理事件循环、样式和系统资源。",
+        "采用 QApplication.instance() or QApplication(sys.argv) 是测试和脚本里的防呆写法：如果当前进程已创建过实例就直接复用，避免重复创建直接崩溃。",
+        "调用 app.setApplicationName('Gallery') 设定应用标识，且刻意不调 app.exec()，这样自动化脚本可以跑完立即退出而不阻塞终端。"
       ],
       "modify": [
-        {
-          "change": "组织名",
-          "how": "app.setOrganizationName('Acme')。"
-        }
+        "在无显示器的 Linux CI 服务器上运行前，设置环境变量 QT_QPA_PLATFORM=offscreen 即可离线跑通全部界面单元测试。",
+        "正式桌面程序末尾调用 win.show() 后执行 sys.exit(app.exec()) 启动主事件循环。"
       ],
-      "limits": "GUI/平台插件依赖；形式验证未弹窗。",
+      "limits": "依赖本地 Qt 平台插件（macOS Cocoa / Windows / Linux X11 或 offscreen）；本例为脚本形式验证，未弹出真实可见窗口。",
       "refs": [
         "pyside6-docs"
       ],
@@ -403,10 +376,10 @@
       "domain": "asyncui",
       "group": "thread",
       "level": "basic",
-      "title": "QThread：Worker 完成信号回主线程",
-      "goal": "把 QObject worker moveToThread，finished 带回结果。",
+      "title": "用 QThread + Worker 信号在后台算完并安全传回主线程",
+      "goal": "定义带 finished = Signal(int) 的 Worker 对象并 moveToThread 到后台线程，跑完发射结果 42 回主线程并优雅退出。",
       "result": {
-        "summary": "收到结果 42。",
+        "summary": "主线程安全接收到后台线程发回的结果 42，线程与事件循环均干净收尾。",
         "sample": "result=42\nPASS"
       },
       "setup": {
@@ -425,22 +398,15 @@
       "run": "python examples/qthread_worker_signal.py",
       "input": "短事件循环。",
       "explain": [
-        {
-          "target": "moveToThread",
-          "text": "让 worker 槽在子线程运行。"
-        },
-        {
-          "target": "Signal",
-          "text": "跨线程排队到接收者线程。"
-        }
+        "桌面程序最忌讳在主线程直接做网络请求或大文件计算（会导致窗口转圈无响应）；Qt 官方推荐的现代写法是把继承 QObject 的 Worker 通过 worker.moveToThread(thread) 移到 QThread，而不是子类化 QThread.run。",
+        "三条信号连线串起完整生命周期：thread.started → worker.run（启动干活）、worker.finished → on_done（把 42 跨线程安全送回主线程并调 thread.quit()）、thread.finished → app.quit（收尾退出）。",
+        "Qt 的排队连接（QueuedConnection）会自动保证 on_done 在主线程里安全执行，可以直接更新界面控件而不引发多线程竞态崩溃。"
       ],
       "modify": [
-        {
-          "change": "进度",
-          "how": "增加 progress = Signal(int) 并 emit。"
-        }
+        "在真实窗口程序里，把 thread.finished 改成同时连接 worker.deleteLater 和 thread.deleteLater，防止反复启停后台任务造成内存泄露。",
+        "给 Worker 增加 progress = Signal(int) 信号，在循环里定期发射百分比去驱动主界面的 QProgressBar。"
       ],
-      "limits": "形式验证；需事件循环收信号。",
+      "limits": "必须保持对 thread 和 worker 的引用直到线程结束（局部变量提前被回收会直接崩溃）；同时千万不要在后台 Worker 里直接操作任何 QWidget 界面控件，所有 UI 更新必须通过 Signal 发回主线程。",
       "refs": [
         "qt-thread",
         "qt-signals"
@@ -465,10 +431,10 @@
       "domain": "asyncui",
       "group": "timer",
       "level": "basic",
-      "title": "QTimer：singleShot 回调",
-      "goal": "用 QTimer.singleShot(0, ...) 在事件循环中触发回调。",
+      "title": "用 QTimer.singleShot 在事件循环里安排一次性定时回调",
+      "goal": "注册一个 0 毫秒延迟的 QTimer.singleShot 回调，启动 app.exec() 后在回调里标记 fired=True 并立刻退出事件循环。",
       "result": {
-        "summary": "回调执行 fired=True。",
+        "summary": "事件循环成功触发定时回调（fired=True）并干净退出不挂起。",
         "sample": "fired=True\nPASS"
       },
       "setup": {
@@ -487,18 +453,15 @@
       "run": "python examples/qtimer_single_shot.py",
       "input": "短事件循环后 quit。",
       "explain": [
-        {
-          "target": "singleShot",
-          "text": "延时调用槽；0ms 表示尽快投递到事件队列。"
-        }
+        "QTimer.singleShot(0, on_fire) 把回调投递到 Qt 事件队列末尾，等 app.exec() 一启动就立刻异步触发一次，常用于“窗口刚渲染完延迟加载数据”或“几秒后自动关闭提示条”。",
+        "在回调 on_fire 里把状态设为 True 后立即调 app.quit() 结束事件循环，避免测试脚本无限等待。",
+        "断言 state['fired'] is True 证明事件循环和定时器调度链路正常。"
       ],
       "modify": [
-        {
-          "change": "周期定时",
-          "how": "QTimer(interval=1000); timer.timeout.connect(...); timer.start()。"
-        }
+        "需要周期性轮询刷新（如每秒刷新一次时钟或进度条）时，创建 timer = QTimer(); timer.timeout.connect(tick); timer.start(1000)。",
+        "把延迟 0 改成 300 毫秒并配合重复 stop/start，即可轻松实现输入框防抖（debounce）。"
       ],
-      "limits": "形式验证需事件循环片刻。",
+      "limits": "QTimer 必须依赖正在运行的 Qt 事件循环（app.exec()）才能触发；如果主线程被同步耗时操作卡死，定时器回调也会被推迟。",
       "refs": [
         "qt-timer"
       ],
@@ -521,10 +484,10 @@
       "domain": "layout",
       "group": "box",
       "level": "basic",
-      "title": "QVBoxLayout：垂直排列控件",
-      "goal": "窗口上用 QVBoxLayout 放入 Label 与 Button，断言 count。",
+      "title": "用 QVBoxLayout 把标题标签和确认按钮垂直排好",
+      "goal": "在容器 QWidget 上创建垂直布局管理器 QVBoxLayout，依次放入 QLabel 和 QPushButton 并验证子控件数量为 2。",
       "result": {
-        "summary": "布局含 2 个控件。",
+        "summary": "布局成功纳管 2 个子控件（count=2），窗口缩放时会自动自适应排布。",
         "sample": "count=2\nPASS"
       },
       "setup": {
@@ -543,18 +506,15 @@
       "run": "python examples/vbox_layout_widgets.py",
       "input": "不 show。",
       "explain": [
-        {
-          "target": "QVBoxLayout",
-          "text": "自上而下堆叠子控件。"
-        }
+        "在 Qt 里不要用绝对像素坐标（move/resize）硬摆控件，否则换台高分屏或拉大窗口界面就乱套了；正确做法是用布局管理器自动排布。",
+        "QVBoxLayout(win) 把垂直盒子直接绑定到容器窗口 win 上，再通过 layout.addWidget(...) 依次从上往下排入标题和按钮。",
+        "断言 layout.count() == 2 确认两个控件都已挂进布局树中。"
       ],
       "modify": [
-        {
-          "change": "间距",
-          "how": "layout.setSpacing(12)。"
-        }
+        "需要左右并排时换成 QHBoxLayout，需要表格式标签+输入框对齐时换成 QFormLayout，并在底部加 layout.addStretch() 把控件顶到上方不松散拉伸。",
+        "用 layout.setContentsMargins(16, 16, 16, 16) 和 layout.setSpacing(10) 微调留白与控件间距。"
       ],
-      "limits": "形式验证。",
+      "limits": "本例未调用 win.show()，仅验证布局树构建与控件纳管数量。",
       "refs": [
         "qt-widgets"
       ],
@@ -577,10 +537,10 @@
       "domain": "widgets",
       "group": "button",
       "level": "basic",
-      "title": "QPushButton：clicked 信号槽",
-      "goal": "按钮 clicked 连接到槽，模拟点击后计数 +1。",
+      "title": "把按钮 clicked 信号连到回调函数并模拟点击",
+      "goal": "创建 QPushButton('Go')，将其 clicked 信号连接到计数函数，调用 btn.click() 模拟一次点击并核对计数加 1。",
       "result": {
-        "summary": "clicks=1。",
+        "summary": "模拟点击后计数器准确更新为 clicks=1，验证信号槽连接生效。",
         "sample": "clicks=1\nPASS"
       },
       "setup": {
@@ -599,18 +559,15 @@
       "run": "python examples/widget_pushbutton_signal.py",
       "input": "脚本内 click()，不显示窗口。",
       "explain": [
-        {
-          "target": "clicked.connect",
-          "text": "信号槽连接；click() 可程序触发。"
-        }
+        "信号与槽（Signal & Slot）是 Qt 最核心的交互模型：控件发生事件时发射信号（btn.clicked），提前用 .connect(on_click) 挂上去的普通 Python 函数（槽）就会自动执行。",
+        "调用 btn.click() 等价于用户在屏幕上用鼠标点了一次按钮，非常适合在不启动人工操作的情况下写自动化界面测试。",
+        "用字典 clicks = {'n': 0} 在闭包回调里记录点击次数并断言等于 1。"
       ],
       "modify": [
-        {
-          "change": "禁用",
-          "how": "btn.setEnabled(False)。"
-        }
+        "把按钮改造成开关按钮：btn.setCheckable(True) 并连接 btn.toggled.connect(lambda checked: ...)，实时感知按下/弹起状态。",
+        "配合 pytest-qt 插件的 qtbot.mouseClick(btn, Qt.LeftButton) 做更贴近真实鼠标事件的集成测试。"
       ],
-      "limits": "形式验证；未 show。",
+      "limits": "未调用 btn.show() 弹窗展示，仅在内存中验证信号槽触发逻辑。",
       "refs": [
         "qt-signals",
         "qt-widgets"

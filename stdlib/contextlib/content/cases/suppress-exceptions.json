@@ -3,10 +3,10 @@
   "domain": "err",
   "group": "suppress",
   "level": "basic",
-  "title": "suppress：忽略指定异常继续执行",
-  "goal": "suppress(ValueError) 吞掉 int('x') 错误。",
+  "title": "用 suppress 优雅忽略可预期的指定异常",
+  "goal": "用 with suppress(ValueError): 替代冗长的 try ... except ValueError: pass，让“允许某种错误静默跳过”的意图一目了然。",
   "result": {
-    "summary": "异常被忽略且后续代码运行。",
+    "summary": "故意触发的 ValueError 被 suppress 干净吞掉，程序无缝继续执行后续语句。",
     "sample": "continued\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/suppress_exceptions.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "suppress",
-      "text": "等价于 try/except pass，但更声明式。"
-    }
+    "删一个可能本来就不存在的文件（FileNotFoundError）或解析可选字段失败时，写四行 try/except/pass 显得啰嗦，而 with suppress(FileNotFoundError): 一行就能直白表达“忽略它”。",
+    "suppress 只会吞掉你明确列出来的异常类型（支持传多个，如 suppress(KeyError, ValueError)），其他意料之外的 Bug 依然会正常抛出，不会掩盖问题。",
+    "一旦块内某行触发了指定异常，块里剩余语句会跳过，直接从 with 块外面的下一行继续执行。"
   ],
   "modify": [
-    {
-      "change": "多异常",
-      "how": "suppress(ValueError, KeyError)。"
-    }
+    "清理临时缓存文件时写 with suppress(FileNotFoundError): path.unlink()，比先判断 if path.exists(): 再删更简洁且避免并发竞态。",
+    "同时忽略多种预期异常时直接并列传入：with suppress(KeyError, TypeError, ValueError):。"
   ],
-  "limits": "勿滥用掩盖真实 bug。",
+  "limits": "切忌写成 suppress(Exception) 把所有错误一锅端，那样会把拼写错误、内存不足或逻辑 Bug 一起静默藏起来，排障时会非常痛苦。",
   "refs": [
     "py-ctx"
   ],

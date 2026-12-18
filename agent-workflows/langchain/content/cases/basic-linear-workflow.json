@@ -3,10 +3,10 @@
   "domain": "workflows",
   "group": "basics",
   "level": "basic",
-  "title": "搭一条三节点订单处理流水线并打印最终摘要",
-  "goal": "从零用 StateGraph 串起 validate → enrich → summarize，理解节点只返回增量、固定边与一次 invoke。",
+  "title": "用 StateGraph 搭第一条 3 步顺序工作流（检验 → 补全 → 汇总）",
+  "goal": "在 LangChain 1.x 生态里，遇到需要严格按步骤流转的业务编排，标准工具就是内置配合的 LangGraph `StateGraph`。本案例不调大模型，用最简 3 步订单流水线带你秒懂“共享状态字典 + 节点只返回增量字段 + 一次 invoke 跑通”。",
   "result": {
-    "summary": "合法订单输出 OK|#订单号|等级；非法订单输出 FAIL 摘要。",
+    "summary": "合法订单输出 `OK|#订单号|等级` 摘要，非法订单输出 `FAIL` 摘要。",
     "sample": "OK|#42|VIP"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "默认 order_id=42、raw_tier=vip；无交互输入。",
   "explain": [
     {
-      "target": "StateGraph + TypedDict",
-      "text": "OrderState 声明通道；每个节点函数只返回要更新的字段字典。"
+      "target": "OrderState(TypedDict) 统一流转单",
+      "text": "整条流水线共用一张结构清晰的状态表，每一步都可以读前面步骤写好的字段，不再需要把七八个临时变量一层层传来传去。"
     },
     {
-      "target": "add_edge 线性链",
-      "text": "START→validate→enrich→summarize→END，同 super-step 内顺序推进。"
+      "target": "节点函数只返回本步改动",
+      "text": "比如校验节点只需 `return {'valid': True}`，框架会自动把增量合并进总状态，代码极度清爽。"
+    },
+    {
+      "target": "START → validate → enrich → summarize → END",
+      "text": "用固定边串起执行顺序，编译后一次 `invoke` 就能拿到最终汇总结果，后续想加分支、重试或存档点都可以直接在这张图上生长。"
     }
   ],
   "modify": [
     {
-      "change": "增加计费节点",
-      "how": "在 enrich 与 summarize 之间 add_node('bill', ...)，并改边串联。"
+      "change": "在 `enrich` 之后增加一个大模型润色节点",
+      "how": "新增 `polish(state)` 节点调用聊天模型把摘要改写成客服口吻，再用 `add_node` 串进 `summarize` 之后。"
     },
     {
-      "change": "校验失败提前结束",
-      "how": "在 validate 后用 add_conditional_edges：valid 为假直接 END。"
+      "change": "查看每一步跑完时的中间状态",
+      "how": "把 `app.invoke(...)` 换成 `for step in app.stream(..., stream_mode='updates'): print(step)`。"
     }
   ],
-  "limits": "纯规则演示，不含 LLM、checkpoint 或分支；适合作为第一个工作流入口。",
+  "limits": "纯线性规则演示，不包含条件分支、异常重试或持久化记忆；更复杂的路由与并行模式可继续参考本组其他工作流案例。",
   "refs": [
     "langgraph",
     "graph-api"

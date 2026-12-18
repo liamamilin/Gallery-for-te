@@ -1,77 +1,77 @@
 {
   "generated": true,
   "title": "librosa Gallery",
-  "description": "",
+  "description": "librosa：音频加载、重采样与特征分析（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "env",
-      "name": "环境",
-      "description": "import。",
+      "name": "环境与音频库自检",
+      "description": "确认 `librosa` 版本可用，检查音频处理底座是否就绪。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "probe",
-          "探测"
+          "版本探活"
         ]
       ]
     },
     {
       "id": "io",
-      "name": "读写",
-      "description": "load。",
+      "name": "读写音频文件（WAV）",
+      "description": "用代码生成一段合成 WAV 测试音频，再用 `librosa.load` 读回成浮点波形数组和采样率。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "load",
-          "加载"
+          "加载 WAV 波形"
         ]
       ]
     },
     {
       "id": "feat",
-      "name": "特征",
-      "description": "STFT/MFCC/RMS。",
+      "name": "提取声音特征（频谱、MFCC、音量、节拍）",
+      "description": "把看不见的一维声音波形变成 AI 和音乐分析看得懂的四大核心特征：STFT 频谱、MFCC 音色指纹、RMS 响度能量和 BPM 节拍速度。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "stft",
-          "STFT"
+          "短时傅里叶频谱（STFT）"
         ],
         [
           "mfcc",
-          "MFCC"
+          "音色指纹（MFCC）"
         ],
         [
           "rms",
-          "RMS"
+          "音量能量（RMS）"
         ],
         [
           "tempo",
-          "节拍"
+          "节拍速度估算（BPM）"
         ]
       ]
     },
     {
       "id": "fx",
-      "name": "效果",
-      "description": "time_stretch/resample。",
+      "name": "音频变速与重采样时间换算",
+      "description": "不改变音调地把音频加速/减速（时间拉伸），以及统一不同音频的采样率并把“帧号”换算回“秒数”。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "stretch",
-          "拉伸"
+          "不变调变速（Time Stretch）"
         ],
         [
           "resample",
-          "重采样"
+          "重采样与帧→秒换算"
         ],
         [
           "time",
-          "时间"
+          "时间轴换算"
         ]
       ]
     }
@@ -96,10 +96,10 @@
       "domain": "env",
       "group": "probe",
       "level": "basic",
-      "title": "import librosa",
-      "goal": "打印版本。",
+      "title": "环境自检：确认 librosa 成功导入并查看当前版本号",
+      "goal": "`librosa` 依赖 `scipy`、`numba`、`soundfile` 等一系列科学计算和底层音频解码库。动手写语音或音乐分析脚本前，先跑一遍导入探针，确认版本号且没有底层动态库缺失。",
       "result": {
-        "summary": "可导入。",
+        "summary": "成功导入 `librosa` 并打印当前版本号；若环境未装则优雅打印 `SKIP_EXTERNAL`。",
         "sample": "librosa="
       },
       "setup": {
@@ -119,17 +119,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "import librosa",
-          "text": "音频分析。"
+          "target": "import librosa 版本确认",
+          "text": "`librosa` 0.10.x 起把部分老接口（如 `beat.tempo` → `feature.tempo`）做了迁移，先确认版本号能避免查错文档。"
+        },
+        {
+          "target": "延迟编译（numba JIT）提示",
+          "text": "首次导入或首次调用部分特征提取函数时，`numba` 可能需要额外 1～2 秒做编译预热，后续调用就会飞快。"
+        },
+        {
+          "target": "无外网、无音频文件即可完成环境校验",
+          "text": "适合放在语音 AI 或音视频流水线的启动检查里。"
         }
       ],
       "modify": [
         {
-          "change": "后端",
-          "how": "soundfile"
+          "change": "顺手检查 `soundfile` 和 `ffmpeg` 是否可用（读取 MP3/M4A 常用）",
+          "how": "加一句 `import soundfile; print('sf=', soundfile.__version__, 'ffmpeg=', shutil.which('ffmpeg'))`。"
+        },
+        {
+          "change": "打印 `librosa.show_versions()` 排查复杂依赖冲突",
+          "how": "遇到奇怪报错时调用 `librosa.show_versions()` 一次性列出 `numpy`/`scipy`/`numba`/`soundfile` 全家桶版本。"
         }
       ],
-      "limits": "部分功能需额外编解码。",
+      "limits": "能导入 `librosa` 就能处理内存里的 NumPy 波形与标准 WAV；但要直接解码 MP3、M4A、AAC 等压缩音频文件，本机往往还需要额外安装 `ffmpeg` 或对应 `audioread` 后端。",
       "refs": [
         "librosa"
       ],
@@ -151,10 +163,10 @@
       "domain": "io",
       "group": "load",
       "level": "basic",
-      "title": "load 合成音频",
-      "goal": "写 wav 再 librosa.load。",
+      "title": "用代码合成一段 WAV 音频并用 librosa.load() 读回成波形数组",
+      "goal": "学音频处理不用满世界找测试 MP3！用 NumPy 造一段标准正弦波写进临时 `.wav` 文件，再用 `y, sr = librosa.load(path)` 读回来，立刻搞懂音频在 Python 里就是“一维浮点数组 `y` + 采样率 `sr`”。",
       "result": {
-        "summary": "波形非空。",
+        "summary": "合成临时 WAV 文件后经 `librosa.load` 读回，验证波形数组非空、为一维浮点向量且采样率符合预期。",
         "sample": "y.shape"
       },
       "setup": {
@@ -174,17 +186,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "librosa.load",
-          "text": "重采样可选。"
+          "target": "y, sr = librosa.load(path) 的两个核心返回值",
+          "text": "`y` 是归一化到 `[-1.0, 1.0]` 的一维 NumPy 波形振幅数组，`sr`（Sample Rate）是每秒采样点数（`librosa` 默认会自动重采样成 `22050` Hz 并混成单声道）。"
+        },
+        {
+          "target": "音频时长怎么算？len(y) / sr",
+          "text": "比如 `sr=22050`、数组长度 `44100`，就代表这段音频正好 2.0 秒长，简洁直观。"
+        },
+        {
+          "target": "想保持文件原始采样率记得传 sr=None",
+          "text": "做语音识别（ASR，常用 16000 Hz）或高保真音乐分析（44100/48000 Hz）时，传 `sr=None` 保留原采样率，或直接传 `sr=16000` 一步转成 Whisper 所需格式！"
         }
       ],
       "modify": [
         {
-          "change": "sr",
-          "how": "16000"
+          "change": "只读取长音频里的第 10 秒到第 15 秒（省内存）",
+          "how": "调用 `y, sr = librosa.load(path, offset=10.0, duration=5.0)`，只解码需要的 5 秒片段。"
+        },
+        {
+          "change": "保留双声道立体声而不是默认合并成单声道",
+          "how": "传入 `mono=False`，此时返回的 `y` 形状会变成 `(2, N)`（左声道和右声道）。"
         }
       ],
-      "limits": "需 soundfile/audioread。",
+      "limits": "读写 WAV 依赖 `soundfile`（或回退到 `audioread`）；另外注意 `librosa.load` 默认会把任意采样率的音频偷偷重采样成 `22050` Hz，如果对原始采样率敏感务必显式指定 `sr=` 参数。",
       "refs": [
         "librosa"
       ],
@@ -206,10 +230,10 @@
       "domain": "feat",
       "group": "mfcc",
       "level": "basic",
-      "title": "MFCC 特征",
-      "goal": "mfcc 矩阵。",
+      "title": "提取 MFCC 音色特征矩阵：语音识别、声纹区分与情绪分类的经典输入",
+      "goal": "原始 STFT 频谱动辄上千维，既冗余又不贴合人耳对低频敏感、高频迟钝的听觉特性。用 `librosa.feature.mfcc(y=y, sr=sr, n_mfcc=13)` 把声音浓缩成 13～40 维紧凑的“音色指纹矩阵”，传统机器学习和轻量化音频模型都最爱吃它。",
       "result": {
-        "summary": "(n_mfcc, T)。",
+        "summary": "从合成波形成功提取 MFCC 矩阵，验证其形状为 `(n_mfcc, T)` 且数值有限无 `NaN`。",
         "sample": "shape"
       },
       "setup": {
@@ -229,17 +253,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "librosa.feature.mfcc",
-          "text": "语音常用。"
+          "target": "什么是 MFCC（梅尔频率倒谱系数）？",
+          "text": "它先按人耳听觉曲线（Mel 刻度）把频谱压缩，再做对数和余弦变换，抽出最能代表“音色/发音轮廓”的前 `n_mfcc` 个核心数字（语音常用 13 维，音乐常用 20 维）。"
+        },
+        {
+          "target": "输出形状 (n_mfcc, T)",
+          "text": "每一列代表这一小帧音频的音色向量；如果要把一整段音频喂给 `scikit-learn` 分类器，常沿着时间轴求均值和标准差得到固定长度向量。"
+        },
+        {
+          "target": "对音量变化有一定鲁棒性",
+          "text": "去掉第 0 维能量项后，主要刻画声道形状和音色纹理，同一个人轻声说和大声说提取出的 MFCC 依然很像。"
         }
       ],
       "modify": [
         {
-          "change": "n_mfcc",
-          "how": "20"
+          "change": "额外拼上一阶/二阶差分（Delta），捕捉声音随时间的变化动态",
+          "how": "调用 `delta = librosa.feature.delta(mfcc)` 和 `delta2 = librosa.feature.delta(mfcc, order=2)` 后沿行方向拼接成 3 倍特征。"
+        },
+        {
+          "change": "给深度学习模型（CNN/Transformer）改提更细腻的梅尔频谱（Log-Mel）",
+          "how": "改用 `S = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=80)` 再 `librosa.power_to_db(S)`，这是 Whisper 等现代语音大模型的标准输入。"
         }
       ],
-      "limits": "需足够长度。",
+      "limits": "输入音频需要足够长度（至少接近或大于默认 `n_fft=2048` 采样点，否则会触发警告或边界填充失真）；在超短语音片段上请适当调小 `n_fft`。",
       "refs": [
         "librosa-feature"
       ],
@@ -261,10 +297,10 @@
       "domain": "fx",
       "group": "resample",
       "level": "intermediate",
-      "title": "resample 与 frames_to_time",
-      "goal": "重采样并换算时间轴。",
+      "title": "音频重采样（resample）+ 把频谱“帧号”精准换算成“秒数”",
+      "goal": "语音模型（如 Whisper）常硬性要求 16000 Hz 采样率，而录音文件往往是 44100 或 48000 Hz；另外做完 STFT/RMS 后拿到的都是“第 35 帧”，怎么知道它对应第几秒？本案例一次把 `resample` 和 `frames_to_time` 两个高频换算讲透。",
       "result": {
-        "summary": "时间数组。",
+        "summary": "将波形从原采样率重采样到目标采样率，并用 `librosa.frames_to_time` 把帧索引准确换算成递增的秒数时间轴数组。",
         "sample": "times"
       },
       "setup": {
@@ -284,17 +320,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "resample/frames_to_time",
-          "text": "常用工具。"
+          "target": "librosa.resample(y, orig_sr=..., target_sr=...)",
+          "text": "自动带抗混叠滤波把波形重新采样到目标频率，例如从 `22050` Hz 降到 `16000` Hz，总时长不变而数组长度按 `target_sr / orig_sr` 等比缩放。"
+        },
+        {
+          "target": "librosa.frames_to_time(frames, sr=..., hop_length=...)",
+          "text": "换算公式是 `frame_index * hop_length / sr`；只要记住 STFT/MFCC/RMS 用的是什么 `hop_length`（默认 512），就能把任意特征帧精准映射回视频/字幕时间轴。"
+        },
+        {
+          "target": "对应还有 samples_to_time 与 time_to_frames",
+          "text": "这组换算函数让你在“秒数 ↔ 采样点 ↔ 特征帧”三个坐标系之间自由穿梭，绝不算错偏移。"
         }
       ],
       "modify": [
         {
-          "change": "target_sr",
-          "how": "16000"
+          "change": "追求极速重采样（适合实时语音流）",
+          "how": "传 `res_type='kaiser_fast'` 或 `'polyphase'`，在保持不错音质的同时大幅降低重采样耗时。"
+        },
+        {
+          "change": "反过来：把已知的字幕秒数 `[1.5, 3.2]` 转成对应的特征帧号",
+          "how": "调用 `librosa.time_to_frames([1.5, 3.2], sr=sr, hop_length=512)`。"
         }
       ],
-      "limits": "抗混叠默认开启。",
+      "limits": "重采样默认开启高质量抗混叠滤波以防止高频折返失真，处理几小时长录音时会有一定 CPU 开销；另外调用 `frames_to_time` 时务必确保传入的 `sr` 和 `hop_length` 与提特征时完全一致，否则时间轴会整体漂移。",
       "refs": [
         "librosa"
       ],
@@ -316,10 +364,10 @@
       "domain": "feat",
       "group": "rms",
       "level": "basic",
-      "title": "RMS 能量",
-      "goal": "feature.rms。",
+      "title": "计算逐帧音量能量（RMS）：一键找出音频里的静音段、停顿和高潮点",
+      "goal": "剪口播视频去气口静音、给字幕对齐找说话停顿，或者检测音频里有没有声音，最靠谱的基础指标就是逐帧均方根能量（RMS）。用 `librosa.feature.rms(y=y)` 就能拿到每一帧的响度曲线。",
       "result": {
-        "summary": "正值。",
+        "summary": "对合成波形计算 `librosa.feature.rms`，验证输出为形状 `(1, T)` 的正值能量曲线。",
         "sample": "rms"
       },
       "setup": {
@@ -339,17 +387,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "rms",
-          "text": "短时能量。"
+          "target": "RMS（Root Mean Square，均方根能量）",
+          "text": "把每一帧里所有采样点平方求和、求平均再开根号——它直接反映这一小段时间里声音有多响，比单看某一个瞬时峰值稳得多。"
+        },
+        {
+          "target": "形状 (1, T)，用 rms[0] 取一维响度曲线",
+          "text": "拿到一维数组后，设一个阈值（比如最大值的 5%）就能瞬间标出哪些帧在说话、哪些帧是静音停顿。"
+        },
+        {
+          "target": "配合 frames_to_time 直接拿到静音起止秒数",
+          "text": "把低于阈值的帧下标传给 `librosa.frames_to_time(...)`，就能精确切出每一句台词的时间戳。"
         }
       ],
       "modify": [
         {
-          "change": "frame_length",
-          "how": "调整"
+          "change": "一键切出所有非静音说话片段（连自己写阈值循环都省了）",
+          "how": "直接调用 `intervals = librosa.effects.split(y, top_db=30)`，直接返回所有有声片段的起止采样点区间。"
+        },
+        {
+          "change": "按分贝（dB）刻度查看动态范围",
+          "how": "调用 `rms_db = librosa.amplitude_to_db(rms, ref=np.max)`，安静段会清晰落在 `-40 dB` 以下。"
         }
       ],
-      "limits": "静音接近 0。",
+      "limits": "纯静音段的 RMS 接近于 0；如果在背景空调/电流底噪较大的录音里直接用固定绝对阈值切静音，很容易把底噪误判成说话声，建议按相对峰值分贝（`top_db`）或先降噪再检测。",
       "refs": [
         "librosa-feature"
       ],
@@ -371,10 +431,10 @@
       "domain": "feat",
       "group": "stft",
       "level": "basic",
-      "title": "STFT 幅度谱",
-      "goal": "对合成波算 stft。",
+      "title": "算短时傅里叶频谱（STFT）：把一维声波拆成“时间 × 频率”的二维能量图",
+      "goal": "直接盯着一维波形图，人眼和 AI 都很难分辨“此刻有哪些高音和低音”。用 `librosa.stft(y)` 把音频切成一小段一小段做傅里叶变换，再取绝对值 `np.abs(...)` 得到幅度谱，就能看清每一瞬间各个频率有多强。",
       "result": {
-        "summary": "复数谱形状。",
+        "summary": "对合成波形计算 `librosa.stft`，取 `np.abs(D)` 得到二维幅度谱矩阵并验证其 `(频率点数, 帧数)` 形状正常。",
         "sample": "shape"
       },
       "setup": {
@@ -394,17 +454,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "librosa.stft",
-          "text": "短时傅里叶。"
+          "target": "D = librosa.stft(y) 返回复数谱，np.abs(D) 取幅度",
+          "text": "STFT 输出的是复数矩阵（含“能量大小”和“相位”两部分）；做画图、降噪或 AI 分类时通常先用 `np.abs(D)` 拿到实数幅度谱。"
+        },
+        {
+          "target": "矩阵形状 (1 + n_fft // 2, T) 的含义",
+          "text": "默认窗口 `n_fft=2048` 时，纵轴有 `1025` 个从低频到高频的频率点，横轴 `T` 是时间帧数（默认每移动 `hop_length=512` 个采样点切一帧）。"
+        },
+        {
+          "target": "时间分辨率 vs 频率分辨率的经典权衡",
+          "text": "窗口 `n_fft` 越大，音高频率分得越细，但时间切得越粗；语音分析常用 `n_fft=512/1024`，音乐分析常用 `2048/4096`。"
         }
       ],
       "modify": [
         {
-          "change": "n_fft",
-          "how": "2048"
+          "change": "把线性幅度转成人耳更习惯的分贝（dB）刻度，方便画频谱图",
+          "how": "调用 `S_db = librosa.amplitude_to_db(np.abs(D), ref=np.max)`，这样弱音细节也能在热力图里看得清清楚楚。"
+        },
+        {
+          "change": "用逆变换 `librosa.istft(D)` 把修改过的复数谱还原回可播放的声音",
+          "how": "在复数谱上把某些噪声频段乘以 `0` 后，调 `y_clean = librosa.istft(D_filtered)` 即可合成新音频。"
         }
       ],
-      "limits": "窗口参数影响分辨。",
+      "limits": "`n_fft` 和 `hop_length` 参数直接影响时间与频率分辨率的取舍；另外取完 `np.abs(D)` 后丢掉了相位信息，若想从幅度谱反推声音需使用 Griffin-Lim 算法估算相位，音质会有损耗。",
       "refs": [
         "librosa-feature"
       ],
@@ -426,10 +498,10 @@
       "domain": "feat",
       "group": "tempo",
       "level": "intermediate",
-      "title": "tempo 估计",
-      "goal": "beat.tempo 或 feature.tempo。",
+      "title": "自动估算音乐节拍速度（BPM / Tempo），给剪辑卡点或曲库打标",
+      "goal": "做视频自动卡点剪辑、健身歌单分类或音乐推荐时，第一步往往是算出这首歌每分钟多少拍（BPM）。用 `librosa.feature.tempo`（兼容旧版 `beat.tempo`）就能直接从音频波形里估出主节拍速度。",
       "result": {
-        "summary": "有 tempo 值。",
+        "summary": "对测试音频运行节拍估算，成功返回正数 BPM 数值（兼容新老版本接口）。",
         "sample": "bpm"
       },
       "setup": {
@@ -449,17 +521,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "tempo",
-          "text": "节拍估计。"
+          "target": "librosa.feature.tempo（0.10+）与 beat.tempo（旧版）",
+          "text": "内部先算出声音能量突变的“起音包络（Onset Strength）”，再通过自相关分析找出周期性最强的节奏间隔，折算成每分钟拍数（BPM）。"
+        },
+        {
+          "target": "同时拿节拍点时间（卡点剪辑必备）",
+          "text": "如果不仅想要速度数字，还想知道每一拍具体落在第几秒，可以直接用 `tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)`。"
+        },
+        {
+          "target": "纯正弦波没有鼓点，但算法仍会给出数学估计值",
+          "text": "在合成纯音上测试只为验证 API 可跑通；真实带鼓点节奏的音乐上估算结果才具有听觉意义。"
         }
       ],
       "modify": [
         {
-          "change": "start_bpm",
-          "how": "先验"
+          "change": "拿到真实音乐每一拍的精确秒数列表，用来给视频做自动卡点",
+          "how": "调用 `tempo, beats = librosa.beat.beat_track(y=y, sr=sr)`，再 `beat_times = librosa.frames_to_time(beats, sr=sr)`。"
+        },
+        {
+          "change": "避免把 120 BPM 误估成一半（60）或两倍（240）",
+          "how": "传入合理的先验起始速度 `start_bpm=120.0`（或针对电子/慢歌分别设定区间），能显著减少倍频/半频误判。"
         }
       ],
-      "limits": "合成正弦不准仍返回数。",
+      "limits": "在缺乏明显鼓点/起音变化的合成正弦波或自由节奏纯人声上，算法依然会返回一个数字，但并无真实节拍意义；即使在真实音乐上也偶尔会出现“倍速/半速”（如 70 vs 140 BPM）偏差。",
       "refs": [
         "librosa"
       ],
@@ -481,10 +565,10 @@
       "domain": "fx",
       "group": "stretch",
       "level": "intermediate",
-      "title": "effects.time_stretch",
-      "goal": "速率 1.5 拉伸。",
+      "title": "不变调变速（time_stretch）：把音频 1.5 倍速加快，声音不变成“花栗鼠”",
+      "goal": "如果直接改采样率把音频加快 1.5 倍，人声会变得尖细像花栗鼠一样搞笑！用 `librosa.effects.time_stretch(y, rate=1.5)` 通过相位声码器在频域里重排时间，加速 1.5 倍后时长缩短为 2/3，而音高保持原样不变。",
       "result": {
-        "summary": "长度变化。",
+        "summary": "以 `rate=1.5` 对合成音频做不变调加速，验证输出波形长度按比例缩短（约为原长的 2/3）。",
         "sample": "len"
       },
       "setup": {
@@ -504,17 +588,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "time_stretch",
-          "text": "相位声码器。"
+          "target": "rate > 1.0 加快变短，rate < 1.0 放慢变长",
+          "text": "`rate=1.5` 表示播放速度变为 1.5 倍（总时长缩到原来的 `1/1.5 ≈ 66.7%`）；`rate=0.8` 则放慢到 80%（总时长拉长到 1.25 倍）。"
+        },
+        {
+          "target": "底层原理：相位声码器（Phase Vocoder）",
+          "text": "它先做 STFT 拆成频谱，在时间轴上插值拉伸帧数并保持各频率的相位连续性，再逆变换回波形，从而把“速度”和“音高”解耦。"
+        },
+        {
+          "target": "做语音数据集增强（Data Augmentation）很常用",
+          "text": "训练语音识别或关键词唤醒模型时，把原录音做 0.9x 和 1.1x 轻微变速，能立刻把训练样本量翻倍并增强抗语速变化能力。"
         }
       ],
       "modify": [
         {
-          "change": "rate",
-          "how": "0.8"
+          "change": "反过来：保持时长不变，只把声音升高或降低 2 个半音（变调）",
+          "how": "调用同家族的 `librosa.effects.pitch_shift(y, sr=sr, n_steps=2)`（正数升调、负数降调）。"
+        },
+        {
+          "change": "把加速后的波形保存成新 WAV 文件试听",
+          "how": "调用 `soundfile.write('fast.wav', y_fast, sr)` 即可落盘播放。"
         }
       ],
-      "limits": "音质权衡。",
+      "limits": "相位声码器在大幅变速（比如 `rate > 2.0` 或 `< 0.5`）时容易引入轻微金属回声或瞬态发糊（鼓点变软）；对商业播客/视频配音要求极高音质时，可对比专用引擎如 Rubber Band。",
       "refs": [
         "librosa"
       ],

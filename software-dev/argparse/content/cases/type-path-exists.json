@@ -3,10 +3,10 @@
   "domain": "cli-shape",
   "group": "typed",
   "level": "basic",
-  "title": "type=Path 解析路径",
-  "goal": "把参数转成 pathlib.Path 并确认文件存在。",
+  "title": "用 type=Path 直接把路径参数解析成 pathlib.Path 对象",
+  "goal": "给位置参数 config 和可选参数 --out 指定 type=Path，解析后直接验证其为 Path 实例且指向临时目录中真实存在的文件。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "成功将字符串参数自动转为 pathlib.Path 对象，并验证 config.is_file() 为 True。",
     "sample": "config=app.json out=result.txt\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/type_path_exists.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "type=Path",
-      "text": "得到 Path 对象，便于 .name / .read_text。"
-    }
+    "argparse 的 type 参数接受任何单参数可调用对象：直接传 pathlib.Path，解析完拿到的 ns.config 和 ns.out 立刻就是好用的 Path 对象，可以直接调 .read_text()、.parent、.is_file()。",
+    "可选参数 --out 的 default 同样设为 Path('out.txt')，保证无论用户传没传该参数，下游拿到的类型永远统一是 Path。",
+    "在临时目录创建真实 app.json 跑完测试自动清理，避免污染本地文件。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "如果需要解析阶段就拦截“文件不存在”，写一个辅助函数 existing_file(s) 检查 Path(s).is_file()，不存在时抛 argparse.ArgumentTypeError，再传给 type=existing_file。",
+    "配合 ns.out.parent.mkdir(parents=True, exist_ok=True) 在写出结果前自动建好父目录。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "单纯写 type=Path 只做字符串到路径对象的包装，并不会自动检查文件是否存在或有没有读写权限，需按需在解析后或自定义 type 函数里校验。",
   "refs": [
     "py-argparse"
   ],

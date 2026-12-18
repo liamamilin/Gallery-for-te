@@ -4,65 +4,65 @@
   "taxonomy": [
     {
       "id": "client-collection",
-      "name": "客户端与集合",
-      "description": "内存客户端、创建集合、查看信息。",
+      "name": "免装服务内存建库与集合管理",
+      "description": "用 `QdrantClient(':memory:')` 零配置体验 Qdrant 向量数据库，学会建集合、设向量维度与距离公式、查看集合清单。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "memory",
-          "内存客户端"
+          "纯内存初始化"
         ],
         [
           "collection",
-          "集合管理"
+          "集合列表与配置查看"
         ]
       ]
     },
     {
       "id": "upsert-search",
-      "name": "写入与检索",
-      "description": "upsert 向量点并做相似度搜索。",
+      "name": "写入向量点与 Top-K 相似度搜索",
+      "description": "用 `PointStruct` 把编号、向量和业务标签（payload）一起写入，并用新版 `query_points` 找出最相近的向量。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "upsert",
-          "写入"
+          "写入或覆盖向量点"
         ],
         [
           "search",
-          "相似度搜索"
+          "向量相似度检索"
         ]
       ]
     },
     {
       "id": "filter-payload",
-      "name": "过滤与 Payload",
-      "description": "按 payload 过滤、更新 payload、滚动取出。",
+      "name": "按业务标签过滤、更新与分页遍历",
+      "description": "搜索时按 `lang=zh` 等属性精准过滤、原地修改某条记录的标签字段，以及不靠向量分页把全库记录拉出来。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "filter",
-          "过滤"
+          "按标签条件过滤搜索"
         ],
         [
           "payload",
-          "Payload"
+          "更新标签与分页遍历"
         ]
       ]
     },
     {
       "id": "delete-ops",
-      "name": "删除操作",
-      "description": "按 id 删除点。",
+      "name": "按 ID 精确删除过期向量",
+      "description": "清理已下架或过期的向量点，并实时核对集合剩余总条数。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "delete",
-          "删除"
+          "按 ID 删除记录"
         ]
       ]
     }
@@ -103,10 +103,10 @@
       "domain": "client-collection",
       "group": "collection",
       "level": "basic",
-      "title": "列出集合并读取距离度量",
-      "goal": "get_collections / get_collection",
+      "title": "列出 Qdrant 里的全部集合，并检查每个集合的向量维度和距离算法",
+      "goal": "在同一个 Qdrant 实例里通常会按业务建好几个集合（比如商品向量库、文档向量库），每个集合的向量维度和距离公式（余弦、欧氏、点积）可能不同。本案例演示如何列出全部集合名，并读取指定集合的底层配置参数。",
       "result": {
-        "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+        "summary": "创建使用欧氏距离（`EUCLID`）和点积（`DOT`）的两个集合，成功列出全部集合名并读出集合 `a` 的距离配置。",
         "sample": "PASS"
       },
       "setup": {
@@ -124,17 +124,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "get_collection",
-          "text": "get_collections / get_collection"
+          "target": "client.get_collections().collections",
+          "text": "返回当前实例里所有已存在集合的列表，常用来在启动脚本里检查某个集合是不是已经建好了（也可以直接调 `client.collection_exists('a')`）。"
+        },
+        {
+          "target": "client.get_collection('a') 读取详细体检信息",
+          "text": "能查到该集合的向量维度 `size`、距离度量 `distance`、当前点数 `points_count` 和健康状态 `status`，排查“向量维度不匹配”报错时非常好用。"
+        },
+        {
+          "target": "三种常见距离度量怎么选",
+          "text": "`COSINE`（余弦）最通用，适合绝大多数文本嵌入；`DOT`（点积）适合已经做过 L2 归一化的向量（算得更快）；`EUCLID`（欧氏距离）常用于图像或坐标空间。"
         }
       ],
       "modify": [
         {
-          "change": "改连远程",
-          "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+          "change": "判断集合不存在时才新建，避免重复建集合报错",
+          "how": "写成 `if not client.collection_exists('a'): client.create_collection(...)`。"
+        },
+        {
+          "change": "打印集合当前一共存了多少条向量点",
+          "how": "读取 `info.points_count` 或调用 `client.count('a', exact=True).count`。"
         }
       ],
-      "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+      "limits": "集合一旦创建完成，它的向量维度 `size` 和距离算法 `distance` 就不能原地修改；如果以后换了不同维度的嵌入模型，必须新建集合重新导入。",
       "refs": [
         "qdrant-docs"
       ],
@@ -155,10 +167,10 @@
       "domain": "delete-ops",
       "group": "delete",
       "level": "basic",
-      "title": "按 id 删除一个点后核对 count",
-      "goal": "delete + PointIdsList",
+      "title": "按 ID 精确删除 Qdrant 里的向量点，并核对剩余总数",
+      "goal": "知识库里某篇文章删掉了或者某个商品下架了，必须把对应的向量点从 Qdrant 里清掉，避免继续被用户搜出来。本案例演示用 `PointIdsList` 按编号精准删除，并用 `count(..., exact=True)` 确认最新总数。",
       "result": {
-        "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+        "summary": "插入 3 条点后删掉 ID 为 2 的点，核对精确计数 `count_after_delete=2`。",
         "sample": "PASS"
       },
       "setup": {
@@ -176,17 +188,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "delete",
-          "text": "delete + PointIdsList"
+          "target": "points_selector=m.PointIdsList(points=[2])",
+          "text": "显式指定要删掉哪些点 ID（支持一次传多个 ID 批量删除，如 `[2, 5, 9]`）。"
+        },
+        {
+          "target": "client.count('docs', exact=True).count",
+          "text": "`exact=True` 会强制统计精确条数（在大集群上默认 `exact=False` 只返回近似估计值），删完核对数据时记得加上它。"
+        },
+        {
+          "target": "也支持按 payload 条件整批删除",
+          "text": "如果一篇文章切成了 20 个块，每个块都在 `payload` 里标了 `doc_id='manual_v1'`，可以直接传 `FilterSelector` 一把删光整篇文章的所有块。"
         }
       ],
       "modify": [
         {
-          "change": "改连远程",
-          "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+          "change": "按条件一次性删光所有 `status='archived'` 的旧向量",
+          "how": "把 `points_selector` 换成 `m.FilterSelector(filter=m.Filter(must=[m.FieldCondition(key='status', match=m.MatchValue(value='archived'))]))`。"
+        },
+        {
+          "change": "一次批量删多个 ID",
+          "how": "直接把 `points=[2]` 改成 `points=[1, 3]`。"
         }
       ],
-      "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+      "limits": "删除操作立即生效且无法撤销；在远程 Qdrant 服务上默认可能是异步刷盘，若希望删除立刻对下一次查询可见，可传 `wait=True`。",
       "refs": [
         "qdrant-points"
       ],
@@ -207,10 +231,10 @@
       "domain": "filter-payload",
       "group": "filter",
       "level": "basic",
-      "title": "搜索时按 lang=zh 过滤 payload",
-      "goal": "Filter + FieldCondition",
+      "title": "向量搜索时叠加 Payload 条件过滤（只搜 lang='zh' 的中文向量）",
+      "goal": "在 Qdrant 里，每条向量附带的业务属性字典叫 **Payload**（类似标签或元数据）。本案例演示如何在做相似度搜索时传一个 `Filter`，强制只返回 `lang == 'zh'` 的中文记录，哪怕英文记录的向量距离更近也会被直接筛掉。",
       "result": {
-        "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+        "summary": "虽然英文记录（id=2）的向量离查询更近，但加上 `lang='zh'` 过滤条件后，精准只返回中文记录（id=1 和 id=3）。",
         "sample": "PASS"
       },
       "setup": {
@@ -228,17 +252,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "Filter",
-          "text": "Filter + FieldCondition"
+          "target": "m.Filter(must=[m.FieldCondition(key='lang', match=m.MatchValue(value='zh'))])",
+          "text": "`must` 相当于 SQL 里的 `AND`（必须全部满足）；还可以用 `should` 表示 `OR`（满足其一即可）、`must_not` 表示排除。"
+        },
+        {
+          "target": "先过滤还是边过滤边搜？Qdrant 自动优化",
+          "text": "相比某些数据库“先拿 Top-10 再事后过滤导致结果不够数”，Qdrant 在底层图索引遍历时直接融合过滤条件，既准又快、不会漏掉真正满足条件的匹配。"
+        },
+        {
+          "target": "天然支持嵌套 JSON payload",
+          "text": "Qdrant 的 payload 支持深层嵌套字典和数组（如 `{'tags': ['vip', '2026']}`），比只支持扁平字段的向量库更灵活。"
         }
       ],
       "modify": [
         {
-          "change": "改连远程",
-          "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+          "change": "按数值范围过滤（例如价格在 100 到 500 之间）",
+          "how": "把 `match=...` 换成 `range=m.Range(gte=100, lte=500)`。"
+        },
+        {
+          "change": "在远程生产服务上给高频过滤字段建索引提速",
+          "how": "调用 `client.create_payload_index('docs', field_name='lang', field_schema='keyword')`。"
         }
       ],
-      "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+      "limits": "在纯内存模式 `:memory:` 下直接暴力扫描过滤很快；部署到生产 Qdrant 服务器存上百万条向量时，务必给高频过滤的 payload 字段建 `payload_index` 否则查询会变慢。",
       "refs": [
         "qdrant-filter"
       ],
@@ -261,10 +297,10 @@
       "domain": "client-collection",
       "group": "memory",
       "level": "basic",
-      "title": "用 :memory: 创建客户端并建空集合",
-      "goal": "QdrantClient(':memory:') + create_collection",
+      "title": "用 QdrantClient(':memory:') 零安装启动本地内存向量库并建第一个集合",
+      "goal": "很多人想试 Qdrant 却卡在“还要装 Docker 起服务”。其实 `qdrant-client` 内置了完整的本地 Python 引擎：只要传 `':memory:'`（或本地文件夹路径），不用起任何服务器就能跑通全套 API，写测试和做原型极其顺手。",
       "result": {
-        "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+        "summary": "成功初始化内存客户端，建好 4 维余弦距离集合 `demo_memory`，并打印集合点数和状态。",
         "sample": "PASS"
       },
       "setup": {
@@ -282,17 +318,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "QdrantClient",
-          "text": "QdrantClient(':memory:') + create_collection"
+          "target": "QdrantClient(':memory:') 零服务秒启动",
+          "text": "和 SQLite 的 `:memory:` 一样，完全在当前进程内存里运行，不占端口、不留垃圾文件，跑完测试自动清空。"
+        },
+        {
+          "target": "vectors_config=m.VectorParams(size=4, distance=m.Distance.COSINE)",
+          "text": "建集合时必须明确告诉 Qdrant 两个硬指标：每条向量有几个浮点数（`size`，必须和你的嵌入模型输出维度严格一致）以及用什么距离算法算相似度。"
+        },
+        {
+          "target": "本地开发无缝切换生产集群",
+          "text": "开发测试用 `QdrantClient(':memory:')`，上线时只要把这一行改成 `QdrantClient(url='http://你的服务器:6333', api_key=...)`，后面所有业务代码完全不用动。"
         }
       ],
       "modify": [
         {
-          "change": "改连远程",
-          "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+          "change": "把数据持久保存到本地硬盘文件夹（依然无需 Docker）",
+          "how": "只需把 `QdrantClient(':memory:')` 改成 `QdrantClient(path='./qdrant_local_db')`。"
+        },
+        {
+          "change": "对接常见 384 维或 1536 维真实文本嵌入模型",
+          "how": "把 `size=4` 改成实际模型维度（如 `384`、`768` 或 `1536`）。"
         }
       ],
-      "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+      "limits": "本地 `:memory:` 和 `path=` 模式适合开发、单机脚本和中小规模数据集；高并发多进程读写、分布式分片或千万级向量请部署官方 Qdrant 服务容器。",
       "refs": [
         "qdrant-python"
       ],
@@ -314,10 +362,10 @@
       "domain": "filter-payload",
       "group": "payload",
       "level": "standard",
-      "title": "scroll 分页取出全部点",
-      "goal": "client.scroll",
+      "title": "不用查向量，用 client.scroll 分页把集合里的记录全部拉出来浏览或导出",
+      "goal": "当你想全库导出备份、批量清洗标签，或者做管理后台列表页时，手里根本没有“查询向量”。用 Qdrant 的 `client.scroll(limit=2)` 配合游标 `next_offset`，就能像数据库翻页一样稳定地把全库所有点一页页拉完。",
       "result": {
-        "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+        "summary": "写入 5 条点后，用 `limit=2` 取出第一页 ID `[1, 2]` 并拿到下一页游标 `next_offset`，顺着游标可遍历全库。",
         "sample": "PASS"
       },
       "setup": {
@@ -335,17 +383,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "scroll",
-          "text": "client.scroll"
+          "target": "records, next_offset = client.scroll('docs', limit=2, ...)",
+          "text": "`scroll` 返回二元组：当前这一页的记录列表，以及下一页的起点游标 `next_offset`；当 `next_offset` 变成 `None` 时就说明已经翻到最后一页了。"
+        },
+        {
+          "target": "with_payload=True, with_vectors=False 省带宽省内存",
+          "text": "翻页浏览通常只需要看业务字段（payload），不需要把上千维的巨大浮点向量数组也拖回来，关掉 `with_vectors` 能大幅提速。"
+        },
+        {
+          "target": "支持叠加 scroll_filter 只遍历某类记录",
+          "text": "比如只想导出所有 `lang='zh'` 的文档，把 `Filter` 传给 `scroll_filter=` 即可。"
         }
       ],
       "modify": [
         {
-          "change": "改连远程",
-          "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+          "change": "写一个 `while` 循环一次性把所有页全部遍历完",
+          "how": "初始化 `offset = None`，循环调用 `records, offset = client.scroll('docs', limit=100, offset=offset)`，直到 `offset is None` 时 `break`。"
+        },
+        {
+          "change": "导出备份时把原始向量也一并拉出来",
+          "how": "把 `with_vectors=False` 改成 `with_vectors=True`。"
         }
       ],
-      "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+      "limits": "遍历超大集合期间如果同时有并发增删，页面边界可能会有轻微变动；千万级数据量不建议在单次 Web 请求里全量 `scroll` 进内存。",
       "refs": [
         "qdrant-points"
       ],
@@ -366,10 +426,10 @@
       "domain": "upsert-search",
       "group": "search",
       "level": "basic",
-      "title": "按查询向量取 top-2 相似点",
-      "goal": "client.query_points",
+      "title": "用新版 query_points 拿查询向量做相似度检索，返回最相近的 Top-2",
+      "goal": "往 Qdrant 存完向量后，最常用的就是拿一条查询向量去找出最相近的 Top-K 记录。注意：新版 `qdrant-client` 已用统一的 `client.query_points(...)` 取代老旧的 `client.search(...)`，本案例演示最新官方推荐写法。",
       "result": {
-        "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+        "summary": "查询接近 `[1, 0, 0, 0]` 的向量，按余弦相似度从高到低准确命中 `id=1` 和 `id=3` 两条最近邻点。",
         "sample": "PASS"
       },
       "setup": {
@@ -387,17 +447,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "query_points",
-          "text": "用 client.query_points 做相似度检索（新版 qdrant-client；旧版 client.search 已移除）。"
+          "target": "client.query_points(collection_name='docs', query=[...], limit=2)",
+          "text": "统一的现代检索接口：既支持最基础的稠密向量近邻搜索，也兼容后续升级稀疏向量、混合检索与重排。"
+        },
+        {
+          "target": "余弦距离下 score 越接近 1 越相似",
+          "text": "与 Chroma 返回“距离越小越好”相反，Qdrant 在 `COSINE` 度量下返回的 `point.score` 是余弦相似度（范围 -1 到 1），分数越高代表越相似！"
+        },
+        {
+          "target": "通过 res.points 读取命中的 id、score 和 payload",
+          "text": "`query_points` 返回的对象把命中列表放在 `.points` 属性里，每条都自带 `p.id`、`p.score` 和 `p.payload`。"
         }
       ],
       "modify": [
         {
-          "change": "改连远程",
-          "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+          "change": "设置最低相似度门槛，太不相关的直接不返回",
+          "how": "在 `query_points(...)` 里加上 `score_threshold=0.75`。"
+        },
+        {
+          "change": "把手工 4 维向量换成真实句向量检索",
+          "how": "配合 `sentence-transformers` 把文档和问题编码成向量后分别传给 `upsert` 和 `query_points`。"
         }
       ],
-      "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+      "limits": "查询向量的维度必须与建集合时声明的 `size` 严格一致，差一维都会直接报错；本例使用手工构造的 4 维小向量直观展示排序逻辑。",
       "refs": [
         "qdrant-python"
       ],
@@ -418,10 +490,10 @@
       "domain": "filter-payload",
       "group": "payload",
       "level": "standard",
-      "title": "set_payload 更新状态字段",
-      "goal": "set_payload + retrieve",
+      "title": "用 set_payload 原地更新某条记录的业务状态，不动它的向量",
+      "goal": "文档审核状态从 `draft`（草稿）变成了 `published`（已发布）、版本号升到 `rev=2`，但文章正文一字没改——这时候根本没必要重新算一遍向量再整条覆盖。用 `client.set_payload(...)` 就能只改标签字段，毫秒级完成局部更新！",
       "result": {
-        "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+        "summary": "把点 `id=1` 的状态更新为 `published` 并新增 `rev=2`，用 `retrieve` 读回核对完全生效。",
         "sample": "PASS"
       },
       "setup": {
@@ -439,17 +511,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "set_payload",
-          "text": "set_payload + retrieve"
+          "target": "client.set_payload(..., payload={'status': 'published', 'rev': 2}, points=[1])",
+          "text": "`set_payload` 采用“局部合并”语义：只更新或新增你传入的这几个键，该点原来存的其他无关 payload 字段会被安全保留。"
+        },
+        {
+          "target": "client.retrieve('docs', ids=[1], with_payload=True)",
+          "text": "按 ID 精确拉回指定点查看最新内容，相当于 SQL 里的按主键 `SELECT`，用来验证更新结果最直接。"
+        },
+        {
+          "target": "对比 set_payload vs overwrite_payload",
+          "text": "只想改一两个字段用 `set_payload`；想把整张标签字典彻底清空换成全新字典才用 `overwrite_payload`。"
         }
       ],
       "modify": [
         {
-          "change": "改连远程",
-          "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+          "change": "删掉某条记录 payload 里不再需要的某个键（如 `temp_flag`）",
+          "how": "调用 `client.delete_payload(collection_name='docs', keys=['temp_flag'], points=[1])`。"
+        },
+        {
+          "change": "按条件一次性把所有草稿批量改成已发布",
+          "how": "把 `points=[1]` 换成 `points=m.Filter(must=[m.FieldCondition(key='status', match=m.MatchValue(value='draft'))])`。"
         }
       ],
-      "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+      "limits": "如果文档的正文内容本身发生了变化，单改 payload 不会改变向量相似度，必须重新计算向量并用 `upsert` 覆盖整条点。",
       "refs": [
         "qdrant-points"
       ],
@@ -470,10 +554,10 @@
       "domain": "upsert-search",
       "group": "upsert",
       "level": "basic",
-      "title": "upsert 两条带 payload 的向量",
-      "goal": "PointStruct + upsert",
+      "title": "用 PointStruct + upsert 写入带标签的向量点（新增与覆盖一步搞定）",
+      "goal": "在 Qdrant 里，每条存储记录叫做一个 **Point（点）**，由三部分组成：唯一 `id`（整数或 UUID）、浮点数组 `vector`、以及任意 JSON 字典 `payload`。写入接口叫 `upsert`（update + insert），ID 不存在就新增、已存在就覆盖，重复运行天然幂等。",
       "result": {
-        "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+        "summary": "成功向 `docs` 集合写入两条分别带中英文标签的 4 维向量点，并验证集合内点数准确。",
         "sample": "PASS"
       },
       "setup": {
@@ -491,17 +575,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "upsert",
-          "text": "PointStruct + upsert"
+          "target": "m.PointStruct(id=1, vector=[...], payload={'lang': 'zh', ...})",
+          "text": "标准的点结构封装：ID 支持无符号整数或标准 UUID 字符串，向量长度必须和集合配置的 `size` 严丝合缝。"
+        },
+        {
+          "target": "client.upsert(...) 天然幂等不报错",
+          "text": "不像普通 `insert` 遇到重复 ID 会报错，用 `upsert` 反复跑同一份同步脚本可以安全覆盖刷新，特别适合定时增量同步任务。"
+        },
+        {
+          "target": "批量写入效率远高于逐条循环",
+          "text": "把几百条 `PointStruct` 装进同一个 `points=[...]` 列表一次 `upsert`，网络往返次数和建索引开销都会大幅下降。"
         }
       ],
       "modify": [
         {
-          "change": "改连远程",
-          "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+          "change": "用标准 UUID 字符串作为点 ID（避免分布式自增 ID 冲突）",
+          "how": "导入 `import uuid`，写成 `id=str(uuid.uuid4())`（或基于内容哈希的 `str(uuid.uuid5(uuid.NAMESPACE_DNS, text))` 实现内容去重）。"
+        },
+        {
+          "change": "在远程服务器上确保写入落盘后再继续下一步查询",
+          "how": "传参 `client.upsert(collection_name='docs', points=[...], wait=True)`。"
         }
       ],
-      "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+      "limits": "Qdrant 自身不负责把文字变成向量（除非额外启用 FastEmbed 集成），因此 `vector` 字段需要你先用嵌入模型算好浮点列表再传入；单次批量建议控制在几百到上千条以防单包过大。",
       "refs": [
         "qdrant-points"
       ],

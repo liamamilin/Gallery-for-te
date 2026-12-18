@@ -3,10 +3,10 @@
   "domain": "stream",
   "group": "imap",
   "level": "basic",
-  "title": "imap_unordered：按完成顺序流式取结果",
-  "goal": "对不同延时任务用 imap_unordered，先完成的先产出。",
+  "title": "用 Pool.imap_unordered 谁先算完先收谁",
+  "goal": "把耗时参差不齐的一批任务交给进程池，按实际完成先后流式取出结果，不必等最慢项卡住输出。",
   "result": {
-    "summary": "结果集合正确；快任务可先于慢任务出现。",
+    "summary": "耗时更短的子任务率先吐出结果，全部计算完毕且无顺序阻塞。",
     "sample": "got={0, 1, 4}\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/imap_unordered.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "imap_unordered",
-      "text": "惰性迭代器，完成即 yield，不保证输入序。"
-    }
+    "Pool.map 会一直等到全部任务算完才一次性返回一个大列表，而 Pool.imap_unordered 返回的是惰性迭代器，哪个子进程刚算完立刻吐出来。",
+    "对于视频转码、模型推理或大文件解析这类单条耗时差异极大的批处理，边算边写盘能立刻看到产出并降低内存峰值。",
+    "由于返回顺序和输入顺序无关，如果需要和原数据对应，通常在返回值里顺手带上输入编号 (idx, result)。"
   ],
   "modify": [
-    {
-      "change": "要保序",
-      "how": "改用 imap 或 map。"
-    }
+    "数据有几万条时给 imap_unordered(..., chunksize=20) 设分块大小，减少进程间来回派单的调度开销。",
+    "如果既想流式拿结果、又想严格保持输入顺序，改用 Pool.imap() 即可。"
   ],
-  "limits": "迭代未耗尽就关闭 Pool 会丢任务。",
+  "limits": "如果迭代到一半提前 break 退出循环，仍在运行的子进程任务不会自动取消，记得用 with Pool(...) 确保退出时统一关闭进程池。",
   "refs": [
     "py-mp-pool"
   ],

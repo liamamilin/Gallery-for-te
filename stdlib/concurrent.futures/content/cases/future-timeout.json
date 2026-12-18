@@ -3,10 +3,10 @@
   "domain": "futures-api",
   "group": "timeout",
   "level": "basic",
-  "title": "result(timeout)：等待超时",
-  "goal": "对睡眠 1s 的 Future 设 0.05s 超时，捕获 TimeoutError。",
+  "title": "给单个任务设置等待超时，超久就主动放弃",
+  "goal": "在调用 future.result(timeout=...) 时限定最长等待秒数，超时后捕获 TimeoutError 避免主流程无限卡死。",
   "result": {
-    "summary": "打印捕获 TimeoutError。",
+    "summary": "面对故意休眠的慢任务，result(timeout=...) 在设定时间后准确抛出 TimeoutError。",
     "sample": "捕获 TimeoutError（预期）\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/future_timeout.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Future.result",
-      "text": "timeout 到期抛 concurrent.futures.TimeoutError。"
-    }
+    "调用外部接口或第三方工具时难免遇到网络假死；传 timeout=0.05 给 future.result() 能保证主线程最多只等 50 毫秒。",
+    "超时后会立刻抛出 concurrent.futures.TimeoutError，让你有机会降级返回缓存值、切备用节点或报错提示用户。",
+    "注意超时只表示“主线程不等了”，已经在线程里跑起来的阻塞函数不会凭空被强行杀掉，线程仍会跑到自然结束。"
   ],
   "modify": [
-    {
-      "change": "超时后继续等",
-      "how": "再次 fut.result() 无 timeout。"
-    }
+    "在捕获 TimeoutError 后补一句 future.cancel()，如果任务还在队列里排队没开始跑，就能直接取消省下资源。",
+    "退出线程池 with 块时若不想苦等卡死的旧线程，可改用 executor.shutdown(wait=False, cancel_futures=True)。"
   ],
-  "limits": "TimeoutError 不会自动取消工作线程。",
+  "limits": "Python 线程无法从外部强制杀死，正在执行阻塞调用的线程即使触发了 result(timeout=...) 仍会继续占着工作线程直到底层调用自己超时返回。",
   "refs": [
     "py-cf"
   ],

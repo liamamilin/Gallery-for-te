@@ -3,10 +3,10 @@
   "domain": "client-collection",
   "group": "crud",
   "level": "basic",
-  "title": "删除集合并确认消失",
-  "goal": "delete_collection",
+  "title": "彻底删除不再需要的集合并确认清理干净（重建索引前常用）",
+  "goal": "当你换了一个新的嵌入模型、或者调整了文档切块大小需要推倒重来时，最干净的做法就是直接删掉旧集合重新建，避免新旧两套向量混在一起污染搜索结果。本案例演示 `client.delete_collection('temp')` 并验证它已彻底消失。",
   "result": {
-    "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+    "summary": "先创建 `temp` 集合再将其删除，确认列表中不再包含该集合。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "delete_collection",
-      "text": "delete_collection"
+      "target": "client.delete_collection('temp')",
+      "text": "按集合名字一次性删除整个集合以及里面存放的所有文档、向量和元数据，不可撤销。"
     },
     {
-      "target": "HashEmbeddingFunction",
-      "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+      "target": "删除后再检查确认（防止残留旧索引）",
+      "text": "调用 `list_collections()` 或尝试 `get_collection` 捕获异常，确保旧集合确实已清掉后再重建新索引。"
+    },
+    {
+      "target": "只删几条文档 vs 删整个集合",
+      "text": "只想删某几篇过期文档时用 `col.delete(ids=['id1'])` 或 `col.delete(where={'source': 'old.md'})`；整库换嵌入模型重建才用 `delete_collection`。"
     }
   ],
   "modify": [
     {
-      "change": "换官方默认 embedding",
-      "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+      "change": "只删除集合里 `source='draft.md'` 的几条旧文档而不是删整张表",
+      "how": "调用 `col.delete(where={'source': 'draft.md'})`。"
+    },
+    {
+      "change": "删除一个可能本来就不存在的集合时不让脚本崩溃",
+      "how": "先检查名称是否在 `[c.name for c in client.list_collections()]` 里，存在才调用 `delete_collection`。"
     }
   ],
-  "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+  "limits": "`delete_collection` 会永久删除数据且没有回收站；如果删除不存在的集合名会抛出 `ValueError` / `NotFoundError`，脚本化清理时记得先做存在性判断。",
   "refs": [
     "chroma-collections"
   ],

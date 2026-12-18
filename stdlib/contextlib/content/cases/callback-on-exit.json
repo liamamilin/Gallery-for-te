@@ -3,10 +3,10 @@
   "domain": "cm",
   "group": "stack",
   "level": "basic",
-  "title": "ExitStack.callback：退出时运行清理回调",
-  "goal": "注册 callback，with 结束按 LIFO 执行。",
+  "title": "用 ExitStack.callback 在退出时按后进先出执行清理动作",
+  "goal": "不需要专门写类或生成器，直接往 ExitStack 注册任意清理函数，让它们在离开 with 块时按后进先出顺序自动执行。",
   "result": {
-    "summary": "回调逆序执行。",
+    "summary": "退出 with ExitStack() 时，后注册的回调先执行、先注册的后执行，清理顺序完全符合栈规则。",
     "sample": "['late', 'early']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/callback_on_exit.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "callback",
-      "text": "无需实现完整上下文协议即可注册清理。"
-    }
+    "ExitStack.callback(fn, *args) 就像一个“离开前待办清单”，哪怕中途抛了异常，注册进去的清理函数也会被确保执行。",
+    "它严格遵循后进先出（LIFO）顺序：先注册的 'early' 最后清理，后注册的 'late' 最先清理，天然契合“先建依赖再拆依赖”的资源顺序。",
+    "这让你能把临时文件删除、连接断开、状态还原等收尾动作直接写在申请资源的紧下方，不用把代码拆得支离破碎。"
   ],
   "modify": [
-    {
-      "change": "传参",
-      "how": "callback(fn, arg1, kw=...) 。"
-    }
+    "如果在执行到一半确认不需要回滚（例如事务已成功提交），调用 stack.pop_all() 就能一键清空所有待执行的回滚回调。",
+    "把多个不同来源的清理动作（删临时目录、关数据库连接、发结束埋点）全部挂到同一个 stack 上统一收尾。"
   ],
-  "limits": "回调里异常会传播。",
+  "limits": "回调函数如果本身在清理过程中抛出异常，会覆盖或串联前序异常，清理逻辑里要尽量写得幂等且不易报错。",
   "refs": [
     "py-ctx"
   ],

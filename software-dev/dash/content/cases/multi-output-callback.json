@@ -3,10 +3,10 @@
   "domain": "callbacks",
   "group": "multi",
   "level": "basic",
-  "title": "多输出：标题与正文",
-  "goal": "一次回调返回两个 Output。",
+  "title": "单次回调同时更新多个页面区域（标题 + 正文）",
+  "goal": "给同一个 @app.callback 绑定两个 Output（title 和 body），切换下拉城市时一次返回二元组同步刷新两处内容。",
   "result": {
-    "summary": "城市：上海 + 详情。",
+    "summary": "纯函数准确返回 ('城市：上海', '上海 的详情面板')，双输出回调注册成功。",
     "sample": "城市：上海 ...\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/multi_output_callback.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "多 Output",
-      "text": "回调返回 tuple 对齐多个 Output。"
-    }
+    "当下拉框切换城市需要同时更新标题栏、KPI 卡片、图表和文字说明时，把多个 Output 写进同一个回调里，可以避免重复查数据库、一次算完统一返回。",
+    "装饰器声明了两个 Output('title', 'children') 和 Output('body', 'children')，因此回调函数必须返回严格对应顺序的二元组 (title_text, body_text)。",
+    "将业务逻辑抽成 split_label(city) 后，直接用普通 Python 断言就能验证两个返回值全部正确。"
   ],
   "modify": [
-    {
-      "change": "第三输出",
-      "how": "再加 badge。"
-    }
+    "如果多个输出中某一个这次不想更新，在返回元组对应位置填入 dash.no_update 即可保持该区域原样不动。",
+    "使用 Dash 2.x 的字典输出（Output 放进字典）或解包列表，让 5 个以上输出的可读性更强、不易搞混顺序。"
   ],
-  "limits": "输出顺序必须匹配。",
+  "limits": "返回值的个数和先后顺序必须与装饰器里声明的 Output 顺序严丝合缝，多一个少一个都会在前端触发回调报错。",
   "refs": [
     "dash-docs",
     "dash-cb"

@@ -3,10 +3,10 @@
   "domain": "query",
   "group": "fields",
   "level": "basic",
-  "title": "读取自定义字段 doi 与 url",
-  "goal": "解析含 doi/url 的条目并用字典式访问取值。",
+  "title": "读取 BibTeX 条目里的 doi、url 等任意自定义字段",
+  "goal": "解析含 doi 和 url 的 BibTeX 文献，通过 entry.fields_dict 读取自定义字段值，用于构建论文下载或查重脚本。",
   "result": {
-    "summary": "读出 doi。",
+    "summary": "成功提取出目标论文的 doi 与 url 字段值，未因非标准字段而丢失。",
     "sample": "doi=10.1000/xyz\nurl=https://doi.org/10.1000/xyz\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/custom_field_access.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "entry['doi']",
-      "text": "字段名大小写按 BibTeX 源为准（常小写）。"
-    }
+    "除了 title、author、year 这些经典字段，现代论文库经常夹带 doi、url、eprint、abstract、keywords 等扩展字段。",
+    "bibtexparser v2 会把所有键值对原样保留在 entry.fields_dict 里（访问 entry['doi'] 或 entry.fields_dict['doi'].value 均可拿到值）。",
+    "读取可选字段时建议用 entry.fields_dict.get('doi') 做判空，防止某篇老论文缺 DOI 导致 KeyError。"
   ],
   "modify": [
-    {
-      "change": "缺省字段",
-      "how": "用 entry.fields_dict.get('doi')。"
-    }
+    "遍历整份 .bib 文件，把所有包含 doi 的条目整理成 CSV 表格，方便导入 Notion、Zotero 或做文献计量统计。",
+    "用 entry.fields_dict.keys() 检查库里是否混入了本地隐私路径（如 Zotero 导出的 file = {/Users/...}），发布论文源码前批量剔除。"
   ],
-  "limits": "未知字段不会自动校验格式。",
+  "limits": "bibtexparser 默认把字段名统一按小写规范处理，如果自己写逻辑比对字段名，记得一律用小写（如 'doi' 而不是 'DOI'）。",
   "refs": [
     "bib-docs"
   ],

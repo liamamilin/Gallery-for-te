@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "retries",
   "level": "basic",
-  "title": "task retries 参数结构",
-  "goal": "查看 task 上 retries 相关配置。",
+  "title": "用 @task(retries=2, retry_delay_seconds=1) 声明式配置失败自动重试",
+  "goal": "在 @task 装饰器上直接声明最大重试次数和等待秒数，无需在业务函数里手写繁琐的 while 重试循环。",
   "result": {
-    "summary": "参数可设。",
+    "summary": "成功在任务对象上配置 retries=2 与 retry_delay_seconds=1，并核对属性生效。",
     "sample": "retries=2"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/task_retries_param.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "retries",
-      "text": "任务级重试。"
-    }
+    "数据抓取、调大模型 API 和读写远端数据库难免遇到偶发网络抖动；在 @task 上直接写 retries=2, retry_delay_seconds=1，失败时 Prefect 会自动暂停等待并重跑。",
+    "所有重试历史、每次失败的异常堆栈和最终是否恢复都会完整记进运行时间线，不再像静默 try/except 那样无迹可寻。",
+    "retry_delay_seconds 甚至支持传一个列表（如 [5, 15, 60]）或退避函数，轻松实现指数退避重试。"
   ],
   "modify": [
-    {
-      "change": "retry_delay_seconds",
-      "how": "延时"
-    }
+    "加上 retry_jitter_factor=0.5 为重试间隔引入随机抖动，防止几十个同时失败的任务在同一秒再次齐刷刷撞垮刚恢复的服务器。",
+    "配合 retry_condition_fn=lambda task, task_run, state: ... 精细控制“只有网络超时才重试，参数写错（ValueError）立刻失败不白试”。"
   ],
-  "limits": "仅结构/配置。",
+  "limits": "自动重试只适合幂等任务（重跑一次不会产生重复扣款或重复插表）；非幂等写操作在开启 retries 前必须先做好去重键保护。",
   "refs": [
     "prefect-docs"
   ],

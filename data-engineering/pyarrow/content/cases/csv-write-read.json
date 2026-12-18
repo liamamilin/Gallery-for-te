@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "other",
   "level": "standard",
-  "title": "Arrow CSV 写入与读入",
-  "goal": "csv.write_csv / read_csv 往返。",
+  "title": "用 Arrow C++ 多线程引擎高速读写 CSV",
+  "goal": "把 Arrow Table 写成标准 CSV 再用 pyarrow.csv.read_csv 读回，体验比标准库快得多的列式 CSV 解析。",
   "result": {
-    "summary": "读回两行。",
+    "summary": "成功写出并读回 2 行数据，自动推断出整数和字符串列。",
     "sample": "rows=2\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/csv_write_read.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "csv.read_csv",
-      "text": "流式解析为 Table。"
-    }
+    "pyarrow.csv 底层采用多线程 C++ 解析器，读取几百 MB 以上的超大 CSV 时通常比 Python 内置 csv 和传统 pandas.read_csv 快数倍。",
+    "pacsv.write_csv(t, path) 写出标准逗号分隔文本，pacsv.read_csv(path) 自动按块推断各列类型并直接构造成 Arrow Table。",
+    "验证读回行数等于 2 并及时清理临时文件。"
   ],
   "modify": [
-    {
-      "change": "分隔符",
-      "how": "WriteOptions/ParseOptions。"
-    }
+    "通过 pacsv.ConvertOptions(column_types={'id': pa.string()}) 显式锁死列类型（比如保留带前导零的邮编或订单号 '0012' 不被当成整数 12）。",
+    "用 pacsv.ParseOptions(delimiter=';') 指定非逗号分隔符。"
   ],
-  "limits": "类型推断可能偏保守。",
+  "limits": "自动类型推断只看开头数据块，如果前几千行都是整数、后面突然冒出字符串，解析会报错，生产读脏 CSV 时建议配合 ConvertOptions 显式指定列类型。",
   "refs": [
     "pa-docs"
   ],

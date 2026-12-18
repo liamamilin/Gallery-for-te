@@ -3,10 +3,10 @@
   "domain": "artifacts",
   "group": "files",
   "level": "basic",
-  "title": "log_artifact 上传文本文件",
-  "goal": "把 fixtures 文本挂到 notes/ 产物路径。",
+  "title": "用 log_artifact() 把任意本地文件（报告、日志、图片）挂进实验产物库",
+  "goal": "除了冷冰冰的数字指标，一次实验往往还会产出混淆矩阵图、错误案例列表或运行日志。用 `mlflow.log_artifact(file_path, artifact_path='notes')` 把这些文件随手挂在当前 Run 下面，以后点开这条 Run 就能直接下载核对。",
   "result": {
-    "summary": "list_artifacts 可见 tmp_note.txt。",
+    "summary": "将本地 `tmp_note.txt` 上传到当前 Run 的 `notes/` 产物目录，并通过 `list_artifacts` 验证文件已在产物列表中可见。",
     "sample": "artifacts=['notes/tmp_note.txt']"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "mlflow.log_artifact",
-      "text": "本地路径 → run artifact store。"
+      "target": "log_artifact(local_path, artifact_path='notes')",
+      "text": "把本地任意文件（文本、PNG 图表、CSV、权重文件）原样拷贝/上传到当前 Run 专属的产物目录中；`artifact_path` 用来在里面建子文件夹分类存放。"
+    },
+    {
+      "target": "mlflow.artifacts.list_artifacts(...) 核验归档结果",
+      "text": "传入 `run_id` 和子路径即可列出已经成功存档的产物文件清单，确认没有漏传。"
+    },
+    {
+      "target": "让“指标数字”和“现场证据”绑定在一起",
+      "text": "把错题 CSV、可视化图表和当次指标绑在同一个 `run_id` 下，几个月后复盘再也不会出现“有分数但找不到当时图和日志”的窘境。"
     }
   ],
   "modify": [
     {
-      "change": "子目录",
-      "how": "改 artifact_path"
+      "change": "一次性把整个输出文件夹里的所有图表和报告打包归档",
+      "how": "把 `log_artifact` 换成 `mlflow.log_artifacts('output_dir/', artifact_path='reports')`（注意多了复数 `s`）。"
+    },
+    {
+      "change": "把历史某次 Run 里存的产物文件下载回本地继续分析",
+      "how": "调用 `local_path = mlflow.artifacts.download_artifacts(run_id=rid, artifact_path='notes/tmp_note.txt')`。"
     }
   ],
-  "limits": "大文件会占磁盘。",
+  "limits": "本地 file store 会直接把产物文件完整拷贝一份存进 `mlruns` 目录，如果频繁上传几百 MB 的大数据集或大模型权重，本地磁盘很快会被撑爆。",
   "refs": [
     "mlflow-artifacts"
   ],

@@ -3,10 +3,10 @@
   "domain": "create-slides",
   "group": "create",
   "level": "basic",
-  "title": "从零创建空白演示并保存 pptx",
-  "goal": "Presentation() 新建并 save。",
+  "title": "从零创建一份空白 .pptx 演示文稿并落盘",
+  "goal": "调用 Presentation() 实例化空演示文稿对象并保存为有效 .pptx 文件，走通最小可运行闭环。",
   "result": {
-    "summary": "写出 fixtures/blank.pptx，slides>=1。",
+    "summary": "成功写出合法的空白演示文稿 blank.pptx，文件非空且可被 PowerPoint 正常打开。",
     "sample": "wrote ... slides=1\nPASS"
   },
   "setup": {
@@ -24,22 +24,15 @@
   "run": "python examples/create_blank_pptx.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "Presentation()",
-      "text": "内存空白演示；1.x 默认 0 张幻灯片，需 add_slide。"
-    },
-    {
-      "target": "save",
-      "text": "写出 OOXML .pptx。"
-    }
+    "无参调用 Presentation() 会基于 python-pptx 内置的极简默认模板在内存里建好整套 OpenXML 结构。",
+    "此时 prs.slides 为空（0 张页），调用 prs.save(OUT) 会把内存结构打包成标准的 ZIP/OOXML 格式 .pptx 文件。",
+    "如果想沿用公司品牌模板（带 Logo、配色和版式），只需把文件路径传进 Presentation('company_template.pptx') 即可。"
   ],
   "modify": [
-    {
-      "change": "改输出路径",
-      "how": "改 OUT 变量。"
-    }
+    "建完 Presentation() 后第一时间把页面尺寸改成 16:9（prs.slide_width = Inches(13.333); prs.slide_height = Inches(7.5)），因为内置默认模板仍是较窄的 4:3。",
+    "配合 io.BytesIO()，调用 prs.save(buf) 可以不落盘直接把生成的 PPT 作为 Web 接口附件流返回给浏览器下载。"
   ],
-  "limits": "不覆盖主题/母版。",
+  "limits": "内置空模板的默认字体为西文字体 Calibri 且为 4:3 画幅，正式中文商务汇报建议先改 16:9 并统一指定中文字体或加载现有模板。",
   "refs": [
     "pptx-docs",
     "pptx-api"

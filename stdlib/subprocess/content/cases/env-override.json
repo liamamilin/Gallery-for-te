@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "cwd-env",
   "level": "basic",
-  "title": "env：注入 AGENT_TOOL_MODE",
-  "goal": "os.environ.copy() 后设置变量，子进程读到 dry-run。",
+  "title": "用 os.environ.copy() 安全向子进程注入临时环境变量",
+  "goal": "复制一份当前环境变量字典并写入自定义开关（如 AGENT_TOOL_MODE），只对这一个子进程生效，不污染宿主环境。",
   "result": {
-    "summary": "子进程看到 dry-run。",
+    "summary": "子进程准确读到了注入的 AGENT_TOOL_MODE 值，而主进程的 os.environ 保持干净未受污染。",
     "sample": "子进程看到: dry-run\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/env_override.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "env=",
-      "text": "替换整个环境；务必 copy 后再改，避免丢 PATH。"
-    }
+    "给子进程传密钥或运行开关时，直接改主进程的 os.environ[...] 会残留下来影响后续所有代码；正确做法是先 env = os.environ.copy() 拷贝一份。",
+    "千万注意不要只传 env={'AGENT_TOOL_MODE': 'strict'} 这种光秃秃的字典——那会把 PATH、HOME 等基础系统变量全抹掉，导致子进程连系统命令都找不到。",
+    "通过隔离拷贝再覆盖个别键，既能保留完整的系统运行环境，又能做到单次调用精准传参、用完即毁。"
   ],
   "modify": [
-    {
-      "change": "清掉密钥",
-      "how": "从 copy 中 pop 敏感键再传。"
-    }
+    "需要从子进程里隐藏敏感密钥（例如防不可信脚本偷读主进程的 AWS_SECRET_KEY）时，在拷贝后的 env 里用 env.pop('AWS_SECRET_KEY', None) 删掉再传进去。",
+    "给子进程强行设 env['PYTHONUTF8'] = '1'，可以解决 Windows 上子 Python 进程打印中文报 GBK 编码错误的问题。"
   ],
-  "limits": "不要把密钥打印到日志。",
+  "limits": "环境变量字典里的所有键和值都必须是纯字符串（str），如果误把 int 或 bool 塞进去会直接抛 TypeError。",
   "refs": [
     "py-subprocess"
   ],

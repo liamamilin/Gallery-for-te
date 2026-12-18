@@ -3,10 +3,10 @@
   "domain": "meta",
   "group": "dtype",
   "level": "basic",
-  "title": "dtype 往返：float16 / int64 保持类型",
-  "goal": "保存不同 dtype，加载后 dtype 不变。",
+  "title": "验证 float16、int64 等不同数值精度原样往返",
+  "goal": "在同一个 .safetensors 文件里混合保存半精度浮点（float16）和 64 位整数（int64），读回后确认各自的数据类型分毫不差。",
   "result": {
-    "summary": "dtype 匹配。",
+    "summary": "读回后 f16 保持 float16、i64 保持 int64，没有发生隐式类型提升或截断。",
     "sample": "dtypes ok\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/dtype_roundtrip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "dtype",
-      "text": "safetensors 保留数值类型信息。"
-    }
+    "构造包含 np.float16（常用于大模型半精度推理省显存）和 np.int64（常用于词编号或索引表）的混合字典。",
+    "safetensors 会在 JSON 头部为每个张量单独记录精确的数据类型标签（如 F16、I64）并按统一小端序存原始字节，因此同一个文件里可以自由混存多种精度。",
+    "读回后分别断言 loaded['f16'].dtype == np.float16 和 loaded['i64'].dtype == np.int64，确保量化/半精度权重不会在保存读取时被误转成 float32。"
   ],
   "modify": [
-    {
-      "change": "bfloat16",
-      "how": "若框架支持可测 bf16。"
-    }
+    "换用 safetensors.torch 额外测试 torch.bfloat16（大脑浮点，现代大模型训练主力精度）和 torch.uint8 量化权重的往返。",
+    "同时用 np.array_equal 核对数值内容，确保特殊浮点值（如极小值）在半精度下也没有变化。"
   ],
-  "limits": "端序由格式处理。",
+  "limits": "字节端序由格式规范统一按小端序处理；注意 NumPy 原生不包含 bfloat16 类型，若权重含 bfloat16 需通过 safetensors.torch 或 ml_dtypes 等支持库加载。",
   "refs": [
     "st"
   ],

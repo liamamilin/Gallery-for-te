@@ -3,10 +3,10 @@
   "domain": "rag",
   "group": "basic",
   "level": "standard",
-  "title": "假检索文档后基于上下文回答",
-  "goal": "用关键词假检索器取 top-k 片段，再 ChainOfThought 根据 context 回答 Ollama 接入问题。",
+  "title": "先检索本地文档片段再作答（零外部向量库跑通 DSPy 版 RAG）",
+  "goal": "很多初学者以为做 RAG 必须先搭一整套复杂的向量数据库。其实 RAG 的核心架构只有两步：先用一个检索函数找出最相关的几条资料（`passages`），再把它们作为 `context` 字段连同 `question` 一起喂给 `dspy.ChainOfThought`。本案例用几行关键词检索零依赖跑通完整闭环。",
   "result": {
-    "summary": "打印召回 passages 与最终 answer。",
+    "summary": "打印关键词检索召回的文档片段，以及模型基于这些片段生成的 Ollama 接入方法解答。",
     "sample": "passages: …接 Ollama…\nanswer: 使用 dspy.LM('openai/<model>', api_base=..., api_key='ollama')…"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "固定问：「怎样用 DSPy 接本地 Ollama？」；文档列表内置。",
   "explain": [
     {
-      "target": "fake_retrieve",
-      "text": "演示用重叠打分，不依赖 ColBERT/向量库；生产可换成真实 RM。"
+      "target": "把 context: list[str] 声明为 Signature 的输入字段",
+      "text": "在 `Signature` 里同时放 `context`（检索到的资料列表）和 `question`（用户问题），模型就能清晰区分“参考资料”和“要回答的问题”。"
     },
     {
-      "target": "FakeRAG(dspy.Module)",
-      "text": "forward 先检索再 generate；context 拼进 AnswerFromContext。"
+      "target": "检索与生成彻底解耦",
+      "text": "这里先用简单的关键词匹配检索 `DOCS` 跑通全流程；以后数据变大时，只要把检索函数换成 ChromaDB 或 Qdrant，后面的 DSPy 生成模块一行代码都不用改。"
+    },
+    {
+      "target": "用 ChainOfThought 提升据实作答准确度",
+      "text": "先让模型在 `reasoning` 里对照 `context` 摘出关键依据，再写出最终 `answer`，更不容易脱离资料瞎编。"
     }
   ],
   "modify": [
     {
-      "change": "换语料",
-      "how": "编辑 DOCS 列表或改为读 fixtures/ 下的文本文件。"
+      "change": "把本地关键词假检索替换成真实 ChromaDB 向量检索",
+      "how": "在检索函数里调用 `collection.query(query_texts=[q], n_results=3)['documents'][0]` 返回真实语义召回片段。"
     },
     {
-      "change": "接真实检索",
-      "how": "用嵌入模型 + 向量库替换 fake_retrieve，保持返回 list[str]。"
+      "change": "把“检索 + 生成”封装成一个完整的 `RAGModule(dspy.Module)`",
+      "how": "新建 `dspy.Module` 子类，在 `forward(self, question)` 里先调检索再调 `self.generate(context=..., question=question)`，之后就能用 `BootstrapFewShot` 整体优化。"
     }
   ],
-  "limits": "假检索不是语义检索；无关问题可能召回噪声。生成仍依赖本地 LM。",
+  "limits": "演示用的关键词检索不理解同义词，用户换一种说法提问可能召回无关片段；真实知识库规模超过几百条时建议换向量检索或混合检索。",
   "refs": [
     "modules",
     "cheatsheet",

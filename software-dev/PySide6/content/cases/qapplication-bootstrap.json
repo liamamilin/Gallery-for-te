@@ -3,10 +3,10 @@
   "domain": "app",
   "group": "bootstrap",
   "level": "basic",
-  "title": "QApplication：创建应用实例",
-  "goal": "创建 QApplication 并打印实例与 applicationName。",
+  "title": "创建 Qt 桌面应用总控实例（QApplication）",
+  "goal": "安全复用或新建 QApplication 实例，设置应用名为 'Gallery' 并核对生效，不调用阻塞事件循环以便脚本自动验证。",
   "result": {
-    "summary": "应用名 Gallery。",
+    "summary": "成功初始化 QApplication 并读回应用名 'Gallery'。",
     "sample": "app=Gallery\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/qapplication_bootstrap.py",
   "input": "需显示后端或 offscreen。",
   "explain": [
-    {
-      "target": "QApplication",
-      "text": "每个进程通常一个应用对象，管理事件循环。"
-    }
+    "在 PySide6 里，创建任何按钮或窗口前都必须先有且仅有一个 QApplication 实例负责管理事件循环、样式和系统资源。",
+    "采用 QApplication.instance() or QApplication(sys.argv) 是测试和脚本里的防呆写法：如果当前进程已创建过实例就直接复用，避免重复创建直接崩溃。",
+    "调用 app.setApplicationName('Gallery') 设定应用标识，且刻意不调 app.exec()，这样自动化脚本可以跑完立即退出而不阻塞终端。"
   ],
   "modify": [
-    {
-      "change": "组织名",
-      "how": "app.setOrganizationName('Acme')。"
-    }
+    "在无显示器的 Linux CI 服务器上运行前，设置环境变量 QT_QPA_PLATFORM=offscreen 即可离线跑通全部界面单元测试。",
+    "正式桌面程序末尾调用 win.show() 后执行 sys.exit(app.exec()) 启动主事件循环。"
   ],
-  "limits": "GUI/平台插件依赖；形式验证未弹窗。",
+  "limits": "依赖本地 Qt 平台插件（macOS Cocoa / Windows / Linux X11 或 offscreen）；本例为脚本形式验证，未弹出真实可见窗口。",
   "refs": [
     "pyside6-docs"
   ],

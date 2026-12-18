@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "branch",
   "level": "basic",
-  "title": "filters：upper / join / default 管道",
-  "goal": "对列表与缺失值使用内置 filter，断言拼接结果。",
+  "title": "用竖线管道串联多个内置过滤器（map / upper / join / default）",
+  "goal": "在模板里用 {{ items|map('upper')|join('|') }} 把列表全转大写并用竖线拼接，同时用 default('fallback') 为缺失变量提供兜底。",
   "result": {
-    "summary": "过滤器链式处理后输出固定字符串。",
+    "summary": "渲染输出精确等于 'A|B|C / fallback'。",
     "sample": "A|B|C / fallback\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/filters_pipeline.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "|",
-      "text": "filter 管道：左值传入右 filter。"
-    }
+    "Jinja2 的过滤器（Filter）用竖线 | 像 Linux 管道一样从左到右接力加工数据：先用 map('upper') 把列表每一项转大写，再用 join('|') 拼成字符串。",
+    "missing|default('fallback') 在变量未传入（Undefined）时优雅回退成默认值 'fallback'，避免页面出现难看的空白。",
+    "把展示层格式转换留在模板管道里，可以让后端 Python 代码只管传递干净的原始数据。"
   ],
   "modify": [
-    {
-      "change": "自定义分隔",
-      "how": "join(',') 改为 join(' / ')。"
-    }
+    "如果变量已传入但值为空字符串 '' 或 None 也想触发默认值，加上第二个参数 default('fallback', true)。",
+    "常用内置过滤器还有 |length（长度）、|round(2)（保留两位小数）、|truncate(80)（截断长摘要）和 |sort。"
   ],
-  "limits": "filter 名称拼写错误会在渲染期抛 TemplateAssertionError/UndefinedError。",
+  "limits": "如果把过滤器名字拼错了，错误不会在写模板时立即暴露，而是在编译/渲染期抛出 TemplateAssertionError；模板逻辑应保持简单，复杂聚合仍在 Python 侧算好。",
   "refs": [
     "jinja2-templates"
   ],

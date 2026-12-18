@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "serialize",
   "level": "basic",
-  "title": "write_string 序列化并回读",
-  "goal": "Library → write_string → parse_string，验证 key 保留。",
+  "title": "用 write_string() 序列化回 BibTeX 并做往返解析校验",
+  "goal": "将解析后的 Library 用 write_string() 重新导出为标准 BibTeX 字符串，再重新 parse_string() 读回验证数据零丢失。",
   "result": {
-    "summary": "往返后 key 一致。",
+    "summary": "往返序列化后条目键、标题与年份完全一致，格式整洁规范。",
     "sample": "keys=['r1']\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/write_string_roundtrip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "write_string",
-      "text": "把 Library 写成 BibTeX 文本。"
-    }
+    "write_string(lib) 会把内存里的 Library 对象重新排版成规范的 BibTeX 文本，自动统一缩进、等号对齐和字段格式。",
+    "做一次“解析 -> 导出 -> 再解析”的往返测试（roundtrip），可以确保你在中间清洗或补充字段的过程中没有引入非法语法或丢字段。",
+    "顺带还能把它当成一个现成的 .bib 代码格式化工具，把团队多人从不同网站复制粘贴进来、风格五花八门的 refs.bib 一键整理整齐。"
   ],
   "modify": [
-    {
-      "change": "write_file",
-      "how": "直接写路径。"
-    }
+    "配合 bibtexparser.BibtexFormat 设置 indent='  ' 和 block_separator='\\n\\n'，定制团队统一的 .bib 排版规范。",
+    "结合 SortBlocksByTypeAndKeyMiddleware 中间件，在导出前自动按年份或引用键字母顺序排好整份文献库。"
   ],
-  "limits": "字段顺序/空白可能规范化。",
+  "limits": "往返序列化默认会重排空白缩进和引号风格（例如把双引号统一成花括号），如果你只改了一篇论文却希望 Git diff 尽量小，需提前统一格式化全库。",
   "refs": [
     "bib-docs"
   ],

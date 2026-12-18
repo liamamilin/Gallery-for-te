@@ -3,10 +3,10 @@
   "domain": "orm",
   "group": "crud",
   "level": "standard",
-  "title": "更新用户名并删除停用账号",
-  "goal": "修改 name 后删除 active=False。",
+  "title": "修改已存在用户的名字，并安全删除已停用账号",
+  "goal": "除了新增和查询，日常业务还离不开“改资料”和“删记录”。本案例演示 ORM 最直观的改删方式：直接给已加载的对象属性赋新值即可触发更新，调用 `session.delete()` 即可删除指定停用账号。",
   "result": {
-    "summary": "剩 1 行 Ada2。",
+    "summary": "成功把用户名更新为 `Ada2` 并删除 `active=False` 的停用账号，表内最终保留 1 行记录。",
     "sample": "Ada2\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "Session.delete",
-      "text": "标记删除，commit 生效。"
+      "target": "直接改属性自动跟踪（脏检查）",
+      "text": "在活跃的 `Session` 里修改 `user.name = 'Ada2'`，SQLAlchemy 会自动记下“这个字段变脏了”，`commit()` 时自动生成精准的 `UPDATE` 语句。"
+    },
+    {
+      "target": "session.delete(obj)",
+      "text": "把某个实体对象标记为待删除；同样要等到 `session.commit()` 才会真正执行 `DELETE` 落库。"
+    },
+    {
+      "target": "同一事务里改删同成同败",
+      "text": "把更新和删除放进同一次 `commit()`，能保证两步要么一起成功，要么一起撤回。"
     }
   ],
   "modify": [
     {
-      "change": "bulk update",
-      "how": "update(User).where(...).values(...)。"
+      "change": "无需先查出来，直接按条件批量更新几万行",
+      "how": "用 Core 风格批量语句：`session.execute(update(User).where(User.active == False).values(name='已注销'))`。"
+    },
+    {
+      "change": "用“软删除”替代物理删行防止误删找不回",
+      "how": "不调 `session.delete()`，而是把状态列改成 `user.deleted_at = datetime.utcnow()`。"
     }
   ],
-  "limits": "级联删除取决于 relationship。",
+  "limits": "删除一个还挂着订单的主表用户时，是否连带删除名下订单取决于 `relationship` 的 `cascade` 与数据库外键约束，未配置级联可能触发外键冲突报错。",
   "refs": [
     "sa-orm"
   ],

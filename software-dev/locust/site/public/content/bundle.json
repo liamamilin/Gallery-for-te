@@ -1,64 +1,64 @@
 {
   "generated": true,
   "title": "locust Gallery",
-  "description": "locust：HTTP 负载测试，HttpUser、任务集、负载形状与 LocalRunner 编程运行。",
+  "description": "Locust：编写用户行为的负载测试。",
   "taxonomy": [
     {
       "id": "http-user",
-      "name": "HttpUser 请求",
-      "description": "对本地 HTTP 服务发 GET/POST，校验响应。",
+      "name": "模拟虚拟用户发 GET/POST 与业务断言",
+      "description": "用 HttpUser 向本地测试服务发 GET 和 POST JSON 请求，并用 catch_response 把 HTTP 200 但业务出错的响应标为失败。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "get",
-          "GET 请求"
+          "模拟用户发 GET 请求"
         ],
         [
           "post",
-          "POST 请求"
+          "模拟 POST JSON 请求"
         ],
         [
           "catch",
-          "catch_response"
+          "自定义业务失败判定"
         ]
       ]
     },
     {
       "id": "tasks",
-      "name": "任务组织",
-      "description": "task、tag、SequentialTaskSet 编排用户行为。",
+      "name": "编排用户行为：标签过滤与顺序流程",
+      "description": "用 @tag 按场景只跑读流量压测，或用 SequentialTaskSet 严格按“登录→下单→登出”顺序执行全链路。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "tag",
-          "标签过滤"
+          "按 @tag 筛选压测任务"
         ],
         [
           "sequential",
-          "顺序任务"
+          "顺序执行业务链路"
         ]
       ]
     },
     {
       "id": "load",
-      "name": "负载与运行",
-      "description": "等待时间、负载形状、Environment + LocalRunner 无 UI 运行。",
+      "name": "控制发压节奏、爬坡形状与无 UI 编程运行",
+      "description": "用 constant 控制请求间隔、用 LoadTestShape 编写分阶段并发爬坡，以及用 Environment + LocalRunner 在代码里无界面启动压测并收集指标。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "wait",
-          "等待策略"
+          "固定请求等待间隔"
         ],
         [
           "shape",
-          "负载形状"
+          "分阶段爬坡负载曲线"
         ],
         [
           "runner",
-          "编程运行"
+          "无界面编程式启动"
         ]
       ]
     }
@@ -87,10 +87,10 @@
       "domain": "http-user",
       "group": "catch",
       "level": "basic",
-      "title": "catch_response：业务失败计 failure",
-      "goal": "HTTP 200 但 JSON ok=false 时手动 resp.failure。",
+      "title": "用 catch_response 把“HTTP 200 但业务报错”标记为压测失败",
+      "goal": "面对返回 HTTP 200 但 JSON 体里写着 ok=false 的接口，通过 with self.client.get(..., catch_response=True) as resp: 手动调用 resp.failure(...) 计入失败统计。",
       "result": {
-        "summary": "failures>=1。",
+        "summary": "成功捕捉到业务层 quota 错误，Locust 统计面板准确记入 failures >= 1。",
         "sample": "requests=N failures=M\nPASS"
       },
       "setup": {
@@ -107,18 +107,15 @@
       "run": "python examples/catch_response_mark_fail.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "catch_response=True",
-          "text": "进入 with 块后可 success()/failure() 覆盖默认按状态码判定。"
-        }
+        "很多业务 API 哪怕触发了限流、余额不足或参数错误，HTTP 状态码依然返回 200 OK，只在 JSON 里写 {'ok': false, 'err': 'quota'}；默认情况下 Locust 会把它们全误算成“成功”。",
+        "加上 catch_response=True 并放进 with 上下文后，你可以在拿到响应体后解析 JSON，一旦发现 not data.get('ok') 就主动调 resp.failure('quota')，把隐藏的业务失败如实算进压测错误率。",
+        "反之，如果某个预期内的 404 不该算错，也可以在块内调用 resp.success() 豁免。"
       ],
       "modify": [
-        {
-          "change": "成功条件",
-          "how": "改为检查特定字段或耗时阈值。"
-        }
+        "在 catch_response 里额外加上延迟 SLA 校验，例如 if resp.elapsed.total_seconds() > 0.5: resp.failure('slow > 500ms')。",
+        "解析 JSON 时包一层 try/except ValueError，防止网关超时返回 HTML 502 页面时抛异常漏报。"
       ],
-      "limits": "未进入 with 或未调用 failure 时，仍按 HTTP 状态码统计。",
+      "limits": "必须严格配合 with ... as resp: 使用才会触发自定义判定；如果离开 with 块时既没调 failure() 也没调 success()，Locust 仍会退回按默认 HTTP 状态码统计。",
       "refs": [
         "locust-writing"
       ],
@@ -142,10 +139,10 @@
       "domain": "load",
       "group": "wait",
       "level": "basic",
-      "title": "constant：固定请求间隔",
-      "goal": "wait_time=constant(0.4)，相邻请求间隔落在合理区间。",
+      "title": "用 constant(0.4) 控制虚拟用户的固定请求思考间隔",
+      "goal": "在 HttpUser 上设置 wait_time = constant(0.4)，记录服务端连续收到请求的时间戳，验证相邻请求存在约 0.4 秒间隔。",
       "result": {
-        "summary": "至少两请求且存在约 0.4s 间隔。",
+        "summary": "至少发出两次请求，且时间戳差值符合约 0.4 秒的设定思考时间。",
         "sample": "count=N gaps=[...]\nPASS"
       },
       "setup": {
@@ -162,18 +159,15 @@
       "run": "python examples/constant_wait_time.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "constant(t)",
-          "text": "每次任务后等待固定秒数；亦有 between / constant_pacing。"
-        }
+        "真实用户点完一个页面不会在 0 毫秒内立刻点下一个；Locust 通过 wait_time 模拟用户的思考停顿，同时控制单用户发压速率。",
+        "wait_time = constant(0.4) 让虚拟用户每次执行完一个任务后固定休眠 0.4 秒再发下一次请求。",
+        "服务端用 time.monotonic() 单调时钟记录到达时刻并检验差值，确认限速等待生效。"
       ],
       "modify": [
-        {
-          "change": "节奏",
-          "how": "改为 constant_pacing(1) 控制吞吐上限。"
-        }
+        "更贴近真实人类随机节奏时，把 constant(0.4) 换成 between(1, 3)（每次在 1～3 秒间随机等待）。",
+        "如果要严格按“每秒固定 QPS”发压（把接口响应耗时也扣除掉），改用 constant_throughput(2.0) 或 constant_pacing(0.5)。"
       ],
-      "limits": "系统调度抖动会使间隔略偏。",
+      "limits": "操作系统线程/协程调度抖动和本地接口耗时都会让实际相邻请求间隔略微大于设定的 0.4 秒，不宜做毫秒级硬实时断言。",
       "refs": [
         "locust-writing"
       ],
@@ -197,10 +191,10 @@
       "domain": "load",
       "group": "runner",
       "level": "basic",
-      "title": "Environment + LocalRunner 编程跑",
-      "goal": "启动 3 用户、收集 total 统计、无 Web UI。",
+      "title": "用 Environment + LocalRunner 编程式无界面跑压测并拿统计",
+      "goal": "不打开浏览器 Web UI，在脚本里直接用 Environment 启动 3 个虚拟用户，短跑后读取 env.stats.total 汇总请求数与失败数。",
       "result": {
-        "summary": "requests>=3 且 failures=0。",
+        "summary": "无界面成功驱动 3 个虚拟用户完成 >=3 次请求，failures 统计为 0。",
         "sample": "users_started=3 requests=N failures=0 rps=...\nPASS"
       },
       "setup": {
@@ -217,22 +211,15 @@
       "run": "python examples/environment_local_runner.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "create_local_runner",
-          "text": "进程内 Runner，适合 CI 与短脚本。"
-        },
-        {
-          "target": "stats_printer",
-          "text": "可选后台打印中间统计。"
-        }
+        "在 CI/CD 自动化性能门禁里，通常不需要人工点网页按钮；Locust 提供了干净的编程入口：env = Environment(user_classes=[...], host=host) 配合 env.create_local_runner()。",
+        "通过 runner.start(user_count=3, spawn_rate=3) 启动发压，gevent.sleep(...) 等待目标时长后调 runner.quit() 停机，最后直接从 env.stats.total 读取总请求数、失败数和 P95/P99 响应时间。",
+        "可以把性能断言直接写进 pytest 或发版流水线，延迟超标自动卡住上线。"
       ],
       "modify": [
-        {
-          "change": "导出",
-          "how": "跑完后写 env.stats 到 CSV。"
-        }
+        "断言 P95 延迟和错误率门禁：assert env.stats.total.fail_ratio < 0.01 and env.stats.total.get_response_time_percentile(0.95) < 200。",
+        "命令行同样支持无 UI 一键跑并导 CSV：locust -f locustfile.py --headless -u 50 -r 10 -t 1m --csv=report。"
       ],
-      "limits": "不等同分布式 Master/Worker。",
+      "limits": "LocalRunner 只在单进程单核内跑 gevent 协程，不等同于多机分布式 Master/Worker 模式；当目标并发上万或压测机单核 CPU 打满时，需要切到分布式集群模式。",
       "refs": [
         "locust-api",
         "locust-docs"
@@ -257,10 +244,10 @@
       "domain": "http-user",
       "group": "get",
       "level": "basic",
-      "title": "HttpUser：本地 GET 200",
-      "goal": "对线程内 http.server 发 GET，LocalRunner 统计无失败。",
+      "title": "用 HttpUser 对本地测试服务发起 GET 压测并统计零失败",
+      "goal": "在后台线程起一个标准库 http.server，用 Locust HttpUser 持续发送 GET 请求，通过 LocalRunner 验证至少完成 1 次成功请求且无失败。",
       "result": {
-        "summary": "至少 1 次成功请求。",
+        "summary": "虚拟用户成功对本地回环服务完成 GET 请求，统计 failures 为 0。",
         "sample": "host=http://127.0.0.1:PORT requests=N failures=0\nPASS"
       },
       "setup": {
@@ -277,22 +264,15 @@
       "run": "python examples/httpuser_get_ok.py",
       "input": "无外部输入；脚本内启动 HTTPServer。",
       "explain": [
-        {
-          "target": "Environment.create_local_runner",
-          "text": "无 Web UI，编程驱动用户与统计。"
-        },
-        {
-          "target": "HttpUser.host",
-          "text": "通过 Environment(host=...) 注入，指向动态端口。"
-        }
+        "示例在脚本内部用标准库 HTTPServer(('127.0.0.1', 0), _Handler) 随机绑定空闲端口起了一个临时测试靶机，让你不依赖任何外部网站就能 100% 离线体验真实压测。",
+        "继承 HttpUser 并用 @task 标记业务动作，内部用 self.client.get(...) 发请求（底层基于高速连接池），Locust 会自动记录每次请求的延迟、吞吐量和状态码。",
+        "配合 Environment + create_local_runner 启动压测短跑后收尾停服，验证总请求数 ≥ 1 且失败数为 0。"
       ],
       "modify": [
-        {
-          "change": "并发",
-          "how": "runner.start 的 user_count 改为 5。"
-        }
+        "在 @task(3) 和 @task(1) 中传入权重数字，让高频接口（如查商品详情）和低频接口（如提交订单）按 3:1 的真实比例发压。",
+        "正式压测外部服务时，把 HttpUser 写成 locustfile.py，在终端运行 locust -f locustfile.py --host https://your-staging-api 打开实时 Web 监控大屏。"
       ],
-      "limits": "短跑样例；生产压测需更长时长与真实目标。",
+      "limits": "本例只演示单机极短时长冒烟，且靶机和压测器在同一进程内；真实性能压测应使用独立压测机、拉长持续时间并监控服务端 CPU/内存/数据库瓶颈。",
       "refs": [
         "locust-docs",
         "locust-writing"
@@ -319,10 +299,10 @@
       "domain": "http-user",
       "group": "post",
       "level": "basic",
-      "title": "HttpUser：POST JSON 回显",
-      "goal": "POST JSON 到本地 echo 服务，校验响应体一致。",
+      "title": "用 HttpUser 发送 POST JSON 请求并校验回显内容",
+      "goal": "在本地搭建 JSON 回显服务，让虚拟用户用 self.client.post(..., json=...) 提交负载，验证返回内容一致且零失败。",
       "result": {
-        "summary": "回显匹配且无失败。",
+        "summary": "POST JSON 请求全部成功返回并匹配原负载，压测统计无失败。",
         "sample": "payload={\"q\": \"负载\", \"n\": 3}\nPASS"
       },
       "setup": {
@@ -339,18 +319,15 @@
       "run": "python examples/httpuser_post_json.py",
       "input": "脚本内构造 payload。",
       "explain": [
-        {
-          "target": "client.post(..., json=)",
-          "text": "自动设置 Content-Type 并序列化。"
-        }
+        "self.client.post('/echo', json=payload) 会自动序列化字典并补上 Content-Type: application/json 请求头，写法与大家熟悉的 requests 几乎完全一致。",
+        "本地 _Handler 读取 Content-Length 字节并原样回写，模拟真实写接口的往返处理。",
+        "验证回显体匹配且 failures == 0，确保写接口压测链路正确。"
       ],
       "modify": [
-        {
-          "change": "路径",
-          "how": "把 /echo 换成真实 API 路径。"
-        }
+        "在 HttpUser 上定义 def on_start(self): 方法，让每个虚拟用户启动时先登录一次拿到 Token 并存进 self.client.headers['Authorization']，后续所有请求自动带鉴权。",
+        "当 URL 包含动态 ID（如 /orders/123）时，给请求加 name='/orders/[id]' 参数，把不同 ID 的统计聚合成一条清晰指标，避免统计表爆炸。"
       ],
-      "limits": "仅演示成功路径；可配合 catch_response 处理 4xx。",
+      "limits": "示例仅覆盖 HTTP 200 成功路径；若接口在业务错误时仍返回 200 或需容忍预期内的 404，需结合 catch_response=True 自定义判定。",
       "refs": [
         "locust-writing"
       ],
@@ -374,10 +351,10 @@
       "domain": "load",
       "group": "shape",
       "level": "intermediate",
-      "title": "LoadTestShape：分阶段爬升",
-      "goal": "自定义 StagesShape.tick 驱动用户数，产生请求后结束。",
+      "title": "用 LoadTestShape 自定义分阶段阶梯爬坡负载曲线",
+      "goal": "继承 LoadTestShape 实现 StagesShape.tick()，第 1 秒拉起 2 个用户、第 2 秒爬升到 4 个用户，超时返回 None 自动结束压测。",
       "result": {
-        "summary": "shape 运行期间有请求。",
+        "summary": "分阶段爬坡按计划驱动并发用户数变化并产生真实请求，结束后自动停机。",
         "sample": "requests=N final_users=0\nPASS"
       },
       "setup": {
@@ -394,22 +371,15 @@
       "run": "python examples/load_shape_stages.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "LoadTestShape.tick",
-          "text": "返回 (users, spawn_rate) 或 None 结束测试。"
-        },
-        {
-          "target": "runner.start_shape",
-          "text": "按 shape 调度，而非固定 user_count。"
-        }
+        "面对大促秒杀、早高峰阶梯加压或探底找拐点（Step Load Test），固定并发数不够用；LoadTestShape 让你用纯 Python 代码自由画出任意并发曲线。",
+        "Locust 每秒会调用一次 tick()：只需根据 self.get_run_time() 返回当前阶段期望的 (user_count, spawn_rate) 二元组；当所有阶段走完返回 None 时，压测自动优雅停止。",
+        "示例用 2 秒微缩两阶段曲线完整演示了爬坡→加压→自动收尾全过程。"
       ],
       "modify": [
-        {
-          "change": "阶段",
-          "how": "增加 duration/users 更长的压测阶梯。"
-        }
+        "在 stages 列表里加入“波峰→降压恢复→二次冲击”多阶段配置，测试服务端弹性扩容与降载后内存能否正常回落。",
+        "通过 self.get_current_user_count() 和实时错误率动态调整下一秒用户数，实现自适应寻找最大无错 QPS 拐点。"
       ],
-      "limits": "短演示阶段；真实压测需更长 duration。",
+      "limits": "示例为了秒级演示把每个阶段只设为 1 秒；真实性能测试每个阶梯至少应保持 2～5 分钟稳态，才能让服务端预热、GC 和数据库连接池充分暴露问题。",
       "refs": [
         "locust-api"
       ],
@@ -432,10 +402,10 @@
       "domain": "tasks",
       "group": "sequential",
       "level": "basic",
-      "title": "SequentialTaskSet：登录→下单→登出",
-      "goal": "按声明顺序请求三条路径，interrupt 结束一轮。",
+      "title": "用 SequentialTaskSet 严格按“登录 → 下单 → 登出”顺序压测",
+      "goal": "把三个任务放进继承自 SequentialTaskSet 的任务集，验证服务端记录到的路径序列严格包含 /login → /order → /logout 顺序。",
       "result": {
-        "summary": "顺序子串 /login /order /logout 出现。",
+        "summary": "服务端记录的请求序列按声明顺序依次命中 /login、/order 和 /logout。",
         "sample": "order=['/login', '/order', '/logout', ...]\nPASS"
       },
       "setup": {
@@ -452,22 +422,15 @@
       "run": "python examples/sequential_taskset_flow.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "SequentialTaskSet",
-          "text": "任务按定义顺序执行，而非按权重随机。"
-        },
-        {
-          "target": "interrupt",
-          "text": "结束当前 TaskSet，避免无限循环同一用户。"
-        }
+        "普通 HttpUser 或 TaskSet 会按权重随机挑选下一个任务执行；但真实业务常有严格前置依赖（必须先登录拿到会话、再下单、最后登出）。",
+        "继承 SequentialTaskSet 后，Locust 会严格按照类里方法从上到下的声明顺序依次执行每个 @task，彻底保证业务链路先后不乱。",
+        "配合 self.interrupt() 可在一轮流程结束后交还控制权，便于组合多个子流程。"
       ],
       "modify": [
-        {
-          "change": "步骤",
-          "how": "在 order 后插入 /pay 任务。"
-        }
+        "在第一步 /login 返回里提取 session_id 存到 self.session_id，带给第二步 /order 的请求头或参数，构成真实状态关联链路。",
+        "如果用户大部分时间都在随机逛商品页、偶尔才走完一整套结账流，可以把 SequentialTaskSet 作为一个任务嵌套进外层普通 HttpUser。"
       ],
-      "limits": "适合固定流程；随机浏览用普通 TaskSet。",
+      "limits": "SequentialTaskSet 专为固定线性流程设计，会忽略 @task(weight) 权重随机性；如果希望模拟用户自由随机浏览行为，应使用普通 TaskSet 或直接挂在 HttpUser 下。",
       "refs": [
         "locust-writing"
       ],
@@ -490,10 +453,10 @@
       "domain": "tasks",
       "group": "tag",
       "level": "basic",
-      "title": "@tag：只跑 read 标签任务",
-      "goal": "Environment(tags=['read']) 过滤，write 路径零命中。",
+      "title": "用 @tag 给任务打标签，按需只跑 read 读流量压测",
+      "goal": "给不同任务分别贴上 @tag('read') 和 @tag('write')，在 Environment(tags=['read']) 中过滤，验证只有 /read 收到请求、/write 零命中。",
       "result": {
-        "summary": "/read 有请求，/write 无。",
+        "summary": "压测结束后 /read 命中数大于 0，/write 严格为 0，精准隔离写操作。",
         "sample": "hits={'/read': N}\nPASS"
       },
       "setup": {
@@ -510,18 +473,15 @@
       "run": "python examples/task_tag_filter.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "@tag(\"read\")",
-          "text": "给 task 打标签；CLI --tags 或 Environment.tags 过滤。"
-        }
+        "同一份压测脚本里往往既有安全的查询任务，又有会改数据的下单/写入任务；通过 @tag('read') / @tag('write') 给任务分类后，一套代码就能灵活切换多种压测剧本。",
+        "启动时传 Environment(user_classes=[...], tags=['read'])（命令行对应 --tags read），Locust 只会调度带有 read 标签的任务。",
+        "核对服务端统计字典 hits：/read 有真实请求，/write 彻底零命中，防止误把写流量打到只读演练环境。"
       ],
       "modify": [
-        {
-          "change": "排除",
-          "how": "改用 Environment(exclude_tags=['write'])。"
-        }
+        "如果想“除了破坏性删除任务外其他全跑”，使用反向排除参数 exclude_tags=['destructive']（命令行 --exclude-tags destructive）。",
+        "一个任务可以同时贴多个标签，如 @tag('smoke', 'read')，既参与冒烟测试也参与纯读压测。"
       ],
-      "limits": "无标签任务在指定 tags 时默认不跑。",
+      "limits": "一旦显式指定了 tags 白名单，任何未贴任何标签的普通 @task 都会默认被跳过不执行。",
       "refs": [
         "locust-writing"
       ],

@@ -3,10 +3,10 @@
   "domain": "text-bytes",
   "group": "modes",
   "level": "basic",
-  "title": "分通道捕获 stdout / stderr",
-  "goal": "子进程分别打印 OUT/ERR，父进程分字段展示。",
+  "title": "把正常数据（stdout）和错误日志（stderr）分两条通道独立捕获",
+  "goal": "同时触发子进程向 stdout 和 stderr 输出内容，分别从 proc.stdout 与 proc.stderr 读取，互不串扰。",
   "result": {
-    "summary": "stdout=OUT stderr=ERR。",
+    "summary": "proc.stdout 只含正常业务输出，proc.stderr 只含诊断告警，两条通道清晰分离。",
     "sample": "stdout= OUT stderr= ERR\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/stderr_stdout_separate.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "proc.stdout / stderr",
-      "text": "capture_output 后均为 str 或 bytes。"
-    }
+    "规范的命令行工具会把“给机器解析的正式结果”（如 JSON）写到 stdout，把“给人看的进度条或警告”写到 stderr。",
+    "使用 capture_output=True 时，subprocess 天生把这两条流分开存进 proc.stdout 和 proc.stderr，你直接对 proc.stdout 做 json.loads() 不会被警告文字破坏。",
+    "在给 AI Agent 包装外部工具时，分通道返回 stdout 和 stderr 能让模型清楚区分“工具产出”与“告警信息”。"
   ],
   "modify": [
-    {
-      "change": "写入日志文件",
-      "how": "把两路写入不同 Path。"
-    }
+    "只有当你确实想把两路日志按时间先后合并成一份完整终端回放时，才显式传 stdout=subprocess.PIPE, stderr=subprocess.STDOUT（注意不能和 capture_output=True 同时写）。",
+    "如果只想彻底丢掉吵闹的警告输出，可以单独传 stderr=subprocess.DEVNULL。"
   ],
-  "limits": "交互式 TTY 程序可能块缓冲，需 python -u 或设环境变量。",
+  "limits": "部分编写不规范的第三方工具会把报错也打到 stdout、或者把正常进度打到 stderr，对接具体工具前最好先跑一次确认它的输出习惯。",
   "refs": [
     "py-subprocess"
   ],

@@ -3,10 +3,10 @@
   "domain": "metrics",
   "group": "custom",
   "level": "basic",
-  "title": "自定义词重叠 Metric",
-  "goal": "不调用 LLM 的 BaseMetric 子类。",
+  "title": "写一个零 API 费、离线秒跑的自定义打分指标（继承 BaseMetric）",
+  "goal": "不是所有大模型评测都得花钱调 GPT-4 当裁判！很多基础底线（比如必须包含关键实体、不能出现违禁词、JSON 格式必须合法）自己写一个继承 `BaseMetric` 的规则指标，0 成本、毫秒级跑完，特别适合挂在本地 Git CI 里每次提交都跑。",
   "result": {
-    "summary": "success True。",
+    "summary": "使用自定义 `KeywordOverlapMetric(threshold=0.5)` 对样例打分，打印 `score`、`success=True` 与 `reason`，断言通过阈值。",
     "sample": "overlap≥0.5"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "BaseMetric.measure",
-      "text": "可插拔指标。"
+      "target": "继承 BaseMetric 的三个核心要素",
+      "text": "自定义指标只需实现 `measure(test_case)` 计算出 0～1 的 `self.score`、算出布尔值 `self.success = self.score >= self.threshold`，并写上一句可读的 `self.reason` 解释为什么给这个分。"
+    },
+    {
+      "target": "m.measure(tc) 与 m.is_successful()",
+      "text": "既可以单独调 `measure()` 拿数值分和理由做离线分析，也可以无缝塞进官方的 `assert_test()` 和 `evaluate()` 流水线里。"
+    },
+    {
+      "target": "确定性 100%，不抖动、不花钱",
+      "text": "大模型裁判（LLM-as-a-Judge）每次跑分可能轻微波动，而规则指标每次结果完全一致，最适合守住底线回归测试。"
     }
   ],
   "modify": [
     {
-      "change": "阈值",
-      "how": "改 threshold"
+      "change": "写一个“禁止出现敏感词/免责声明必须存在”的合规检查指标",
+      "how": "在 `measure()` 里检查违禁词列表，命中任意一个就设 `self.score = 0.0; self.reason = f'命中违禁词: {hit}'`，否则 `1.0`。"
+    },
+    {
+      "change": "给异步批量评测补上 `a_measure()` 方法",
+      "how": "在自定义子类里加一个 `async def a_measure(self, tc): return self.measure(tc)`，就能在 `evaluate()` 默认并发模式下流畅运行。"
     }
   ],
-  "limits": "非官方指标，便于本地 CI。",
+  "limits": "词重叠这类规则指标只看字面命中、不懂语义同义词（比如「首都」和「京城」算不重合），最适合用来守确定性底线或做离线 CI 冒烟测试，复杂语义质量仍需配合大模型裁判指标。",
   "refs": [
     "deepeval-metrics"
   ],

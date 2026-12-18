@@ -3,10 +3,10 @@
   "domain": "kv",
   "group": "ttl",
   "level": "basic",
-  "title": "过期：EXPIRE / TTL",
-  "goal": "给键设置 TTL 并断言剩余秒数在合理范围。",
+  "title": "给缓存键设置过期时间（EXPIRE）并检查剩余寿命（TTL）",
+  "goal": "写入临时键后调用 r.expire(key, 60) 设定 60 秒自动销毁，再通过 r.ttl(key) 确认剩余秒数落在 1..60 之间。",
   "result": {
-    "summary": "TTL 介于 1..60。",
+    "summary": "expire 返回 True，查询 TTL 准确落在 1 到 60 秒合理区间。",
     "sample": "ttl=60\nPASS"
   },
   "setup": {
@@ -25,22 +25,15 @@
   "run": "python examples/expire_ttl.py",
   "input": "需 Redis。",
   "explain": [
-    {
-      "target": "expire",
-      "text": "设置剩余存活秒数。"
-    },
-    {
-      "target": "ttl",
-      "text": "查询剩余 TTL；-1 永不过期，-2 不存在。"
-    }
+    "Redis 内存宝贵，验证码、短期会话和接口缓存都必须设过期时间；r.expire(key, 60) 让 Redis 到点自动回收键，无需写定时任务手动删。",
+    "r.ttl(key) 返回剩余有效秒数（特殊返回值：-1 表示永不过期，-2 表示键已不存在），断言 1 <= ttl <= 60 确认计时已启动。",
+    "验证完毕后主动 delete 清理测试键。"
   ],
   "modify": [
-    {
-      "change": "setex",
-      "how": "r.setex(key, 30, 'v') 一步写入带过期。"
-    }
+    "更推荐在写入时原子化一步到位：r.set(key, 'temp', ex=60)（或 r.setex(key, 60, 'temp')），避免 set 成功了但进程崩溃没来得及 expire 导致永久残留键。",
+    "需要毫秒级精确过期时改用 r.pexpire(key, 500) 和 r.pttl(key)。"
   ],
-  "limits": "需 Redis；形式验证。",
+  "limits": "依赖运行中的 Redis 服务；注意如果后续对同一个键再次执行普通 r.set(key, new_val) 而不带 ex/keepttl=True，会悄悄把原先设好的过期时间清除变成永不过期。",
   "refs": [
     "redis-commands"
   ],

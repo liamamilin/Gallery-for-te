@@ -3,10 +3,10 @@
   "domain": "tls",
   "group": "local",
   "level": "basic",
-  "title": "threading.local：每线程独立属性",
-  "goal": "两线程对 local.x 写入不同值，互不覆盖。",
+  "title": "用 threading.local 给每个线程配一份互不干扰的私有变量",
+  "goal": "把线程专属状态存在同一个全局 threading.local() 对象上，验证不同线程读写同名属性 tls.x 时彼此完全隔离。",
   "result": {
-    "summary": "各线程读到自己的值。",
+    "summary": "两个并发线程各自写入并读回 tls.x，得到的是彼此独立的数值，没有互相覆盖。",
     "sample": "vals={'A': 1, 'B': 2}\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/thread_local_storage.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "local",
-      "text": "属性按线程隔离，常用于请求上下文、DB 连接。"
-    }
+    "多线程编程里最头疼的就是全局变量被各个线程互相踩踏，但把每个上下文参数一路透传过十层函数调用又太啰嗦。",
+    "threading.local() 创建的容器虽然是个全局对象，但底层按当前线程 ID 自动隔开了独立命名空间：线程 A 改 tls.x 完全不影响线程 B 的 tls.x。",
+    "Web 框架（如 Flask）和数据库连接池常用它来保存“当前请求对象”或“当前线程专属的 SQLite 连接”。"
   ],
   "modify": [
-    {
-      "change": "存 dict",
-      "how": "local.ctx = {}。"
-    }
+    "把每个线程的 requests.Session() 懒加载挂到 tls.session 上，既能复用 TCP 连接池提速，又不用担心 Session 跨线程共享的隐患。",
+    "如果切到 asyncio 异步协程模型，多个协程跑在同一个线程里，threading.local 会失效，必须改用标准库 contextvars.ContextVar。"
   ],
-  "limits": "不要在线程间传递 local 对象当共享状态。",
+  "limits": "在线程池（如 ThreadPoolExecutor）里线程是会被复用的！如果上一条任务往 tls 上塞了用户身份信息却忘了在任务结束时清理，下一条复用该线程的任务可能会误读到上一个用户的残留数据。",
   "refs": [
     "py-th"
   ],

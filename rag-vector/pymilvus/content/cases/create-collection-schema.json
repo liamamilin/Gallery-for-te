@@ -3,10 +3,10 @@
   "domain": "connect-collection",
   "group": "schema",
   "level": "basic",
-  "title": "创建指定 dimension 的集合",
-  "goal": "create_collection",
+  "title": "一行代码建好带指定向量维度和距离算法的 Milvus 集合",
+  "goal": "以前用 Milvus 建表必须手写一大段 `FieldSchema`、`CollectionSchema` 和 `create_index`。现在用新版 `MilvusClient.create_collection(collection_name=..., dimension=4, metric_type='COSINE')`，一行就能自动配齐主键、向量列、动态扩展字段和默认索引！",
   "result": {
-    "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+    "summary": "若旧表存在先清理，随后新建 4 维余弦距离集合 `gallery_demo` 并确认 `has_collection` 返回 `True`。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "create_collection",
-      "text": "create_collection"
+      "target": "dimension=4 与 metric_type='COSINE'",
+      "text": "快速建表模式只需声明向量维度和距离度量（常用 `'COSINE'` 余弦或 `'L2'` 欧氏距离），Milvus 会自动建好 `id` 主键、向量列并自动创建向量索引，开箱就能搜。"
     },
     {
-      "target": "uri",
-      "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+      "target": "默认开启动态字段（enable_dynamic_field=True）",
+      "text": "插入数据时可以随时附带 `color`、`lang`、`title` 等任意额外业务属性，不用提前把每一列都在 Schema 里写死。"
+    },
+    {
+      "target": "先 has_collection 再重建（测试脚本防冲突）",
+      "text": "演示或测试脚本开头检查 `if client.has_collection(NAME): client.drop_collection(NAME)`，确保每次运行都是干净起点。"
     }
   ],
   "modify": [
     {
-      "change": "连远程 Milvus",
-      "how": "MilvusClient(uri='http://host:19530', token=...)。"
+      "change": "需要严格限定每一列类型和长度（生产严控 Schema）",
+      "how": "用 `schema = client.create_schema()` 逐个调用 `schema.add_field(...)` 再传给 `create_collection(..., schema=schema)`。"
+    },
+    {
+      "change": "把主键改成字符串类型而不是整数",
+      "how": "在 `create_collection` 中传 `id_type='string', max_length=64`。"
     }
   ],
-  "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+  "limits": "快速建表模式最省心，但如果生产环境需要定制 HNSW/IVF 索引参数或对特定标量列建倒排索引，仍需改用显式 Schema + `prepare_index_params()` 方式。",
   "refs": [
     "pymilvus-client"
   ],

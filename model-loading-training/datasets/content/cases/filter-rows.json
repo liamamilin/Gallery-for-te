@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "filter",
   "level": "basic",
-  "title": "filter：按条件保留样本",
-  "goal": "只保留 label==1 的行。",
+  "title": "用 filter 按条件筛选出符合要求的样本行",
+  "goal": "从包含正负标签的 3 条样本中，按规则只保留 label 等于 1 的目标样本并核对留存结果。",
   "result": {
-    "summary": "过滤后 1 行。",
+    "summary": "过滤后仅剩 1 条样本，且其 text 字段准确对应原表中的 'b'。",
     "sample": "n=1\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/filter_rows.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "filter",
-      "text": "谓词返回 True 保留。"
-    }
+    "ds.filter(lambda r: r['label'] == 1) 会对每一行执行布尔判断函数，返回 True 的行被保留、返回 False 的行被剔除。",
+    "与 map 一样，filter 返回新的 Dataset 对象 ds2，原始 ds 保持完整不受影响。",
+    "通过断言 len(ds2) == 1 and ds2[0]['text'] == 'b' 确认过滤条件既准确筛掉了无关行，又保留了对应行的完整字段。"
   ],
   "modify": [
-    {
-      "change": "按长度",
-      "how": "lambda r: len(r['text'])>3。"
-    }
+    "传入多条件组合过滤，例如同时剔除空文本和超长文本：lambda r: bool(r['text'].strip()) and len(r['text']) < 512。",
+    "对百万级数据集设置 num_proc=4 开启多进程过滤，缩短全表扫描耗时。"
   ],
-  "limits": "大集过滤仍扫全表。",
+  "limits": "filter 本质上必须逐行扫描全表，没有数据库索引加速；频繁按同一条件过滤大表时建议把清洗结果 save_to_disk 落盘复用。",
   "refs": [
     "ds"
   ],

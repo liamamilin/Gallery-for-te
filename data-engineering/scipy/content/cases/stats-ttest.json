@@ -3,10 +3,10 @@
   "domain": "stats",
   "group": "test",
   "level": "basic",
-  "title": "ttest_ind 比较两组均值",
-  "goal": "对两组正态样本做独立样本 t 检验并得到 p 值。",
+  "title": "用独立样本 t 检验（ttest_ind）判断两组均值是否显著不同",
+  "goal": "生成两组各 30 个正态随机样本（均值分别为 0 和 0.2），用 stats.ttest_ind 算出 t 统计量和 p 值。",
   "result": {
-    "summary": "返回 statistic 与 pvalue。",
+    "summary": "成功算出 t 统计量与处于 [0, 1] 区间的双尾 p 值，用于 A/B 测试显著性判断。",
     "sample": "pvalue<1\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/stats_ttest.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ttest_ind",
-      "text": "检验两均值是否相同。"
-    }
+    "stats.ttest_ind(a, b) 检验两个独立样本的总体均值是否存在统计意义上的显著差异，是 A/B 实验、对照临床试验最常用的基础假设检验。",
+    "返回结果对象包含 res.statistic（t 值，衡量差异相对于波动的倍数）和 res.pvalue（p 值，若通常小于 0.05 则倾向拒绝“两组无差异”的原假设）。",
+    "用 np.random.default_rng(0) 固定随机种子，确保每次复现看到相同的统计量与 p 值。"
   ],
   "modify": [
-    {
-      "change": "相等方差",
-      "how": "equal_var=False。"
-    }
+    "如果不确定两组方差是否相等，强烈建议加上 equal_var=False 执行 Welch's t-test，比传统等方差假设更稳健。",
+    "如果是“同一批用户改版前后对比”（配对样本），改用 stats.ttest_rel(before, after)；若数据严重偏态非正态，改用非参数检验 stats.mannwhitneyu(a, b)。"
   ],
-  "limits": "小样本功效有限。",
+  "limits": "样本量较小（如每组仅 30 例）且真实效应量微弱（均值差 0.2、标准差 1）时，检验功效（Power）偏低，很容易出现“真实有差异但 p 值不显著”的假阴性。",
   "refs": [
     "sp-docs"
   ],

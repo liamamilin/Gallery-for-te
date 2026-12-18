@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "prompts",
   "level": "standard",
-  "title": "用动态 system_prompt 注入顾客名与 weekday",
-  "goal": "静态 system_prompt + @agent.system_prompt 函数，按 deps 生成运行时提示。",
+  "title": "用动态 @agent.system_prompt 实时把顾客姓名和当天星期注入提示词",
+  "goal": "写死的静态提示词没法随用户和时间变化（比如“称呼当前登录的顾客小明”、“今天是周五”）。PydanticAI 允许你用 `@agent.system_prompt` 装饰器写小函数，在每次请求运行时动态读取 `ctx.deps` 和系统日期，拼出千人千面的系统提示词。",
   "result": {
-    "summary": "回复中应称呼 deps 给出的名字，并可提到周五。",
+    "summary": "回复中自然称呼传入的顾客名字，并结合动态注入的星期信息给出贴合语境的回应。",
     "sample": "小明，今天是周五，适合收尾本周任务。"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "deps=\"小明\"；用户：「给我一句鼓励。」",
   "explain": [
     {
-      "target": "system_prompt=",
-      "text": "构造时静态系统提示。"
+      "target": "静态 system_prompt + 动态 @agent.system_prompt 叠加",
+      "text": "固定不变的语气规则写在 `Agent(..., system_prompt=...)` 里，随每次请求变化的信息交给装饰器函数动态生成，两者会自动拼在一起发给模型。"
     },
     {
-      "target": "@agent.system_prompt",
-      "text": "运行时函数；可读取 RunContext.deps。官方也推荐多数场景改用 instructions。"
+      "target": "从 ctx.deps 动态读取顾客称呼",
+      "text": "`add_customer_name(ctx: RunContext[str])` 每次运行时才取值，所以同一个 `agent` 对象可以同时服务成千上万个不同名字的顾客。"
+    },
+    {
+      "target": "可以挂多个动态提示词函数按需组合",
+      "text": "把“用户称呼”和“当前星期几”拆成两个独立小函数，各自只管一件事，比拼一长串 f-string 模板更好维护。"
     }
   ],
   "modify": [
     {
-      "change": "改用 @agent.instructions",
-      "how": "把动态函数迁到 instructions 装饰器，避免历史消息里残留旧 system prompt。"
+      "change": "把固定的“周五”改成真实系统当前日期",
+      "how": "导入 `from datetime import date`，在装饰器函数里返回 `f'今天是 {date.today().isoformat()}'`。"
+    },
+    {
+      "change": "让动态指令只在当前这次请求生效、不写进永久聊天历史",
+      "how": "把 `@agent.system_prompt` 换成 `@agent.instructions`（PydanticAI 推荐的新写法，多 Agent 续聊时更干净）。"
     }
   ],
-  "limits": "动态 system prompt 会进入消息历史；多 Agent 续聊时需理解与 instructions 的差异。",
+  "limits": "`@agent.system_prompt` 生成的内容会被保存进 `all_messages()` 对话历史里；如果同一段对话跨天继续或切换给另一个 Agent，旧的动态日期仍会留在历史记录中，此时更适合用 `@agent.instructions`。",
   "refs": [
     "agents",
     "dependencies"

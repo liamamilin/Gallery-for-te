@@ -3,10 +3,10 @@
   "domain": "spatial",
   "group": "join",
   "level": "standard",
-  "title": "sjoin 相交连接点与面",
-  "goal": "点落入多边形后带上面属性。",
+  "title": "用 sjoin 空间连接判断点落在哪个区域并带回区域属性",
+  "goal": "将位于 (0.5, 0.5) 的点与覆盖 [0,1]×[0,1] 的区域 'A' 做相交空间连接，让点记录自动拿到所属区域的 zone 属性。",
   "result": {
-    "summary": "命中属性。",
+    "summary": "空间连接命中区域 'A'，点表成功带回 out.iloc[0]['zone'] == 'A'。",
     "sample": "zone=A"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/spatial_join_intersects.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "sjoin",
-      "text": "基于空间谓词连接。"
-    }
+    "gpd.sjoin(pts, polys, predicate='intersects') 是地理数据分析里最常用的关联操作：不靠公共 ID 字段，而是直接根据空间位置（点是否与面相交/落入面内）把两张表拼起来。",
+    "典型应用包括“根据外卖订单经纬度反查所属商圈/配送站”、“判断门店落入哪个行政区”。",
+    "断言命中 zone == 'A'，证明点要素已精准继承了所属多边形的业务字段。"
   ],
   "modify": [
-    {
-      "change": "within",
-      "how": "predicate='within'。"
-    }
+    "把 how='inner'（默认）改成 how='left'，保留那些没落进任何已知区域的离群点（其 zone 会显示为 NaN 方便排查）。",
+    "把 predicate='intersects' 换成 'within'（严格在内部）或改用 gpd.sjoin_nearest(pts, pois) 查找每个点最近的设施。"
   ],
-  "limits": "大数据需空间索引。",
+  "limits": "参与 sjoin 的两张表必须 CRS 一致；GeoPandas 内部会自动借助 R-tree 空间索引加速，但如果一个点同时落在多个重叠多边形里，该点会被复制成多行。",
   "refs": [
     "gpd"
   ],

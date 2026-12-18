@@ -2,10 +2,10 @@
   "id": "analyze-email-phone",
   "domain": "builtin",
   "group": "contact",
-  "title": "检测 EMAIL 与 PHONE",
-  "goal": "analyze 限定 EMAIL_ADDRESS/PHONE_NUMBER。",
+  "title": "开箱自动检测文本里的邮箱地址和电话号码",
+  "goal": "调用 analyzer.analyze(text=..., language='en')，自动从自然语言句子中定位出 EMAIL_ADDRESS 和 PHONE_NUMBER 隐私实体。",
   "result": {
-    "summary": "两类均出现。",
+    "summary": "准确检出了文本中的邮箱地址与电话号码实体，并返回了对应字符位置与置信分。",
     "sample": "[...]\nPASS"
   },
   "packages": [
@@ -15,18 +15,15 @@
   "run": "python examples/analyze_email_phone.py",
   "input": "英文示例。",
   "explain": [
-    {
-      "target": "entities",
-      "text": "限制实体类型可提速。"
-    }
+    "把用户工单、客服聊天记录或日志喂给大模型（LLM）训练或推理之前，必须先做一层 PII（个人可识别信息）隐私扫描和脱敏。",
+    "Presidio 内置了邮箱、电话、信用卡号、IP 地址、身份证/SSN 等几十种常见隐私识别器，综合了正则匹配、校验和验证（如信用卡 Luhn 算法）与上下文关键词加权。",
+    "传 entities=['EMAIL_ADDRESS', 'PHONE_NUMBER'] 还可以只运行你关心的那几个识别器，减少误报并加快扫描速度。"
   ],
   "modify": [
-    {
-      "change": "加 IP",
-      "how": "entities 加 IP_ADDRESS。"
-    }
+    "检测完后把结果直接交给配套库 presidio-anonymizer 的 AnonymizerEngine().anonymize(text, results)，就能一键把真实邮箱替换成 <EMAIL_ADDRESS> 或星号脱敏。",
+    "处理中文手机号（11 位 1 开头）或中国身份证号时，补充一个针对中国号段的 PatternRecognizer 注册进去，准确率非常高。"
   ],
-  "limits": "电话格式依赖上下文。",
+  "limits": "内置电话识别器主要按国际/欧美格式调优，且跨语言准确率依赖所加载的语言模型与自定义规则；上线前务必用自己业务的真实语料测一遍误报和漏报。",
   "refs": [
     "presidio-docs",
     "presidio-analyzer"

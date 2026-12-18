@@ -3,10 +3,10 @@
   "domain": "routes",
   "group": "hello",
   "level": "basic",
-  "title": "定义最小 GET 返回 JSON 问候",
-  "goal": "用 FastAPI 声明 / 与 /health，并用 TestClient 拿到 JSON。",
+  "title": "搭一个最简单的网页接口：访问地址就返回欢迎语与服务状态",
+  "goal": "当你想把 Python 程序变成别人（网页、App 或脚本）能直接访问的小服务时，第一步就是给它挂上“访问地址”。本案例用 FastAPI 建了首页 `/` 和健康检查 `/health` 两个接口，并用内置测试器直接验证它们能返回结构化数据（JSON，前后端通用的键值对格式）。",
   "result": {
-    "summary": "两个 GET 均 200，返回 message / status 字段。",
+    "summary": "两个地址都返回状态码 200（表示请求成功），分别拿到包含欢迎语 message 和运行状态 status 的结构化数据。",
     "sample": "GET /      : 200 {'message': 'hello, fastapi'}\nGET /health: 200 {'status': 'ok'}"
   },
   "setup": {
@@ -25,28 +25,28 @@
   "explain": [
     {
       "target": "FastAPI()",
-      "text": "创建应用实例，路由挂在该对象上。"
+      "text": "创建一个后端服务总管（应用实例），后面所有对外开放的网址入口都要登记在它名下。"
     },
     {
-      "target": "@app.get",
-      "text": "注册 HTTP GET；返回 dict 时自动成 JSON。"
+      "target": "@app.get(...)",
+      "text": "把一个普通 Python 函数绑到某个网址的“读取请求（GET）”上；函数直接返回 Python 字典，框架会自动把它转成前后端通用的 JSON 格式。"
     },
     {
-      "target": "TestClient",
-      "text": "进程内调用 ASGI，不必占端口。"
+      "target": "TestClient(app)",
+      "text": "一个内置的“迷你测试浏览器”——不用真的启动服务器占端口，在当前脚本里就能直接模拟访问并核对返回结果。"
     }
   ],
   "modify": [
     {
-      "change": "改问候文案",
-      "how": "修改 root() 返回的 message。"
+      "change": "改成你的服务欢迎语",
+      "how": "修改 root() 返回的 message 字段，比如写上你的项目名与用途说明。"
     },
     {
-      "change": "加 /version",
-      "how": "再写一个 @app.get('/version')。"
+      "change": "新增一个版本查询接口",
+      "how": "照着再写一个 @app.get('/version') 返回 {'version': '1.0.0'}，方便上线后确认跑的是哪个版本。"
     }
   ],
-  "limits": "TestClient 不覆盖真实网络栈与多进程部署差异。",
+  "limits": "TestClient 只在当前 Python 进程内模拟请求，适合本地自测；真正对外提供服务时，需要用 uvicorn 启动监听端口。",
   "refs": [
     "tutorial-first-steps",
     "testing",

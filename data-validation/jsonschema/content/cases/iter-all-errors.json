@@ -3,44 +3,67 @@
   "domain": "validate-data",
   "group": "errors",
   "level": "basic",
-  "title": "iter_errors：一次扫出全部校验失败",
-  "goal": "用 Draft202012Validator.iter_errors 收集一份脏数据上的全部错误，而不是停在第一个。",
+  "title": "用 iter_errors() 一次扫出整份数据的全部错误，不用修一个再报一个",
+  "goal": "用户填完一张 10 个字段的表单点提交，如果后端每次只报第 1 个错，用户得提交 4 次才能改完，体验极差！用 `validator.iter_errors(data)` 一次把所有违规项全扫出来打包返回，效率瞬间翻倍。",
   "result": {
-    "summary": "空 name、负 age、过短 email、多余 extra 共 4 个错误；关键字含 minLength / minimum / additionalProperties。",
+    "summary": "对同时存在空 `name`、负 `age`、过短 `email`、多余 `extra` 的脏数据一次扫出全部 4 条错误，关键字涵盖 `minLength`、`minimum`、`additionalProperties`。",
     "sample": "共 4 个错误：\n  [(root)] additionalProperties: ...\n  [age] minimum: ...\n  [email] minLength: ...\n  [name] minLength: ...\n涉及关键字: ['additionalProperties', 'minLength', 'minimum']\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install jsonschema==4.26.0"],
+    "install": [
+      "pip install jsonschema==4.26.0"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["jsonschema"],
+  "packages": [
+    "jsonschema"
+  ],
   "run": "python examples/iter_all_errors.py",
   "input": "无；坏实例写在脚本内。",
   "explain": [
     {
-      "target": "iter_errors(instance)",
-      "text": "返回迭代器；适合表单一次性标红所有字段。validate() 等价于取第一个错误并 raise。"
+      "target": "validator.iter_errors(data) 返回错误迭代器",
+      "text": "与 `validate()` 逢错即停不同，`iter_errors()` 会把整棵 JSON 树走完，把每一处不合规都作为独立的 `ValidationError` 对象逐条产出。"
     },
     {
-      "target": "absolute_path",
-      "text": "用 '.'.join(map(str, err.absolute_path)) 得到可读字段路径；根级错误路径为空。"
+      "target": "对结果排序保证报错顺序稳定",
+      "text": "按 `(list(e.absolute_path), e.validator)` 排序后，每次返回的报错顺序完全确定，写自动化测试或给前端展示时不会忽前忽后。"
+    },
+    {
+      "target": "无错时迭代器为空",
+      "text": "`errors = list(v.iter_errors(data))` 为空列表就代表校验 100% 通过，非常适合接口层的统一参数校验中间件。"
     }
   ],
   "modify": [
     {
-      "change": "按路径排序输出",
-      "how": "已在示例中 sorted(..., key=lambda e: list(e.absolute_path))；可改成按 validator 分组。"
+      "change": "把所有错误拼成前端表单可直接标红的 `{字段路径: 错误原因}` 列表",
+      "how": "收集 `[{'field': '.'.join(map(str, e.absolute_path)) or 'root', 'rule': e.validator, 'msg': e.message} for e in v.iter_errors(data)]`。"
+    },
+    {
+      "change": "把收集到的全部错误一次性喂回大模型让它一轮改完",
+      "how": "用 `'\\n'.join(f'- {e.json_path}: {e.message}' for e in errors)` 拼成清单塞进下一轮纠错提示词，省掉多轮重试的 Token 费。"
     }
   ],
-  "limits": "某些 anyOf/oneOf 会产出多条相关错误，展示前可能需要去重或按 schema_path 折叠。",
-  "refs": ["jsonschema-errors", "jsonschema-validate"],
-  "tags": ["iter_errors", "ValidationError", "全部错误"],
+  "limits": "当 Schema 中包含 `anyOf` 或 `oneOf` 联合分支时，单个字段失败可能会产出多条连带错误，给终端用户展示前建议按 `schema_path` 折叠或去重。",
+  "refs": [
+    "jsonschema-errors",
+    "jsonschema-validate"
+  ],
+  "tags": [
+    "iter_errors",
+    "ValidationError",
+    "全部错误"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["error-path-details", "common-validation-failures", "validate-dict-basic"]
+  "related": [
+    "error-path-details",
+    "common-validation-failures",
+    "validate-dict-basic"
+  ]
 }

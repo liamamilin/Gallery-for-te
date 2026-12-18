@@ -1,81 +1,81 @@
 {
   "generated": true,
   "title": "jinja2 Gallery",
-  "description": "jinja2：模板渲染，Environment / Loader / filter / macro / 继承。",
+  "description": "Jinja2：HTML/文本模板渲染。",
   "taxonomy": [
     {
       "id": "render",
-      "name": "渲染入口",
-      "description": "Template 字符串与 Environment + FileSystemLoader。",
+      "name": "渲染入口：字符串模板与磁盘目录加载",
+      "description": "用 Template 快速渲染内联字符串，或用 Environment + FileSystemLoader 从模板文件夹规范加载网页文件。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "string",
-          "字符串模板"
+          "渲染内联字符串模板"
         ],
         [
           "loader",
-          "文件系统加载"
+          "从磁盘目录加载模板"
         ]
       ]
     },
     {
       "id": "control",
-      "name": "控制流与循环",
-      "description": "if / for / loop 与内置 tests。",
+      "name": "条件分支、过滤器管道与带序号循环",
+      "description": "在模板里使用 if + 内置测试（defined/even）、链式过滤器（upper/join/default）和 for 循环自动编号（loop.index）。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "branch",
-          "条件"
+          "条件分支与过滤管道"
         ],
         [
           "loop",
-          "循环"
+          "for 循环与行号索引"
         ]
       ]
     },
     {
       "id": "compose",
-      "name": "组合与复用",
-      "description": "macro、extends/block、include。",
+      "name": "模板复用：宏、父子继承与局部包含",
+      "description": "用 macro 封装可复用组件、用 extends/block 统一全站骨架并局部覆写，以及用 include 拼装页眉页脚片段。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "macro",
-          "宏"
+          "macro 可复用片段"
         ],
         [
           "inherit",
-          "继承"
+          "extends/block 模板继承"
         ],
         [
           "include",
-          "包含"
+          "include 嵌入局部片段"
         ]
       ]
     },
     {
       "id": "safety",
-      "name": "安全与严格模式",
-      "description": "autoescape、StrictUndefined、自定义 filter、tojson。",
+      "name": "防 XSS 转义、严格变量检查与自定义扩展",
+      "description": "开启 autoescape 防止脚本注入、用 StrictUndefined 拦截拼错的变量名，以及注册自定义 filter 和用 tojson 安全输出数据。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "escape",
-          "转义"
+          "自动 HTML 转义防注入"
         ],
         [
           "strict",
-          "未定义"
+          "StrictUndefined 严格报错"
         ],
         [
           "extend",
-          "扩展"
+          "自定义 filter 与 tojson"
         ]
       ]
     }
@@ -105,10 +105,10 @@
       "domain": "safety",
       "group": "escape",
       "level": "intermediate",
-      "title": "autoescape：转义脚本标签",
-      "goal": "开启 autoescape 后危险 HTML 被转义；Markup 可标记安全。",
+      "title": "开启 autoescape 自动转义危险脚本标签，防御 XSS 注入",
+      "goal": "配置开启自动转义的 Environment，向模板传入恶意负载 '<script>x</script>'，验证尖括号被安全转义成 HTML 实体。",
       "result": {
-        "summary": "尖括号被转义为实体。",
+        "summary": "恶意脚本被自动转义为 '&lt;script&gt;x&lt;/script&gt;'，浏览器只会当纯文本显示而不执行。",
         "sample": "&lt;script&gt;x&lt;/script&gt;\nPASS"
       },
       "setup": {
@@ -125,18 +125,15 @@
       "run": "python examples/autoescape_html.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "autoescape=True",
-          "text": "对 HTML 上下文自动转义。"
-        }
+        "select_autoescape(enabled_extensions=('html',), default_for_string=True) 同时为 .html 文件和 env.from_string(...) 字符串模板开启了自动转义。",
+        "当用户输入 '<script>x</script>' 被渲染进页面时，Jinja2 自动把 < 和 > 替换成 &lt; 和 &gt;，从源头阻断跨站脚本（XSS）攻击。",
+        "只有经过严格后端清洗、确认绝对可信的富文本片段，才应使用 markupsafe.Markup(...) 标记放行。"
       ],
       "modify": [
-        {
-          "change": "信任片段",
-          "how": "用 Markup('<b>ok</b>') 或 |safe（需确信可信）。"
-        }
+        "把 select_autoescape 扩展到 ('html', 'htm', 'xml', 'svg')，覆盖所有可能被浏览器解析执行脚本的格式。",
+        "在代码审查中把模板里的 |safe 过滤器列为高危审计点，绝不对未经清洗的用户输入加 |safe。"
       ],
-      "limits": "关闭 autoescape 或滥用 |safe 会导致 XSS；默认应对不可信输入开启。",
+      "limits": "如果在渲染不可信用户输入时误关了 autoescape 或滥用 |safe，会直接引入高危 XSS 漏洞；同时注意 autoescape 保护的是 HTML 文本节点，放进 <script> 或 HTML 属性时还需额外注意上下文。",
       "refs": [
         "jinja2-api"
       ],
@@ -160,10 +157,10 @@
       "domain": "safety",
       "group": "extend",
       "level": "intermediate",
-      "title": "自定义 filter：把 slug 规范化",
-      "goal": "注册 env.filters['slug'] 并在模板中调用。",
+      "title": "注册自定义过滤器（env.filters），一键把标题转成 URL slug",
+      "goal": "编写正则清洗函数 slug，注册到 env.filters['slug'] 后在模板里用 {{ title|slug }} 把 'Hello World!' 转成 'hello-world'。",
       "result": {
-        "summary": "自定义 filter 输出小写连字符 slug。",
+        "summary": "自定义过滤器准确将 'Hello World!' 规范化为 'hello-world'。",
         "sample": "hello-world\nPASS"
       },
       "setup": {
@@ -180,18 +177,15 @@
       "run": "python examples/custom_filter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "env.filters",
-          "text": "把 Python 可调用对象挂到模板 filter 名。"
-        }
+        "当内置过滤器满足不了业务格式化需求（如金额千分位、中文日期、脱敏手机号、URL slug）时，只需把普通 Python 函数挂到 env.filters['slug'] = slug 就能在全站模板里像内置过滤器一样用 |slug 调用。",
+        "示例里的 slug 函数用正则把连续非字母数字字符替换成连字符并去掉首尾横杠，同时转小写。",
+        "断言输出等于 'hello-world'，展示逻辑干净且可独立单测。"
       ],
       "modify": [
-        {
-          "change": "多参数",
-          "how": "filter 接受第二参数，模板写 |slug('_')。"
-        }
+        "注册一个接收额外参数的自定义过滤器（如 def currency(val, symbol='¥'): return f'{symbol}{val:,.2f}'），在模板里写成 {{ price|currency('$') }}。",
+        "同理，可以通过 env.tests['...'] 注册自定义 is 判断测试，或通过 env.globals['...'] 注入全局辅助函数。"
       ],
-      "limits": "filter 应纯函数；避免在 filter 内发网络请求。",
+      "limits": "自定义 filter 应当保持无副作用纯函数，切忌在 filter 内部发起网络请求或查数据库，否则模板渲染会变得难以预测且极易拖慢页面。",
       "refs": [
         "jinja2-api"
       ],
@@ -215,10 +209,10 @@
       "domain": "render",
       "group": "loader",
       "level": "basic",
-      "title": "Environment + FileSystemLoader：加载磁盘模板",
-      "goal": "从 fixtures/templates 加载 hello.html 并渲染。",
+      "title": "用 Environment + FileSystemLoader 从模板目录加载并渲染文件",
+      "goal": "配置指向 fixtures/templates 目录的 FileSystemLoader，加载 hello.html 并传入 name='Linus' 渲染。",
       "result": {
-        "summary": "FileSystemLoader 找到模板并渲染。",
+        "summary": "成功从磁盘找到 hello.html 并渲染出 'Hello, Linus!'。",
         "sample": "Hello, Linus!\nPASS"
       },
       "setup": {
@@ -237,22 +231,15 @@
       "run": "python examples/environment_filesystem_loader.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "FileSystemLoader",
-          "text": "按目录搜索模板文件名。"
-        },
-        {
-          "target": "get_template",
-          "text": "返回可 render 的 Template 对象。"
-        }
+        "Environment(loader=FileSystemLoader(str(TPL))) 是生产级 Jinja2 的标准入口：集中管理模板目录、转义策略、自定义过滤器和模板编译缓存。",
+        "调用 env.get_template('hello.html') 会自动按 TPL 根目录查找文件并把编译后的字节码缓存在内存里，后续重复渲染极快。",
+        "使用 Path(__file__).resolve().parents[1] 定位模板目录，保证从任意工作目录启动脚本都能准确找到模板。"
       ],
       "modify": [
-        {
-          "change": "多目录",
-          "how": "FileSystemLoader([dir_a, dir_b])。"
-        }
+        "渲染网页时把 autoescape=False 改为 autoescape=select_autoescape(['html', 'xml'])，保护所有 .html 模板免受 XSS 攻击。",
+        "如果模板打包在 Python 发行包内部，改用 PackageLoader('mypkg', 'templates') 替代硬编码磁盘路径。"
       ],
-      "limits": "相对路径相对于 loader 搜索根，不是当前工作目录随意拼接。",
+      "limits": "get_template 里的路径始终相对于 FileSystemLoader 指定的根目录，不能用 '../' 越出根目录之外读取任意系统文件（安全沙箱限制）。",
       "refs": [
         "jinja2-api"
       ],
@@ -277,10 +264,10 @@
       "domain": "compose",
       "group": "inherit",
       "level": "intermediate",
-      "title": "extends / block：子模板覆盖标题",
-      "goal": "base.html + page.html 继承，覆盖 block title/content。",
+      "title": "用 extends 与 block 实现父子模板继承与局部覆写",
+      "goal": "通过 FileSystemLoader 渲染继承自 base.html 的子模板 page.html，验证子模板成功覆盖了父模板的标题与正文区块。",
       "result": {
-        "summary": "子模板 block 覆盖父模板占位。",
+        "summary": "渲染后的完整 HTML 同时包含子模板覆盖的 '仪表盘' 标题和 '欢迎' 正文。",
         "sample": "TITLE:仪表盘 BODY:欢迎\nPASS"
       },
       "setup": {
@@ -300,22 +287,15 @@
       "run": "python examples/extends_block.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "extends",
-          "text": "声明父模板。"
-        },
-        {
-          "target": "block",
-          "text": "可被子模板覆盖的命名区域。"
-        }
+        "网站所有页面往往共用相同的头部导航、CSS 引入和页脚骨架：把公共框架写在 base.html 并留出 {% block title %}{% endblock %}、{% block content %}{% endblock %} 槽位。",
+        "子页面 page.html 只需在第一行写 {% extends 'base.html' %}，然后只填充自己关心的几个 block 即可，彻底告别每个页面复制整套 HTML 头尾。",
+        "验证渲染结果准确包含了子模板定义的标题与欢迎语。"
       ],
       "modify": [
-        {
-          "change": "super()",
-          "how": "在子 block 中调用 {{ super() }} 保留父内容。"
-        }
+        "如果在子模板的 block 里想“保留父模板原有内容并追加新内容”（比如在公共 CSS 后面追加本页专属 CSS），在 block 内部调用 {{ super() }} 即可。",
+        "支持多层继承（base.html → admin_base.html → user_list.html），逐层细化页面布局。"
       ],
-      "limits": "子模板只能有 extends 与 block，顶层勿再写裸文本。",
+      "limits": "使用 {% extends %} 的子模板中，extends 必须是第一个标签，且所有要输出的内容都必须写在某个 {% block %} 内部，写在 block 外面的裸文本会被静默忽略。",
       "refs": [
         "jinja2-templates"
       ],
@@ -340,10 +320,10 @@
       "domain": "control",
       "group": "branch",
       "level": "basic",
-      "title": "filters：upper / join / default 管道",
-      "goal": "对列表与缺失值使用内置 filter，断言拼接结果。",
+      "title": "用竖线管道串联多个内置过滤器（map / upper / join / default）",
+      "goal": "在模板里用 {{ items|map('upper')|join('|') }} 把列表全转大写并用竖线拼接，同时用 default('fallback') 为缺失变量提供兜底。",
       "result": {
-        "summary": "过滤器链式处理后输出固定字符串。",
+        "summary": "渲染输出精确等于 'A|B|C / fallback'。",
         "sample": "A|B|C / fallback\nPASS"
       },
       "setup": {
@@ -360,18 +340,15 @@
       "run": "python examples/filters_pipeline.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "|",
-          "text": "filter 管道：左值传入右 filter。"
-        }
+        "Jinja2 的过滤器（Filter）用竖线 | 像 Linux 管道一样从左到右接力加工数据：先用 map('upper') 把列表每一项转大写，再用 join('|') 拼成字符串。",
+        "missing|default('fallback') 在变量未传入（Undefined）时优雅回退成默认值 'fallback'，避免页面出现难看的空白。",
+        "把展示层格式转换留在模板管道里，可以让后端 Python 代码只管传递干净的原始数据。"
       ],
       "modify": [
-        {
-          "change": "自定义分隔",
-          "how": "join(',') 改为 join(' / ')。"
-        }
+        "如果变量已传入但值为空字符串 '' 或 None 也想触发默认值，加上第二个参数 default('fallback', true)。",
+        "常用内置过滤器还有 |length（长度）、|round(2)（保留两位小数）、|truncate(80)（截断长摘要）和 |sort。"
       ],
-      "limits": "filter 名称拼写错误会在渲染期抛 TemplateAssertionError/UndefinedError。",
+      "limits": "如果把过滤器名字拼错了，错误不会在写模板时立即暴露，而是在编译/渲染期抛出 TemplateAssertionError；模板逻辑应保持简单，复杂聚合仍在 Python 侧算好。",
       "refs": [
         "jinja2-templates"
       ],
@@ -398,10 +375,10 @@
       "domain": "compose",
       "group": "include",
       "level": "basic",
-      "title": "include：嵌入页眉片段",
-      "goal": "主模板 include header.html，断言合并输出。",
+      "title": "用 {% include %} 把独立页眉片段拼进主模板",
+      "goal": "渲染包含 {% include 'header.html' %} 的 main.html，传入 site 和 body 变量，验证公共片段与主正文无缝合并。",
       "result": {
-        "summary": "include 把片段拼进主模板。",
+        "summary": "准确渲染合并结果 'HEADER:站点 BODY:正文'。",
         "sample": "HEADER:站点 BODY:正文\nPASS"
       },
       "setup": {
@@ -421,18 +398,15 @@
       "run": "python examples/include_partial.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "include",
-          "text": "在当前位置嵌入另一模板的渲染结果。"
-        }
+        "与“父子继承骨架”不同，{% include 'header.html' %} 是“横向积木拼接”：把页眉、侧边栏、分页条或版权声明拆成独立小文件，在需要的地方直接嵌入。",
+        "被 include 的子片段默认自动共享当前模板的全部变量上下文，因此 header.html 可以直接读到主模板传入的 site='站点'。",
+        "断言拼装后的完整输出严格匹配预期。"
       ],
       "modify": [
-        {
-          "change": "可选包含",
-          "how": "include 'x.html' ignore missing。"
-        }
+        "如果某个可选挂件片段可能不存在，写成 {% include 'banner.html' ignore missing %} 防止报错。",
+        "如果希望被包含的纯静态片段不读取当前上下文变量（隔离防污染），写成 {% include 'footer.html' without context %}。"
       ],
-      "limits": "include 默认共享上下文；with context / without context 可改。",
+      "limits": "include 过多且互相深度嵌套会让变量来源变得难以追踪；需要明确参数契约的复用组件应优先改用 macro。",
       "refs": [
         "jinja2-templates"
       ],
@@ -456,10 +430,10 @@
       "domain": "control",
       "group": "loop",
       "level": "basic",
-      "title": "for / loop：带索引的列表渲染",
-      "goal": "用 for 与 loop.index 输出编号行。",
+      "title": "用 {% for %} 和 loop.index 渲染带自动序号的列表",
+      "goal": "遍历列表 ['alpha', 'beta']，利用内置循环变量 loop.index 输出从 1 开始编号的多行文本。",
       "result": {
-        "summary": "循环输出带序号的条目。",
+        "summary": "准确输出两行 ['1:alpha', '2:beta']。",
         "sample": "1:alpha\n2:beta\nPASS"
       },
       "setup": {
@@ -476,18 +450,15 @@
       "run": "python examples/loop_for.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "loop.index",
-          "text": "1-based 循环计数。"
-        }
+        "在 {% for x in items %} 循环体内，Jinja2 会自动注入一个功能丰富的 loop 对象：loop.index 是从 1 开始的自然序号（loop.index0 从 0 开始），不用在 Python 里手动 enumerate。",
+        "同时还提供 loop.first、loop.last、loop.length 等实用属性，方便给最后一项去掉分隔逗号或高亮第一项。",
+        "断言按行拆分后严格等于 ['1:alpha', '2:beta']。"
       ],
       "modify": [
-        {
-          "change": "倒序",
-          "how": "用 loop.revindex 或 items|reverse。"
-        }
+        "在 {% for x in items %} ... {% else %}暂无数据{% endfor %} 里加上 {% else %} 分支，当列表为空时自动显示友好空状态提示。",
+        "在循环标签里加上横杠 {% for x in items -%} 控制消除模板换行带来的多余空白行。"
       ],
-      "limits": "模板内不宜写重逻辑；复杂过滤应在 Python 侧完成。",
+      "limits": "不要在模板循环里塞进复杂嵌套计算或数据库查询，排序、去重和分组应优先在 Python 视图层准备好再传给模板。",
       "refs": [
         "jinja2-templates"
       ],
@@ -511,10 +482,10 @@
       "domain": "compose",
       "group": "macro",
       "level": "basic",
-      "title": "macro：可复用按钮片段",
-      "goal": "定义 macro 并 call，断言 HTML 片段。",
+      "title": "用 {% macro %} 封装可复用的 HTML 按钮组件片段",
+      "goal": "在模板里定义一个接收 label 和 cls 参数的 btn 宏，调用 btn('保存', 'primary') 渲染出带样式类的按钮 HTML。",
       "result": {
-        "summary": "宏展开为带 class 的按钮。",
+        "summary": "宏成功展开为 '<button class=\"primary\">保存</button>'。",
         "sample": "<button class=\"primary\">保存</button>\nPASS"
       },
       "setup": {
@@ -531,18 +502,15 @@
       "run": "python examples/macro_call.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "macro",
-          "text": "模板内可复用的函数式片段。"
-        }
+        "Jinja2 的 macro 相当于“模板里的函数”：把页面上反复出现的按钮、表单输入框、状态徽章封装成一次定义的 macro，全站多处传参复用，改样式只需改一处。",
+        "通过 {{ btn('保存', 'primary') }} 调用宏并传入展示文案与 CSS 类名，大幅减少重复复制粘贴 HTML。",
+        "断言渲染结果与预期按钮标签完全一致。"
       ],
       "modify": [
-        {
-          "change": "默认参数",
-          "how": "macro btn(label, cls='ghost')。"
-        }
+        "把常用宏单独放进 macros.html 文件，在任意页面顶部用 {% from 'macros.html' import btn %} 导入复用。",
+        "给宏参数设默认值（如 {% macro btn(label, cls='secondary') %}），让大多数调用更精简。"
       ],
-      "limits": "macro 默认参数在定义时求值语义需注意；优先传显式参数。",
+      "limits": "跨模板导入 macro 时默认不携带当前页面上下文变量（需要显式传参或加 with context），优先通过显式参数传递数据最清晰可靠。",
       "refs": [
         "jinja2-templates"
       ],
@@ -566,10 +534,10 @@
       "domain": "safety",
       "group": "strict",
       "level": "intermediate",
-      "title": "StrictUndefined：缺失变量立即报错",
-      "goal": "使用 StrictUndefined，访问未传入变量时捕获异常。",
+      "title": "启用 StrictUndefined 让模板里漏传或拼错的变量立即报错",
+      "goal": "配置 Environment(undefined=StrictUndefined)，验证已传入变量正常渲染，而访问未传入变量 missing 时立刻抛出 UndefinedError。",
       "result": {
-        "summary": "未定义变量触发异常，已定义变量正常。",
+        "summary": "正常变量输出 'ok'，缺失变量立即触发 UndefinedError 而不会静默变空。",
         "sample": "ok raised\nPASS"
       },
       "setup": {
@@ -586,18 +554,15 @@
       "run": "python examples/strict_undefined.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "StrictUndefined",
-          "text": "把未定义变量当作错误而非空串。"
-        }
+        "Jinja2 默认遇到未定义变量时会悄悄渲染成空字符串——这在生成配置文件、SQL、邮件或自动化 Prompt 时非常危险，变量名拼错一个字母都可能毫无察觉地发出去。",
+        "只需在创建环境时传 undefined=StrictUndefined，任何未传入的变量都会第一时间抛出明确的 UndefinedError，把拼写错误和漏传字段扼杀在测试阶段。",
+        "脚本同时测了正常变量和缺失变量两条路径，确认严格模式精准生效。"
       ],
       "modify": [
-        {
-          "change": "调试",
-          "how": "对比默认 Undefined 的静默行为。"
-        }
+        "在开启 StrictUndefined 后，确实允许为空的可选变量在模板里显式写成 {{ subtitle|default('') }} 或先用 {% if subtitle is defined %} 判断。",
+        "如果想在调试阶段把缺失变量标红打印而不崩溃，可尝试 DebugUndefined 或 ChainableUndefined。"
       ],
-      "limits": "生产模板若依赖可选变量，需在模板用 default 或 if defined。",
+      "limits": "开启严格模式后，所有历史模板里依赖“未传即当 False/空串”的隐式写法都需要补上 default 或 is defined 判断。",
       "refs": [
         "jinja2-api"
       ],
@@ -620,10 +585,10 @@
       "domain": "render",
       "group": "string",
       "level": "basic",
-      "title": "Template：从字符串渲染问候",
-      "goal": "用 jinja2.Template 渲染含变量的字符串，断言输出文本。",
+      "title": "用 jinja2.Template 快速渲染带变量的问候字符串",
+      "goal": "直接把含占位符 '你好，{{ name }}' 的字符串交给 Template，传入 name='Ada' 渲染出最终文本。",
       "result": {
-        "summary": "渲染得到固定问候语。",
+        "summary": "成功渲染出 '你好，Ada'，零配置完成最小模板替换。",
         "sample": "你好，Ada\nPASS"
       },
       "setup": {
@@ -640,18 +605,15 @@
       "run": "python examples/template_from_string.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Template.render",
-          "text": "把模板中的 {{ name }} 替换为传入上下文。"
-        }
+        "jinja2.Template('你好，{{ name }}') 是最轻量的上手方式，双花括号 {{ ... }} 会在调用 .render(name='Ada') 时被替换成对应变量值。",
+        "相比 Python 原生 f-string，模板字符串可以存进数据库、配置文件或由运营人员编辑，运行时再安全注入数据。",
+        "断言输出严格等于 '你好，Ada'。"
       ],
       "modify": [
-        {
-          "change": "多变量",
-          "how": "模板加 {{ title }}，render 时一并传入。"
-        }
+        "把整段邮件正文、Prompt 提示词或通知文案做成模板，通过 tpl.render(**context_dict) 批量填充生成。",
+        "如果模板需要渲染 HTML 给浏览器查看，务必改用带 autoescape 的 Environment，不要裸用默认不转义的 Template。"
       ],
-      "limits": "字符串模板无法 include 磁盘文件；复杂项目改用 Environment。",
+      "limits": "裸 Template() 默认不开启 HTML 自动转义，也不支持 {% extends %} 或 {% include %} 引用磁盘上的其他模板文件；正式项目应统一使用 Environment。",
       "refs": [
         "jinja2-docs"
       ],
@@ -675,10 +637,10 @@
       "domain": "control",
       "group": "branch",
       "level": "basic",
-      "title": "tests + if：defined / even 分支",
-      "goal": "用 is defined / is even 控制输出分支。",
+      "title": "在 {% if %} 条件里使用 is defined 和 is even 内置测试",
+      "goal": "利用 Jinja2 的 tests 语法判断变量 status 是否已定义、数字 n 是否为偶数，按结果输出对应分支文案。",
       "result": {
-        "summary": "按 tests 结果选择分支文本。",
+        "summary": "传入 status='ok' 与 n=2 时准确输出 'ready even'。",
         "sample": "ready even\nPASS"
       },
       "setup": {
@@ -695,18 +657,15 @@
       "run": "python examples/tests_if.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "is defined",
-          "text": "检查变量是否已传入且非 Undefined。"
-        }
+        "Jinja2 把返回布尔值的条件判断专门叫作 Tests，用自然英语语法 is 连接（如 status is defined、n is even、x is none、seq is iterable），读起来非常直观。",
+        "借助 {% if status is defined %} 可以安全区分“根本没传该字段”和“传了空值/False”。",
+        "断言输出为 'ready even'，验证两段独立条件分支均按预期命中。"
       ],
       "modify": [
-        {
-          "change": "奇数",
-          "how": "把 n 改为 3，期望输出 odd。"
-        }
+        "使用 is odd、is divisibleby(3) 或 is in(['admin', 'owner']) 处理更丰富的展示条件（例如表格隔行变色）。",
+        "用 is not defined / is not none 做否定判断，比写 not (x is none) 更符合 Jinja2 惯用风格。"
       ],
-      "limits": "StrictUndefined 下未定义变量在求值时即失败，未必走到 else。",
+      "limits": "在启用了 StrictUndefined 的环境下，对未定义变量直接做普通比较（如 {% if missing == 'a' %}）会立即抛错，必须先用 is defined 守护。",
       "refs": [
         "jinja2-templates"
       ],
@@ -733,10 +692,10 @@
       "domain": "safety",
       "group": "extend",
       "level": "basic",
-      "title": "tojson：把 dict 安全嵌入脚本",
-      "goal": "用 |tojson 输出 JSON，断言可被 json.loads。",
+      "title": "用 |tojson 过滤器把 Python 字典安全序列化成 JSON 文本",
+      "goal": "在模板里通过 {{ data|tojson }} 将 {'n': 1, 'ok': True} 渲染为合法 JSON 字符串，并用 json.loads 还原验证。",
       "result": {
-        "summary": "tojson 产出合法 JSON 文本。",
+        "summary": "成功输出合法 JSON 字符串，json.loads 解析回与原字典完全一致的对象。",
         "sample": "{\"n\": 1, \"ok\": true}\nPASS"
       },
       "setup": {
@@ -753,18 +712,15 @@
       "run": "python examples/tojson_filter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "|tojson",
-          "text": "序列化为 JSON，适合嵌入 <script>。"
-        }
+        "如果直接在模板里写 {{ data }}，Python 会输出单引号和首字母大写的 True（{'n': 1, 'ok': True}），前端 JavaScript 根本无法当 JSON 解析。",
+        "内置过滤器 |tojson 会严格输出双引号、小写 true/false 的标准 JSON，还会自动把 </script> 中的尖括号转义成 Unicode 编码（\\u003c），防止嵌入网页 <script> 标签时提前闭合引发脚本注入。",
+        "断言 json.loads(out) == {'n': 1, 'ok': True} 确认输出 100% 合法。"
       ],
       "modify": [
-        {
-          "change": "缩进",
-          "how": "tojson(indent=2)（视版本参数支持）。"
-        }
+        "在网页前端把后端配置传给 JS 时，推荐写进 <script id='cfg' type='application/json'>{{ data|tojson }}</script>，再由前端 JSON.parse 读取，既安全又整洁。",
+        "调试接口模板时可传缩进参数 {{ data|tojson(indent=2) }} 输出易读的多行 JSON。"
       ],
-      "limits": "tojson 关注嵌入安全；仍需配合正确的 HTML/JS 上下文。",
+      "limits": "默认 |tojson 基于标准 json.dumps，遇到 datetime、Decimal 或自定义对象会报错，需提前转成基础类型或配置 env.policies['json.dumps_kwargs']。",
       "refs": [
         "jinja2-templates"
       ],

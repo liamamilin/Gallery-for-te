@@ -3,10 +3,10 @@
   "domain": "lifecycle",
   "group": "reuse",
   "level": "basic",
-  "title": "复用执行器跑两批 map",
-  "goal": "同一 with ThreadPoolExecutor 内连续两批 map。",
+  "title": "复用同一个线程池连续跑两批批量任务",
+  "goal": "在同一个 with ThreadPoolExecutor() 上下文里先后提交两批 map 任务，避免每次批处理都重新创建和销毁线程。",
   "result": {
-    "summary": "batch1/batch2 正确。",
+    "summary": "同一线程池顺利完成两批数据映射，两批结果均保序返回且线程在退出 with 时统一回收。",
     "sample": "[2, 4, 6] [8, 10]\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/executor_reuse.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "with Executor",
-      "text": "退出 with 会 shutdown(wait=True)。"
-    }
+    "创建操作系统线程和销毁线程池都有固定开销；把一个 ThreadPoolExecutor 复用于连续多批任务可以省下这部分重复成本。",
+    "with 语句退出时会自动调用 executor.shutdown(wait=True)，确保所有在途任务收尾后才释放线程资源，防止程序提前退出丢任务。",
+    "每批 executor.map() 都会按输入顺序生成结果，外层套上 list(...) 就能拿到完整列表。"
   ],
   "modify": [
-    {
-      "change": "非阻塞关闭",
-      "how": "shutdown(wait=False, cancel_futures=True)（3.9+）。"
-    }
+    "如果是长期运行的 Web 服务，可以把一个全局共享的 ThreadPoolExecutor 在应用启动时创建、在服务停机钩子里显式 shutdown()。",
+    "把 max_workers 调成适合目标接口并发上限的数字（例如 8 或 16），避免一次性打爆对方服务器的限流阈值。"
   ],
-  "limits": "进程池复用时注意内存与子进程泄漏。",
+  "limits": "执行器一旦调用 shutdown()（或离开 with 块）就不能再提交新任务，否则会抛出 RuntimeError。",
   "refs": [
     "py-cf"
   ],

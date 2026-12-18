@@ -3,10 +3,10 @@
   "domain": "bridge",
   "group": "executor",
   "level": "standard",
-  "title": "run_in_executor：CPU 分词不阻塞事件循环",
-  "goal": "把忙等分词函数丢进默认 ThreadPoolExecutor，同时跑 ticker 证明事件循环仍推进。",
+  "title": "用 run_in_executor 把耗时同步计算挪进后台线程，不卡死主事件循环",
+  "goal": "在异步程序里，一旦调用了一个纯同步的耗时函数（比如本地分词、图片压缩、旧版同步数据库驱动），整个事件循环会被彻底冻住，其他协程连心跳都跑不动。用 `loop.run_in_executor(None, ...)` 可以把它丢给后台线程池去算，主循环继续丝滑运转。",
   "result": {
-    "summary": "返回 token 近似 4，ticker 标记为 True。",
+    "summary": "后台线程执行忙等分词计算返回结果 4，同时主循环里的 `ticker` 协程照常准时推进（`marker['tick'] == True`）。",
     "sample": "token 近似: 4 tick: True\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "loop.run_in_executor",
-      "text": "在线程池跑同步函数并返回 awaitable。CPU 重可用 ProcessPoolExecutor。"
+      "target": "loop.run_in_executor(None, fn, *args)",
+      "text": "第一个参数传 `None` 表示使用 Python 默认的线程池（`ThreadPoolExecutor`）；它会返回一个可 `await` 的对象，把同步阻塞函数无缝变成异步等待。"
+    },
+    {
+      "target": "ticker 协程证明事件循环没有被冻住",
+      "text": "如果在 `async def` 里直接调 `cpu_count_tokens()`，整个循环会卡到算完为止；放进 executor 后，`ticker` 能在 0.01 秒时正常插队执行。"
+    },
+    {
+      "target": "Python 3.9+ 更短的语法糖",
+      "text": "如果不需要自定义线程池，现代代码也可以直接写 `await asyncio.to_thread(cpu_count_tokens, text)`，底层做的就是同一件事。"
     }
   ],
   "modify": [
     {
-      "change": "指定进程池",
-      "how": "传入 concurrent.futures.ProcessPoolExecutor 实例。"
+      "change": "用更简洁的 `asyncio.to_thread` 写法",
+      "how": "把 `loop.run_in_executor(None, cpu_count_tokens, text)` 替换成 `asyncio.to_thread(cpu_count_tokens, text)`，还能直接传关键字参数。"
+    },
+    {
+      "change": "真正榨干多核 CPU（绕开 Python GIL 锁）",
+      "how": "把第一个参数 `None` 换成 `concurrent.futures.ProcessPoolExecutor()`，把纯计算任务丢进多进程池。"
     }
   ],
-  "limits": "默认线程池受 GIL 影响；纯 CPU 更宜进程池（见 concurrent.futures Gallery）。",
+  "limits": "默认线程池受 Python 全局解释器锁（GIL）限制，适合“同步网络/磁盘 IO”或“会释放 GIL 的 C 扩展（如 NumPy/Pillow）”；纯 Python 密集循环计算要想真正多核并行，需换成 `ProcessPoolExecutor`。",
   "refs": [
     "py-asyncio-task"
   ],

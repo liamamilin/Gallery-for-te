@@ -3,48 +3,69 @@
   "domain": "llm-scenarios",
   "group": "tools",
   "level": "standard",
-  "title": "本地 Fake：校验 LLM 工具 arguments（缺字段→越界→合格）",
-  "goal": "用 JSON Schema 卡住 search_docs 工具参数：第 1 轮缺 query，第 2 轮 top_k/format 失败，第 3 轮通过。无外网、无真实 API。",
+  "title": "实战：在执行大模型工具调用前，用 JSON Schema 拦截缺参、越界与脏格式",
+  "goal": "大模型（Function Calling）吐出来的工具参数看似是 JSON，实则经常漏传必填项、把 `top_k` 填成 `999` 拖垮数据库，或者多塞莫名其妙的参数。本案例用本地模拟展示如何用 JSON Schema 逐轮拦下脏参数，直到第 3 轮拿到安全可执行的参数。",
   "result": {
-    "summary": "轮 1 命中 required+additionalProperties；轮 2 命中 maximum+format；轮 3 得到可执行 arguments。",
+    "summary": "第 1 轮拦下 `required` + `additionalProperties`；第 2 轮拦下 `maximum` + `format`；第 3 轮全部校验通过，产出可安全执行的 `search_docs` 参数。",
     "sample": "== 第 1 次：缺必填 + 额外字段 ==\n错误关键字: ['additionalProperties', 'required']\n== 第 2 次：top_k 越界 / since 非 date ==\n路径: ['top_k', 'filters.since']\n关键字: ['format', 'maximum']\n== 第 3 次：合格，可交给本地工具执行 ==\n可执行 arguments: {...}\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install jsonschema==4.26.0"],
+    "install": [
+      "pip install jsonschema==4.26.0"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["jsonschema"],
+  "packages": [
+    "jsonschema"
+  ],
   "run": "python examples/llm_tool_args_validate.py",
   "input": "无；fake_model_tool_call 脚本化三轮输出，不访问任何模型。",
   "explain": [
     {
-      "target": "Fake 工具参数",
-      "text": "模拟 Agent 框架里 model 产出的 arguments 字典。接入真实 SDK 时，把该字典原样交给同一个 Validator。"
+      "target": "同一份 JSON Schema 两用：既喂给大模型，又用来拦截大模型",
+      "text": "你传给 OpenAI/Claude `tools` 参数里的 `parameters` 本身就是标准 JSON Schema——直接拿同一份 Schema 实例化 `Draft202012Validator`，零重复定义就能在执行工具前做硬校验。"
     },
     {
-      "target": "FormatChecker + date",
-      "text": "filters.since 使用 format=date；必须传入 FormatChecker，否则『昨天』也会通过。"
+      "target": "开启 additionalProperties: False + FormatChecker()",
+      "text": "大模型特别爱“自作聪明”多传几个没定义的参数，或者把日期格式写歪；同时打开这两项可以把幻觉参数挡在工具执行之外。"
     },
     {
-      "target": "additionalProperties: False",
-      "text": "防止模型幻觉出未知键（本例 unknown），避免下游工具收到意外参数。"
+      "target": "把收集到的错误拼成反馈送回下一轮对话",
+      "text": "用 `iter_errors()` 一次抓出本轮所有参数问题，以 `tool` 错误消息回传给大模型，它通常下一轮就能自动修正。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的 tool Schema",
-      "how": "替换 TOOL_ARGS_SCHEMA 的 properties/required，保持校验与错误收集逻辑不变。"
+      "change": "把它封装成通用工具执行网关 `safe_run_tool(name, args)`",
+      "how": "按工具名查表取出对应的 `Validator`，先校验 `args`；有错直接返回 `{'error': errors}` 给模型重试，无错再调用真实 Python 函数。"
+    },
+    {
+      "change": "限制字符串最大长度防止恶意或异常超长查询",
+      "how": "在 `query` 字段上加 `'minLength': 1, 'maxLength': 200`，避免模型把整篇文章塞进检索关键词里。"
     }
   ],
-  "limits": "本案例不调用真实 LLM；验证状态为 local（逻辑全在本地）。若接 OpenAI/Anthropic，需自行处理 API Key 与网络。",
-  "refs": ["jsonschema-validate", "jsonschema-format", "jsonschema-errors"],
-  "tags": ["LLM", "tool arguments", "Fake", "FormatChecker"],
+  "limits": "本案例为纯本地模拟（无外网、无真实 LLM 调用），只验证参数拦截与多轮校验管线本身；接入真实大模型时，还需配合外层最大重试次数限制，防止模型陷入死循环。",
+  "refs": [
+    "jsonschema-validate",
+    "jsonschema-format",
+    "jsonschema-errors"
+  ],
+  "tags": [
+    "LLM",
+    "tool arguments",
+    "Fake",
+    "FormatChecker"
+  ],
   "kind": "场景组合",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑；Fake 工具参数，无外网。退出码 0 并打印 PASS。"
   },
-  "related": ["format-checker-email", "iter-all-errors", "common-validation-failures"]
+  "related": [
+    "format-checker-email",
+    "iter-all-errors",
+    "common-validation-failures"
+  ]
 }

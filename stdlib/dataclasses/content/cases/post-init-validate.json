@@ -3,10 +3,10 @@
   "domain": "convert",
   "group": "post-init",
   "level": "basic",
-  "title": "__post_init__：初始化后校验字段",
-  "goal": "score 为负时抛 ValueError。",
+  "title": "用 __post_init__ 在对象刚建好时自动校验字段合法性",
+  "goal": "在 @dataclass 自动生成的 __init__ 跑完后立刻执行 __post_init__ 钩子，拦截负数分数等非法数据。",
   "result": {
-    "summary": "非法值被拒绝；合法值通过。",
+    "summary": "合法分数正常创建，传入负数时 __post_init__ 立刻抛出 ValueError 拦截脏数据。",
     "sample": "validated\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/post_init_validate.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "__post_init__",
-      "text": "在生成的 __init__ 末尾调用，适合校验与派生字段。"
-    }
+    "写了 @dataclass 后我们不再手写 __init__，那如果还想在创建对象时做范围检查或计算派生字段怎么办？答案就是实现 __post_init__(self)。",
+    "数据类每次初始化完所有字段后，会自动紧接着调用 __post_init__；在里面检查 self.value < 0 并抛 ValueError，就能保证程序里绝不会流转非法 Score 实例。",
+    "把校验规则紧贴在数据结构定义里，比在调用方十几个地方各自写 if 判断更集中、更不容易漏。"
   ],
   "modify": [
-    {
-      "change": "InitVar",
-      "how": "临时入参不存字段，见官方 InitVar。"
-    }
+    "在 __post_init__ 里顺便做数据规范化（例如把 self.email = self.email.strip().lower()），保证所有实例内部格式统一。",
+    "需要复杂嵌套 JSON 校验和自动类型转换时，可以把 dataclass 升级为 Pydantic BaseModel。"
   ],
-  "limits": "与 default_factory 的交互需读文档。",
+  "limits": "__post_init__ 只在实例首次创建时运行一次；如果不是 frozen=True，事后直接写 s.value = -5 并不会再次触发校验。",
   "refs": [
     "py-dc"
   ],

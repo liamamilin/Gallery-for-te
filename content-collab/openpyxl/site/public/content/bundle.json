@@ -5,73 +5,73 @@
   "taxonomy": [
     {
       "id": "workbook",
-      "name": "工作簿读写",
-      "description": "新建、保存、打开、读单元格。",
+      "name": "新建、保存与读取 Excel 文件",
+      "description": "不装 Microsoft Excel 也能用纯 Python 创建 `.xlsx` 工作簿、写入单元格数据，以及打开已有表格读取数值。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "create",
-          "新建"
+          "新建并保存表格"
         ],
         [
           "read",
-          "读取"
+          "打开并读取单元格"
         ]
       ]
     },
     {
       "id": "style-format",
-      "name": "样式与格式",
-      "description": "字体填充、数字格式、合并。",
+      "name": "表头美化与单元格合并",
+      "description": "给表头加粗、改字号、填背景底色，以及合并跨列大标题，让自动生成的报表更好看。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "style",
-          "样式"
+          "字体与背景填充"
         ],
         [
           "merge",
-          "合并单元格"
+          "合并单元格写标题"
         ]
       ]
     },
     {
       "id": "structure",
-      "name": "结构与视图",
-      "description": "多工作表、冻结窗格、行高列宽。",
+      "name": "多工作表、冻结表头与调行列宽",
+      "description": "一个文件里放多张 Sheet 并跨表引用、冻结首行方便滚动浏览，以及拉宽列宽防止文字被截断。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "sheets",
-          "多表"
+          "多工作表管理"
         ],
         [
           "freeze",
-          "冻结"
+          "冻结首行表头"
         ],
         [
           "dims",
-          "行列尺寸"
+          "调整行高与列宽"
         ]
       ]
     },
     {
       "id": "formula-chart",
-      "name": "公式与图表",
-      "description": "写入公式、柱状图。",
+      "name": "写入 Excel 公式与自动插图",
+      "description": "把会随数据自动重算的原生公式和可视化柱状图直接写进 `.xlsx` 文件。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "formula",
-          "公式"
+          "写入原生公式"
         ],
         [
           "chart",
-          "图表"
+          "自动插入柱状图"
         ]
       ]
     }
@@ -108,10 +108,10 @@
       "domain": "formula-chart",
       "group": "chart",
       "level": "standard",
-      "title": "根据数据区域添加柱状图",
-      "goal": "BarChart + Reference 锚定工作表。",
+      "title": "根据表格数据自动在 Excel 里插入一张原生柱状图",
+      "goal": "每周导完销售数据还要手动在 Excel 里框选区域插图表非常耗时。本案例用 `openpyxl` 的 `BarChart` 和 `Reference` 指定好数据区和横轴分类，保存后打开文件就能直接看到可交互编辑的原生 Excel 柱状图。",
       "result": {
-        "summary": "工作表 _charts 非空。",
+        "summary": "写入 Q1–Q3 销量数据并在 `E2` 位置插入标题为“销量”的柱状图，重新打开确认图表对象已保存。",
         "sample": "charts=1\nPASS"
       },
       "setup": {
@@ -129,21 +129,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "BarChart",
-          "text": "柱状图对象。"
+          "target": "Reference(ws, min_col=2, min_row=1, max_row=4)",
+          "text": "用行列号精确框出图表的数据区域：第 2 列第 1–4 行包含表头“销量”和三个季度数值，配合 `titles_from_data=True` 自动把第 1 行当图例标题。"
         },
         {
-          "target": "Reference",
-          "text": "数据引用。"
+          "target": "chart.set_categories(cats)",
+          "text": "把第 1 列第 2–4 行（Q1、Q2、Q3，不含表头）设为横坐标分类标签，让每根柱子都有清晰名字。"
+        },
+        {
+          "target": "ws.add_chart(chart, 'E2')",
+          "text": "把图表左上角锚定在 `E2` 单元格旁边，避免遮挡左侧原始数据表。"
         }
       ],
       "modify": [
         {
-          "change": "改折线",
-          "how": "用 LineChart。"
+          "change": "把竖直柱状图改成折线图或饼图",
+          "how": "从 `openpyxl.chart` 改导 `LineChart` 或 `PieChart`，其余框选 `Reference` 的写法几乎一致。"
+        },
+        {
+          "change": "调大图表尺寸或给纵轴加上单位标题",
+          "how": "设置 `chart.width = 16`、`chart.height = 10`，并设置 `chart.y_axis.title = '件数'`。"
         }
       ],
-      "limits": "图表外观依赖客户端。",
+      "limits": "`openpyxl` 写入的是原生图表定义，最终配色、字体渲染和细节样式由打开文件的软件（Excel、WPS、Numbers 或 LibreOffice）决定，在不同软件里观感可能略有差异。",
       "refs": [
         "ox-charts"
       ],
@@ -166,10 +174,10 @@
       "domain": "style-format",
       "group": "style",
       "level": "basic",
-      "title": "设置字体加粗与单元格填充色",
-      "goal": "Font/PatternFill 应用到表头。",
+      "title": "给表头设置加粗大字号和浅蓝背景底色",
+      "goal": "程序默认生成的 Excel 表格全是素白黑字，表头和正文混在一起不好看。用 `Font` 和 `PatternFill` 就能给表头加上加粗字体和柔和底色，一眼区分结构。",
       "result": {
-        "summary": "表头 bold 且有填充。",
+        "summary": "把 `A1` 单元格设成 14 号加粗字体与浅蓝底色（`D9E8FB`），保存并重新读取确认加粗样式生效。",
         "sample": "styled A1 bold\nPASS"
       },
       "setup": {
@@ -187,21 +195,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "Font",
-          "text": "字体样式。"
+          "target": "Font(bold=True, size=14)",
+          "text": "控制字体样式：这里开启加粗并放大到 14 号字，还可以继续传 `name='微软雅黑'` 或 `color='FFFFFF'` 改字体与文字颜色。"
         },
         {
-          "target": "PatternFill",
-          "text": "填充色。"
+          "target": "PatternFill('solid', fgColor='D9E8FB')",
+          "text": "给单元格涂上纯色背景填充；注意在 `openpyxl` 里，纯色填充（`'solid'`）的背景色要传给 `fgColor`（6 位十六进制色值，不带 `#` 号）。"
+        },
+        {
+          "target": "样式对象不可原地改属性",
+          "text": "`openpyxl` 的样式对象是不可变的，修改时要构造新的 `Font(...)` 赋给 `cell.font`，好在同一个 `Font` 对象可以安全复用到整行表头单元格。"
         }
       ],
       "modify": [
         {
-          "change": "改红色字",
-          "how": "Font(color='FF0000')。"
+          "change": "一次性把整行表头（第 1 行全部单元格）都加上统一样式",
+          "how": "写循环 `for cell in ws[1]: cell.font = header_font; cell.fill = header_fill`。"
+        },
+        {
+          "change": "给金额列加上千分位和两位小数格式",
+          "how": "设置单元格的 `cell.number_format = '#,##0.00'`，数值仍是数字（可参与求和），但显示更规范。"
         }
       ],
-      "limits": "主题色依赖 Excel 渲染。",
+      "limits": "尽量使用明确的 6 位十六进制 RGB 色值（如 `D9E8FB`），不要依赖 Excel 主题色索引，因为不同用户的 Office 主题配色方案不同会导致变色。",
       "refs": [
         "ox-styles"
       ],
@@ -225,10 +241,10 @@
       "domain": "workbook",
       "group": "create",
       "level": "basic",
-      "title": "新建工作簿写入单元格并保存",
-      "goal": "Workbook() 写 A1 后 save。",
+      "title": "从零新建一个 Excel 工作簿（.xlsx），写入单元格并保存",
+      "goal": "不需要电脑装 Microsoft Excel，就能用 Python 自动产出标准的 `.xlsx` 表格文件。本案例演示最精简的 4 步骨架：建工作簿 → 取当前表 → 写单元格 → 保存到硬盘。",
       "result": {
-        "summary": "文件存在且 A1 可读。",
+        "summary": "成功生成 `fixtures/created.xlsx`，重新打开读回 `A1` 单元格值为 `'hello'`。",
         "sample": "A1=hello\nPASS"
       },
       "setup": {
@@ -246,21 +262,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "Workbook()",
-          "text": "创建内存工作簿。"
+          "target": "wb = Workbook(); ws = wb.active",
+          "text": "新建的工作簿会自动带一张默认空白工作表，通过 `wb.active` 拿到它就能立刻往里写内容。"
         },
         {
-          "target": "cell.value",
-          "text": "读写单元格值。"
+          "target": "ws['A1'] = 'hello'（按 Excel 坐标写入）",
+          "text": "直接用大家最熟悉的 `A1`、`B2` 坐标就能赋值；如果要按数字行列循环写，也可以用 `ws.cell(row=1, column=1, value='hello')`（注意从 1 开始，不是 0）。"
+        },
+        {
+          "target": "wb.save(OUT) 真正落盘",
+          "text": "所有改动在调用 `wb.save(...)` 之前都只在内存里；保存前先 `OUT.parent.mkdir(...)` 确保目录存在。"
         }
       ],
       "modify": [
         {
-          "change": "写中文",
-          "how": "改 A1 字符串。"
+          "change": "一整行一整行批量追加数据（适合导出列表）",
+          "how": "直接调用 `ws.append(['姓名', '分数'])` 和 `ws.append(['小明', 95])`，会自动顺着往下找空白行写入。"
+        },
+        {
+          "change": "把默认工作表名 `Sheet` 改成有意义的中文名",
+          "how": "加一句 `ws.title = '销售明细'`。"
         }
       ],
-      "limits": "不演示 xls 旧格式。",
+      "limits": "`openpyxl` 只支持现代 `.xlsx` / `.xlsm` 格式，不支持老旧的 Excel 97–2003 `.xls` 格式（读取 `.xls` 需改用 `xlrd` 或先转换格式）。",
       "refs": [
         "ox-docs",
         "ox-tutorial"
@@ -285,10 +309,10 @@
       "domain": "structure",
       "group": "freeze",
       "level": "basic",
-      "title": "冻结首行便于滚动查看",
-      "goal": "freeze_panes = 'A2'。",
+      "title": "冻结首行表头（freeze_panes='A2'），往下翻几百行表头依然固定",
+      "goal": "导出的报表一旦超过一屏，用户往下滚动查看数据时，最上面那行表头就会滚出视野，根本分不清每一列是啥。在生成文件时顺手设一句 `ws.freeze_panes = 'A2'`，打开就能直接享受“表头锁定”体验。",
       "result": {
-        "summary": "freeze_panes 为 A2。",
+        "summary": "写入 29 行数据并设置首行冻结，重新打开验证 `freeze_panes` 属性为 `'A2'`。",
         "sample": "freeze=A2\nPASS"
       },
       "setup": {
@@ -306,17 +330,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "freeze_panes",
-          "text": "冻结到指定单元格左上。"
+          "target": "为什么冻结第 1 行要写 'A2' 而不是 'A1'",
+          "text": "`freeze_panes` 指定的单元格代表“冻结线右下角的第一个可滚动格子”——它**上方**的所有行和**左侧**的所有列都会被冻住，所以写 `A2` 正好只冻结第 1 行。"
+        },
+        {
+          "target": "同时冻结首行和首列怎么写",
+          "text": "同理，把坐标设为 `'B2'`，就能把第 1 行（上方）和 A 列（左侧）同时锁死，非常适合宽表。"
+        },
+        {
+          "target": "取消冻结只需设为 None",
+          "text": "如果模板文件原来有冻结想去掉，赋值为 `ws.freeze_panes = None` 即可。"
         }
       ],
       "modify": [
         {
-          "change": "冻首列",
-          "how": "设为 'B1'。"
+          "change": "表头占了前两行（比如第 1 行大标题 + 第 2 行列名）",
+          "how": "把 `ws.freeze_panes` 改成 `'A3'`，一次性冻结前两行。"
+        },
+        {
+          "change": "顺手给首行表头加上自动筛选下拉箭头",
+          "how": "补一句 `ws.auto_filter.ref = ws.dimensions`，用户打开就能直接按列筛选排序。"
         }
       ],
-      "limits": "仅影响 Excel 视图。",
+      "limits": "`freeze_panes` 只是保存在 `.xlsx` 里的视图显示指令，不会影响数据读取或公式计算，具体效果需在 Excel / WPS / LibreOffice 中打开查看。",
       "refs": [
         "ox-docs"
       ],
@@ -339,10 +375,10 @@
       "domain": "style-format",
       "group": "merge",
       "level": "basic",
-      "title": "合并单元格区域写标题",
-      "goal": "merge_cells('A1:C1') 后写值。",
+      "title": "合并多个单元格做跨列大标题（merge_cells）",
+      "goal": "制作正式报表或财务汇总表时，顶部往往需要一个横跨整张表宽度的居中大标题。本案例用 `merge_cells('A1:C1')` 把三个格子合成一个，并在左上角写入标题文字。",
       "result": {
-        "summary": "merged_cells 含该区域。",
+        "summary": "成功合并 `A1:C1` 区域并写入“跨列标题”，重新打开验证合并区域列表中包含 `A1:C1`。",
         "sample": "merged A1:C1\nPASS"
       },
       "setup": {
@@ -360,17 +396,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "merge_cells",
-          "text": "合并矩形区域。"
+          "target": "ws.merge_cells('A1:C1')",
+          "text": "把从 `A1` 到 `C1` 的连续矩形区域合并成一个大单元格；也支持用数字行列范围调用 `merge_cells(start_row=1, start_column=1, end_row=1, end_column=3)`。"
+        },
+        {
+          "target": "值必须写在合并区域的左上角（A1）",
+          "text": "合并后，区域内除左上角外的其他格子（`B1`、`C1`）都会变成只读的 `MergedCell` 占位符，尝试给 `ws['B1']` 赋值会直接报错。"
+        },
+        {
+          "target": "合并后通常配合居中对齐更好看",
+          "text": "文字默认靠左显示，实际做报表时常再给 `A1` 配上水平居中对齐。"
         }
       ],
       "modify": [
         {
-          "change": "取消合并",
-          "how": "unmerge_cells。"
+          "change": "让跨列标题水平和垂直都居中显示",
+          "how": "导入 `from openpyxl.styles import Alignment`，再加一句 `ws['A1'].alignment = Alignment(horizontal='center', vertical='center')`。"
+        },
+        {
+          "change": "取消已有表格里的单元格合并",
+          "how": "调用 `ws.unmerge_cells('A1:C1')` 即可恢复成 3 个独立格子。"
         }
       ],
-      "limits": "合并后仅左上角保留值。",
+      "limits": "如果合并前 `B1`、`C1` 里原本就有数据，合并后只保留左上角 `A1` 的值，其余格子的旧数据会丢失；此外带合并单元格的表格后续做程序读取或数据透视表会更麻烦，建议仅用于展示型报表标题。",
       "refs": [
         "ox-docs"
       ],
@@ -393,10 +441,10 @@
       "domain": "structure",
       "group": "sheets",
       "level": "basic",
-      "title": "创建多个工作表并切换",
-      "goal": "create_sheet 后按名访问。",
+      "title": "在一个 Excel 里创建多张工作表（Sheet），并用公式跨表引用",
+      "goal": "真实业务报表通常需要把“原始明细”和“汇总看板”分在不同的工作表里，既清爽又方便汇总。本案例演示重命名默认表、新建第二张表，并在“汇总”表里直接引用“数据”表的单元格。",
       "result": {
-        "summary": "sheetnames 含两张表。",
+        "summary": "生成包含 `['数据', '汇总']` 两张工作表的文件，且“汇总”表 `A1` 写入跨表引用公式 `=数据!A1`。",
         "sample": "sheets=['数据','汇总']\nPASS"
       },
       "setup": {
@@ -414,17 +462,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "create_sheet",
-          "text": "追加工作表。"
+          "target": "wb.active.title = '数据' 与 wb.create_sheet('汇总')",
+          "text": "先把自带的默认表改名为“数据”，再用 `create_sheet` 追加一张新表“汇总”（默认插在最后，也可传第二个位置参数如 `0` 插到最前面）。"
+        },
+        {
+          "target": "wb['数据']['A1'] 按表名精准切换",
+          "text": "用字典下标 `wb['工作表名']` 随时拿到任意一张表，避免靠 `wb.active` 切换不清把数据写错表。"
+        },
+        {
+          "target": "'=数据!A1' 跨表公式语法",
+          "text": "Excel 里用 `表名!单元格` 引用另一张表的格子；如果表名包含空格或特殊符号，需要用单引号括起来写成 `='2026 数据'!A1`。"
         }
       ],
       "modify": [
         {
-          "change": "改表名",
-          "how": "ws.title = ...。"
+          "change": "把新建的“汇总”表放到最前面当第一页",
+          "how": "调用 `wb.create_sheet('汇总', 0)`，索引 `0` 表示插在最左侧。"
+        },
+        {
+          "change": "删除工作簿里不需要的某张旧表",
+          "how": "调用 `wb.remove(wb['旧表名'])` 或 `del wb['旧表名']`。"
         }
       ],
-      "limits": "默认表可删除或重命名。",
+      "limits": "Excel 规定工作表名称不能超过 31 个字符，且不能包含 `\\ / ? * [ ] :` 这些非法符号；如果工作簿里只剩最后一张表，不能把它全部删光。",
       "refs": [
         "ox-tutorial"
       ],
@@ -447,10 +507,10 @@
       "domain": "workbook",
       "group": "read",
       "level": "basic",
-      "title": "打开 xlsx 读取指定单元格",
-      "goal": "load_workbook 读 A1/B2。",
+      "title": "打开已有 .xlsx 文件，按坐标读取指定单元格里的内容",
+      "goal": "做自动化核对或数据导入时，经常要打开别人发来的 Excel 文件取出特定格子的值（比如总金额、版本号或配置参数）。本案例演示用 `load_workbook` 打开文件并精准读取 `A1` 和 `B2`。",
       "result": {
-        "summary": "值与写入一致。",
+        "summary": "成功打开 `fixtures/sample.xlsx`，准确读出 `A1='alpha'` 和 `B2=42`。",
         "sample": "A1=alpha B2=42\nPASS"
       },
       "setup": {
@@ -468,17 +528,29 @@
       "input": "自建 fixtures/sample.xlsx。",
       "explain": [
         {
-          "target": "load_workbook",
-          "text": "从磁盘加载。"
+          "target": "load_workbook(SRC).active",
+          "text": "`load_workbook` 负责把磁盘上的 `.xlsx` 加载到内存，`.active` 取当前激活的那张工作表；如果文件有多张表，更稳妥的写法是按名字取 `wb['表名']`。"
+        },
+        {
+          "target": "别忘了末尾的 .value",
+          "text": "`ws['A1']` 拿到的是单元格对象（包含字体、边框、坐标等一堆信息），真正里面的文字或数字要通过 `.value` 才能取出来。"
+        },
+        {
+          "target": "自动还原基础数据类型",
+          "text": "写入时的字符串、整数、浮点数、日期等，读回来时 `openpyxl` 会自动还原成对应的 Python 类型（例如 `B2` 读出来直接是整数 `42` 而非字符串 `'42'`）。"
         }
       ],
       "modify": [
         {
-          "change": "读整行",
-          "how": "遍历 ws[1]。"
+          "change": "一次性把整张表按行全部读成纯值元组",
+          "how": "用 `for row in ws.iter_rows(values_only=True): print(row)`，省去一个个写 `.value` 的麻烦。"
+        },
+        {
+          "change": "读取包含公式的表格时，想直接拿到算好的结果而不是公式字符串",
+          "how": "打开时传 `load_workbook(SRC, data_only=True)`（前提是该文件曾被 Excel 保存过缓存结果）。"
         }
       ],
-      "limits": "大文件可用 read_only。",
+      "limits": "如果 `.xlsx` 文件特别大（几万行以上），默认模式会把全部样式和对象一次性加载进内存，非常慢且费内存；此时请改用只读流式模式 `load_workbook(SRC, read_only=True)`。",
       "refs": [
         "ox-tutorial"
       ],
@@ -501,10 +573,10 @@
       "domain": "structure",
       "group": "dims",
       "level": "basic",
-      "title": "设置行高与列宽",
-      "goal": "row_dimensions / column_dimensions。",
+      "title": "手动调高行高、拉宽列宽，解决表格文字被截断或显示成 ###",
+      "goal": "用程序生成的 Excel 一打开，长文字和日期经常挤在默认窄列里被截断，甚至数字直接变成 `###`。通过设置 `row_dimensions` 和 `column_dimensions`，能让报表一打开就舒展整齐。",
       "result": {
-        "summary": "行高与列宽已设置。",
+        "summary": "成功把第 1 行高度设为 22、A 列宽度设为 18，保存后重新读取核对无误。",
         "sample": "row1=22 colA=18\nPASS"
       },
       "setup": {
@@ -522,21 +594,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "row_dimensions",
-          "text": "行高。"
+          "target": "ws.row_dimensions[1].height = 22",
+          "text": "行高用数字行号索引（从 1 开始），单位是磅（pt，与字号单位一致），把表头行调高到 22–28 视觉上会舒服很多。"
         },
         {
-          "target": "column_dimensions",
-          "text": "列宽。"
+          "target": "ws.column_dimensions['A'].width = 18",
+          "text": "列宽用列字母索引（如 `'A'`、`'B'`），单位近似于默认字体下能放下的英文字符个数；中文字符通常占 2 个英文宽度，所以放中文列宽要多留余量。"
+        },
+        {
+          "target": "可与自动换行配合使用",
+          "text": "遇到很长的备注文字，调宽列宽后再配合 `Alignment(wrap_text=True)` 开启自动换行，就能彻底告别文字溢出。"
         }
       ],
       "modify": [
         {
-          "change": "加宽 B 列",
-          "how": "column_dimensions['B'].width=24。"
+          "change": "按每列最长内容自动估算并批量设置列宽",
+          "how": "遍历每一列单元格，算出最大字符宽度（中文按 2 算、英文按 1 算）再加 4 的留白，赋给 `ws.column_dimensions[col_letter].width`。"
+        },
+        {
+          "change": "批量给第 2 行到第 20 行统一设行高",
+          "how": "写循环 `for r in range(2, 21): ws.row_dimensions[r].height = 20`。"
         }
       ],
-      "limits": "单位为 Excel 约定，非像素。",
+      "limits": "Excel 的列宽单位并不是精确像素，不同操作系统（macOS vs Windows）和不同默认字体下实际显示宽度会有轻微偏差，建议在估算值上多加 2–4 个字符的缓冲余量。",
       "refs": [
         "ox-docs"
       ],
@@ -559,10 +639,10 @@
       "domain": "formula-chart",
       "group": "formula",
       "level": "basic",
-      "title": "写入 SUM 公式",
-      "goal": "C1 写 =A1+B1，data_only=False 读回公式。",
+      "title": "往单元格里写入会动态重算的原生 Excel 公式（如 =A1+B1）",
+      "goal": "如果只把 Python 算好的死数字填进报表，别人拿到 Excel 改了一个数，合计数不会跟着变。直接把以 `=` 开头的公式字符串写进单元格，别人打开表格修改任意源数据时，结果都会自动联动重算。",
       "result": {
-        "summary": "公式字符串保留。",
+        "summary": "在 `A1`、`B1` 写入 3 和 5，在 `C1` 写入公式 `=A1+B1`，重新打开确认公式字符串完整保留。",
         "sample": "C1==A1+B1\nPASS"
       },
       "setup": {
@@ -580,17 +660,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "cell.value='=...'",
-          "text": "写入公式文本。"
+          "target": "ws['C1'] = '=A1+B1'（以等号开头即公式）",
+          "text": "只要字符串以 `=` 开头，`openpyxl` 就会把它识别为原生 Excel 公式存进去，支持 `SUM`、`AVERAGE`、`IF`、`VLOOKUP` 等所有标准英文函数名。"
+        },
+        {
+          "target": "默认读回的是公式文本本身",
+          "text": "`load_workbook(OUT)` 默认 `data_only=False`，所以读回 `C1.value` 拿到的是 `'=A1+B1'`，适合二次编辑表格时保留公式不被死数字覆盖。"
+        },
+        {
+          "target": "关键提醒：openpyxl 不会替你算出公式结果",
+          "text": "`openpyxl` 只负责写文件，内部没有 Excel 计算引擎；用它刚写完公式保存后，如果立刻用 `data_only=True` 去读 `C1`，拿到的是 `None`，必须由 Excel 或 LibreOffice 打开并保存一次才会生成缓存计算值。"
         }
       ],
       "modify": [
         {
-          "change": "用 SUM",
-          "how": "='=SUM(A1:A3)'。"
+          "change": "对一整列（比如 A2 到 A100）自动求和",
+          "how": "写入 `ws['A101'] = '=SUM(A2:A100)'`（注意函数名必须用英文大写，不要写中文函数名）。"
+        },
+        {
+          "change": "在服务器或脚本里把公式真正算出结果并缓存进文件",
+          "how": "调用命令行 LibreOffice 无头转换（如 `soffice --headless --convert-to xlsx`）触发重算，再读取缓存值。"
         }
       ],
-      "limits": "计算结果需 Excel/LibreOffice 打开后才有；openpyxl 默认不计算。",
+      "limits": "`openpyxl` 不内置公式计算引擎，无法直接校验公式语法错误，也不会生成缓存结果；另外新版 Excel 动态数组函数（如 `XLOOKUP`、`FILTER`）在写入时有时需要加 `_xlfn.` 前缀才能兼容。",
       "refs": [
         "ox-docs"
       ],

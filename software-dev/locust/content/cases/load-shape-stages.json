@@ -3,35 +3,47 @@
   "domain": "load",
   "group": "shape",
   "level": "intermediate",
-  "title": "LoadTestShape：分阶段爬升",
-  "goal": "自定义 StagesShape.tick 驱动用户数，产生请求后结束。",
+  "title": "用 LoadTestShape 自定义分阶段阶梯爬坡负载曲线",
+  "goal": "继承 LoadTestShape 实现 StagesShape.tick()，第 1 秒拉起 2 个用户、第 2 秒爬升到 4 个用户，超时返回 None 自动结束压测。",
   "result": {
-    "summary": "shape 运行期间有请求。",
+    "summary": "分阶段爬坡按计划驱动并发用户数变化并产生真实请求，结束后自动停机。",
     "sample": "requests=N final_users=0\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install locust"],
+    "install": [
+      "pip install locust"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["locust"],
+  "packages": [
+    "locust"
+  ],
   "run": "python examples/load_shape_stages.py",
   "input": "无。",
   "explain": [
-    {"target": "LoadTestShape.tick", "text": "返回 (users, spawn_rate) 或 None 结束测试。"},
-    {"target": "runner.start_shape", "text": "按 shape 调度，而非固定 user_count。"}
+    "面对大促秒杀、早高峰阶梯加压或探底找拐点（Step Load Test），固定并发数不够用；LoadTestShape 让你用纯 Python 代码自由画出任意并发曲线。",
+    "Locust 每秒会调用一次 tick()：只需根据 self.get_run_time() 返回当前阶段期望的 (user_count, spawn_rate) 二元组；当所有阶段走完返回 None 时，压测自动优雅停止。",
+    "示例用 2 秒微缩两阶段曲线完整演示了爬坡→加压→自动收尾全过程。"
   ],
   "modify": [
-    {"change": "阶段", "how": "增加 duration/users 更长的压测阶梯。"}
+    "在 stages 列表里加入“波峰→降压恢复→二次冲击”多阶段配置，测试服务端弹性扩容与降载后内存能否正常回落。",
+    "通过 self.get_current_user_count() 和实时错误率动态调整下一秒用户数，实现自适应寻找最大无错 QPS 拐点。"
   ],
-  "limits": "短演示阶段；真实压测需更长 duration。",
-  "refs": ["locust-api"],
-  "tags": ["LoadTestShape"],
+  "limits": "示例为了秒级演示把每个阶段只设为 1 秒；真实性能测试每个阶梯至少应保持 2～5 分钟稳态，才能让服务端预热、GC 和数据库连接池充分暴露问题。",
+  "refs": [
+    "locust-api"
+  ],
+  "tags": [
+    "LoadTestShape"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
   },
-  "related": ["environment-local-runner"]
+  "related": [
+    "environment-local-runner"
+  ]
 }

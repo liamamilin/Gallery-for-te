@@ -3,10 +3,10 @@
   "domain": "multi",
   "group": "delegation",
   "level": "advanced",
-  "title": "父 Agent 经工具委派子 Agent 生成笑话",
-  "goal": "在父 Agent 工具内 await 子 Agent.run，实现 agent delegation 并回传候选列表。",
+  "title": "多 Agent 分工：父 Agent 通过工具委派子 Agent 批量写笑话，再自己挑最好的",
+  "goal": "把所有要求塞给同一个大模型往往顾此失彼。PydanticAI 推荐一种非常干净的多 Agent 模式：把“子 Agent”包进一个普通 `@agent.tool` 函数里，让“父 Agent”按需调用它生成候选内容，父 Agent 自己只专注评审和最终输出。",
   "result": {
-    "summary": "打印父 Agent 最终挑选的一条中文笑话。",
+    "summary": "父 Agent 调用子 Agent 获取多条中文冷笑话候选，最终挑选并打印一条最佳笑话。",
     "sample": "为什么程序员喜欢黑暗？因为光会吸引 bug。"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "固定：「讲个笑话。」；UsageLimits(request_limit=8)。",
   "explain": [
     {
-      "target": "joke_factory tool",
-      "text": "必须是 async def，内部 await 子 Agent；不可在工具内调用 run_sync。"
+      "target": "在父 Agent 的工具函数里 await 子 Agent.run(...)",
+      "text": "不需要复杂的消息总线，父 Agent 把子 Agent 当成一个会思考的高级工具来调用，代码结构非常直观。"
     },
     {
-      "target": "usage=ctx.usage",
-      "text": "把父 run 的 usage 传入子 run，便于累计配额。"
+      "target": "透传 usage=ctx.usage 统一统计总用量",
+      "text": "把父级上下文的 `ctx.usage` 传给子 Agent 后，两边加起来一共花了多少 Token 和请求次数会自动合并记账，还能一起受 `UsageLimits` 预算保护。"
     },
     {
-      "target": "子 Agent 纯文本",
-      "text": "本地模型对 output_type=list[str] 常校验失败；本例子 Agent 输出纯文本，工具内按行拆成 list。"
+      "target": "两层各用不同角色指令（甚至不同模型）",
+      "text": "可以让便宜快模型当子 Agent 大量生成初稿，再让更聪明的大模型当父 Agent 挑出精品，兼顾成本与质量。"
     }
   ],
   "modify": [
     {
-      "change": "换成业务子 Agent",
-      "how": "子 Agent 改为检索/抽取专用 output_type，父 Agent 负责汇总。"
+      "change": "给父子 Agent 分别配不同模型（例如便宜模型生成 + 强模型筛选）",
+      "how": "初始化 `joke_generation_agent` 和 `joke_selection_agent` 时分别传入不同的 `model` 实例即可。"
+    },
+    {
+      "change": "防止委派循环失控无限烧钱",
+      "how": "在 `run` / `run_sync` 调用时传入 `usage_limits=UsageLimits(request_limit=5)`，超过 5 次模型请求直接熔断。"
     }
   ],
-  "limits": "双模型调用成本更高；小模型委派不稳定。TestModel 路径用本地候选列表代替子 Agent。",
+  "limits": "多 Agent 委派至少会触发 2 次以上模型调用，延迟和费用都会翻倍；本地小参数模型在多轮委派和遵循严格格式上容易不稳定，简单任务不必强行拆分多 Agent。",
   "refs": [
     "multi-agent",
     "agents",

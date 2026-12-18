@@ -3,10 +3,10 @@
   "domain": "workflows",
   "group": "hitl",
   "level": "standard",
-  "title": "退款执行前 interrupt，批准后才写入最终状态",
-  "goal": "图跑到审批节点用 interrupt 暂停并暴露 payload；外部 Command(resume='approve') 后才执行退款副作用节点。",
+  "title": "在自定义工作流里用 interrupt() 暂停退款审批，人工批准后再落库",
+  "goal": "如果业务是用 LangGraph 自己编排的自定义流程图（而不是 `create_agent`），遇到发钱、删数据这种关键节点时，只需在审批节点里写一行 `interrupt({...})` 就能把整个图稳稳暂停下来，等人工审核通过后再用 `Command(resume='approve')` 从断点继续。",
   "result": {
-    "summary": "第一次 invoke 进入中断并打印 payload；resume 后 status 为 refunded:500。",
+    "summary": "第一次调用在审批节点暂停并打印待审金额 payload；传入 `Command(resume='approve')` 恢复后，最终状态变为 `refunded:500`。",
     "sample": "paused_payload {'action': 'refund', 'amount': 500}\\n{'amount': 500, 'status': 'refunded:500'}"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "默认 amount=500；脚本自动 resume='approve'，无人工交互。",
   "explain": [
     {
-      "target": "interrupt",
-      "text": "节点内 interrupt(payload) 暂停图；compile 必须带 checkpointer，且调用方提供 thread_id。"
+      "target": "decision = interrupt({'action': 'refund', 'amount': ...})",
+      "text": "运行到这行时图会立刻停住并保存快照，把待审信息通过返回值的 `__interrupt__` 抛给调用方展示给人工。"
     },
     {
-      "target": "Command(resume=...)",
-      "text": "同一 thread 上 resume 值成为 interrupt 的返回值；被中断节点会从开头重跑，副作用宜放在后续节点。"
+      "target": "Command(resume='approve') 注入人工决定并续跑",
+      "text": "人工审批后，用同一个 `thread_id` 把结果塞进 `Command(resume=...)` 再次 `invoke`，`interrupt()` 就会把 `'approve'` 作为返回值交给 `decision`，流程继续前进。"
     },
     {
-      "target": "InMemorySaver",
-      "text": "进程内 checkpoint；生产应换 SqliteSaver/PostgresSaver。"
+      "target": "关键安全铁律：把真正扣款放到审批节点的下一跳",
+      "text": "恢复执行时会从被中断节点（`ask_approval`）的开头重跑一遍；把真正产生退款副作用的逻辑放在后面的独立节点里，才能确保绝不会重复扣款。"
     }
   ],
   "modify": [
     {
-      "change": "拒绝退款",
-      "how": "Command(resume='reject')，观察 execute 返回 status=rejected。"
+      "change": "演示人工点击“拒绝”时的处理逻辑",
+      "how": "恢复时传 `Command(resume='reject')`，后续节点检测到非 `'approve'` 即跳过退款并写入拒绝状态。"
     },
     {
-      "change": "持久化审批",
-      "how": "换成 SqliteSaver 与固定 db 路径，重启进程后仍可 resume。"
+      "change": "跨天等待审批不丢状态",
+      "how": "把演示用的 `InMemorySaver()` 换成持久化数据库存档器（如 `SqliteSaver` / `PostgresSaver`）。"
     }
   ],
-  "limits": "演示用 InMemorySaver，进程退出后不可恢复；真实审批需鉴权通道与幂等副作用。",
+  "limits": "本例用 `InMemorySaver` 仅在当前进程存活期间有效；生产审批系统还必须做好审批接口权限校验（确认是财务本人点批准）以及退款下游的幂等防重。",
   "refs": [
     "langgraph",
     "interrupts",

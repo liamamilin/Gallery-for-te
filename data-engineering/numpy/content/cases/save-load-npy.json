@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "io",
   "level": "basic",
-  "title": "save/load .npy 往返",
-  "goal": "保存数组再加载相等。",
+  "title": "把大数组原样存成 .npy 二进制文件，下次毫秒级无损读回",
+  "goal": "把几百万个浮点数存成 CSV 不仅体积庞大、读写巨慢，还会损失小数精度和数组形状信息。本案例演示用 NumPy 原生 `.npy` 格式把数组连同形状和精度一起存盘并无损读回校验。",
   "result": {
-    "summary": "往返成功。",
+    "summary": "数组成功写入 `.npy` 文件并重新加载，数值、形状与 `dtype` 与原数组完全一致。",
     "sample": "True\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "np.save",
-      "text": "二进制数组格式。"
+      "target": "np.save(path, arr)",
+      "text": "把数组的形状（shape）、数据类型（dtype）和原始内存字节直接写进 `.npy` 文件，没有文本转换损耗，读写速度极快。"
+    },
+    {
+      "target": "np.load(path)",
+      "text": "直接把 `.npy` 还原成一模一样的 NumPy 数组，不需要重新指定列类型或解析分隔符。"
+    },
+    {
+      "target": "np.array_equal 往返核对",
+      "text": "存完再读回来核对一遍完全相等，是验证中间计算缓存无损的稳妥做法。"
     }
   ],
   "modify": [
     {
-      "change": "npz",
-      "how": "savez 多数组。"
+      "change": "把多个数组打包存进同一个压缩文件",
+      "how": "改用 `np.savez_compressed('bundle.npz', x=x, y=y)`，读取时用 `data = np.load('bundle.npz'); data['x']`。"
+    },
+    {
+      "change": "只加载超大数组的一小部分不撑爆内存",
+      "how": "读盘时传 `np.load('huge.npy', mmap_mode='r')` 开启内存映射，按需切片读取。"
     }
   ],
-  "limits": "跨版本协议通常兼容。",
+  "limits": "`.npy` 是 NumPy 专属二进制格式，Excel 或普通文本编辑器打不开；若加载来源不明的 `.npy` 文件，务必保持默认 `allow_pickle=False` 防止执行恶意代码。",
   "refs": [
     "np-docs"
   ],

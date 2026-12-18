@@ -4,69 +4,69 @@
   "taxonomy": [
     {
       "id": "basics",
-      "name": "基础配置",
-      "description": "basicConfig、具名 Logger、层级传播。",
+      "name": "快速配好控制台日志与父子 Logger 层级",
+      "description": "用 basicConfig 三行启用标准控制台日志，并理解按模块名用点号分层的 Logger 传播机制（如 agent.tools -> agent）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "basicConfig"
+          "基础控制台日志配置"
         ],
         [
           "hierarchy",
-          "层级"
+          "具名 Logger 层级传播"
         ]
       ]
     },
     {
       "id": "structured",
-      "name": "结构化日志",
-      "description": "JSON 行日志、extra 字段、LoggerAdapter 上下文。",
+      "name": "输出单行 JSON 结构化日志并自动附带上下文 ID",
+      "description": "让日志不再只是一坨纯文本：自定义 JSON 格式器方便检索采集，并通过 extra= 或 LoggerAdapter 自动带上 user_id、session_id。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "json",
-          "JSON 行"
+          "单行 JSON 日志格式"
         ],
         [
           "context",
-          "上下文字段"
+          "附带用户/会话上下文 ID"
         ]
       ]
     },
     {
       "id": "handlers",
-      "name": "Handler 与过滤",
-      "description": "文件轮转、Filter、异常堆栈。",
+      "name": "日志自动按大小轮转、过滤噪声与打印异常堆栈",
+      "description": "给线上脚本配齐三大实用能力：日志文件写满自动切分防爆盘、用 Filter 静音无用调试噪声、出错时一行打出完整堆栈。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "file",
-          "文件轮转"
+          "按体积自动轮转文件日志"
         ],
         [
           "filter",
-          "过滤"
+          "用 Filter 过滤噪声日志"
         ],
         [
           "exc",
-          "异常"
+          "自动附带完整异常堆栈"
         ]
       ]
     },
     {
       "id": "dictconfig",
-      "name": "dictConfig",
-      "description": "用字典一次性配置复杂日志管线。",
+      "name": "用 dictConfig 一份配置同时管多路输出",
+      "description": "用声明式字典一次性配置格式器、控制台和文件两路 Handler 及各模块级别，告别零散的命令式配置代码。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "dict",
-          "dictConfig"
+          "字典式统一配置流水线"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "basics",
       "group": "basic",
       "level": "basic",
-      "title": "basicConfig：控制台 INFO",
-      "goal": "force=True 配置根 logger，agent.info 可见、debug 不可见。",
+      "title": "用 basicConfig 快速开启带时间与级别的控制台日志",
+      "goal": "几行代码替代零散的 print()，在控制台输出带日志级别和消息内容的 INFO 级日志。",
       "result": {
-        "summary": "打印 INFO session start 后 PASS。",
+        "summary": "清理旧 Handler 后通过 basicConfig 配置控制台输出，成功打出 INFO 日志并自动屏蔽更低的 DEBUG 日志。",
         "sample": "INFO agent: session start\nPASS"
       },
       "setup": {
@@ -113,18 +113,15 @@
       "run": "python examples/basic_config_console.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "basicConfig",
-          "text": "便捷配置；生产更推荐 dictConfig。force=True 需 3.8+。"
-        }
+        "logging.basicConfig(level=logging.INFO, format=...) 是最省心的入门配置，一行就能规定最低输出级别（INFO 以下的 DEBUG 会自动静默）和输出格式。",
+        "因为 basicConfig 默认只在根 logger 还没有任何 Handler 时才生效，示例先清理了 root.handlers（或者在 Python 3.8+ 传 force=True），避免在笔记本或测试环境里配置不生效。",
+        "相比 print()，logging 天生自带时间戳、级别过滤和一键切到写文件的能力，上线时不用满世界删 print。"
       ],
       "modify": [
-        {
-          "change": "改格式",
-          "how": "调整 format 字符串。"
-        }
+        "开发调试期把 level 改成 logging.DEBUG 查看详细过程，上线前只需改回 logging.INFO 就能一键收口。",
+        "加上 filename='app.log' 参数即可把日志直接落盘，或者用 force=True 覆盖已有第三方库的默认配置。"
       ],
-      "limits": "多次 basicConfig 默认无效，案例用 force=True。",
+      "limits": "basicConfig 只适合单脚本或小型工具；一旦需要同时输出到控制台和文件、或者给不同模块设不同格式，就应该升级到 dictConfig。",
       "refs": [
         "py-logging"
       ],
@@ -147,10 +144,10 @@
       "domain": "dictconfig",
       "group": "dict",
       "level": "standard",
-      "title": "dictConfig：console + 文件双输出",
-      "goal": "用字典配置 agent.dict 同时写 stdout 与 fixtures 文件。",
+      "title": "用 dictConfig 一次性搭好“控制台 + 文件”双路日志流水线",
+      "goal": "用一份清晰的字典集中声明 formatter、控制台 Handler、文件 Handler 和 logger 级别，一次调用完成全部装配。",
       "result": {
-        "summary": "文件含 configured。",
+        "summary": "dictConfig 生效后，同一条日志同时输出到控制台和本地日志文件，且两路格式互不干扰。",
         "sample": "INFO configured\nPASS"
       },
       "setup": {
@@ -165,18 +162,15 @@
       "run": "python examples/dictconfig_pipeline.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "dictConfig",
-          "text": "声明式配置；version 必须为 1。"
-        }
+        "logging.config.dictConfig(cfg) 把日志系统拆成 formatters（长什么样）、handlers（发到哪儿）、loggers（谁负责记录）三层，配置结构清晰易读。",
+        "通过把同一个 logger 绑定到 console 和 file 两个 handler，你可以做到“屏幕只看简短摘要、文件保存完整详情”。",
+        "配置本身是纯 Python 字典，随时可以存成 JSON 或 YAML 文件外置管理，改日志级别不用改业务代码。"
       ],
       "modify": [
-        {
-          "change": "加 JSON formatter",
-          "how": "() 指定自定义 Formatter 路径。"
-        }
+        "把配置文件的 disable_existing_loggers 设为 False，避免导入配置后意外把第三方库（如 uvicorn、sqlalchemy）的日志全关掉。",
+        "给 console handler 设 level='INFO'、给 file handler 设 level='DEBUG'，实现终端清爽、文件事无巨细。"
       ],
-      "limits": "disable_existing_loggers 行为要谨慎，以免静默第三方库。",
+      "limits": "dictConfig 字典里的键名和 version: 1 必须严格遵循标准 schema，拼错一个键名就会在启动时直接抛出 ValueError。",
       "refs": [
         "py-logging-config"
       ],
@@ -199,10 +193,10 @@
       "domain": "handlers",
       "group": "exc",
       "level": "basic",
-      "title": "exception()：记录工具失败堆栈",
-      "goal": "捕获 ValueError 后 logger.exception，缓冲中含 Traceback。",
+      "title": "用 logger.exception() 在出错时自动附带完整调用堆栈",
+      "goal": "在 except 分支里调用 log.exception(...)，让日志系统自动把当前异常类型、报错信息和完整堆栈追踪一起记下来。",
       "result": {
-        "summary": "文本含 bad tool args 与 Traceback。",
+        "summary": "捕获异常后调用 log.exception()，日志输出中完整包含了业务提示与 Traceback 堆栈信息。",
         "sample": "ERROR tool failed\nTraceback...\nPASS"
       },
       "setup": {
@@ -217,18 +211,15 @@
       "run": "python examples/exception_stack_log.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "logger.exception",
-          "text": "仅在 except 块使用；等价 error(..., exc_info=True)。"
-        }
+        "很多人出错时只写 log.error(f'失败: {e}')，结果事后看日志只知道报错内容、根本不知道是哪一行代码炸的。",
+        "log.exception('工具执行失败') 相当于 log.error(..., exc_info=True)，会自动把当前正在处理的异常堆栈（Traceback）完整附在日志后面。",
+        "示例把输出定向到 StringIO 缓冲区，方便直接断言堆栈文本里确实包含了出错函数名和异常类型。"
       ],
       "modify": [
-        {
-          "change": "只记 repr",
-          "how": "用 error(repr(e)) 不带堆栈。"
-        }
+        "如果想以 WARNING 级别而不是 ERROR 级别记下堆栈（比如可自动重试的瞬时故障），改用 log.warning('准备重试', exc_info=True)。",
+        "在 Agent 调用外部工具失败时统一用 log.exception()，能把工具名、入参和底层堆栈一次留档。"
       ],
-      "limits": "避免在热路径对可预期分支打满堆栈。",
+      "limits": "logger.exception() 只能在 except 异常捕获块内部调用；如果在没有活跃异常的普通代码里调用，堆栈部分只会打印出无意义的 NoneType: None。",
       "refs": [
         "py-logging"
       ],
@@ -252,10 +243,10 @@
       "domain": "structured",
       "group": "context",
       "level": "basic",
-      "title": "extra=：单条附加 user_id",
-      "goal": "log.info(..., extra={user_id}) 并在 Formatter 使用。",
+      "title": "用 extra= 为单条日志附带 user_id 等业务字段",
+      "goal": "在单次 log.info(..., extra={...}) 调用里注入自定义上下文字段，并通过自定义 Formatter 把它们格式化打印出来。",
       "result": {
-        "summary": "输出 u-9 quota check。",
+        "summary": "单条日志成功输出了附带的 user_id 与 span 字段，便于按用户追踪单次请求。",
         "sample": "u-9 quota check\nPASS"
       },
       "setup": {
@@ -270,18 +261,15 @@
       "run": "python examples/extra_fields_user.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "extra",
-          "text": "不能覆盖 LogRecord 保留属性名（如 name/message）。"
-        }
+        "单纯把变量拼进消息字符串里不方便统一排版和筛选；logging 支持用 extra={'user_id': 'u42'} 把结构化属性直接挂到 LogRecord 对象上。",
+        "要让这些自定义字段显示出来，Formatter 的格式串里必须对应写上 %(user_id)s 占位符，系统才会把值填进去。",
+        "把局部上下文用 extra 传递，适合只需要在某几条关键业务日志上临时补字段的场景。"
       ],
       "modify": [
-        {
-          "change": "多字段",
-          "how": "extra 加 span_id。"
-        }
+        "注意 extra 字典里的键名不能和 LogRecord 内置属性（如 name、levelname、msg、args、asctime）重名，否则会直接抛 KeyError。",
+        "如果该 logger 上有的日志不传 extra，建议在自定义 Filter 或 Formatter 里给缺失字段补默认值（如 '-'），防止格式化报 KeyError。"
       ],
-      "limits": "与 Adapter 相比更适合单条差异字段。",
+      "limits": "如果在 Formatter 里写了 %(user_id)s，但某条经过该 Handler 的日志忘记传 extra={'user_id': ...}，格式化时会直接报错，需要做好默认值兜底。",
       "refs": [
         "py-logging"
       ],
@@ -304,10 +292,10 @@
       "domain": "handlers",
       "group": "filter",
       "level": "basic",
-      "title": "Filter：丢掉 noise= 调试行",
-      "goal": "自定义 Filter 过滤 message 含 noise= 的记录。",
+      "title": "用自定义 Filter 精准过滤掉带 noise= 的调试噪声",
+      "goal": "编写一个继承自 logging.Filter 的过滤器挂到 logger 上，自动丢弃高频无用日志、只放行业务日志。",
       "result": {
-        "summary": "只看到 tool_result ok。",
+        "summary": "包含 noise= 的调试日志被静默拦截，正常业务日志全部完整放行输出。",
         "sample": "tool_result ok\nPASS"
       },
       "setup": {
@@ -322,18 +310,15 @@
       "run": "python examples/filter_drop_debug_noise.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "logging.Filter",
-          "text": "filter() 返回 False 则丢弃。"
-        }
+        "有时单靠调整日志级别（INFO/DEBUG）不够精细——同一级别里既包含重要业务日志，又夹杂着健康检查或心跳刷屏。",
+        "继承 logging.Filter 并重写 filter(self, record) -> bool：返回 True 表示放行，返回 False 表示当场丢弃。",
+        "把 Filter 挂在 Handler 或 Logger 上，不需要修改任何上游库源码，就能在输出前把噪声日志干净滤掉。"
       ],
       "modify": [
-        {
-          "change": "按 logger 名",
-          "how": "判断 record.name.startswith(...)。"
-        }
+        "在 filter() 里顺便给 record 动态补上 request_id 或脱敏替换手机号/API Key，把它当成日志中间件来用。",
+        "把 Filter 挂在特定 Handler 上（而不是 Logger 上），就能实现“屏幕过滤掉噪声，但文件依然全量留底”。"
       ],
-      "limits": "Filter 可挂在 Handler 或 Logger 上。",
+      "limits": "挂在父 Logger 上的 Filter 不会拦截子 Logger 向上传播（propagate）上来的日志，如果要全局过滤所有子模块，必须把 Filter 挂在目标 Handler 上。",
       "refs": [
         "py-logging"
       ],
@@ -356,10 +341,10 @@
       "domain": "structured",
       "group": "json",
       "level": "standard",
-      "title": "JSON 行 Formatter：含 trace_id",
-      "goal": "自定义 Formatter 输出 JSON，并用 extra 传入 trace_id。",
+      "title": "自定义 JSON 行格式器，输出带 trace_id 的单行结构化日志",
+      "goal": "继承 logging.Formatter 把每条日志序列化成紧凑的单行 JSON（JSONL），方便接入 ELK、Datadog 或脚本直接解析。",
       "result": {
-        "summary": "一行 JSON 含 level/msg/trace_id。",
+        "summary": "日志输出为合法单行 JSON，包含 UTC 时间戳、级别、消息文本和 trace_id 字段。",
         "sample": "{\"level\": \"INFO\", \"trace_id\": \"t-1\", ...}\nPASS"
       },
       "setup": {
@@ -374,18 +359,15 @@
       "run": "python examples/json_line_formatter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Formatter.format",
-          "text": "把 LogRecord 变成字符串；结构化时用 json.dumps。"
-        }
+        "传统纯文本日志遇到换行符或复杂字段时极难用正则切分；单行 JSON（每条日志是一行完整 JSON 对象）是目前云原生和 Agent 追踪的通用标准。",
+        "自定义 JsonFormatter.format(self, record) 把 record 的时间、级别、logger 名、消息以及可选的 trace_id 装进字典，再用 json.dumps(..., ensure_ascii=False) 序列化。",
+        "统一用 UTC ISO 时间戳（datetime.now(timezone.utc).isoformat()），跨时区服务器汇总日志时时间线永远不会错乱。"
       ],
       "modify": [
-        {
-          "change": "加 token 用量",
-          "how": "在 payload 中读 record.tokens。"
-        }
+        "当 record.exc_info 存在时，调用 self.formatException(record.exc_info) 把堆栈字符串塞进 payload['exception'] 字段，确保报错日志也保持单行 JSON 不折行。",
+        "把输出文件后缀命名成 .jsonl，后续直接用 pandas.read_json(..., lines=True) 或 jq 就能秒级检索分析。"
       ],
-      "limits": "标准库无官方 JSON formatter，此为最小自研示例。",
+      "limits": "纯 JSON 日志在本地开发终端里不如彩色纯文本好肉眼扫读；通常建议本地开发用易读文本 Formatter，线上生产再切到 JsonFormatter。",
       "refs": [
         "py-logging"
       ],
@@ -410,10 +392,10 @@
       "domain": "structured",
       "group": "context",
       "level": "standard",
-      "title": "LoggerAdapter：绑定 session_id",
-      "goal": "用 LoggerAdapter 为所有日志注入 session_id。",
+      "title": "用 LoggerAdapter 为整段会话自动绑定 session_id",
+      "goal": "当一整段请求或对话里的几十条日志都要带同一个 session_id 时，用 LoggerAdapter 包装一次，后续每条日志自动带上。",
       "result": {
-        "summary": "输出 sess-42 user_msg received。",
+        "summary": "通过 LoggerAdapter 发出的所有日志均自动携带了绑定的 session_id，无需每行重复手写 extra。",
         "sample": "sess-42 user_msg received\nPASS"
       },
       "setup": {
@@ -428,18 +410,15 @@
       "run": "python examples/logger_adapter_context.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "LoggerAdapter",
-          "text": "在 process() 合并额外字段到 extra。"
-        }
+        "如果每次打日志都要手动写 log.info('...', extra={'session_id': sid})，既啰嗦又容易漏；LoggerAdapter(base_logger, {'session_id': sid}) 帮你自动注入。",
+        "它对外暴露和普通 Logger 一模一样的 info()/warning()/error() 方法，所以可以直接传给下游子函数使用。",
+        "每个新会话或新请求各包一个轻量级的 LoggerAdapter 实例，互不干扰，日志里立刻能按 session_id 串起整条调用链。"
       ],
       "modify": [
-        {
-          "change": "绑定 user",
-          "how": "extra 字典加 user_id。"
-        }
+        "重写 LoggerAdapter.process(self, msg, kwargs) 方法，可以在保留原有 extra 的同时把调用时临时传入的额外字段合并进去（默认实现会直接覆盖）。",
+        "在多协程 asyncio 服务里，如果想不传参就能全局透传请求 ID，可以再结合标准库 contextvars 使用。"
       ],
-      "limits": "Formatter 必须包含对应字段名，否则 KeyError。",
+      "limits": "默认 LoggerAdapter.process 会用初始化时的 extra 替换调用时传入的 extra，如果需要同时叠加单条 extra，记得自定义重写 process() 做字典合并。",
       "refs": [
         "py-logging"
       ],
@@ -463,10 +442,10 @@
       "domain": "basics",
       "group": "hierarchy",
       "level": "basic",
-      "title": "具名 Logger：agent.tools 层级",
-      "goal": "展示 child.parent 与传播到配置了 handler 的根。",
+      "title": "利用点号命名的父子 Logger 层级统一管理模块日志",
+      "goal": "使用 logging.getLogger('agent.tools') 记录子模块日志，让它自动向上传播到父级 agent 统一输出，无需给每个文件重复配 Handler。",
       "result": {
-        "summary": "打印两行 name|message。",
+        "summary": "发往 agent.tools 的日志按层级自动传播到父级 agent 并由统一 Handler 输出，且保留了子模块来源名。",
         "sample": "agent.tools|tool=search\nPASS"
       },
       "setup": {
@@ -481,18 +460,15 @@
       "run": "python examples/named_logger_hierarchy.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "getLogger",
-          "text": "按点分名层级；子 logger 默认 propagate=True。"
-        }
+        "Python 的 logging 天然按点号构成树形层级：agent.tools 的父亲是 agent，agent 的父亲是根 logger（root）。",
+        "实战最佳实践是“在每个模块顶部只写 log = logging.getLogger(__name__)，绝不在库代码里私自加 Handler”，而把 Handler 和格式统一配在应用入口的顶层 logger 上。",
+        "这样既能在日志里清晰看到每条消息来自哪个具体子模块，又能在总控台一键调节某个子包（如只把 agent.tools 调成 DEBUG）的详细程度。"
       ],
       "modify": [
-        {
-          "change": "关闭传播",
-          "how": "child.propagate=False 并自挂 handler。"
-        }
+        "如果不希望某个子 logger 的日志再往上冒泡导致重复打印两遍，把该子 logger 的 propagate 设为 False 即可阻断传播。",
+        "给安静的第三方库（如 logging.getLogger('urllib3').setLevel(logging.WARNING)）单独调高级别，立刻消除刷屏。"
       ],
-      "limits": "避免到处用 root logger 打印，难以过滤。",
+      "limits": "如果既给子 logger 挂了 Handler、又给父/根 logger 挂了 Handler 且没关 propagate，同一条日志就会被重复打印两遍。",
       "refs": [
         "py-logging"
       ],
@@ -516,10 +492,10 @@
       "domain": "handlers",
       "group": "file",
       "level": "standard",
-      "title": "RotatingFileHandler：按大小轮转",
-      "goal": "maxBytes=200 写入多行，生成备份文件。",
+      "title": "用 RotatingFileHandler 让日志文件写满自动切分轮转",
+      "goal": "配置按字节上限自动滚动切分的日志文件处理器（maxBytes + backupCount），既保留最近历史又防止长期运行把硬盘写爆。",
       "result": {
-        "summary": "fixtures/logs 下至少 2 个 agent.log*。",
+        "summary": "持续写入超过 maxBytes 阈值后，自动滚动生成了 .log.1 等历史备份文件，且总文件数严格受 backupCount 限制。",
         "sample": "files: ['agent.log', ...]\nPASS"
       },
       "setup": {
@@ -534,18 +510,15 @@
       "run": "python examples/rotating_file_handler.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "RotatingFileHandler",
-          "text": "按字节轮转；另有 TimedRotatingFileHandler。"
-        }
+        "长时间运行的后台脚本如果一直往同一个 .log 文件追加，几个月后单个文件可能涨到几十 GB 把磁盘撑爆。",
+        "RotatingFileHandler(path, maxBytes=..., backupCount=...) 会在当前文件快超过 maxBytes 时自动把它重命名为 .1、.2 滚动备份，超出的最老备份自动删除。",
+        "显式传 encoding='utf-8' 可以确保在 Windows 等默认非 UTF-8 环境下写入中文日志也不会乱码。"
       ],
       "modify": [
-        {
-          "change": "按天轮转",
-          "how": "改用 TimedRotatingFileHandler。"
-        }
+        "如果更习惯按天切分日志（每天零点生成一份新文件），换成 logging.handlers.TimedRotatingFileHandler(..., when='midnight', backupCount=14)。",
+        "把示例里演示用的极小 maxBytes 调成生产常用值（例如 10 * 1024 * 1024 即 10 MB，配合 backupCount=5 最多占 60 MB）。"
       ],
-      "limits": "多进程写同一文件需额外方案（QueueHandler 等）。",
+      "limits": "RotatingFileHandler 在单进程多线程下是安全的，但**不支持多进程同时往同一个日志文件轮转**（容易互相覆盖甚至抛权限错）；多进程场景应改用 QueueHandler 汇总到一个进程写盘。",
       "refs": [
         "py-logging-handlers"
       ],

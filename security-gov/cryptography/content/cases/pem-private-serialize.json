@@ -2,10 +2,10 @@
   "id": "pem-private-serialize",
   "domain": "primitives",
   "group": "pem",
-  "title": "RSA 私钥 PEM 序列化",
-  "goal": "private_bytes PEM 再 load。",
+  "title": "把内存里的 RSA 私钥导出成标准 PEM 文本并安全回读",
+  "goal": "使用 private_key.private_bytes() 将 RSA 私钥序列化为 PKCS#8 PEM 格式，再用 serialization.load_pem_private_key() 重新加载回来。",
   "result": {
-    "summary": "私钥指数一致。",
+    "summary": "RSA 私钥成功导出为 -----BEGIN PRIVATE KEY----- 格式 PEM 字节并无损回读还原。",
     "sample": "-----BEGIN...\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/pem_private_serialize.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "NoEncryption",
-      "text": "演示用；生产应加密 PEM。"
-    }
+    "内存中生成的密钥对象一旦程序退出就会消失；导出为 PEM（带 -----BEGIN PRIVATE KEY----- 头尾的纯文本 Base64）是跨语言、跨 Nginx/OpenSSL/Java 通用的行业标准格式。",
+    "示例里为了演示用了 NoEncryption()（明文 PEM），而在真正把私钥落盘保存的生产环境里，强烈建议换成 serialization.BestAvailableEncryption(b'strong-passphrase') 给私钥文件再加一道口令锁。",
+    "配套的 public_key.public_bytes() 可以把公钥导出成 -----BEGIN PUBLIC KEY----- 安全分享给合作方。"
   ],
   "modify": [
-    {
-      "change": "加密 PEM",
-      "how": "BestAvailableEncryption(b'pass')。"
-    }
+    "把生成的 PEM 写盘时，在 Linux/macOS 上紧跟一句 os.chmod(key_path, 0o600)，锁死只有当前用户能读该私钥文件。",
+    "加载带口令保护的 PEM 私钥时，把 password=None 换成对应的口令字节串 b'...'。"
   ],
-  "limits": "未加密 PEM=明文私钥。",
+  "limits": "以 NoEncryption() 导出的明文 PEM 私钥一旦泄漏，任何拿到它的人都可以冒充你的身份签名或解密历史密文，落盘务必严格控权或加密保护。",
   "refs": [
     "cryptography-hazmat"
   ],

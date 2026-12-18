@@ -4,73 +4,73 @@
   "taxonomy": [
     {
       "id": "define",
-      "name": "定义与字段",
-      "description": "基本 dataclass、default_factory、kw_only、动态 make。",
+      "name": "声明数据类、安全默认值与强制关键字参数",
+      "description": "用 @dataclass 自动生成 __init__/打印/相等比较，掌握可变默认列表的正确写法、强制关键字传参以及运行时动态造类。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基本定义"
+          "基础数据类定义"
         ],
         [
           "factory",
-          "default_factory"
+          "可变默认字段（default_factory）"
         ],
         [
           "kwonly",
-          "kw_only"
+          "强制关键字参数（kw_only）"
         ],
         [
           "dynamic",
-          "make_dataclass"
+          "运行时动态生成数据类"
         ]
       ]
     },
     {
       "id": "immutable",
-      "name": "不可变与替换",
-      "description": "frozen、replace。",
+      "name": "锁死字段防止误改，并用 replace 安全克隆修改",
+      "description": "用 frozen=True 把配置或坐标做成不可变对象，需要改某个字段时用 dataclasses.replace() 派生一份新副本而不污染原数据。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "frozen",
-          "frozen"
+          "不可变数据类（frozen=True）"
         ],
         [
           "replace",
-          "replace"
+          "克隆并替换部分字段"
         ]
       ]
     },
     {
       "id": "convert",
-      "name": "转换与校验",
-      "description": "asdict/astuple、__post_init__。",
+      "name": "一键转字典/元组，以及初始化后自动校验字段",
+      "description": "使用 asdict/astuple 把数据类无缝序列化为内置结构，并在 __post_init__ 里拦截非法数值。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "asdict",
-          "asdict/astuple"
+          "转为字典与元组"
         ],
         [
           "post-init",
-          "post_init"
+          "初始化后自动校验"
         ]
       ]
     },
     {
       "id": "inherit",
-      "name": "继承",
-      "description": "子类扩展字段。",
+      "name": "用继承复用公共字段并扩展子类专属属性",
+      "description": "把通用字段抽到基类数据类，子类只需补充新字段就能自动合并生成完整的初始化签名。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "inherit",
-          "继承"
+          "数据类继承与字段扩展"
         ]
       ]
     }
@@ -91,10 +91,10 @@
       "domain": "convert",
       "group": "asdict",
       "level": "basic",
-      "title": "asdict / astuple：转字典与元组",
-      "goal": "嵌套 dataclass 转 dict，再 astuple 扁平检查。",
+      "title": "用 asdict 和 astuple 把数据类一键转成字典或元组",
+      "goal": "把结构化的 dataclass 实例快速转换成普通 dict 或 tuple，方便直接喂给 json.dumps、CSV 写入或数据库接口。",
       "result": {
-        "summary": "字典结构正确。",
+        "summary": "Row 实例成功转为 {'user': 'u', 'score': 1} 字典和 ('u', 1) 元组。",
         "sample": "{'user': 'u', 'score': 1}\nPASS"
       },
       "setup": {
@@ -109,18 +109,15 @@
       "run": "python examples/asdict_astuple.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "asdict",
-          "text": "递归转 dict；嵌套 dataclass/list/dict 都会展开。"
-        }
+        "asdict(obj) 会递归把数据类（以及嵌套在里面的子数据类、列表、字典）全部展开成纯 Python 字典，可直接传给 json.dumps() 输出。",
+        "astuple(obj) 则按字段声明顺序打包成元组，非常适合直接喂给 sqlite3 的参数化查询或 csv.writer.writerow()。",
+        "这两个函数返回的都是深拷贝后的新对象，修改转出来的字典不会反过来污染原来的 dataclass 实例。"
       ],
       "modify": [
-        {
-          "change": "自定义 dict_factory",
-          "how": "asdict(obj, dict_factory=OrderedDict)。"
-        }
+        "传入 dict_factory=lambda items: {k: v for k, v in items if v is not None}，就能在转字典时顺手过滤掉值为 None 的空字段。",
+        "遇到 datetime 或 Path 等 JSON 不直接支持的字段时，配合 json.dumps(asdict(r), default=str) 即可快速导出。"
       ],
-      "limits": "深拷贝语义，大对象有成本。",
+      "limits": "asdict 内部会做深拷贝（copy.deepcopy），如果数据类里塞了很大或不可拷贝的对象（如锁、文件句柄），转换会变慢甚至报错。",
       "refs": [
         "py-dc"
       ],
@@ -143,10 +140,10 @@
       "domain": "define",
       "group": "basic",
       "level": "basic",
-      "title": "基本 dataclass：自动生成 init/repr/eq",
-      "goal": "定义 Point(x,y)，验证 repr 与相等比较。",
+      "title": "用 @dataclass 自动生成构造函数、打印格式和相等比较",
+      "goal": "只需写出字段名和类型标注，省去手写样板 __init__、__repr__ 和 __eq__ 方法，直接获得清晰易用的数据结构。",
       "result": {
-        "summary": "两同坐标点相等。",
+        "summary": "两个同坐标的 Point 实例自动判定相等（== 为 True），并打印出 Point(x=1, y=2) 的清晰格式。",
         "sample": "Point(x=1, y=2) equal=True\nPASS"
       },
       "setup": {
@@ -161,18 +158,15 @@
       "run": "python examples/basic_dataclass.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "@dataclass",
-          "text": "生成 __init__/__repr__/__eq__ 等样板方法。"
-        }
+        "普通 Python 类如果不手写 __init__、__repr__ 和 __eq__，打印出来只会是一串看不懂的内存地址，且内容相同的两个实例用 == 比较还是 False。",
+        "加上 @dataclass 装饰器后，Python 会按你声明的字段自动补齐这三个方法，既减少 80% 样板代码，又让调试打印一目了然。",
+        "在 Python 3.10+ 还可以加上 slots=True，既节省内存又能防止拼错属性名时意外动态挂出新字段。"
       ],
       "modify": [
-        {
-          "change": "加 order=True",
-          "how": "可比较大小。"
-        }
+        "加上 @dataclass(order=True) 就能直接用 <、> 比较大小，或者把实例放进 list.sort() 里按字段顺序排序。",
+        "给不需要出现在打印日志里的敏感字段（如密码）设 field(repr=False)，防止日志意外泄露。"
       ],
-      "limits": "可变默认值必须用 default_factory。",
+      "limits": "@dataclass 里的类型标注（如 x: int）默认只供编辑器和静态检查工具参考，运行时并不会自动把字符串 '1' 强转成整数或拦截错误类型。",
       "refs": [
         "py-dc"
       ],
@@ -195,10 +189,10 @@
       "domain": "define",
       "group": "factory",
       "level": "basic",
-      "title": "field(default_factory)：可变默认列表",
-      "goal": "用 default_factory=list 避免共享同一列表。",
+      "title": "用 field(default_factory=list) 避开“所有实例共用同一个默认列表”的经典坑",
+      "goal": "为数据类的列表、字典等可变字段配置独立的默认工厂函数，确保每个新建实例拿到自己专属的新列表。",
       "result": {
-        "summary": "两个实例 tags 互不影响。",
+        "summary": "两个 Item 实例各自持有独立的 tags 列表，往第一个实例追加标签后第二个实例依然为空。",
         "sample": "ok isolated\nPASS"
       },
       "setup": {
@@ -213,18 +207,15 @@
       "run": "python examples/field_default_factory.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "default_factory",
-          "text": "每次实例化调用工厂，得到新对象。"
-        }
+        "在 @dataclass 里如果直接写 tags: list[str] = []，Python 会直接报错阻止你，因为所有实例会共享同一个列表对象，改一个全跟着变。",
+        "正确做法是写 field(default_factory=list)，意思是每次新建实例时都现调一次 list() 造一个全新的空列表。",
+        "除了 list，dict、set 或自定义的零参工厂函数（例如 uuid.uuid4 或 datetime.now）都可以直接传给 default_factory。"
       ],
       "modify": [
-        {
-          "change": "dict 默认",
-          "how": "default_factory=dict。"
-        }
+        "想给字段一个带初始元素的独立列表时，写成 field(default_factory=lambda: ['default'])。",
+        "用 field(default_factory=lambda: datetime.now(timezone.utc)) 自动记录每条记录的创建时间。"
       ],
-      "limits": "不要写 tags: list = []。",
+      "limits": "default_factory 接收的函数必须是不需要传参数就能直接调用的可调用对象（callable）。",
       "refs": [
         "py-dc"
       ],
@@ -247,10 +238,10 @@
       "domain": "immutable",
       "group": "frozen",
       "level": "basic",
-      "title": "frozen=True：创建后禁止改字段",
-      "goal": "frozen 实例赋值抛 FrozenInstanceError。",
+      "title": "用 frozen=True 创建不可变数据类，禁止事后篡改字段",
+      "goal": "把坐标、配置快照等不应被中途修改的对象设为 frozen=True，任何赋值尝试都会立刻抛出 FrozenInstanceError。",
       "result": {
-        "summary": "捕获 FrozenInstanceError。",
+        "summary": "尝试改写 frozen Point 的 x 字段时准确触发 FrozenInstanceError，原值完好无损。",
         "sample": "frozen ok\nPASS"
       },
       "setup": {
@@ -265,18 +256,15 @@
       "run": "python examples/frozen_immutable.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "frozen=True",
-          "text": "生成带 __setattr__ 限制的不可变实例，可作 dict 键（若字段可哈希）。"
-        }
+        "加上 @dataclass(frozen=True) 后，实例一旦创建完毕就变成只读，任何 p.x = 99 都会立刻报错，从根源消灭“不知哪段代码偷偷改了配置”的隐蔽 Bug。",
+        "不可变数据类还会自动生成 __hash__ 方法，因此可以直接拿来当 dict 的键或放进 set 里做去重。",
+        "注意它保护的是“不能重新绑定字段属性”，如果字段里装了一个可变 list，往列表里 append 依然不会被拦截。"
       ],
       "modify": [
-        {
-          "change": "作字典键",
-          "how": "d[Point(1,2)] = 'v'。"
-        }
+        "为了做到真正的深度不可变，把 frozen 数据类里的集合字段类型从 list 换成 tuple、从 dict 换成 MappingProxyType。",
+        "把应用配置或缓存键（CacheKey）一律做成 @dataclass(frozen=True, slots=True)，既安全又省内存。"
       ],
-      "limits": "字段若含 list 仍可能被原地修改。",
+      "limits": "在 frozen 数据类的 __post_init__ 里如果要设置派生字段，不能直接写 self.x = ...，必须改用 object.__setattr__(self, 'x', ...)。",
       "refs": [
         "py-dc"
       ],
@@ -299,10 +287,10 @@
       "domain": "inherit",
       "group": "inherit",
       "level": "basic",
-      "title": "继承：基类字段 + 子类新字段",
-      "goal": "Animal 基类加 Dog.breed，验证 init 参数顺序。",
+      "title": "通过继承复用基类字段，在子类里只写新增属性",
+      "goal": "定义基类 Animal 和子类 Dog，让子类自动继承基类字段并合并生成统一的构造函数。",
       "result": {
-        "summary": "子类实例字段齐全。",
+        "summary": "Dog('Rex', 'Corgi') 自动按“基类字段在前、子类字段在后”的顺序完成初始化。",
         "sample": "Dog(name='n', breed='lab')\nPASS"
       },
       "setup": {
@@ -317,18 +305,15 @@
       "run": "python examples/inheritance_fields.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "继承",
-          "text": "字段按基类→子类顺序进入 __init__。"
-        }
+        "当子类也加上 @dataclass 时，Python 会按继承顺序把基类字段排在前面、子类新增字段接在后面，自动合成完整的 __init__。",
+        "这让你可以把 id、created_at 这类所有实体都有的公共字段收进 BaseRecord，各个业务子类只需关注自己的特色字段。",
+        "注意继承层级里的所有数据类都要各自显式写上 @dataclass 装饰器，不能只给父类写而不给子类写。"
       ],
       "modify": [
-        {
-          "change": "多级继承",
-          "how": "再加一层 Puppy。"
-        }
+        "如果基类里已经有了带默认值的字段、而子类又想加无默认值的必填字段，给双方加上 kw_only=True（Python 3.10+）就能彻底解决参数顺序冲突。",
+        "把通用的序列化或校验方法写在基类里，所有子类实例都能直接复用。"
       ],
-      "limits": "与非 dataclass 混继要小心。",
+      "limits": "不使用 kw_only=True 时，只要父类出现带默认值的字段，子类后面就再也不能声明不带默认值的必填字段，否则会在类定义阶段直接报 TypeError。",
       "refs": [
         "py-dc"
       ],
@@ -351,10 +336,10 @@
       "domain": "define",
       "group": "kwonly",
       "level": "basic",
-      "title": "kw_only=True：强制关键字参数",
-      "goal": "Positional 传参失败；关键字传参成功。",
+      "title": "用 kw_only=True 强制调用方写明参数名，防止传参顺位搞混",
+      "goal": "给参数较多或容易传反的配置类加上 kw_only=True，调用时必须写成 Cfg(host=..., port=...)，禁止裸按位置传参。",
       "result": {
-        "summary": "关键字构造成功。",
+        "summary": "按关键字构造 Cfg(host='h') 成功，而按位置传参会被 Python 自动拒绝。",
         "sample": "Cfg(host='h', port=80)\nPASS"
       },
       "setup": {
@@ -369,18 +354,15 @@
       "run": "python examples/kw_only_fields.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "kw_only",
-          "text": "3.10+；字段只能用关键字传入，避免参数错位。"
-        }
+        "当一个配置类有七八个字段（尤其是几个连续的 bool 或 int）时，按位置传参非常容易把顺序传串行而且肉眼极难发现。",
+        "@dataclass(kw_only=True)（Python 3.10+）强制调用方必须写出字段名，代码读起来像自解释的表单，日后在类中间增删字段也不会悄悄破坏旧调用。",
+        "如果只想让某几个可选字段强制用关键字、保留前 1～2 个位置参数，也可以在字段之间插一个 _: KW_ONLY 哨兵或给单个字段写 field(kw_only=True)。"
       ],
       "modify": [
-        {
-          "change": "单字段 kw_only",
-          "how": "field(kw_only=True)。"
-        }
+        "在基类有默认值、子类有必填项的继承结构里，给基类或子类开启 kw_only=True 即可优雅绕过参数顺序限制。",
+        "给 API 请求参数和实验超参数类默认都加上 kw_only=True，让调用处永远一眼看清每个数字代表什么。"
       ],
-      "limits": "与继承混用时注意字段排序规则。",
+      "limits": "kw_only 参数从 Python 3.10 才开始原生支持；如果需要兼容更老的 Python 版本，只能退回到手动校验或第三方库（如 attrs）。",
       "refs": [
         "py-dc"
       ],
@@ -403,10 +385,10 @@
       "domain": "define",
       "group": "dynamic",
       "level": "basic",
-      "title": "make_dataclass：运行时动态生成类",
-      "goal": "按字段名列表动态创建类并实例化。",
+      "title": "用 make_dataclass 在程序运行时动态生成数据类",
+      "goal": "当字段名要到程序跑起来（比如读完 CSV 表头或配置文件）才能确定时，用 make_dataclass 动态造出标准数据类。",
       "result": {
-        "summary": "动态实例属性正确。",
+        "summary": "运行时动态创建的 Row 类顺利实例化为 Row(a=1, b=2)，行为与静态 @dataclass 完全一致。",
         "sample": "Row(a=1, b=2)\nPASS"
       },
       "setup": {
@@ -421,18 +403,15 @@
       "run": "python examples/make_dataclass_dynamic.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "make_dataclass",
-          "text": "程序化生成 dataclass 类型，适合插件化 schema。"
-        }
+        "make_dataclass('Row', [('a', int), ('b', int)]) 会在运行时等价地生成一个名为 Row 的标准数据类，同样自带 __init__、__repr__ 和 __eq__。",
+        "这在写通用数据导入工具、ORM 映射或测试夹具生成器时特别实用，不需要靠拼接字符串 exec() 这种危险方式来动态建类。",
+        "第三个位置之后还可以传 frozen=True、bases=(Base,) 等参数，能力与静态装饰器几乎一模一样。"
       ],
       "modify": [
-        {
-          "change": "加 namespace 方法",
-          "how": "namespace={'total': lambda self: self.a+self.b}。"
-        }
+        "读完一张 CSV 的第一行表头 headers 后，用 make_dataclass('CsvRow', [(h, str) for h in headers]) 动态建类，再把每一行转成带属性名的对象。",
+        "给三元组项加上默认值，例如 ('score', int, field(default=0))，动态类同样支持默认字段。"
       ],
-      "limits": "静态类型检查器难以推断动态类。",
+      "limits": "静态类型检查器（如 mypy/pyright）和 IDE 自动补全无法提前知道运行时动态生成出来的字段名，且动态类直接 pickle 序列化时要注意挂到模块顶层命名空间。",
       "refs": [
         "py-dc"
       ],
@@ -455,10 +434,10 @@
       "domain": "convert",
       "group": "post-init",
       "level": "basic",
-      "title": "__post_init__：初始化后校验字段",
-      "goal": "score 为负时抛 ValueError。",
+      "title": "用 __post_init__ 在对象刚建好时自动校验字段合法性",
+      "goal": "在 @dataclass 自动生成的 __init__ 跑完后立刻执行 __post_init__ 钩子，拦截负数分数等非法数据。",
       "result": {
-        "summary": "非法值被拒绝；合法值通过。",
+        "summary": "合法分数正常创建，传入负数时 __post_init__ 立刻抛出 ValueError 拦截脏数据。",
         "sample": "validated\nPASS"
       },
       "setup": {
@@ -473,18 +452,15 @@
       "run": "python examples/post_init_validate.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "__post_init__",
-          "text": "在生成的 __init__ 末尾调用，适合校验与派生字段。"
-        }
+        "写了 @dataclass 后我们不再手写 __init__，那如果还想在创建对象时做范围检查或计算派生字段怎么办？答案就是实现 __post_init__(self)。",
+        "数据类每次初始化完所有字段后，会自动紧接着调用 __post_init__；在里面检查 self.value < 0 并抛 ValueError，就能保证程序里绝不会流转非法 Score 实例。",
+        "把校验规则紧贴在数据结构定义里，比在调用方十几个地方各自写 if 判断更集中、更不容易漏。"
       ],
       "modify": [
-        {
-          "change": "InitVar",
-          "how": "临时入参不存字段，见官方 InitVar。"
-        }
+        "在 __post_init__ 里顺便做数据规范化（例如把 self.email = self.email.strip().lower()），保证所有实例内部格式统一。",
+        "需要复杂嵌套 JSON 校验和自动类型转换时，可以把 dataclass 升级为 Pydantic BaseModel。"
       ],
-      "limits": "与 default_factory 的交互需读文档。",
+      "limits": "__post_init__ 只在实例首次创建时运行一次；如果不是 frozen=True，事后直接写 s.value = -5 并不会再次触发校验。",
       "refs": [
         "py-dc"
       ],
@@ -507,10 +483,10 @@
       "domain": "immutable",
       "group": "replace",
       "level": "basic",
-      "title": "replace：基于旧实例改部分字段得新实例",
-      "goal": "frozen Point 用 replace 改 x，原实例不变。",
+      "title": "用 dataclasses.replace 基于旧实例克隆并只改个别字段",
+      "goal": "在不修改原不可变实例的前提下，用 replace(p, x=10) 生成一份仅改动指定字段的新副本。",
       "result": {
-        "summary": "新旧实例字段符合预期。",
+        "summary": "基于 Point(1, 2) 克隆出 Point(10, 2)，原实例保持 (1, 2) 丝毫未变。",
         "sample": "old=1 new=9\nPASS"
       },
       "setup": {
@@ -525,18 +501,15 @@
       "run": "python examples/replace_copy.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "replace",
-          "text": "浅拷贝并覆盖指定字段；frozen 友好。"
-        }
+        "当我们把数据类设为 frozen=True 禁止原地修改后，如果业务确实需要“只改其中一个字段，其余十几个字段照抄”，手写构造函数会非常繁琐。",
+        "dataclasses.replace(obj, field=new_val) 会按原对象的各个字段值重新调用一次构造函数（也会触发 __post_init__ 校验），干净地造出一个新实例。",
+        "这种“原对象不动、改动出新副本”的不可变风格，特别适合状态机、撤销/重做历史记录和多线程共享配置。"
       ],
       "modify": [
-        {
-          "change": "改多个字段",
-          "how": "replace(p, x=1, y=2)。"
-        }
+        "在多线程并发读取全局配置时，热更新配置只需用 replace() 造出新配置对象再整体替换引用，读线程永远不会看到改了一半的中间态。",
+        "单元测试里先建一个标准合法的基准对象 base_req，每个异常用例用 replace(base_req, age=-1) 只改要测的那一个字段，用例极其清爽。"
       ],
-      "limits": "嵌套对象默认共享引用。",
+      "limits": "replace 是浅拷贝（未修改的嵌套列表或字典字段仍与原实例共用同一引用），且只接受在 __init__ 中参与初始化（init=True）的字段。",
       "refs": [
         "py-dc"
       ],

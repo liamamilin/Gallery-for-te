@@ -4,65 +4,65 @@
   "taxonomy": [
     {
       "id": "run-capture",
-      "name": "运行并捕获输出",
-      "description": "subprocess.run / check_output 拿 stdout/stderr 与返回码。",
+      "name": "调用外部命令、捕获输出与检查失败错误",
+      "description": "用现代标准的 subprocess.run() 跑外部程序，把标准输出抓进变量，并在命令返回非零退出码时拿到完整报错详情。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "run",
-          "run 捕获"
+          "运行命令并捕获输出"
         ],
         [
           "check",
-          "check 与失败"
+          "非零退出抛错与查 stderr"
         ]
       ]
     },
     {
       "id": "safety",
-      "name": "安全调用工具",
-      "description": "参数列表、禁 shell、超时、工作目录与环境变量。",
+      "name": "防命令注入、设超时强杀与隔离目录/环境变量",
+      "description": "生产环境调用外部工具的三道安全护栏：用参数列表杜绝 shell 注入、用 timeout 兜底卡死、用 cwd 和 env 精确隔离执行上下文。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "argv",
-          "列表参数无 shell"
+          "参数列表防 Shell 注入"
         ],
         [
           "timeout",
-          "超时"
+          "超时自动终止卡死进程"
         ],
         [
           "cwd-env",
-          "cwd 与 env"
+          "指定工作目录与环境变量"
         ]
       ]
     },
     {
       "id": "stdin-pipe",
-      "name": "管道输入",
-      "description": "向子进程喂 stdin 文本/字节。",
+      "name": "通过标准输入（stdin）向外部工具喂数据",
+      "description": "不写临时中转文件，直接把内存里的 JSON 或文本字符串通过 input= 管道灌给子进程的标准输入。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "stdin",
-          "stdin 通信"
+          "通过 stdin 管道喂入文本/JSON"
         ]
       ]
     },
     {
       "id": "text-bytes",
-      "name": "文本与字节",
-      "description": "text=True 与 bytes 模式。",
+      "name": "区分文本与原始字节，以及把 stdout/stderr 分开收",
+      "description": "掌握 bytes 与 text=True 两种输出模式的取舍，并把正常业务输出和错误日志分通道捕获避免混在一起。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "modes",
-          "text/bytes"
+          "字节/文本模式与双通道分离"
         ]
       ]
     }
@@ -87,10 +87,10 @@
       "domain": "run-capture",
       "group": "check",
       "level": "basic",
-      "title": "CalledProcessError：非零退出带 stderr",
-      "goal": "子进程 exit 3 且写 stderr，check=True 抛错并保留输出。",
+      "title": "开启 check=True，命令失败时自动抛错并读出 stderr 原因",
+      "goal": "调用外部命令时传 check=True，一旦对方返回非零退出码就立刻抛出 CalledProcessError，从中读出退出码与错误输出。",
       "result": {
-        "summary": "returncode 3，stderr 含 boom。",
+        "summary": "故意运行返回退出码 2 的子命令，准确捕获 CalledProcessError 并读出了其中的 stderr 报错文本。",
         "sample": "returncode: 3\nPASS"
       },
       "setup": {
@@ -105,18 +105,15 @@
       "run": "python examples/check_called_process_error.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "CalledProcessError",
-          "text": "含 returncode/cmd/stdout/stderr。"
-        }
+        "默认情况下 subprocess.run() 就算外部命令执行失败（退出码非 0）也不会报错，很容易让脚本带着残缺结果继续往下跑。",
+        "加上 check=True 后，只要 returncode != 0 就会自动抛出 subprocess.CalledProcessError，强制你在 except 里处理失败。",
+        "同时配上 capture_output=True 和 text=True，异常对象 err.returncode 和 err.stderr 里就自带了完整的失败现场，排障一目了然。"
       ],
       "modify": [
-        {
-          "change": "不抛错",
-          "how": "check=False，自行读 returncode。"
-        }
+        "在自动化流水线里，捕获 CalledProcessError 后把 err.cmd、err.returncode 和 err.stderr[:500] 写进告警日志。",
+        "如果你希望像 git diff 那样把退出码 1 当作正常业务分支而不是异常，则保留 check=False 并手动判断 proc.returncode。"
       ],
-      "limits": "仅看 returncode 不够时，把 stderr 一并记入 Agent trace。",
+      "limits": "如果命令输出量极大（几百 MB）又同时开 capture_output=True，整份输出都会先缓存在内存里，可能撑爆内存；大输出场景应重定向到文件。",
       "refs": [
         "py-subprocess"
       ],
@@ -139,10 +136,10 @@
       "domain": "text-bytes",
       "group": "modes",
       "level": "basic",
-      "title": "check_output：bytes 与 text 两种模式",
-      "goal": "演示默认 bytes 与 text=True 两种 check_output。",
+      "title": "用 check_output 直接拿结果，分清原始 bytes 和文本模式",
+      "goal": "调用 subprocess.check_output() 直接拿到子进程的标准输出，对比默认返回原始字节串（bytes）与传 text=True 返回字符串的区别。",
       "result": {
-        "summary": "分别得到 b'ABC' 与 'xyz'。",
+        "summary": "默认模式下拿到了原始 bytes 字节流，传 text=True 后直接拿到了解码后的 str 字符串。",
         "sample": "bytes: b'ABC\\\n'\nPASS"
       },
       "setup": {
@@ -157,18 +154,15 @@
       "run": "python examples/check_output_bytes.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "check_output",
-          "text": "成功返回 stdout；失败抛 CalledProcessError。"
-        }
+        "当你只关心命令的正常输出内容、且要求失败时必须抛错时，subprocess.check_output() 是比 run() 更精简的一行写法。",
+        "默认返回 bytes 是为了安全处理图片、压缩包、二进制协议或编码未知的原始输出，不会因为遇到非 UTF-8 字节就炸掉解码。",
+        "如果明确知道工具吐的是纯文本（如 JSON 或版本号），加上 text=True, encoding='utf-8' 就能直接拿到 str 省去手动 .decode()。"
       ],
       "modify": [
-        {
-          "change": "只取 stderr",
-          "how": "改用 run(capture_output=True)。"
-        }
+        "遇到老旧工具偶尔混杂乱码字节导致解码报错时，加上 errors='replace'（与 text=True 配合）就能稳健读完文本不崩溃。",
+        "如果需要同时读取 returncode 或把 stderr 一起拿到手，还是切回功能更全的 subprocess.run()。"
       ],
-      "limits": "混用 text 模式时注意编码错误处理。",
+      "limits": "check_output 默认不会捕获 stderr（错误输出会直接打到当前终端），若需一并抓走错误文本要显式传 stderr=subprocess.STDOUT。",
       "refs": [
         "py-subprocess"
       ],
@@ -192,10 +186,10 @@
       "domain": "safety",
       "group": "cwd-env",
       "level": "standard",
-      "title": "cwd：在数据集目录运行工具",
-      "goal": "在 fixtures/cwd_demo 写入 marker，子进程相对路径读取。",
+      "title": "用 cwd= 指定子进程的工作目录，绝不污染主进程当前路径",
+      "goal": "在调用外部命令时通过 cwd=path 直接把子进程放到指定目录（如数据集或项目根目录）里执行。",
       "result": {
-        "summary": "读到 here。",
+        "summary": "子进程在指定的目标目录内运行并打印出准确路径，主进程自身的工作目录丝毫未变。",
         "sample": "读到: here\nPASS"
       },
       "setup": {
@@ -210,18 +204,15 @@
       "run": "python examples/cwd_workspace.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "cwd",
-          "text": "只影响子进程，不改父进程工作目录。"
-        }
+        "很多命令行工具（如 git、pytest、npm）默认在“当前目录”干活；以前常见坏习惯是先 os.chdir() 再调命令，但那样会污染全局状态且多线程极不安全。",
+        "给 subprocess.run(..., cwd=work_dir) 传目录路径，操作系统只会把新启动的那一个子进程切到该目录，主进程和其他线程完全不受影响。",
+        "Python 3.6+ 起 cwd 直接接受 pathlib.Path 对象，不用手动转 str()。"
       ],
       "modify": [
-        {
-          "change": "换目录",
-          "how": "指向真实 dataset root。"
-        }
+        "批量遍历几十个 Git 仓库执行 git status 时，只要在循环里把 cwd 设成每个仓库路径即可，完全支持放进线程池并发跑。",
+        "在调用前先 work.mkdir(parents=True, exist_ok=True) 确保目录已存在，避免报 FileNotFoundError。"
       ],
-      "limits": "相对路径工具 + cwd 比拼接绝对路径更清晰。",
+      "limits": "如果传入的 cwd 目录不存在，subprocess.run 会直接抛 FileNotFoundError；另外命令可执行文件本身若写的是相对路径，在不同系统上是否相对 cwd 解析存在差异，建议可执行文件用绝对路径或系统 PATH 里的命令名。",
       "refs": [
         "py-subprocess"
       ],
@@ -245,10 +236,10 @@
       "domain": "safety",
       "group": "cwd-env",
       "level": "basic",
-      "title": "env：注入 AGENT_TOOL_MODE",
-      "goal": "os.environ.copy() 后设置变量，子进程读到 dry-run。",
+      "title": "用 os.environ.copy() 安全向子进程注入临时环境变量",
+      "goal": "复制一份当前环境变量字典并写入自定义开关（如 AGENT_TOOL_MODE），只对这一个子进程生效，不污染宿主环境。",
       "result": {
-        "summary": "子进程看到 dry-run。",
+        "summary": "子进程准确读到了注入的 AGENT_TOOL_MODE 值，而主进程的 os.environ 保持干净未受污染。",
         "sample": "子进程看到: dry-run\nPASS"
       },
       "setup": {
@@ -263,18 +254,15 @@
       "run": "python examples/env_override.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "env=",
-          "text": "替换整个环境；务必 copy 后再改，避免丢 PATH。"
-        }
+        "给子进程传密钥或运行开关时，直接改主进程的 os.environ[...] 会残留下来影响后续所有代码；正确做法是先 env = os.environ.copy() 拷贝一份。",
+        "千万注意不要只传 env={'AGENT_TOOL_MODE': 'strict'} 这种光秃秃的字典——那会把 PATH、HOME 等基础系统变量全抹掉，导致子进程连系统命令都找不到。",
+        "通过隔离拷贝再覆盖个别键，既能保留完整的系统运行环境，又能做到单次调用精准传参、用完即毁。"
       ],
       "modify": [
-        {
-          "change": "清掉密钥",
-          "how": "从 copy 中 pop 敏感键再传。"
-        }
+        "需要从子进程里隐藏敏感密钥（例如防不可信脚本偷读主进程的 AWS_SECRET_KEY）时，在拷贝后的 env 里用 env.pop('AWS_SECRET_KEY', None) 删掉再传进去。",
+        "给子进程强行设 env['PYTHONUTF8'] = '1'，可以解决 Windows 上子 Python 进程打印中文报 GBK 编码错误的问题。"
       ],
-      "limits": "不要把密钥打印到日志。",
+      "limits": "环境变量字典里的所有键和值都必须是纯字符串（str），如果误把 int 或 bool 塞进去会直接抛 TypeError。",
       "refs": [
         "py-subprocess"
       ],
@@ -297,10 +285,10 @@
       "domain": "safety",
       "group": "argv",
       "level": "basic",
-      "title": "列表 argv：恶意文件名不会触发 shell",
-      "goal": "把含 ; 的字符串当 argv[1] 传入，验证只被原样回显。",
+      "title": "用列表传参杜绝 Shell 注入，哪怕文件名含恶意命令也能原样当文本",
+      "goal": "把包含分号和危险命令（如 file; rm -rf /）的用户输入放进参数列表里传给 subprocess.run，证明默认 shell=False 下完全不会触发命令注入。",
       "result": {
-        "summary": "回显与输入完全一致。",
+        "summary": "恶意文件名被子进程当作普通字符串参数原样接收，没有触发任何额外 Shell 命令执行。",
         "sample": "回显参数: file; rm -rf /\nPASS"
       },
       "setup": {
@@ -315,18 +303,15 @@
       "run": "python examples/list_args_no_shell.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "shell=False",
-          "text": "默认；参数不做 shell 展开。永远不要对用户输入 shell=True。"
-        }
+        "如果把用户输入拼成字符串再开 shell=True 跑（例如 f'ls {filename}'），只要对方传个 'a; rm -rf /'，Shell 就会把分号后面的破坏命令当真执行——这就是经典的命令注入漏洞。",
+        "subprocess.run 默认 shell=False，并且接收参数列表 [exe, arg1, arg2]，操作系统直接把每个元素原封不动塞进子进程的 sys.argv，完全绕过 Shell 解释器。",
+        "不仅彻底安全，还省去了手动处理路径里的空格、引号、括号等繁琐的转义问题。"
       ],
       "modify": [
-        {
-          "change": "多参数",
-          "how": "追加更多列表元素。"
-        }
+        "调用任何接受用户可控文件名、搜索词或 URL 的外部命令行工具（如 ffmpeg、curl、git）时，一律坚持用列表传参并保持 shell=False。",
+        "遇到某些命令（如 grep/rm）怕用户输入以短横线 - 开头被当成选项时，在参数列表里用户输入前加一个 '--' 分隔符。"
       ],
-      "limits": "即使用列表，仍要校验可执行文件路径白名单。",
+      "limits": "关闭 shell=True 后，管道符 |、通配符 *.txt 和重定向 > 不会自动展开；需要这些能力时应在 Python 里用 glob.glob() 展开文件或用两个 Popen 管道连接。",
       "refs": [
         "py-subprocess",
         "owasp-cmdi"
@@ -351,10 +336,10 @@
       "domain": "run-capture",
       "group": "run",
       "level": "basic",
-      "title": "run + capture_output：拿到工具 stdout",
-      "goal": "用 subprocess.run 调本机 python -c，check=True 并打印 stdout。",
+      "title": "用 subprocess.run + capture_output 跑子命令并收回标准输出",
+      "goal": "使用现代首选入口 subprocess.run() 启动当前 Python 解释器执行一行代码，并把打印结果收进 proc.stdout。",
       "result": {
-        "summary": "returncode 0，stdout tool-ok。",
+        "summary": "子命令返回码为 0，proc.stdout 完整捕获到了预期的 'tool-ok' 文本。",
         "sample": "stdout: tool-ok\nPASS"
       },
       "setup": {
@@ -369,18 +354,15 @@
       "run": "python examples/run_capture_output.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "capture_output=True",
-          "text": "等价于 stdout=PIPE, stderr=PIPE。"
-        }
+        "subprocess.run() 是 Python 官方推荐的统一入口，取代了老旧且易踩坑的 os.system() 和 os.popen()。",
+        "用 sys.executable 代替硬编码的 'python' 或 'python3'，能保证子进程百分之百使用和当前脚本完全相同的虚拟环境解释器。",
+        "capture_output=True 相当于同时开启 stdout=PIPE 和 stderr=PIPE，配合 text=True 直接返回干净的字符串，读取 proc.stdout.strip() 即可。"
       ],
       "modify": [
-        {
-          "change": "合并 stderr",
-          "how": "stderr=subprocess.STDOUT。"
-        }
+        "日常调用外部命令的标准五件套写法是：subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=30)。",
+        "如果命令输出需要实时滚屏给用户看（例如长时间构建），去掉 capture_output=True 让它直接继承终端输出。"
       ],
-      "limits": "超大输出会占内存；可改用 Popen 流式读。",
+      "limits": "subprocess.run 是同步阻塞的，在命令彻底跑完前不会返回；如果要边跑边逐行读实时日志，需要改用 subprocess.Popen 迭代 proc.stdout。",
       "refs": [
         "py-subprocess"
       ],
@@ -404,10 +386,10 @@
       "domain": "text-bytes",
       "group": "modes",
       "level": "basic",
-      "title": "分通道捕获 stdout / stderr",
-      "goal": "子进程分别打印 OUT/ERR，父进程分字段展示。",
+      "title": "把正常数据（stdout）和错误日志（stderr）分两条通道独立捕获",
+      "goal": "同时触发子进程向 stdout 和 stderr 输出内容，分别从 proc.stdout 与 proc.stderr 读取，互不串扰。",
       "result": {
-        "summary": "stdout=OUT stderr=ERR。",
+        "summary": "proc.stdout 只含正常业务输出，proc.stderr 只含诊断告警，两条通道清晰分离。",
         "sample": "stdout= OUT stderr= ERR\nPASS"
       },
       "setup": {
@@ -422,18 +404,15 @@
       "run": "python examples/stderr_stdout_separate.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "proc.stdout / stderr",
-          "text": "capture_output 后均为 str 或 bytes。"
-        }
+        "规范的命令行工具会把“给机器解析的正式结果”（如 JSON）写到 stdout，把“给人看的进度条或警告”写到 stderr。",
+        "使用 capture_output=True 时，subprocess 天生把这两条流分开存进 proc.stdout 和 proc.stderr，你直接对 proc.stdout 做 json.loads() 不会被警告文字破坏。",
+        "在给 AI Agent 包装外部工具时，分通道返回 stdout 和 stderr 能让模型清楚区分“工具产出”与“告警信息”。"
       ],
       "modify": [
-        {
-          "change": "写入日志文件",
-          "how": "把两路写入不同 Path。"
-        }
+        "只有当你确实想把两路日志按时间先后合并成一份完整终端回放时，才显式传 stdout=subprocess.PIPE, stderr=subprocess.STDOUT（注意不能和 capture_output=True 同时写）。",
+        "如果只想彻底丢掉吵闹的警告输出，可以单独传 stderr=subprocess.DEVNULL。"
       ],
-      "limits": "交互式 TTY 程序可能块缓冲，需 python -u 或设环境变量。",
+      "limits": "部分编写不规范的第三方工具会把报错也打到 stdout、或者把正常进度打到 stderr，对接具体工具前最好先跑一次确认它的输出习惯。",
       "refs": [
         "py-subprocess"
       ],
@@ -457,10 +436,10 @@
       "domain": "stdin-pipe",
       "group": "stdin",
       "level": "standard",
-      "title": "input=：向工具 stdin 喂 JSON",
-      "goal": "把 JSON 行写入子进程 stdin，子进程解析后打印大写 q。",
+      "title": "用 input= 参数通过标准输入直接向子进程喂 JSON 数据",
+      "goal": "不落地任何临时文件，直接把序列化好的 JSON 字符串通过 subprocess.run(..., input=...) 灌给子进程的 stdin，并读回处理结果。",
       "result": {
-        "summary": "输出 PING。",
+        "summary": "子进程从 stdin 读入 JSON 并原样加工回传，整个管道交互零临时文件落地。",
         "sample": "输出: PING\nPASS"
       },
       "setup": {
@@ -475,18 +454,15 @@
       "run": "python examples/stdin_pipe_text.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "input=",
-          "text": "run() 的便捷参数；等价于通信一次 stdin。"
-        }
+        "许多数据处理工具（如 jq、pandoc、自研过滤器）支持从标准输入读取数据；传 input=payload 给 subprocess.run() 会自动把数据写进子进程 stdin 并关闭输入流通知对方“发完了”。",
+        "因为内部走的是 communicate() 机制，subprocess 会妥善处理读写交替，避免自己手写 Popen.stdin.write() 时容易发生的管道缓冲区死锁。",
+        "配合 text=True 时 input 传 str，不开启 text 时 input 传 bytes，两边类型保持一致即可。"
       ],
       "modify": [
-        {
-          "change": "多行 JSONL",
-          "how": "拼接多行再 input。"
-        }
+        "把这段模式套在调用本地命令行工具（如用 jq 筛选 JSON、用 graphviz dot 渲染 SVG）上，省去来回建临时文件再删除的麻烦。",
+        "如果要传递多行记录，把多条 JSON 用 '\\n'.join(...) 拼成 JSONL 一次性喂给 input=。"
       ],
-      "limits": "二进制协议用 bytes + text=False。",
+      "limits": "input= 需要先把整份待发送数据装进内存；如果要流式喂入几个 GB 的大文件，应改用 stdin=open(path, 'rb') 直接把文件描述符交给子进程。",
       "refs": [
         "py-subprocess"
       ],
@@ -510,10 +486,10 @@
       "domain": "safety",
       "group": "timeout",
       "level": "basic",
-      "title": "timeout：卡住的工具被终止",
-      "goal": "sleep 5 的子进程在 0.2s 超时，抛 TimeoutExpired。",
+      "title": "给外部命令加 timeout 硬超时，卡死时自动杀进程并抛错",
+      "goal": "对一个故意休眠卡住的子进程设置极短 timeout，验证超时后自动终止子进程并抛出 TimeoutExpired。",
       "result": {
-        "summary": "e.timeout == 0.2。",
+        "summary": "子进程在超时瞬间被自动杀掉，主进程准确捕获 subprocess.TimeoutExpired 恢复控制。",
         "sample": "超时秒数: 0.2\nPASS"
       },
       "setup": {
@@ -528,18 +504,15 @@
       "run": "python examples/timeout_kill.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "timeout=",
-          "text": "到期向子进程发终止；仍可能残留孙进程。"
-        }
+        "调用外部命令（尤其是网络请求、外部编译器或陌生脚本）最怕对方一直挂死不返回；给 subprocess.run(..., timeout=...) 设上限是最基本的防御。",
+        "时间一到，subprocess 会自动杀死超时的子进程、收集它死前已经吐出的部分输出，并抛出 subprocess.TimeoutExpired。",
+        "捕获异常后你依然可以通过 exc.stdout 和 exc.stderr 查看它在卡死前最后打印了什么，极大方便定位卡在哪个环节。"
       ],
       "modify": [
-        {
-          "change": "更长超时",
-          "how": "timeout=30。"
-        }
+        "在批量跑外部工具或代码评测时，把 timeout 设为可配置的合理秒数（如 10s 或 60s），捕获 TimeoutExpired 后标记该条为“超时失败”并继续下一条。",
+        "若子进程本身又派生了孙进程（进程树），在 Linux/macOS 上可用 start_new_session=True 配合 os.killpg 按进程组整棵树一起杀掉。"
       ],
-      "limits": "需要杀进程组时用 start_new_session + os.killpg（进阶）。",
+      "limits": "在 shell=True 模式下，timeout 杀掉的往往只是外层 /bin/sh 壳进程，里面启动的孙进程可能会变成孤儿继续留在后台跑，这也是尽量避免 shell=True 的又一重要原因。",
       "refs": [
         "py-subprocess"
       ],

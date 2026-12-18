@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "logger",
   "level": "basic",
-  "title": "get_run_logger 结构",
-  "goal": "在 flow 内取 logger（或说明需 run context）。",
+  "title": "在 Flow 运行上下文里用 get_run_logger() 记录可追踪日志",
+  "goal": "在本地测试沙箱（prefect_test_harness）内运行带 get_run_logger() 的 Flow，确保日志自动绑定到当前 Flow/Task 运行记录。",
   "result": {
-    "summary": "可调用或 SKIP。",
+    "summary": "在本地 harness 沙箱内成功调用 get_run_logger() 并输出了带流程上下文的结构化日志。",
     "sample": "logger"
   },
   "setup": {
@@ -15,7 +15,9 @@
       "pip install -r requirements.txt"
     ],
     "env": [],
-    "files": ["examples/_gallery_runtime.py"]
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
   },
   "packages": [
     "prefect"
@@ -23,18 +25,15 @@
   "run": "python examples/get_run_logger_structure.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_run_logger",
-      "text": "在 harness flow 上下文内取 logger。"
-    }
+    "普通 logging.getLogger() 打出来的日志只留在终端里，Prefect 控制台不知道它属于哪一次运行、哪一个步骤。",
+    "在 @flow 或 @task 内部调用 logger = get_run_logger()，拿到的是绑定了当前 flow_run_id 和 task_run_id 的专属日志器，每条日志都会自动汇总到 UI 面板对应的步骤下面。",
+    "示例配合 prefect_test_harness() 临时起一个内存/本地隔离的测试后端，让你完全不连 Prefect Cloud 也能真实跑通整套上下文。"
   ],
   "modify": [
-    {
-      "change": "print",
-      "how": "log_prints=True"
-    }
+    "如果工具函数有时在 Prefect Flow 里跑、有时在普通脚本里跑，可以写个小辅助函数：捕获 MissingContextError 时自动回退到标准库 logging.getLogger(__name__)。",
+    "在关键数据步骤里用 logger.info('清洗完成，共 %d 行', len(rows))，排查哪一步丢数据时一眼定位。"
   ],
-  "limits": "flow 外调用会失败；需 fastapi 钉扎。",
+  "limits": "get_run_logger() 只能在正在执行的 @flow 或 @task 上下文内部调用；在模块顶层或普通函数里直接调用会抛出 MissingContextError。",
   "refs": [
     "prefect-docs"
   ],

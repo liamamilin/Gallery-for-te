@@ -1,69 +1,69 @@
 {
   "generated": true,
   "title": "statsmodels Gallery",
-  "description": "statsmodels：OLS/Logit、公式 API、季节分解、ARIMA、ANOVA 与稳健 SE。",
+  "description": "statsmodels：统计模型、假设检验与影响评估。",
   "taxonomy": [
     {
       "id": "regress",
-      "name": "回归建模",
-      "description": "OLS/Logit/公式 API。",
+      "name": "线性回归与二分类逻辑回归",
+      "description": "用数组接口或类 R 公式语法（y ~ x1 + x2）拟合 OLS 最小二乘回归，并用 Logit 拟合二分类概率模型。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "ols",
-          "OLS"
+          "OLS 线性回归与公式"
         ],
         [
           "glm",
-          "分类"
+          "Logit 二分类回归"
         ]
       ]
     },
     {
       "id": "ts",
-      "name": "时间序列",
-      "description": "分解与 ARIMA。",
+      "name": "时间序列分解与 ARIMA 预测",
+      "description": "把周期序列拆解成趋势、季节与残差三部分，并用 ARIMA(1,0,0) 拟合自回归序列做出下一步预测。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "decompose",
-          "分解"
+          "趋势与季节分解"
         ],
         [
           "arima",
-          "ARIMA"
+          "ARIMA 拟合与预测"
         ]
       ]
     },
     {
       "id": "infer",
-      "name": "推断",
-      "description": "ANOVA 与稳健标准误。",
+      "name": "统计推断：嵌套模型比较与稳健标准误",
+      "description": "用方差分析表（ANOVA）检验新增变量是否显著改善拟合，以及在异方差场景下改用 HC3 稳健标准误。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "anova",
-          "ANOVA"
+          "ANOVA 嵌套模型对比"
         ],
         [
           "robust",
-          "稳健"
+          "HC3 稳健标准误"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "摘要输出。",
+      "name": "输出经典统计摘要表",
+      "description": "调用 summary().as_text() 生成包含系数、t 值、p 值和 R² 的完整计量经济学报告文本。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "summary",
-          "摘要"
+          "打印 OLS 统计摘要"
         ]
       ]
     }
@@ -86,10 +86,10 @@
       "domain": "infer",
       "group": "anova",
       "level": "standard",
-      "title": "anova_lm 比较嵌套模型",
-      "goal": "对全模型与缩减模型做 ANOVA。",
+      "title": "用 anova_lm 做方差分析，检验多加一个变量是否真有用",
+      "goal": "比较缩减模型 y ~ x1 和全模型 y ~ x1 + x2（其中 x2 实际与 y 无关），用 F 检验判断加入 x2 是否显著降低残差。",
       "result": {
-        "summary": "输出 F 检验表。",
+        "summary": "成功输出包含 F 值和 Pr(>F) 显著性列的标准 ANOVA 嵌套模型比较表。",
         "sample": "Pr(>F) column\nPASS"
       },
       "setup": {
@@ -108,18 +108,15 @@
       "run": "python examples/anova_lm.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "anova_lm",
-          "text": "比较残差平方和。"
-        }
+        "多加一个无关变量总是会让普通 R² 略微上升；anova_lm(m1, m2) 通过 F 检验正式回答“全模型多出来的解释力到底是真的有效，还是纯粹靠多加参数撞大运”。",
+        "结果表中的 Pr(>F) 即 p 值：如果大于 0.05，说明新增的 x2 没有统计意义上的增量贡献，应保留更简洁的模型 m1。",
+        "断言 'Pr(>F)' in tab.columns 确认完整检验表已产出。"
       ],
       "modify": [
-        {
-          "change": "type",
-          "how": "typ=2。"
-        }
+        "在比较三个逐步递增的嵌套模型时直接传入 anova_lm(m1, m2, m3)，一步看清每一批新特征的边际贡献。",
+        "比较非嵌套模型（变量集合互不包含）时，不要用 anova_lm，而应改比各模型的 res.aic 或 res.bic（越小越好）。"
       ],
-      "limits": "非嵌套解释需谨慎。",
+      "limits": "anova_lm 严格要求两个模型是嵌套关系且拟合在同一份完全相同的样本行上（缺失值剔除后的样本数必须一致），否则 F 检验在统计学上无效。",
       "refs": [
         "sm-docs"
       ],
@@ -140,10 +137,10 @@
       "domain": "ts",
       "group": "arima",
       "level": "advanced",
-      "title": "ARIMA(1,0,0) 拟合并预测一步",
-      "goal": "对 AR(1) 序列拟合并 forecast。",
+      "title": "用 ARIMA(1,0,0) 拟合自回归序列并预测下一期",
+      "goal": "生成 80 期一阶自回归序列 y[t] = 0.6*y[t-1] + 噪声，拟合 ARIMA(1,0,0) 模型并调用 forecast(1) 预测未来 1 步。",
       "result": {
-        "summary": "得到 1 步预测。",
+        "summary": "模型顺利收敛并输出 1 步向前预测值数组（长度等于 1）。",
         "sample": "forecast len=1\nPASS"
       },
       "setup": {
@@ -162,18 +159,15 @@
       "run": "python examples/arima_fit_forecast.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ARIMA",
-          "text": "差分+ARMA 统一接口。"
-        }
+        "ARIMA(y, order=(p, d, q)) 是经典单变量时间序列预测模型：这里 order=(1, 0, 0) 表示 1 阶自回归（用上一期预测本期）、0 阶差分、0 阶移动平均，即纯 AR(1) 模型。",
+        "调用 .fit() 估计自回归系数与噪声方差，再用 res.forecast(1) 往未来推演 1 步。",
+        "验证 len(fc) == 1 确认单步预测接口畅通。"
       ],
       "modify": [
-        {
-          "change": "阶数",
-          "how": "order=(2,0,0)。"
-        }
+        "改用 res.get_forecast(steps=5).summary_frame() 同时拿到未来 5 期的点预测和 95% 预测置信上下界。",
+        "数据存在明显线性趋势时把差分阶数 d 设为 1（如 order=(1, 1, 1)），存在季节性时改用 SARIMAX(..., seasonal_order=(1,1,1,12))。"
       ],
-      "limits": "短序列估计方差大。",
+      "limits": "在极短时间序列（如二三十个点）上拟合高阶 ARIMA 估计方差极大且容易不收敛；同时非平稳序列未做差分就直接拟合会导致伪回归或糟糕的外推。",
       "refs": [
         "sm-docs"
       ],
@@ -194,10 +188,10 @@
       "domain": "regress",
       "group": "ols",
       "level": "standard",
-      "title": "formula API：y ~ x1 + x2",
-      "goal": "用 patsy 公式从 DataFrame 拟合。",
+      "title": "用类 R 公式语法（y ~ x1 + x2）从 DataFrame 拟合多元回归",
+      "goal": "借助 statsmodels.formula.api（smf）直接写统计公式 'y ~ x1 + x2' 拟合 DataFrame，验证模型解释力 R² > 0.8。",
       "result": {
-        "summary": "R²>0.8。",
+        "summary": "成功拟合多元回归，决定系数 res.rsquared > 0.8，且自动包含截距项。",
         "sample": "rsquared>0.8\nPASS"
       },
       "setup": {
@@ -216,18 +210,15 @@
       "run": "python examples/formula_ols.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ols formula",
-          "text": "字符串公式指定模型。"
-        }
+        "smf.ols('y ~ x1 + x2', data=df).fit() 使用 Patsy 公式引擎：不仅直接按 DataFrame 列名写模型，还会自动帮你加上截距项，不用再手动调 sm.add_constant。",
+        "预测新数据时也只需传包含相同列名的 DataFrame，公式引擎会自动复现相同的特征变换。",
+        "断言 res.rsquared > 0.8 验证线性模型准确捕捉了生成数据中的双变量关系。"
       ],
       "modify": [
-        {
-          "change": "交互",
-          "how": "x1*x2。"
-        }
+        "在公式里轻松加入交互项和非线性项，例如 'y ~ x1 * x2 + np.log(x3) + C(city)'（其中 C(city) 强制把分类列转成哑变量）。",
+        "如果不想包含截距项，在公式里写 'y ~ x1 + x2 - 1' 即可。"
       ],
-      "limits": "分类变量自动哑变量。",
+      "limits": "公式 API 对字符串分类列会自动展开成独热哑变量（Dummy Variables），若某分类列有上千个不同取值会导致特征矩阵瞬间暴涨；列名含空格或连字符时需用 Q('col name') 包裹。",
       "refs": [
         "sm-docs"
       ],
@@ -248,10 +239,10 @@
       "domain": "regress",
       "group": "glm",
       "level": "standard",
-      "title": "Logit 拟合二分类",
-      "goal": "对可分倾向数据拟合 Logit 并预测概率。",
+      "title": "用 Logit 拟合二分类逻辑回归并输出事件概率",
+      "goal": "对 0/1 二分类数据拟合逻辑回归模型，预测特征 x=0 处的正类发生概率并确认落在 (0, 1) 区间。",
       "result": {
-        "summary": "概率在 (0,1)。",
+        "summary": "极大似然估计收敛，在 x=0 处预测出合理概率 p ∈ (0, 1)。",
         "sample": "p in (0,1)\nPASS"
       },
       "setup": {
@@ -270,18 +261,15 @@
       "run": "python examples/logit_binary.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Logit",
-          "text": "逻辑回归。"
-        }
+        "sm.Logit(y, sm.add_constant(x)).fit(disp=False) 通过极大似然估计拟合二分类模型，disp=False 关闭迭代优化过程的刷屏日志。",
+        "与线性回归不同，Logit 的 res.predict([1.0, 0.0]) 直接输出经过 Sigmoid 映射后的事件发生概率（注意数组里的 1.0 对应手动加的常数截距项）。",
+        "验证 0 < p < 1，且你还可以对 res.params 取指数 np.exp(res.params) 得到医学与社科报告常用的优势比（Odds Ratio）。"
       ],
       "modify": [
-        {
-          "change": "Probit",
-          "how": "换 sm.Probit。"
-        }
+        "打印 res.get_margeff().summary() 查看平均边际效应（AME），直接解读“x 每增加 1 单位，正类概率平均变化几个百分点”。",
+        "遇到高维或接近完全可分的数据时，改用 .fit_regularized(method='l1', alpha=0.1) 加正则化防止系数发散。"
       ],
-      "limits": "完全分离会警告。",
+      "limits": "当数据存在完全分离（Perfect Separation，即某个阈值把 0 和 1 切得一丝不差）时，传统极大似然估计的系数会趋向无穷大并报警告，需要加正则化或检查数据泄露。",
       "refs": [
         "sm-docs"
       ],
@@ -302,10 +290,10 @@
       "domain": "regress",
       "group": "ols",
       "level": "basic",
-      "title": "OLS 拟合 y=a+bx",
-      "goal": "对线性数据拟合并检查系数接近真值。",
+      "title": "用 OLS 拟合一元线性回归并还原真实斜率",
+      "goal": "对按 y = 1 + 2x + 噪声生成的 50 条样本做普通最小二乘回归（OLS），检验估计斜率接近真值 2.0。",
       "result": {
-        "summary": "斜率≈2。",
+        "summary": "成功估计出截距与斜率，且估计斜率与真实值 2.0 偏差小于 0.2。",
         "sample": "params≈[1,2]\nPASS"
       },
       "setup": {
@@ -324,18 +312,15 @@
       "run": "python examples/ols_basic.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "OLS",
-          "text": "最小二乘线性模型。"
-        }
+        "注意 statsmodels 的经典坑：sm.OLS(y, X) 默认不会自动加截距项（常数项），因此必须显式调用 sm.add_constant(x) 在左侧拼一列全 1 常数列。",
+        "调用 .fit() 后，res.params[0] 是截距估计、res.params[1] 是斜率估计，同时还能直接读取标准误 res.bse、p 值 res.pvalues 和拟合优度 res.rsquared。",
+        "与 scikit-learn 偏重黑盒预测不同，statsmodels 强在给出完整的参数显著性检验和置信区间。"
       ],
       "modify": [
-        {
-          "change": "加截距开关",
-          "how": "去掉 add_constant。"
-        }
+        "打印 res.conf_int() 查看截距与斜率的 95% 置信区间，判断斜率是否显著不为 0。",
+        "做新点预测时同样记得把常数列加上：res.predict(sm.add_constant(new_x, has_constant='add'))。"
       ],
-      "limits": "共线导致不稳。",
+      "limits": "多元 OLS 中若自变量之间存在严重多重共线性，估计系数方差会急剧膨胀且符号不稳定；同时强异常值对平方损失影响很大，必要时改用稳健回归 RLM。",
       "refs": [
         "sm-docs"
       ],
@@ -356,10 +341,10 @@
       "domain": "infer",
       "group": "robust",
       "level": "standard",
-      "title": "OLS 使用 HC3 稳健标准误",
-      "goal": "get_robustcov_results 后标准误改变。",
+      "title": "在异方差数据上用 HC3 稳健标准误修正 OLS 推断",
+      "goal": "对误差方差随 x 变化的异方差数据拟合 OLS 后，调用 get_robustcov_results(cov_type='HC3') 重新计算稳健标准误。",
       "result": {
-        "summary": "HC3 SE 可用。",
+        "summary": "成功产出与原参数同形状的 HC3 异方差稳健标准误，防止 p 值虚低。",
         "sample": "bse ok\nPASS"
       },
       "setup": {
@@ -378,18 +363,15 @@
       "run": "python examples/ols_robust_se.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "HC3",
-          "text": "异方差稳健协方差。"
-        }
+        "示例构造的误差项 (0.5 + x) * 噪声 方差随 x 变化（即存在异方差）：此时 OLS 系数估计本身仍然无偏，但传统标准误会算歪，导致 t 检验和 p 值失真。",
+        "res.get_robustcov_results(cov_type='HC3') 使用经典的 White/MacKinnon-White HC3 异方差稳健协方差矩阵重算标准误与 p 值（HC3 在中小样本下表现公认最稳健）。",
+        "验证 rob.bse.shape == res.bse.shape，确认所有系数都拿到了修正后的标准误。"
       ],
       "modify": [
-        {
-          "change": "HC1",
-          "how": "cov_type='HC1'。"
-        }
+        "也可以在拟合时一步到位：sm.OLS(y, X).fit(cov_type='HC3')，省去事后转换。",
+        "如果是按班级/门店/用户分组的面板或聚类数据，改用 cov_type='cluster', cov_kwds={'groups': df['group_id']} 算聚类稳健标准误。"
       ],
-      "limits": "不修正设定偏误。",
+      "limits": "稳健标准误只修正标准误和假设检验的可靠性，并不会改变回归系数本身，也无法修复漏掉关键变量、函数形式设错或内生性带来的估计偏误。",
       "refs": [
         "sm-docs"
       ],
@@ -410,10 +392,10 @@
       "domain": "ts",
       "group": "decompose",
       "level": "basic",
-      "title": "seasonal_decompose 分解趋势季节",
-      "goal": "对合成季节序列分解并检查 seasonal 周期长度。",
+      "title": "用 seasonal_decompose 把时间序列拆成趋势、季节和残差",
+      "goal": "对周期为 4 的合成趋势+正弦序列做加法分解，提取周期性季节项并验证其非全零。",
       "result": {
-        "summary": "seasonal 非全零。",
+        "summary": "成功分离出周期为 4 的 seasonal 季节成分，且最大绝对振幅显著大于 0。",
         "sample": "seasonal ok\nPASS"
       },
       "setup": {
@@ -432,18 +414,15 @@
       "run": "python examples/seasonal_decompose.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "seasonal_decompose",
-          "text": "经典加法/乘法分解。"
-        }
+        "seasonal_decompose(y, period=4, model='additive') 把观测序列 y 拆成三部分之和：长期趋势（res.trend）+ 固定周期波动（res.seasonal）+ 随机噪声残差（res.resid）。",
+        "当波动幅度基本恒定时选 model='additive'（加法模型）；当销量越大季节起伏也按比例越大时选 model='multiplicative'（乘法模型）。",
+        "验证 np.nanmax(np.abs(res.seasonal)) > 0 确认算法准确抓出了隐藏的 4 期循环规律。"
       ],
       "modify": [
-        {
-          "change": "period",
-          "how": "改 period=7。"
-        }
+        "处理真实月度销售数据时传 period=12（或日度数据传 period=7 看星期效应），并用 res.plot() 一键画出四行对照拆解图。",
+        "若季节波动幅度随年份缓慢演变，改用更现代稳健的 statsmodels.tsa.seasonal.STL(y, period=12).fit()。"
       ],
-      "limits": "需明确周期。",
+      "limits": "必须事先明确知道并传入准确的 period 周期，且序列长度至少要达到 2 个完整周期；经典移动平均分解会导致 trend 和 resid 首尾各缺半个周期的 NaN。",
       "refs": [
         "sm-docs"
       ],
@@ -464,10 +443,10 @@
       "domain": "common",
       "group": "summary",
       "level": "basic",
-      "title": "打印 OLS summary 文本",
-      "goal": "拟合后 summary().as_text 含 Dep. Variable。",
+      "title": "打印 OLS 完整统计摘要报告（summary）",
+      "goal": "对 30 个线性样本拟合 OLS 后调用 summary().as_text()，输出完整计量经济学结果表并核对包含 'Dep. Variable' 表头。",
       "result": {
-        "summary": "摘要含关键词。",
+        "summary": "成功生成完整文本摘要报告，包含模型信息、系数检验与残差诊断三大区块。",
         "sample": "Dep. Variable\nPASS"
       },
       "setup": {
@@ -486,18 +465,15 @@
       "run": "python examples/summary_text.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "summary",
-          "text": "系数、SE、诊断一览。"
-        }
+        "res.summary().as_text() 会一次性排版出经典的三段式计量报告：顶部是 R²、调整 R²、F 统计量、AIC/BIC；中部是每个变量的系数、标准误、t 值、p 值和 95% 置信区间；底部是 Omnibus、Durbin-Watson、Jarque-Bera 等残差正态性与自相关诊断。",
+        "检查 'Dep. Variable' 出现在输出文本中，确认报告渲染完整。",
+        "在交互式分析或写统计报告时，一眼就能完成全套模型体检。"
       ],
       "modify": [
-        {
-          "change": "HTML",
-          "how": "summary().as_html()。"
-        }
+        "需要把回归表直接粘贴进论文或网页时，改用 res.summary().as_latex() 或 res.summary().as_html()。",
+        "如果在自动化脚本里需要读取具体数字，不要用正则去解析 summary() 文本，直接读结构化属性 res.params、res.pvalues、res.rsquared。"
       ],
-      "limits": "仅展示，非机器解析首选。",
+      "limits": "summary() 文本是为人类阅读设计的展示格式，字段排版可能随版本微调，不适合作为下游机器解析的数据源。",
       "refs": [
         "sm-docs"
       ],

@@ -3,10 +3,10 @@
   "domain": "structs",
   "group": "list",
   "level": "basic",
-  "title": "List：LPUSH / LRANGE",
-  "goal": "左侧压入任务 ID，按范围读出队列快照。",
+  "title": "用 List（LPUSH / LRANGE）把任务压入队列并读取快照",
+  "goal": "依次从列表左侧压入 'a'、'b'、'c'，用 lrange(key, 0, -1) 读出整个队列快照，验证顺序为 ['c', 'b', 'a']。",
   "result": {
-    "summary": "列表为 [c,b,a]。",
+    "summary": "成功读出队列快照 ['c', 'b', 'a']，直观验证头插法后进先出顺序。",
     "sample": "['c', 'b', 'a']\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/list_lpush_lrange.py",
   "input": "需 Redis。",
   "explain": [
-    {
-      "target": "lpush",
-      "text": "左侧插入，后进在前。"
-    }
+    "r.lpush(key, 'a', 'b', 'c') 会按参数顺序依次从列表最左端（头部）插入，因此最后插进去的 'c' 排在第 0 位，形成 ['c', 'b', 'a']。",
+    "r.lrange(key, 0, -1) 按闭区间下标读取元素（-1 代表最后一个元素），适合查看队列积压或最近动态列表。",
+    "搭配右侧弹出 rpop/brpop 就构成经典的先进先出（FIFO）轻量任务队列。"
   ],
   "modify": [
-    {
-      "change": "阻塞弹出",
-      "how": "改用 blpop(key, timeout=1)。"
-    }
+    "想让元素按传入顺序排成 ['a', 'b', 'c'] 时改用 r.rpush(key, 'a', 'b', 'c') 从尾部追加。",
+    "用列表维护“最近 100 条访问日志”时，每次 lpush 后紧跟 r.ltrim(key, 0, 99) 自动截断旧记录，内存占用恒定。"
   ],
-  "limits": "需 Redis；形式验证。",
+  "limits": "依赖运行中的 Redis 服务；List 做消息队列没有消息确认（ACK）机制，消费者拿到任务后若崩溃消息会丢失，可靠性要求高时应改用 Redis Streams（XADD/XREADGROUP）。",
   "refs": [
     "redis-data-types"
   ],

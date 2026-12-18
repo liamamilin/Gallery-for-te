@@ -3,10 +3,10 @@
   "domain": "generics",
   "group": "callable",
   "level": "basic",
-  "title": "Callable：工具注册表",
-  "goal": "dict[str, Callable[[str], dict]] 注册 echo 工具并调用。",
+  "title": "用 Callable 精准标注工具注册表里的函数入参与返回值",
+  "goal": "定义 ToolFn = Callable[[str], dict] 类型别名，用来约束注册进字典的所有工具函数都符合统一调用签名。",
   "result": {
-    "summary": "返回 q/n。",
+    "summary": "符合签名的 echo_tool 成功注册进工具表并通过键名调用返回了预期字典。",
     "sample": "{'q': 'agent', 'n': 5}\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/callable_tool_signature.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Callable",
-      "text": "描述函数参数与返回值；复杂签名可用 Protocol。"
-    }
+    "Callable[[参数类型1, 参数类型2], 返回类型] 用来给“当作变量传递的函数”标明契约；比如 Callable[[str], dict] 表示“收一个 str，返回一个 dict”。",
+    "当你维护一个插件注册表 registry: dict[str, ToolFn] 时，静态检查器和 IDE 立刻能帮你揪出签错参数个数或返回错类型的函数。",
+    "把长签名起个短别名 ToolFn 后，函数参数和字典标注都变得清爽易读。"
   ],
   "modify": [
-    {
-      "change": "多参数",
-      "how": "Callable[[str, int], dict]。"
-    }
+    "如果不关心具体入参列表、只关心返回值类型，可以写成 Callable[..., dict]（用省略号代表任意参数）。",
+    "当回调函数需要支持可选参数、默认值或关键字参数（Callable 表达不了）时，改用定义带 __call__ 方法的 Protocol。"
   ],
-  "limits": "ParamSpec/Concatenate 可描述装饰器（进阶）。",
+  "limits": "Callable 无法表达带名字的关键字参数或默认参数；复杂函数签名需要升级到 Protocol。",
   "refs": [
     "py-typing"
   ],

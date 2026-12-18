@@ -3,10 +3,10 @@
   "domain": "server",
   "group": "compose",
   "level": "standard",
-  "title": "定义 Prompt 模板并用 get_prompt 渲染消息",
-  "goal": "把可复用的用户指令做成 Prompt，由用户/UI 按名选取并填参数，Host 再交给模型。",
+  "title": "用 @mcp.prompt 提供可复用提示词模板，填完参数一键生成标准指令",
+  "goal": "团队里常有一些打磨好的固定指令（比如“按安全与性能重点做代码审查”、“翻译成专业中文”），每次手动复制粘贴既麻烦又容易漏细节。用 MCP 的 **Prompt（提示词模板）** 把它们集中托管在服务端，前端界面就能直接下拉选用并填表渲染。",
   "result": {
-    "summary": "列出 prompts，再渲染 code_review，打印 role=user 的消息文本。",
+    "summary": "列出服务端提供的全部 Prompt 模板，并填入参数渲染出 `code_review` 对应的 `role=user` 消息文本。",
     "sample": "prompts:\n- code_review title='代码审查' args=['language', 'focus']\nmessage role=user: 请以资深工程师身份审查这段 Python 代码，重点关注：错误处理与类型注解。列出问题与改进建议。"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "get_prompt('code_review', language=Python, focus=错误处理与类型注解)。",
   "explain": [
     {
-      "target": "@mcp.prompt()",
-      "text": "返回的字符串会变成一条 user 消息；参数类型在协议层均为字符串。"
+      "target": "@mcp.prompt(title='代码审查')",
+      "text": "把返回提示词文本的 Python 函数注册成标准模板；函数参数（`language`、`focus`）会自动变成客户端界面上要用户填写的表单字段。"
     },
     {
-      "target": "get_prompt",
-      "text": "arguments 为 dict[str,str]；结果在 messages 列表中。"
+      "target": "list_prompts() + get_prompt(name, arguments)",
+      "text": "客户端先发现有哪些可用模板，用户选中某一项并填完参数后，调用 `get_prompt` 就能拿到拼装好的标准消息列表，直接发给大模型。"
+    },
+    {
+      "target": "Prompt 与 Tool、Resource 的区别",
+      "text": "Tool 由模型决定调用，Resource 由应用加载上下文，而 Prompt 通常是**用户主动触发**的快捷指令入口（比如编辑器里的 `/code_review` 斜杠命令）。"
     }
   ],
   "modify": [
     {
-      "change": "多轮消息",
-      "how": "prompt 函数可返回消息列表（见官方 Prompts 文档），而不只是单个字符串。"
+      "change": "渲染第二个带默认值的 `translate` 模板",
+      "how": "调用 `await client.get_prompt('translate', {'text': 'Hello world'})`，不传 `target` 时会自动使用默认的 `'zh-CN'`。"
     },
     {
-      "change": "加 title",
-      "how": "@mcp.prompt(title='...') 便于 UI 展示。"
+      "change": "让模板一次性返回多轮示例对话（few-shot）",
+      "how": "让 `@mcp.prompt()` 函数返回包含多条 `UserMessage` 和 `AssistantMessage` 的列表，而不只是单条字符串。"
     }
   ],
-  "limits": "Prompt 由用户触发，不是模型自主选择；不要把副作用操作做成 Prompt。",
+  "limits": "Prompt 模板只用来生成交给模型的消息文本，不要在 Prompt 函数里执行修改文件、下单等有副作用的业务操作。",
   "refs": [
     "servers-prompts",
     "first-steps",

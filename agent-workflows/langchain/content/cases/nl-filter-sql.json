@@ -3,10 +3,10 @@
   "domain": "data",
   "group": "nl2sql",
   "level": "standard",
-  "title": "用自然语言选出已发货订单（受控条件）",
-  "goal": "把「哪些订单已经发货」解析为封闭枚举筛选条件，再执行参数化 SQL，避免自由拼 SQL。",
+  "title": "自然语言安全查库（进阶版）：先把人话转成封闭筛选条件，再跑参数化 SQL",
+  "goal": "很多团队想做“用人话查数据库”，又怕直接让大模型写 SQL 会写错语法或注入漏洞。最稳妥的折中架构就是**两段式受控查询**：让大模型只负责把“哪些订单已经发货”翻译成封闭 Pydantic 枚举（`status='sent'`），真正的 SQL 仍然由你写死参数化模板执行！",
   "result": {
-    "summary": "模型输出 status=sent，SQL 返回已发货订单 id。",
+    "summary": "模型把自然语言准确解析为 `OrderFilter(status='sent')`，随后参数化 SQL 精准返回所有已发货订单 ID。",
     "sample": "{\"filter\": {\"status\": \"sent\"}, \"rows\": [[\"B23\"]]}"
   },
   "setup": {
@@ -31,21 +31,29 @@
   "input": "中文问题「哪些订单已经发货？」；库内 A17=pending、B23=sent。",
   "explain": [
     {
-      "target": "OrderFilter + with_structured_output",
-      "text": "用 Literal 枚举约束模型只能输出 pending/sent/unsupported。"
+      "target": "OrderFilter(status: Literal['pending', 'sent', 'unsupported'])",
+      "text": "把模型的输出自由度死死锁在 3 个枚举值里：问待发货出 `'pending'`，问已发货出 `'sent'`，问不相关的问题或试图搞破坏直接出 `'unsupported'`。"
     },
     {
-      "target": "参数化 SQL",
-      "text": "用解析出的 status 绑定查询，从不把自然语言拼进 SQL。"
+      "target": "绝对不让模型拼接 SQL 字符串",
+      "text": "拿到校验通过的 `OrderFilter` 后，业务代码走参数化 `SELECT ... WHERE status = ?`，既享受了自然语言交互的便捷，又拥有传统后端 100% 的安全性。"
+    },
+    {
+      "target": "对 'unsupported' 给出礼貌拒答",
+      "text": "当用户问了超出支持范围的问题（如“删掉所有订单”或“今天天气如何”），直接安全拦截而不碰数据库。"
     }
   ],
   "modify": [
     {
-      "change": "增加按城市筛选",
-      "how": "扩展 Pydantic 字段与 WHERE 子句，并保持封闭枚举/白名单。"
+      "change": "增加按时间范围或最低金额组合筛选",
+      "how": "在 `OrderFilter` 里追加 `min_amount: float | None = None`，后端代码按非空字段动态拼装安全的参数化 `WHERE` 子句。"
+    },
+    {
+      "change": "把查出来的订单列表再喂回模型整理成一句汇报",
+      "how": "拿到 `rows` 后拼成简短文本交给聊天模型润色成自然语言摘要。"
     }
   ],
-  "limits": "只覆盖发货状态一类意图；不是自由 SQL Agent。依赖本地 Ollama 结构化输出能力。",
+  "limits": "这种受控模式只能支持你预先在 `OrderFilter` 里设计好的筛选维度，不能回答任意临时想出来的多表复杂统计（后者见 `sql-agent-chinook`）。",
   "refs": [
     "sql",
     "models",

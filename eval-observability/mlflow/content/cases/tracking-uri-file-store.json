@@ -3,10 +3,10 @@
   "domain": "tracking",
   "group": "uri",
   "level": "basic",
-  "title": "设置本地 file store Tracking URI",
-  "goal": "MLFLOW_ALLOW_FILE_STORE=true + file:///fixtures/mlruns（MLflow 3）。",
+  "title": "免搭服务器：配置本地文件夹（file store）作为 MLflow 实验记录库",
+  "goal": "刚上手 MLflow 时，完全不需要先装数据库或起远程服务器。只要把 Tracking URI 指向本地一个 `file:///...` 文件夹（MLflow 3 需配合 `MLFLOW_ALLOW_FILE_STORE=true`），所有实验参数、指标和文件都会整整齐齐存在本机磁盘里。",
   "result": {
-    "summary": "uri 以 file: 开头。",
+    "summary": "成功配置本地 `file:` Tracking URI 与目录，断言 `mlflow.get_tracking_uri()` 以 `file:` 开头且存储目录就绪。",
     "sample": "tracking_uri=file:///.../mlruns"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "MLFLOW_ALLOW_FILE_STORE",
-      "text": "MLflow 3 默认禁用 FileStore，需显式允许。"
+      "target": "Tracking URI 决定了实验数据存在哪",
+      "text": "它可以是本地文件夹（`file:///...`）、本地 SQLite 数据库（`sqlite:///mlflow.db`），也可以是团队共享的远程 HTTP 服务；代码里其他 `log_*` 调用全都不受影响。"
     },
     {
-      "target": "mlflow.set_tracking_uri",
-      "text": "file URI 本地落盘，无需 Tracking Server。"
+      "target": "MLFLOW_ALLOW_FILE_STORE=true（MLflow 3 兼容要点）",
+      "text": "MLflow 3 起默认更推荐数据库后端，显式开启此环境变量才能继续无障碍使用纯本地文件夹存储，避免版本升级后突然报权限/弃用错。"
+    },
+    {
+      "target": "STORE_DIR.exists() 确保存储底座可写",
+      "text": "把所有样例实验集中落到项目内的 `fixtures/mlruns`，既不会污染系统主目录，跑完也能随时清空重来。"
     }
   ],
   "modify": [
     {
-      "change": "改用 sqlite",
-      "how": "export MLFLOW_GALLERY_BACKEND=sqlite"
+      "change": "切换到单文件 SQLite 后端（查询更快、也免搭服务器）",
+      "how": "调用 `mlflow.set_tracking_uri('sqlite:///mlflow.db')`，本地单机就能支持更快的实验搜索与模型注册表。"
+    },
+    {
+      "change": "切到团队共用的远程 MLflow Tracking Server",
+      "how": "只需设置环境变量 `export MLFLOW_TRACKING_URI=http://mlflow.internal:5000`，业务训练脚本一行都不用改。"
     }
   ],
-  "limits": "不启动 mlflow ui。",
+  "limits": "本案例仅演示配置本地存储路径，不会自动启动 `mlflow ui` 网页看板；如需可视化浏览，可在终端手动运行 `mlflow ui --backend-store-uri <你的路径>`。",
   "refs": [
     "mlflow-tracking"
   ],

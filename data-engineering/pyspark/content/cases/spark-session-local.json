@@ -3,10 +3,10 @@
   "domain": "session",
   "group": "start",
   "level": "basic",
-  "title": "创建 local SparkSession",
-  "goal": "builder.master('local[1]') 获取 version。",
+  "title": "在单机启动本地 SparkSession 并查看版本号",
+  "goal": "用 SparkSession.builder.master('local[1]') 在本机单线程启动一个轻量 Spark 会话，打印版本并优雅关闭释放 JVM 资源。",
   "result": {
-    "summary": "会话可用。",
+    "summary": "成功拿到非空 spark.version 并在结束时干净调用 spark.stop()。",
     "sample": "version str"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/spark_session_local.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "SparkSession.builder",
-      "text": "入口；local 模式单机。"
-    }
+    "SparkSession 是 PySpark 2.0+ 以来所有 DataFrame 和 SQL 操作的统一总入口；master('local[1]') 表示无需搭建集群，直接在本机用 1 个线程模拟运行，非常适合开发测试。",
+    "getOrCreate() 会复用当前进程已有的会话（没有则新建），避免重复拉起多个 JVM 实例占满内存。",
+    "脚本末尾务必调用 spark.stop() 释放底层 Java 虚拟机进程和端口，避免临时脚本挂起不退出。"
   ],
   "modify": [
-    {
-      "change": "appName",
-      "how": "改应用名。"
-    }
+    "本机多核跑稍大数据时把 master('local[1]') 改成 master('local[*]')，自动用满本机所有 CPU 核心。",
+    "链式加上 .config('spark.sql.shuffle.partitions', '4')，把本地调试时的默认 200 个 shuffle 分区调小，跑小数据快很多。"
   ],
-  "limits": "必须有 Java。",
+  "limits": "PySpark 底层运行在 JVM 上，宿主机必须安装兼容版本的 Java（通常推荐 JDK 11 或 17）并配置好 JAVA_HOME，否则启动会话会直接报错。",
   "refs": [
     "spark"
   ],

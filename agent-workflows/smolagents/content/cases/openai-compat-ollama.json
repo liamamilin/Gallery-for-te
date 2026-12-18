@@ -3,10 +3,10 @@
   "domain": "models",
   "group": "openai-compat",
   "level": "basic",
-  "title": "用 OpenAIModel / LiteLLM 接入本机 Ollama",
-  "goal": "验证两条本地模型通路：OpenAI 兼容客户端与 LiteLLM openai/ 路由，各跑一道算术 Agent。",
+  "title": "两种方式把 smolagents 接到本机 Ollama：OpenAIModel 与 LiteLLMModel 对比",
+  "goal": "`smolagents` 不绑定 Hugging Face 云端推理服务，本地跑免费 Ollama 有两条最稳的路：一是轻量直接的 `OpenAIModel`（即 `OpenAIServerModel`）走 `/v1` 兼容口，二是可以通吃上百家厂商的 `LiteLLMModel`。本案例两条路各跑一道算术题，直观验证都畅通。",
   "result": {
-    "summary": "分别打印 OpenAIModel 与 LiteLLMModel 驱动的 CodeAgent 最终数字答案。",
+    "summary": "打印环境配置并确认 `OpenAIServerModel is OpenAIModel`，随后两条通路各自驱动 `CodeAgent` 算出正确数字答案。",
     "sample": "OpenAIModel RESULT: 323\\nLiteLLMModel RESULT: 55"
   },
   "setup": {
@@ -32,25 +32,29 @@
   "input": "两道固定算术：17*19 与 21+34。",
   "explain": [
     {
-      "target": "OpenAIModel",
-      "text": "api_base/api_key/model_id 直连任意 OpenAI 兼容服务；OpenAIServerModel 是同对象别名。"
+      "target": "路径 A：OpenAIModel（轻量直连 /v1）",
+      "text": "直接用官方 `openai` 客户端连接 `http://127.0.0.1:11434/v1`，启动快、依赖轻，只连 Ollama 或 OpenAI 兼容服务时首选它。"
     },
     {
-      "target": "LiteLLMModel",
-      "text": "model_id 使用 openai/<name>，同样传 api_base 指向 Ollama /v1。"
+      "target": "路径 B：LiteLLMModel（跨百款厂商统一路由）",
+      "text": "如果项目里要频繁在 Ollama、Claude、Gemini、DeepSeek 之间切换，用 `LiteLLMModel` 只需改模型前缀字符串就能无缝迁移。"
+    },
+    {
+      "target": "OpenAIServerModel is OpenAIModel（新旧类名等价）",
+      "text": "网上老教程常见 `OpenAIServerModel`，新版已简化为 `OpenAIModel`，两者其实指向同一个类，不用纠结。"
     }
   ],
   "modify": [
     {
-      "change": "换模型名",
-      "how": "export OPENAI_MODEL=你的 Ollama 标签后重跑。"
+      "change": "改连云端 OpenAI 或 DeepSeek API",
+      "how": "把 `api_base` 换成云端地址并传入真实 `api_key`（建议从环境变量 `os.environ['...']` 读取，不要明文写进代码）。"
     },
     {
-      "change": "只保留一条通路",
-      "how": "删除另一半 agent 代码即可。"
+      "change": "调整模型最大生成长度防止长代码被截断",
+      "how": "在初始化模型时传入 `max_tokens=2048`。"
     }
   ],
-  "limits": "需 Ollama 已拉取模型；LiteLLM 导入较慢。",
+  "limits": "`LiteLLMModel` 首次导入时因为要加载大量厂商配置表会比 `OpenAIModel` 慢一两秒；运行前务必确认本机 Ollama 已启动且目标模型已下载。",
   "refs": [
     "models-ref",
     "guided-tour"

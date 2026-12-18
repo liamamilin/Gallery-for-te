@@ -3,10 +3,10 @@
   "domain": "resilience",
   "group": "timeout",
   "level": "standard",
-  "title": "配置 Timeout 并捕获 ReadTimeout",
-  "goal": "在 AsyncClient 上配置 Timeout，对慢接口捕获 ReadTimeout。",
+  "title": "给网络请求设好超时红线，遇到慢接口果断中止并优雅捕获异常",
+  "goal": "外部接口偶尔会卡死几十秒甚至永不响应；如果不设超时，你的整个程序或后台任务就会被拖死。本案例演示如何用 `httpx.Timeout` 精细控制连接、读取和写入超时，并安全捕获 `ReadTimeout` 异常。",
   "result": {
-    "summary": "快请求成功；慢请求抛 ReadTimeout。",
+    "summary": "快速接口正常返回结果；超过读取时限的慢接口精准触发 `httpx.ReadTimeout` 并被安全捕获。",
     "sample": "fast: 200 {'ok': True}\ntimeout cfg: Timeout(connect=1.0, read=0.05, write=1.0, pool=1.0)"
   },
   "setup": {
@@ -25,21 +25,29 @@
   "input": "无外网。",
   "explain": [
     {
-      "target": "Timeout",
-      "text": "可分别设置 connect/read/write/pool。"
+      "target": "httpx.Timeout(connect=, read=, write=, pool=)",
+      "text": "把一次请求拆成 4 个阶段分别限时：连不上服务器（connect）可以很快放弃，但等大模型回复（read）可以给长一点。"
     },
     {
-      "target": "ASGITransport",
-      "text": "与 AsyncClient 搭配做本地慢接口演示。"
+      "target": "except httpx.ReadTimeout",
+      "text": "专门捕获“服务器接了请求但迟迟不吐数据”的超时错误，方便记录告警、重试或给用户返回友好降级提示。"
+    },
+    {
+      "target": "httpx 默认自带 5 秒超时",
+      "text": "相比 `requests` 默认永不超时，httpx 默认 5 秒更安全，但调用慢接口（如大模型推理）时通常需要主动调大 `read` 超时。"
     }
   ],
   "modify": [
     {
-      "change": "统一超时",
-      "how": "Timeout(0.5) 四段相同。"
+      "change": "四个阶段统一设成同一个超时秒数",
+      "how": "简写为 `httpx.Timeout(10.0)`，连接、读取、写入和等待连接池都统一限 10 秒。"
+    },
+    {
+      "change": "给单次慢请求临时放宽超时",
+      "how": "在具体的 `client.get('/slow', timeout=30.0)` 里单独覆盖客户端默认超时。"
     }
   ],
-  "limits": "ASGI 下超时语义接近真实，但仍非完整网络栈。",
+  "limits": "在本地 `ASGITransport` 下超时行为接近真实网络，但无法模拟 TCP 建连缓慢或 DNS 卡顿，上线前需针对真实外网调优。",
   "refs": [
     "timeouts",
     "async"

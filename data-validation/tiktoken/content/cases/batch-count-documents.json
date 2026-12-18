@@ -3,10 +3,10 @@
   "domain": "budget",
   "group": "batch",
   "level": "standard",
-  "title": "批量统计多篇文档的 token 并按预算装箱",
-  "goal": "用 encode_ordinary_batch 多线程编码一批文档，汇总 token 分布，找出超限文档，并按每批 token 上限装箱。",
+  "title": "批量统计上千篇文档的 Token 分布，并按每批上限自动“装箱”",
+  "goal": "往向量库批量做 Embedding（向量化）时，API 通常对“单次请求的文档总 Token 数”有硬上限（如 8192 或 300k）。用 `encode_ordinary_batch` 批量算完所有文档的 Token，找出超限篇目并按预算自动装箱分批，既不触发 400 报错又能把吞吐拉满。",
   "result": {
-    "summary": "对 2000 篇合成文档批量编码，结果与逐条编码完全一致；统计总数、平均值、超限篇数与装箱批数。",
+    "summary": "对 2000 篇合成文档批量编码，结果与逐条编码 100% 一致；输出总 Token 数、均值、超限篇数与按上限装箱后的总批数。",
     "sample": "文档数 = 2000，token 总数 = 100717，平均 = 50.4，最大 = 140\n单篇上限 100 tokens：285 篇超限\n按每批 ≤ 2000 tokens 装箱 -> 52 批"
   },
   "setup": {
@@ -26,33 +26,29 @@
   "input": "脚本用 5 条固定种子文本按规则合成 2000 篇文档（可复现，无外部文件）。",
   "explain": [
     {
-      "target": "enc.encode_ordinary_batch(docs, num_threads=8)",
-      "text": "线程池并行调用 encode_ordinary；返回与输入同序的 token 列表。"
+      "target": "enc.encode_ordinary_batch(docs, num_threads=...) 多线程批处理",
+      "text": "`tiktoken` 底层用 Rust 实现，调用批量接口时可以释放 Python GIL 并用多线程并行分词，面对大批量长文档时能显著提速。"
     },
     {
-      "target": "assert batched == sequential",
-      "text": "与逐条编码比对，确认结果一致。"
+      "target": "提前筛出“单篇就超限”的异常文档",
+      "text": "在真正调 Embedding 接口前先找出超过单篇上限的文档去切块，避免整批请求因为其中 1 篇超长文档而全军覆没。"
     },
     {
-      "target": "贪心装箱",
-      "text": "顺序累加，超出批预算就开新批；单篇超过批预算时独占一批。"
-    },
-    {
-      "target": "encode_batch",
-      "text": "默认同样拒绝特殊 token 字样，统计用户文本请用 encode_ordinary_batch。"
+      "target": "贪心装箱（Bin Packing）控制每批请求大小",
+      "text": "把文档依次往当前批次里塞，只要加上下一篇会超过批次 Token 上限就立刻封箱开新批，最大化利用每次网络往返。"
     }
   ],
   "modify": [
     {
-      "change": "读取真实文档",
-      "how": "把 make_docs 换成读取目录下 *.txt。"
+      "change": "同时限制每批的“最大条数”和“最大 Token 数”",
+      "how": "很多 Embedding 接口既限总 Token 又限单批最多 2048 条，在装箱条件里多加一条 `or len(current_batch) >= 2048` 即可。"
     },
     {
-      "change": "调整线程数",
-      "how": "改 num_threads；请用自己的数据实测，不要想当然。"
+      "change": "根据本机 CPU 核心数动态调整线程数",
+      "how": "传入 `num_threads=os.cpu_count() or 4`；若每篇文档都很短（几十个 Token），直接单线程循环往往更快。"
     }
   ],
-  "limits": "本样例文档很短（平均约 50 tokens），实测批量版（约 28 ms）反而慢于逐条（约 11 ms），线程开销占主导；批量的收益需用大文档自行评估，耗时数字随机器变化，不要当作基准。",
+  "limits": "本示例的 2000 篇合成文档很短（平均约 50 Tokens），实测多线程版（约 28 ms）因线程调度开销反而慢于逐条循环（约 11 ms）；批量加速收益主要体现在长文档语料上，请用真实数据实测对比。",
   "refs": [
     "tiktoken-core",
     "tiktoken-readme"

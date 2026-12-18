@@ -3,35 +3,49 @@
   "domain": "load",
   "group": "runner",
   "level": "basic",
-  "title": "Environment + LocalRunner 编程跑",
-  "goal": "启动 3 用户、收集 total 统计、无 Web UI。",
+  "title": "用 Environment + LocalRunner 编程式无界面跑压测并拿统计",
+  "goal": "不打开浏览器 Web UI，在脚本里直接用 Environment 启动 3 个虚拟用户，短跑后读取 env.stats.total 汇总请求数与失败数。",
   "result": {
-    "summary": "requests>=3 且 failures=0。",
+    "summary": "无界面成功驱动 3 个虚拟用户完成 >=3 次请求，failures 统计为 0。",
     "sample": "users_started=3 requests=N failures=0 rps=...\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install locust"],
+    "install": [
+      "pip install locust"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["locust"],
+  "packages": [
+    "locust"
+  ],
   "run": "python examples/environment_local_runner.py",
   "input": "无。",
   "explain": [
-    {"target": "create_local_runner", "text": "进程内 Runner，适合 CI 与短脚本。"},
-    {"target": "stats_printer", "text": "可选后台打印中间统计。"}
+    "在 CI/CD 自动化性能门禁里，通常不需要人工点网页按钮；Locust 提供了干净的编程入口：env = Environment(user_classes=[...], host=host) 配合 env.create_local_runner()。",
+    "通过 runner.start(user_count=3, spawn_rate=3) 启动发压，gevent.sleep(...) 等待目标时长后调 runner.quit() 停机，最后直接从 env.stats.total 读取总请求数、失败数和 P95/P99 响应时间。",
+    "可以把性能断言直接写进 pytest 或发版流水线，延迟超标自动卡住上线。"
   ],
   "modify": [
-    {"change": "导出", "how": "跑完后写 env.stats 到 CSV。"}
+    "断言 P95 延迟和错误率门禁：assert env.stats.total.fail_ratio < 0.01 and env.stats.total.get_response_time_percentile(0.95) < 200。",
+    "命令行同样支持无 UI 一键跑并导 CSV：locust -f locustfile.py --headless -u 50 -r 10 -t 1m --csv=report。"
   ],
-  "limits": "不等同分布式 Master/Worker。",
-  "refs": ["locust-api", "locust-docs"],
-  "tags": ["Environment", "LocalRunner"],
+  "limits": "LocalRunner 只在单进程单核内跑 gevent 协程，不等同于多机分布式 Master/Worker 模式；当目标并发上万或压测机单核 CPU 打满时，需要切到分布式集群模式。",
+  "refs": [
+    "locust-api",
+    "locust-docs"
+  ],
+  "tags": [
+    "Environment",
+    "LocalRunner"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
   },
-  "related": ["httpuser-get-ok"]
+  "related": [
+    "httpuser-get-ok"
+  ]
 }

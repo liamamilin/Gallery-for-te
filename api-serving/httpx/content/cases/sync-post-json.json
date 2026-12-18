@@ -3,10 +3,10 @@
   "domain": "sync",
   "group": "post",
   "level": "basic",
-  "title": "同步 Client POST 发送 JSON",
-  "goal": "用同步 Client 的 json= 向本机 HTTP 服务 POST 并读取回显。",
+  "title": "同步 POST 提交 JSON 数据：把 Python 字典发给后端并读取回显",
+  "goal": "向后端创建记录、提交表单或调用 Webhook 通知时，最常见的是发一个带 JSON 正文的 POST 请求。本案例演示用 `client.post(..., json=...)` 自动完成编码和请求头设置，并读取服务端回显确认。",
   "result": {
-    "summary": "服务端回显 name/qty。",
+    "summary": "成功提交商品数据，服务端正确回显 `name` 和 `qty` 字段。",
     "sample": "status: 201\njson  : {'id': 7, 'echo': {'name': 'pen', 'qty': 2}}"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "脚本内起标准库 HTTPServer；无外网。",
   "explain": [
     {
-      "target": "json=",
-      "text": "自动序列化并设置 application/json。"
+      "target": "json={...} 参数",
+      "text": "传给 `json=` 的 Python 字典会自动被转成 UTF-8 编码的 JSON 字节，并自动添上 `Content-Type: application/json` 请求头。"
     },
     {
-      "target": "HTTPServer",
-      "text": "本地短生命周期服务，演示真实同步 Client。"
+      "target": "resp.json() 验收回显",
+      "text": "服务端处理完通常会返回新建记录的 ID 或回显数据，直接调用 `.json()` 即可取出做后续逻辑。"
+    },
+    {
+      "target": "本地真实 HTTP 闭环",
+      "text": "通过标准库微型服务验证真实的 POST 请求体收发，零外网依赖即可反复演练。"
     }
   ],
   "modify": [
     {
-      "change": "改成 content=",
-      "how": "手动 dumps 并自设 headers。"
+      "change": "自己控制 JSON 序列化（如保留中文不转义）",
+      "how": "改用 `content=json.dumps(payload, ensure_ascii=False).encode('utf-8')` 并手动传 `headers={'Content-Type': 'application/json'}`。"
+    },
+    {
+      "change": "提交传统表单（application/x-www-form-urlencoded）",
+      "how": "把 `json=` 换成 `data={'user': 'alice', 'role': 'admin'}` 即可。"
     }
   ],
-  "limits": "生产请对接真实 API；本案例不测 TLS。",
+  "limits": "本案例在本地回环地址演示，不涉及 HTTPS 证书验证；生产环境请确保目标接口使用 HTTPS 并保持默认证书校验开启。",
   "refs": [
     "quickstart",
     "github"

@@ -4,60 +4,60 @@
   "taxonomy": [
     {
       "id": "tok",
-      "name": "分词器",
-      "description": "本地/慢速 API 与批填充。",
+      "name": "把文字切词并编码成数字",
+      "description": "用本地词表构造分词器（Tokenizer），把单条或多条句子转成模型能读懂的编号与长度对齐矩阵。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "编码"
+          "单句切词编码"
         ],
         [
           "pad",
-          "padding"
+          "批量补齐长度"
         ]
       ]
     },
     {
       "id": "model",
-      "name": "模型前向",
-      "description": "Config 构造小模型、logits、生成、保存。",
+      "name": "本地建小模型、推理、生成与存档",
+      "description": "不联网下载大模型，直接用配置（Config）建出微型 BERT/GPT-2，跑通前向计算、文本续写和本地保存读取。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "config",
-          "Config"
+          "按配置建小模型"
         ],
         [
           "forward",
-          "forward"
+          "分类打分输出"
         ],
         [
           "gen",
-          "generate"
+          "贪心续写生成"
         ],
         [
           "save",
-          "save_pretrained"
+          "本地保存与读取"
         ]
       ]
     },
     {
       "id": "pipe",
-      "name": "Pipeline",
-      "description": "pipeline API；可能需下载。",
+      "name": "开箱即用流水线与句向量提取",
+      "description": "调用高层 pipeline 一步完成情感判断（含离线跳过保护），或手工对隐藏层做平均池化提取句子向量。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "sentiment",
-          "情感"
+          "情感分析流水线"
         ],
         [
           "feat",
-          "特征"
+          "手工提取句向量"
         ]
       ]
     }
@@ -83,10 +83,10 @@
       "domain": "tok",
       "group": "pad",
       "level": "basic",
-      "title": "tokenizer 批处理 padding 成张量",
-      "goal": "padding=True, return_tensors='pt' 得到矩形 batch。",
+      "title": "把长短不一的多条句子补齐成统一张量（padding）",
+      "goal": "同时把一短一长两条句子送进分词器，自动在短句末尾补齐占位符，输出可直接送进 PyTorch 模型的矩形张量（Tensor）和注意力掩码。",
       "result": {
-        "summary": "attention_mask shape 一致。",
+        "summary": "输出 batch['input_ids'] 形状为 [2, 6]（2 条样本），且 attention_mask 与 input_ids 形状完全一致。",
         "sample": "shape=[2, ...]\\nPASS"
       },
       "setup": {
@@ -104,18 +104,15 @@
       "run": "python examples/batch_padding_tensors.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "padding",
-          "text": "批内对齐到最长或 max_length。"
-        }
+        "向 tok(['a b', 'a b c d'], padding=True, return_tensors='pt') 同时传入两条长度不同的句子：神经网络按批次（batch）并行计算时，要求每条样本列数一致，padding=True 会按本批最长句自动补 [PAD]。",
+        "return_tensors='pt' 直接把 Python 列表转成 PyTorch 的二维张量，省去手动 torch.tensor(...) 的转换步骤。",
+        "断言 batch['input_ids'].shape == batch['attention_mask'].shape：attention_mask 用 1 标记真实词、用 0 标记补出来的 [PAD]，模型读到 0 就知道不需要关注这些占位符。"
       ],
       "modify": [
-        {
-          "change": "max_length",
-          "how": "truncation=True, max_length=16。"
-        }
+        "把 padding=True 改成 padding='max_length', max_length=16, truncation=True，将所有批次统一固定成 16 列，超长句自动截断。",
+        "改传 return_tensors='np' 生成 NumPy 数组，用于 ONNX Runtime 或非 PyTorch 推理引擎的输入准备。"
       ],
-      "limits": "需本地 vocab。",
+      "limits": "本例只演示小词表与短句补齐；如果批次里有一条极长文本而其余都很短，直接 padding=True 会产生大量无效计算，实际训练通常配合动态分桶或 truncation 截断。",
       "refs": [
         "hf"
       ],
@@ -138,10 +135,10 @@
       "domain": "model",
       "group": "config",
       "level": "basic",
-      "title": "从 Config 构造微型 BertModel（无下载）",
-      "goal": "BertConfig 缩小 hidden/layer，BertModel(config) 前向。",
+      "title": "不下载权重，用配置直接搭一个微型 BERT 模型",
+      "goal": "通过自定义 BertConfig 把词表大小、隐藏层维度和层数大幅缩小，离线实例化 BertModel 并完成一次无梯度前向推理，检查输出特征维度。",
       "result": {
-        "summary": "last_hidden_state shape 正确。",
+        "summary": "输入形状 [1, 4] 的随机词编号后，成功输出形状为 [1, 4, 32] 的 last_hidden_state 隐藏特征张量。",
         "sample": "shape=[1, 4, 32]\\nPASS"
       },
       "setup": {
@@ -159,18 +156,15 @@
       "run": "python examples/config_tiny_model.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "BertConfig",
-          "text": "不下载权重，随机初始化小模型便于测 API。"
-        }
+        "用 BertConfig(vocab_size=100, hidden_size=32, num_hidden_layers=2, num_attention_heads=4, ...) 构造迷你架构：只要 hidden_size 能被注意力头数 num_attention_heads 整除，就能秒级搭出完整结构的真实 BERT，无需下载几百 MB 权重。",
+        "实例化后立刻调用 model.eval() 并用 with torch.no_grad(): 包裹前向计算：eval() 会关闭 Dropout 随机失活保证结果稳定，no_grad() 不记录反向传播计算图以省内存、提速度。",
+        "输入形状为 (1, 4) 的整数编号，输出 out.last_hidden_state 形状为 [1, 4, 32]：代表 1 条句子里的 4 个位置各自得到了一个 32 维上下文向量。"
       ],
       "modify": [
-        {
-          "change": "改层数",
-          "how": "num_hidden_layers=1。"
-        }
+        "在 forward 调用时加上 output_hidden_states=True 或 output_attentions=True，查看每一层的中间特征与注意力权重矩阵。",
+        "将这套微型 Config 放进单元测试或 CI 流水线里，用来离线验证自定义训练循环、损失函数和保存逻辑是否正确。"
       ],
-      "limits": "随机权重无语义能力。",
+      "limits": "从 Config 新建的模型权重是随机初始化的，只具备正确的网络结构与张量维度，不具备任何语言理解能力；做真实任务需通过 from_pretrained 加载预训练权重。",
       "refs": [
         "hf"
       ],
@@ -193,10 +187,10 @@
       "domain": "model",
       "group": "gen",
       "level": "basic",
-      "title": "GPT-2 小配置 greedy generate（无下载）",
-      "goal": "GPT2Config 缩小后 generate 若干 token。",
+      "title": "用微型 GPT-2 做贪心续写生成（generate）",
+      "goal": "离线构造一个小尺寸 GPT2LMHeadModel，给定长度为 3 的起始词编号，使用贪心解码（每次选概率最高词）向后续写 5 个新词编号。",
       "result": {
-        "summary": "生成序列变长。",
+        "summary": "输入长度 3、输出长度 8（3 + 5），验证了自回归生成接口的端到端流程。",
         "sample": "out_len>in_len\\nPASS"
       },
       "setup": {
@@ -214,18 +208,15 @@
       "run": "python examples/generate_greedy_tiny.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "generate",
-          "text": "自回归生成入口；本例 greedy。"
-        }
+        "用 GPT2Config(vocab_size=100, n_embd=64, n_layer=2, n_head=4, n_positions=64) 创建语言模型配置并初始化 GPT2LMHeadModel：该类自带语言建模头，能把隐藏状态映射回词表概率分布。",
+        "调用 model.generate(ids, max_new_tokens=5, do_sample=False)：max_new_tokens=5 严格限制只新生成 5 个词，do_sample=False 关闭随机采样，采用确定性的贪心策略（每次挑得分最高的下一个词）。",
+        "断言 out.shape[1] == ids.shape[1] + 5：generate 返回的结果会把原始提示词和后续生成的词拼在同一条序列里，因此总长度正好增加 5。"
       ],
       "modify": [
-        {
-          "change": "采样",
-          "how": "do_sample=True, top_k=5。"
-        }
+        "把 do_sample=False 改成 do_sample=True, temperature=0.8, top_p=0.9，开启核采样（Nucleus Sampling）体验更丰富的随机生成结果。",
+        "设置 eos_token_id 与 pad_token_id，让模型在生成结束符时提前停下，并消除未配置 pad_token_id 时的控制台提示。"
       ],
-      "limits": "随机权重文本无意义。",
+      "limits": "随机初始化的小模型生成的只是无语义的词编号；在真实大模型上用 generate 时，还需结合 Tokenizer 的 decode 把编号还原成可读文本并注意显存占用。",
       "refs": [
         "hf"
       ],
@@ -248,10 +239,10 @@
       "domain": "model",
       "group": "forward",
       "level": "basic",
-      "title": "序列分类头 forward：输出 logits",
-      "goal": "BertForSequenceClassification 小配置，得到 (batch, labels)。",
+      "title": "用序列分类模型算出每个类别的原始得分（logits）",
+      "goal": "使用带分类头的 BertForSequenceClassification 迷你配置，输入 2 条样本，获取每个样本在 3 个候选类别上的未归一化打分（logits）。",
       "result": {
-        "summary": "logits shape=[2,3]。",
+        "summary": "输入 2 条长度为 5 的序列，成功输出形状为 [2, 3] 的分类 logits 矩阵。",
         "sample": "torch.Size([2, 3])\\nPASS"
       },
       "setup": {
@@ -269,18 +260,15 @@
       "run": "python examples/model_forward_logits.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "BertForSequenceClassification",
-          "text": "分类任务常用封装。"
-        }
+        "在 BertConfig 中显式设置 num_labels=3 并传给 BertForSequenceClassification：框架会在基础 BERT 编码器顶部自动接一层线性分类头，把隐藏向量投影到 3 个类别分数。",
+        "构造形状为 (2, 5) 的随机词编号张量喂给 model(input_ids=ids)，取出返回对象里的 .logits：logits 是还没经过 Softmax 转换的原始分数，数值越大代表模型越倾向该类别。",
+        "验证 logits.shape == torch.Size([2, 3])：第 0 维对应批次大小 2，第 1 维对应类别数 3，可直接配合 argmax 取预测类别或传给交叉熵损失计算训练误差。"
       ],
       "modify": [
-        {
-          "change": "算 loss",
-          "how": "传入 labels=... 使用内置 loss。"
-        }
+        "在 model(input_ids=ids, labels=torch.tensor([0, 2])) 中一并传入真实标签，模型内部会自动计算并返回交叉熵损失 out.loss。",
+        "对 logits 调用 torch.softmax(logits, dim=-1)，把原始分数转成加起来等于 100% 的各类别预测概率。"
       ],
-      "limits": "无预训练权重。",
+      "limits": "示例未传入 attention_mask 且使用随机权重，因此输出的分数没有语义意义；真实文本长度不一时务必同时传入 attention_mask，否则补齐位会影响池化结果。",
       "refs": [
         "hf"
       ],
@@ -303,10 +291,10 @@
       "domain": "pipe",
       "group": "feat",
       "level": "basic",
-      "title": "本地小模型 feature 前向（无 Hub）",
-      "goal": "用 Config 小 Bert 做 mean pooling 句向量，不走下载。",
+      "title": "不用下载模型，手工用平均池化提取句子向量",
+      "goal": "离线搭建微型 BertModel，拿到每个词的隐藏向量后结合 attention_mask 做加权平均池化（Mean Pooling），把变长句子压缩成固定维度的单条句向量。",
       "result": {
-        "summary": "向量维数=hidden。",
+        "summary": "成功提取出形状为 [1, 32] 的定长句子向量，向量维度与模型 hidden_size=32 一致。",
         "sample": "dim=32\\nPASS"
       },
       "setup": {
@@ -324,18 +312,15 @@
       "run": "python examples/pipeline_feature_extraction.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "句向量",
-          "text": "用 last_hidden_state 平均池化模拟 feature-extraction。"
-        }
+        "用 BertConfig(hidden_size=32, ...) 构建小模型并调用 .eval()，在 torch.no_grad() 下把输入编号和全 1 的 attention_mask 传入，得到形状 [1, 6, 32] 的逐词隐藏状态 h。",
+        "核心公式 (h * mask.unsqueeze(-1)).sum(1) / mask.sum(1, keepdim=True) 实现了掩码平均池化：先用 mask 把补齐位置的向量乘 0 消掉，再按真实词数求平均，避免空白补齐位拉偏句向量。",
+        "最终输出形状为 [1, 32]：无论输入句子有 6 个词还是 60 个词，都能变成同样长度的 32 维向量，方便后续算余弦相似度或存入向量数据库。"
       ],
       "modify": [
-        {
-          "change": "CLS 向量",
-          "how": "取 [:,0,:]。"
-        }
+        "在得到 emb 后加上 torch.nn.functional.normalize(emb, p=2, dim=-1) 做 L2 归一化，之后直接用矩阵点积就能算出句子间的余弦相似度。",
+        "把随机初始化的 BertModel 换成预训练好的中文/多语言编码模型（如 BGE 或 MiniLM），即可用于真实的语义检索任务。"
       ],
-      "limits": "非 sentence-transformers 训练空间。",
+      "limits": "随机权重得到的向量没有语义区分度；此外不同检索模型推荐的池化方式不同（有的取 [CLS] 位置，有的取 Mean Pooling），落地时需遵循对应模型的官方文档。",
       "refs": [
         "hf"
       ],
@@ -358,10 +343,10 @@
       "domain": "pipe",
       "group": "sentiment",
       "level": "basic",
-      "title": "pipeline 情感分析（需下载模型，可能 external）",
-      "goal": "尝试 sentiment-analysis pipeline；若无网/未缓存则优雅跳过并说明。",
+      "title": "用 pipeline 一行做情感分析（含无网优雅跳过）",
+      "goal": "演示高层 pipeline('sentiment-analysis') 的标准调用方式，同时在离线或未缓存模型时捕获异常并优雅跳过，避免示例脚本因网络环境报错中断。",
       "result": {
-        "summary": "有缓存则跑通；否则标记需下载。",
+        "summary": "若本地已有模型缓存或可联网则输出情感标签与置信度；否则打印 SKIP_EXTERNAL 说明原因并正常结束。",
         "sample": "PASS 或 SKIP_EXTERNAL"
       },
       "setup": {
@@ -379,18 +364,15 @@
       "run": "python examples/pipeline_sentiment_download.py",
       "input": "可选：已缓存的默认情感模型；否则需联网下载。",
       "explain": [
-        {
-          "target": "pipeline",
-          "text": "高阶推理 API；默认拉 Hub 模型。"
-        }
+        "先检查环境变量 GALLERY_SKIP_DOWNLOAD == '1'：在离线评测或批量跑本地用例时，可主动跳过需要拉取远程大文件的步骤。",
+        "正常路径下用 pipeline('sentiment-analysis', model='distilbert-base-uncased-finetuned-sst-2-english') 一步串联分词、模型前向与结果解码，直接把英文句子转成带 label 和 score 的字典列表。",
+        "外层用 try/except 捕获网络超时、代理受限或本地无缓存等异常并打印 SKIP_EXTERNAL：这种写法既保留了真实的生产调用代码，又能诚实汇报外部依赖状态。"
       ],
       "modify": [
-        {
-          "change": "指定本地路径",
-          "how": "pipeline(..., model='/path')。"
-        }
+        "将 model 参数换成本地已下载好的模型目录路径，或换用支持中文的情感分类模型，即可在完全断网环境下稳定运行。",
+        "把单个字符串换成字符串列表 clf(['I love this!', 'This is terrible.'])，并传入 batch_size=8 批量分析多条评论。"
       ],
-      "limits": "需网络或本地缓存；本环境如实记录。",
+      "limits": "首次运行该模型需要访问 Hugging Face Hub 下载约 260 MB 权重文件（或提前设置镜像/本地缓存）；断网且无缓存时本示例只会走跳过分支。",
       "refs": [
         "pipe"
       ],
@@ -414,10 +396,10 @@
       "domain": "model",
       "group": "save",
       "level": "basic",
-      "title": "save_pretrained / from_pretrained：本地目录往返",
-      "goal": "小模型保存到临时目录再加载，参数一致。",
+      "title": "把模型完整保存到本地目录再重新读回（save_pretrained）",
+      "goal": "将本地构造的 BertModel 保存到临时文件夹，再用 from_pretrained 从该文件夹重新加载，逐元素比对词嵌入权重确认无损往返。",
       "result": {
-        "summary": "权重相等。",
+        "summary": "打印 equal=True，证明重新加载后的模型词嵌入权重与保存前完全一致。",
         "sample": "equal=True\\nPASS"
       },
       "setup": {
@@ -435,18 +417,15 @@
       "run": "python examples/save_pretrained_local.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "save_pretrained",
-          "text": "写 config + 权重；可完全离线。"
-        }
+        "调用 m.save_pretrained(td)：不仅会把模型参数写成权重文件（默认 safetensors 格式），还会同步写出 config.json 结构配置文件，确保加载方无需手写模型超参数。",
+        "用 BertModel.from_pretrained(td) 指向同一本地目录即可完整还原网络架构和全部参数，与从 Hugging Face 线上仓库加载的写法完全一致。",
+        "用 torch.equal(m.embeddings.word_embeddings.weight, m2.embeddings.word_embeddings.weight) 做逐位精确比对，验证保存与读取过程没有发生精度丢失或参数错位。"
       ],
       "modify": [
-        {
-          "change": "safe_serialization",
-          "how": "safe_serialization=True 写 safetensors。"
-        }
+        "把临时目录换成长久保存的项目路径（如 ./checkpoints/v1），并同时调用 tokenizer.save_pretrained('./checkpoints/v1')，把分词器和模型打包放在一起方便交付。",
+        "在 save_pretrained 中传入 max_shard_size='500MB'，体验大模型自动按大小切分成多个分片文件保存的能力。"
       ],
-      "limits": "目录需可写。",
+      "limits": "目标目录必须具有写权限和足够磁盘空间；save_pretrained 只保存模型结构和权重，不包含优化器状态（如 Adam 动量），若要断点续训需另存优化器或使用 Trainer/Accelerate。",
       "refs": [
         "hf"
       ],
@@ -469,10 +448,10 @@
       "domain": "tok",
       "group": "basic",
       "level": "basic",
-      "title": "BertTokenizerFast 本地词表编码（自建 vocab）",
-      "goal": "写临时 vocab.txt，构造 BertTokenizerFast 编码文本。",
+      "title": "用本地词表把句子编成数字编号（BertTokenizerFast）",
+      "goal": "不依赖联网下载，自己写一份迷你词表文件（vocab.txt），初始化快速版 BERT 分词器并把英文句子转换成数字编号列表（input_ids）。",
       "result": {
-        "summary": "input_ids 非空。",
+        "summary": "成功打印非空的 input_ids 编号列表并通过长度断言，证明离线本地词表可直接驱动分词器。",
         "sample": "ids len>0\\nPASS"
       },
       "setup": {
@@ -489,18 +468,15 @@
       "run": "python examples/tokenizer_encode_plus.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "BertTokenizerFast",
-          "text": "WordPiece；可用本地 vocab 避免下载。"
-        }
+        "先在临时目录里写出包含 5 个特殊符号（[PAD]、[UNK]、[CLS]、[SEP]、[MASK]）和 3 个普通词的 vocab.txt：BERT 分词器依赖这些保留符号做补齐、未知词兜底和句首句尾标记。",
+        "用 BertTokenizerFast(vocab_file=..., do_lower_case=True) 加载词表：Fast 版本底层是 Rust 实现，切词速度远快于纯 Python 版，do_lower_case=True 会自动把大写字母转成小写再查表。",
+        "调用 tok('hello world') 后读取返回字典里的 input_ids：分词器会自动在句首补 [CLS]、句尾补 [SEP]，再把每个词查表映射成整数编号，方便直接喂给神经网络。"
       ],
       "modify": [
-        {
-          "change": "加特殊符",
-          "how": "扩展 vocab 文件。"
-        }
+        "把 do_lower_case=True 改成 False 并传入 'Hello World'，观察因为大小写不匹配而回退成 [UNK] 未知词编号的效果。",
+        "传入 return_offsets_mapping=True 或打印 tok.convert_ids_to_tokens(enc['input_ids'])，直观核对每个编号分别对应哪个切词片段。"
       ],
-      "limits": "自建 vocab 与预训练模型不兼容。",
+      "limits": "示例中自建的 8 词词表仅用于离线演示 API 流程，编号空间与官方预训练权重完全不对应，正式任务请加载与模型配套的预训练分词器。",
       "refs": [
         "hf"
       ],

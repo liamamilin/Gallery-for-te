@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "spatial",
   "level": "basic",
-  "title": "euclidean 距离矩阵",
-  "goal": "计算三点两两欧氏距离。",
+  "title": "用 pdist + squareform 一次算出多点两两欧氏距离矩阵",
+  "goal": "对平面上 3 个坐标点 (0,0)、(1,0)、(0,1) 计算两两欧氏距离并展开成 3×3 对称方阵，核对点 0 与点 1 距离为 1。",
   "result": {
-    "summary": "0-1 距离为 1。",
+    "summary": "成功生成 3×3 对称距离矩阵 D，且 D[0, 1] 精确等于 1.0。",
     "sample": "1.0\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/spatial_distance.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "pdist",
-      "text": "压缩距离向量。"
-    }
+    "pdist(X, metric='euclidean') 用底层 C 代码一次算出所有无序点对之间的距离，返回紧凑的一维上三角压缩向量（省一半内存）。",
+    "套上 squareform(...) 把压缩向量展开成直观的 N×N 对称方阵，直接用 D[i, j] 就能查第 i 个点到第 j 个点的距离。",
+    "断言 D[0, 1] == 1.0，比手写双层 Python for 循环快几十到上百倍。"
   ],
   "modify": [
-    {
-      "change": "cityblock",
-      "how": "metric='cityblock'。"
-    }
+    "把 metric='euclidean' 换成 'cosine'（余弦距离，常用于文本向量相似度）、'cityblock'（曼哈顿距离）或 'chebyshev'。",
+    "若要算两组不同点集 A 和 B 之间的交叉距离矩阵，改用 scipy.spatial.distance.cdist(A, B)。"
   ],
-  "limits": "大数据用 cKDTree。",
+  "limits": "N×N 距离矩阵的内存占用按 O(N²) 增长（10 万个点就需要约 80 GB 内存）；大规模点集查最近邻或半径内邻居务必改用 scipy.spatial.cKDTree。",
   "refs": [
     "sp-docs"
   ],

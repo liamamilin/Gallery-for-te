@@ -3,10 +3,10 @@
   "domain": "stop-wait",
   "group": "attempts",
   "level": "basic",
-  "title": "固定重试 3 次：第 3 次成功，或耗尽后抛 RetryError",
-  "goal": "用 @retry(stop=stop_after_attempt(3)) 让不稳定函数最多调用 3 次；演示成功路径与耗尽后的 RetryError。",
+  "title": "给不稳定函数加 @retry：最多尝试 3 次，全失败时抛出 RetryError",
+  "goal": "调外部接口偶发超时时，手写 `for i in range(3): try/except` 又丑又容易漏边界。在函数头上贴一行 `@retry(stop=stop_after_attempt(3))`，就能自动重跑最多 3 次；如果 3 次全挂，统一抛出 `RetryError` 供上层处理。",
   "result": {
-    "summary": "成功函数前两次失败、第 3 次返回 ok，总调用 3 次；始终失败的函数调用 3 次后抛 RetryError，可通过 last_attempt.exception() 取回原始异常。",
+    "summary": "前 2 次失败的函数在第 3 次顺利返回 `'ok'`（共调用 3 次）；持续失败的函数调用 3 次后抛出 `RetryError`，并可通过 `last_attempt.exception()` 找回原始异常。",
     "sample": "== 第 3 次成功 ==\n  调用 #1\n  调用 #2\n  调用 #3\n结果: ok 总调用次数: 3\n== 始终失败：3 次后放弃 ==\n  ...\n捕获 RetryError，最后一次异常: ConnectionError('一直失败')\n总调用次数: 3\nPASS"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "无外部输入；失败由函数内计数器确定性触发。",
   "explain": [
     {
-      "target": "@retry(stop=stop_after_attempt(3))",
-      "text": "stop_after_attempt(3) 表示『总共尝试 3 次』（含首次调用），不是『额外重试 3 次』。默认 wait 为 0、默认对任何 Exception 重试。"
+      "target": "@retry(stop=stop_after_attempt(3)) 装饰器",
+      "text": "注意 `3` 指的是“总共最多执行 3 次”（首次执行 + 最多 2 次重试），不是“首次 + 3 次重试 = 4 次”，这是新手最常记混的细节。"
     },
     {
-      "target": "RetryError",
-      "text": "耗尽后默认抛 tenacity.RetryError，而不是原始异常；原始异常在 exc.last_attempt.exception()。想直接抛原始异常见 reraise 案例。"
+      "target": "耗尽后抛出的 RetryError 包装异常",
+      "text": "默认情况下，最后一次也失败后会抛出 Tenacity 的 `RetryError`；真正出错的原始异常藏在 `err.last_attempt.exception()` 里，方便排查根因。"
+    },
+    {
+      "target": "不传 wait 参数时默认“立刻重试”",
+      "text": "本案例未配等待时间，所以失败后会马上发起下一次尝试；实际调网络接口时通常要配合退避等待，别把对方服务器打挂。"
     }
   ],
   "modify": [
     {
-      "change": "改成最多 5 次",
-      "how": "把 stop_after_attempt(3) 改为 stop_after_attempt(5)。"
+      "change": "让耗尽后直接抛出原本的业务异常而不是 `RetryError`",
+      "how": "在装饰器里多加一个参数 `reraise=True`，上层 `except TimeoutError` 就能直接接住。"
     },
     {
-      "change": "加上等待",
-      "how": "追加 wait=wait_fixed(1)，每次失败后固定等 1 秒。"
+      "change": "每次重试之间固定停顿 1 秒",
+      "how": "引入 `wait_fixed`，写成 `@retry(stop=stop_after_attempt(3), wait=wait_fixed(1))`。"
     }
   ],
-  "limits": "默认 retry 条件会重试所有 Exception（含编程错误），生产中应收窄，见『只对特定异常重试』。",
+  "limits": "不传 `retry=` 条件时，默认会对**所有** `Exception` 重试（包括代码里的 `KeyError`、`TypeError` 等编程 Bug）；生产环境强烈建议显式收窄异常白名单。",
   "refs": [
     "tenacity-docs",
     "tenacity-api"

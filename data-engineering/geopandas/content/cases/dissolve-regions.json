@@ -3,10 +3,10 @@
   "domain": "geom",
   "group": "dissolve",
   "level": "standard",
-  "title": "dissolve 按属性融合多边形",
-  "goal": "同组多边形融合为更少要素。",
+  "title": "用 dissolve 按属性把多个相邻小多边形融合成大区",
+  "goal": "把属于东区 'E' 的两块紧挨着的方块和西区 'W' 的一块方块按 region 字段融合，合并掉内部公共边，最终只剩 2 个区域要素。",
   "result": {
-    "summary": "组数减少。",
+    "summary": "原本 3 个方块按 region 融合后变成 2 行大区几何（E 和 W）。",
     "sample": "1 group"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/dissolve_regions.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "dissolve",
-      "text": "按列融合几何。"
-    }
+    "gdf.dissolve(by='region') 是地理空间版的 pandas groupby：不仅把相同 region 的行归并成一行，还会把同组的所有几何多边形做空间并集（unary_union），自动消除相邻地块之间的内部接缝。",
+    "示例里东区 'E' 的两个单位方块 [0,1]×[0,1] 和 [1,2]×[0,1] 会无缝合成一块 2×1 的大矩形，而西区 'W' 保持独立。",
+    "断言 len(out) == 2 验证 3 个细碎区块已正确归并为 2 个大区。"
   ],
   "modify": [
-    {
-      "change": "aggfunc",
-      "how": "聚合数值列。"
-    }
+    "传入 aggfunc={'pop': 'sum', 'gdp': 'mean'}，在融合边界的同时自动汇总每个大区的总人口或平均指标。",
+    "加上 as_index=False 参数，让 region 保留为普通列而不是变成行索引。"
   ],
-  "limits": "无效几何需先修复。",
+  "limits": "如果输入多边形存在拓扑自相交或极细微的浮点缝隙，dissolve 可能报错或残留细碎 sliver 缝隙，建议融合前先用 gdf.geometry.make_valid() 或轻微 buffer(0) 清理。",
   "refs": [
     "gpd"
   ],

@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "APScheduler Gallery",
-  "description": "",
+  "description": "APScheduler：进程内定时与任务调度。",
   "taxonomy": [
     {
       "id": "sched",
-      "name": "调度器",
-      "description": "BackgroundScheduler。",
+      "name": "启动后台调度器并动态增删查看任务",
+      "description": "用 BackgroundScheduler 在不阻塞主程序的前提下跑定时任务，并随时列出或移除已注册的任务。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "bg",
-          "后台"
+          "后台调度器启停"
         ],
         [
           "jobs",
-          "任务"
+          "列出与删除定时任务"
         ]
       ]
     },
     {
       "id": "trigger",
-      "name": "触发器",
-      "description": "date/interval/cron。",
+      "name": "三种定时触发器：定点一次、固定间隔与 Cron 日历",
+      "description": "按业务需求挑选触发方式：date 在指定时刻跑一次、interval 每隔几秒/分钟跑一次、cron 按日历表达式定时跑。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "date",
-          "date"
+          "定点一次性触发（date）"
         ],
         [
           "interval",
-          "interval"
+          "固定周期循环（interval）"
         ],
         [
           "cron",
-          "cron"
+          "日历定时规则（cron）"
         ]
       ]
     },
     {
       "id": "ctrl",
-      "name": "控制",
-      "description": "暂停/恢复/关闭。",
+      "name": "暂停恢复、漏触发容错与优雅停机",
+      "description": "线上运维必备控制力：临时暂停和恢复某个任务、配置错过触发点的宽限时间，以及关闭调度器时等在跑任务收尾。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "pause",
-          "暂停"
+          "暂停与恢复单个任务"
         ],
         [
           "shutdown",
-          "关闭"
+          "优雅停机与漏触发宽限"
         ]
       ]
     },
     {
       "id": "store",
-      "name": "存储",
-      "description": "MemoryJobStore。",
+      "name": "配置任务持久化存储（如内存 JobStore）",
+      "description": "显式指定 MemoryJobStore 或后续切换为 SQLite/Redis 存储，了解任务清单的存放方式。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "memory",
-          "内存"
+          "显式配置内存任务存储"
         ]
       ]
     }
@@ -92,10 +92,10 @@
       "domain": "trigger",
       "group": "cron",
       "level": "intermediate",
-      "title": "cron 触发器结构",
-      "goal": "添加 cron job 并打印 next_run_time。",
+      "title": "用 cron 触发器按日历规则（如每天 9 点、工作日）定时调度",
+      "goal": "向 BackgroundScheduler 注册一个 cron 触发任务，核对生成的定时计划与下次执行时间。",
       "result": {
-        "summary": "有 next_run_time。",
+        "summary": "成功注册 cron 定时任务，调度器准确计算出 next_run_time 并安全关闭。",
         "sample": "next=..."
       },
       "setup": {
@@ -112,18 +112,15 @@
       "run": "python examples/add_cron_job.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "cron",
-          "text": "类 crontab 字段。"
-        }
+        "cron 触发器支持熟悉的日历维度（year、month、day、day_of_week、hour、minute、second），比如每天早上 8:30 或每周一到周五整点触发。",
+        "比起自己写 while True + time.sleep() 算距离明早还有多少秒，cron 触发器自动处理大小月、闰年和时区切换。",
+        "添加任务后可以立刻检查 job.next_run_time，确认你的 cron 参数没有写偏（例如把 9 点写成了每小时第 9 分钟）。"
       ],
       "modify": [
-        {
-          "change": "字段",
-          "how": "hour/minute"
-        }
+        "写“每个工作日早上 9:30 执行”时，传 day_of_week='mon-fri', hour=9, minute=30，并显式指定 timezone='Asia/Shanghai'。",
+        "习惯传统 Linux 5 段 crontab 字符串（如 '30 9 * * 1-5'）时，可以直接传 CronTrigger.from_crontab('30 9 * * 1-5')。"
       ],
-      "limits": "不等待触发。",
+      "limits": "如果不显式传 timezone，cron 会使用服务器本地系统时区，部署到默认 UTC 时区的云服务器或 Docker 容器里时容易偏 8 小时。",
       "refs": [
         "aps-triggers"
       ],
@@ -145,10 +142,10 @@
       "domain": "trigger",
       "group": "date",
       "level": "basic",
-      "title": "date 触发一次性任务",
-      "goal": "几乎立即执行的 date job。",
+      "title": "用 date 触发器在未来某个精确时刻只跑一次任务",
+      "goal": "设定几百毫秒后的 datetime 作为 run_date，让后台调度器准点触发一次回调后自动销毁该任务。",
       "result": {
-        "summary": "job 被调度。",
+        "summary": "一次性定时任务在指定时刻准点触发执行，并随后自动从任务列表中清除。",
         "sample": "fired"
       },
       "setup": {
@@ -165,18 +162,15 @@
       "run": "python examples/add_date_job.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "DateTrigger",
-          "text": "run_date。"
-        }
+        "date 触发器适合“预约在某个确切时间点只做一次”的动作，比如 30 分钟后自动关闭未支付订单、明天 10 点发出定时邮件。",
+        "run_date 既可以传 Python datetime 对象，也可以传 ISO 格式时间字符串；任务执行完毕后会自动从调度器注销，不会重复触发。",
+        "配合 BackgroundScheduler，主线程无需卡住干等，倒计时在后台线程静默完成。"
       ],
       "modify": [
-        {
-          "change": "时区",
-          "how": "timezone="
-        }
+        "如果用户提前取消了预约，只要记住注册时指定的 id='order-123'，随时调用 sched.remove_job('order-123') 即可撤单。",
+        "如果传入的 run_date 已经是过去的时间点，APScheduler 默认会在启动后立刻补跑一次，业务上不需要补跑时要先判断时间是否已过期。"
       ],
-      "limits": "过去时间可能立即或丢弃。",
+      "limits": "默认内存存储（MemoryJobStore）下如果进程中途重启，还没到点的 date 任务会全部丢失；跨重启保留必须改用 SQLAlchemyJobStore 等持久化存储。",
       "refs": [
         "aps-triggers"
       ],
@@ -198,10 +192,10 @@
       "domain": "trigger",
       "group": "interval",
       "level": "basic",
-      "title": "interval 周期任务",
-      "goal": "每 0.2s 触发两次以上。",
+      "title": "用 interval 触发器每隔固定时间循环跑周期任务",
+      "goal": "配置 interval 触发器按固定秒数周期执行回调，验证任务按节拍反复触发。",
       "result": {
-        "summary": "计数>=2。",
+        "summary": "周期任务按设定间隔多次触发执行，随后安全停止调度器。",
         "sample": "n>=2"
       },
       "setup": {
@@ -218,18 +212,15 @@
       "run": "python examples/add_interval_job.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "interval",
-          "text": "seconds=。"
-        }
+        "interval 触发器最适合“每隔 N 秒/分钟/小时巡检一次”的场景，如拉取新邮件、刷新缓存令牌、采集服务健康指标。",
+        "相比手写循环加 sleep，APScheduler 自动把每次执行放进线程池、处理异常不让整个调度循环挂掉，还能限制同一任务并发重入。",
+        "可以同时传 start_date 和 end_date 限定周期任务的生效起止窗口。"
       ],
       "modify": [
-        {
-          "change": "max_instances",
-          "how": "限制并发"
-        }
+        "如果某次任务跑得比间隔还慢，加上 max_instances=1 和 coalesce=True，就能防止多个实例堆叠雪崩并把积压的多次触发合并成一次。",
+        "把 seconds=0.05 换成 minutes=5 或 hours=1，并加上 jitter=10（随机抖动 10 秒）避免几十台机器在同一秒扎堆打爆接口。"
       ],
-      "limits": "精度非实时。",
+      "limits": "APScheduler 适合秒级到天级的业务定时任务，不适合毫秒级高频实时控制（线程调度本身有毫秒级抖动）。",
       "refs": [
         "aps-triggers"
       ],
@@ -251,10 +242,10 @@
       "domain": "sched",
       "group": "bg",
       "level": "basic",
-      "title": "BackgroundScheduler 启停",
-      "goal": "start 后 shutdown。",
+      "title": "在后台线程启动与安全关闭 BackgroundScheduler",
+      "goal": "演示 BackgroundScheduler 的最小生命周期：实例化 -> start() 启动 -> 核对 running 状态 -> shutdown() 关闭。",
       "result": {
-        "summary": "状态变化。",
+        "summary": "BackgroundScheduler 正常在后台启动（running=True）并在主流程结束后干净关闭。",
         "sample": "running"
       },
       "setup": {
@@ -271,18 +262,15 @@
       "run": "python examples/background_scheduler_start.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "BackgroundScheduler",
-          "text": "线程后台。"
-        }
+        "APScheduler 提供多种调度器：BlockingScheduler 会独占卡住主线程（适合独立常驻定时脚本），而 BackgroundScheduler 跑在后台线程里，非常适合嵌进 FastAPI、Flask 或桌面应用里。",
+        "start() 会拉起后台调度循环并把 sched.running 置为 True，主程序可以继续自由处理其他逻辑。",
+        "程序退出前调用 sched.shutdown() 回收后台线程，避免解释器退出时挂起或报线程残留警告。"
       ],
       "modify": [
-        {
-          "change": "BlockingScheduler",
-          "how": "阻塞主线程"
-        }
+        "在 FastAPI 等异步框架里，更推荐使用 AsyncIOScheduler 直接复用同一个事件循环，避免混用线程和协程带来的坑。",
+        "如果部署了多进程 Gunicorn/Uvicorn（如 4 个 worker），切忌每个 worker 都起一个独立的 BackgroundScheduler，否则同一任务会被重复跑 4 次；应拆成独立单进程调度服务或加分布式锁。"
       ],
-      "limits": "进程退出需 shutdown。",
+      "limits": "BackgroundScheduler 仅在当前 Python 进程存活期间有效，进程崩溃或退出后定时调度随之停止。",
       "refs": [
         "aps-docs"
       ],
@@ -304,10 +292,10 @@
       "domain": "sched",
       "group": "jobs",
       "level": "basic",
-      "title": "get_jobs 与 remove_job",
-      "goal": "添加后删除。",
+      "title": "用 get_jobs() 和 remove_job() 运行时查看与撤销定时任务",
+      "goal": "给定时任务指定自定义 id，运行时列出当前全部待执行任务，并按 id 动态移除指定任务。",
       "result": {
-        "summary": "列表变空。",
+        "summary": "注册后 get_jobs() 准确查到该任务，调用 remove_job(id) 后任务被干净移除。",
         "sample": "n=0"
       },
       "setup": {
@@ -324,18 +312,15 @@
       "run": "python examples/list_remove_jobs.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "remove_job",
-          "text": "按 id。"
-        }
+        "添加任务时显式传入 id='my-job' 和 replace_existing=True 是实战好习惯：既方便后续精准查找、修改和删除，又能防止重复启动时注册出两个一模一样的任务。",
+        "sched.get_jobs() 返回所有已注册的 Job 对象列表，可以读取每个任务的 id、name、trigger 和 next_run_time 做管理后台展示。",
+        "调用 sched.remove_job('my-job') 可在不停机的情况下立刻撤销不再需要的定时任务。"
       ],
       "modify": [
-        {
-          "change": "modify_job",
-          "how": "改参数"
-        }
+        "需要临时调整任务频率而不想删了重建时，直接调 sched.reschedule_job('my-job', trigger='interval', minutes=10)。",
+        "把 [ {'id': j.id, 'next': str(j.next_run_time)} for j in sched.get_jobs() ] 暴露成一个 /admin/jobs 接口，随时监控线上所有定时任务状态。"
       ],
-      "limits": "运行中任务另议。",
+      "limits": "如果传入不存在的 id 调用 remove_job() 会抛出 JobLookupError，动态撤销前最好用 sched.get_job(job_id) 先判空或捕获该异常。",
       "refs": [
         "aps-docs"
       ],
@@ -357,10 +342,10 @@
       "domain": "store",
       "group": "memory",
       "level": "basic",
-      "title": "MemoryJobStore 显式配置",
-      "goal": "自定义 jobstores 字典。",
+      "title": "显式配置 MemoryJobStore 理解任务存储后端机制",
+      "goal": "通过 jobstores={'default': MemoryJobStore()} 显式装配调度器存储层，为日后平滑切换到数据库存储打下结构基础。",
       "result": {
-        "summary": "store 类型正确。",
+        "summary": "使用显式 MemoryJobStore 成功初始化调度器并完成任务登记与关闭。",
         "sample": "MemoryJobStore"
       },
       "setup": {
@@ -377,18 +362,15 @@
       "run": "python examples/memory_jobstore.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "MemoryJobStore",
-          "text": "默认内存。"
-        }
+        "APScheduler 把“任务存在哪儿”（JobStore）和“任务怎么跑”（Executor）彻底解耦，默认就是把任务存在内存里的 MemoryJobStore。",
+        "显式写出来以后，哪天业务需要重启不丢任务，只需把 MemoryJobStore() 换成 SQLAlchemyJobStore(url='sqlite:///jobs.db')，所有 add_job 业务代码一行不用改。",
+        "你甚至可以同时挂多个命名 jobstore（如 memory 放临时心跳，sqlite 放重要业务预约）。"
       ],
       "modify": [
-        {
-          "change": "SQLAlchemyJobStore",
-          "how": "持久化"
-        }
+        "生产需要跨重启持久化时，改用 SQLAlchemyJobStore 或 RedisJobStore，并确保传入 add_job 的函数是可导入的模块顶层函数（lambda 无法被序列化存进数据库）。",
+        "顺带在 executors={'default': ThreadPoolExecutor(10)} 里一起显式限制后台并发工作线程上限。"
       ],
-      "limits": "进程退出丢失。",
+      "limits": "MemoryJobStore 速度最快、支持传 lambda 匿名函数，但进程一旦退出或重启，所有动态添加的任务都会清空。",
       "refs": [
         "aps-docs"
       ],
@@ -410,10 +392,10 @@
       "domain": "ctrl",
       "group": "shutdown",
       "level": "advanced",
-      "title": "misfire_grace_time",
-      "goal": "为 job 设置 misfire_grace_time。",
+      "title": "配置 misfire_grace_time 控制错过触发点时是否补跑",
+      "goal": "给任务设置 misfire_grace_time（宽限秒数），避免服务器短暂卡顿或重启恢复后错过原定时间被默默跳过或积压补跑。",
       "result": {
-        "summary": "字段可读。",
+        "summary": "成功在注册任务时写入自定义 misfire_grace_time 参数并核对生效。",
         "sample": "grace=5"
       },
       "setup": {
@@ -430,18 +412,15 @@
       "run": "python examples/misfire_grace_time.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "misfire_grace_time",
-          "text": "错过触发宽限。"
-        }
+        "如果一个任务定在 09:00:00 跑，但当时机器 CPU 满载或线程池占满，拖到 09:00:05 才轮到它，这就叫一次“漏触发（misfire）”。",
+        "APScheduler 默认宽限期只有 1 秒——超时 1 秒就会直接把这次执行扔掉并打印日志！调大 misfire_grace_time=60 表示只要晚到在 60 秒以内，依然照常补跑。",
+        "反过来，如果某个任务只关心准点（晚到就干脆放弃等下个周期），可以把宽限期设小或设为 1。"
       ],
       "modify": [
-        {
-          "change": "coalesce",
-          "how": "合并 misfire"
-        }
+        "如果希望不管晚到多久都要补跑，可以设 misfire_grace_time=None（无限宽限），同时强烈建议配上 coalesce=True 把错过的好几次合并成只补跑 1 次。",
+        "也可以在初始化调度器时用 job_defaults={'misfire_grace_time': 30, 'coalesce': True} 为所有任务设统一默认值。"
       ],
-      "limits": "语义依赖触发器。",
+      "limits": "misfire_grace_time 设得过大且不配 coalesce=True 时，若服务停机两小时后重启，可能会瞬间把积压的几十次周期任务一口气全部触发打爆系统。",
       "refs": [
         "aps-docs"
       ],
@@ -463,10 +442,10 @@
       "domain": "ctrl",
       "group": "pause",
       "level": "intermediate",
-      "title": "pause/resume 任务",
-      "goal": "暂停后再恢复。",
+      "title": "用 pause_job / resume_job 临时冻结与恢复单个定时任务",
+      "goal": "在不删除任务配置的前提下，调用 job.pause() 暂停它的下次调度（next_run_time 变为 None），再调用 job.resume() 恢复运行。",
       "result": {
-        "summary": "状态切换。",
+        "summary": "暂停后任务 next_run_time 变为 None，恢复后重新生成了有效的下次运行时间。",
         "sample": "paused/running"
       },
       "setup": {
@@ -483,18 +462,15 @@
       "run": "python examples/pause_resume_job.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "pause_job",
-          "text": "停止调度。"
-        }
+        "运维维护或上游接口故障期间，你常常想“先让某个同步任务歇一会儿，修完立刻恢复”，删掉再重加既麻烦又容易丢参数。",
+        "调用 job.pause()（或 sched.pause_job(id)）会把该任务的 next_run_time 置为 None，调度器就会跳过它但完整保留其触发规则和参数。",
+        "等维护结束调用 job.resume()，任务立刻按当前时间重新算出下一次触发点并恢复正常节拍。"
       ],
       "modify": [
-        {
-          "change": "pause 调度器",
-          "how": "sched.pause()"
-        }
+        "如果需要一键冻结整个调度器的所有任务，直接调 sched.pause() 和 sched.resume()。",
+        "添加任务时如果希望先登记但暂不生效，直接传 next_run_time=None，等人工点启用按钮再 resume()。"
       ],
-      "limits": "已在跑的实例不打断。",
+      "limits": "pause() 只阻止未来的新触发，不会强行打断此刻已经正在工作线程里跑着的那一次执行。",
       "refs": [
         "aps-docs"
       ],
@@ -516,10 +492,10 @@
       "domain": "ctrl",
       "group": "shutdown",
       "level": "basic",
-      "title": "shutdown(wait=True)",
-      "goal": "等待短任务完成再关闭调度器。",
+      "title": "用 shutdown(wait=True) 等正在跑的任务收尾后再优雅停机",
+      "goal": "在调度器里有一个短任务正在运行期间调用 sched.shutdown(wait=True)，确保任务完整跑完写入结果后调度器才退出。",
       "result": {
-        "summary": "done=True。",
+        "summary": "shutdown(wait=True) 阻塞等待进行中的短任务执行完毕，结果完整落袋无中途截断。",
         "sample": "OK: shutdown wait"
       },
       "setup": {
@@ -536,18 +512,15 @@
       "run": "python examples/shutdown_wait.py",
       "input": "",
       "explain": [
-        {
-          "target": "shutdown(wait=True)",
-          "text": "阻塞直到运行中任务结束。"
-        }
+        "如果服务重启或脚本结束时直接强杀进程，正在写数据库或发邮件的定时任务会被拦腰斩断，留下脏数据。",
+        "sched.shutdown(wait=True) 会立刻停止派发任何新任务，但会耐心等待已经在跑的工作线程把当前这一轮活干完再返回。",
+        "只有在极其紧急、确定不想等长任务收尾的场景，才改用 sched.shutdown(wait=False)。"
       ],
       "modify": [
-        {
-          "change": "不等待",
-          "how": "shutdown(wait=False)"
-        }
+        "在 Web 服务（如 FastAPI lifespan 或 Flask/atexit 钩子）里注册 sched.shutdown(wait=True)，配合 SIGTERM 信号实现平滑滚动发布。",
+        "在长耗时任务代码里定期检查一个外部 stop_event，这样收到停机信号时任务能主动提前安全收尾，不必让 wait=True 干等太久。"
       ],
-      "limits": "演示用短 sleep。",
+      "limits": "如果某个已启动的任务内部陷入死循环或无超时的网络阻塞，shutdown(wait=True) 也会跟着一直卡住，因此所有任务内部本身也应做好超时控制。",
       "refs": [
         "aps-docs"
       ],

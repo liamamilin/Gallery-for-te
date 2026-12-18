@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "mkdir",
   "level": "basic",
-  "title": "mkdir parents：创建嵌套 runs 目录",
-  "goal": "创建 fixtures/runs/日期/trace，exist_ok 幂等。",
+  "title": "一次性建好多层嵌套文件夹，已存在也不报错",
+  "goal": "写脚本保存每日运行结果（比如 `fixtures/runs/2026-12-14/trace`）时，如果中间某层文件夹还没建，普通建目录会直接报错；如果目录已经存在，再次运行也会报错。本案例演示 `mkdir(parents=True, exist_ok=True)` 这组标准防错写法。",
   "result": {
-    "summary": "打印相对路径。",
+    "summary": "成功创建多层嵌套目录，重复执行第二次也不会报错，并打印出相对路径 `fixtures/runs/2026-12-14/trace`。",
     "sample": "fixtures/runs/2026-12-14/trace\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "mkdir",
-      "text": "parents=True 创建中间层；exist_ok 避免竞态报错。"
+      "target": "parents=True（自动补齐所有缺失父目录）",
+      "text": "相当于命令行里的 `mkdir -p`，不管路径中间缺了几层文件夹，都会一口气全部建好，不用一层层判断再创建。"
+    },
+    {
+      "target": "exist_ok=True（幂等容错）",
+      "text": "“幂等”意思是同一段代码跑一遍和跑十遍效果一样。加上它之后，哪怕目录早就建好了，也不会抛出 `FileExistsError` 中断程序。"
+    },
+    {
+      "target": "out.is_dir() 断言确认",
+      "text": "验证路径确实已经是一个存在的文件夹，防止同名普通文件占坑导致后续写入失败。"
     }
   ],
   "modify": [
     {
-      "change": "模式权限",
-      "how": "mkdir(..., mode=0o755)。"
+      "change": "按当天日期自动生成输出目录",
+      "how": "引入 `from datetime import date`，把固定日期换成 `date.today().isoformat()`。"
+    },
+    {
+      "change": "给单个文件路径提前建好它所在的父文件夹",
+      "how": "对文件路径 `out_file` 调用 `out_file.parent.mkdir(parents=True, exist_ok=True)`，再写文件就不会报目录不存在。"
     }
   ],
-  "limits": "并发创建同一目录时 exist_ok=True 几乎总是需要。",
+  "limits": "如果目标路径上恰好已经存在一个同名的普通文件（不是文件夹），即使加了 `exist_ok=True` 依然会抛出 `FileExistsError`；多线程/多进程并发建目录时也务必保留 `exist_ok=True`。",
   "refs": [
     "py-pathlib"
   ],

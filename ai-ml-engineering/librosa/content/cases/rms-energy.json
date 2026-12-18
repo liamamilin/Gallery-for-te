@@ -3,10 +3,10 @@
   "domain": "feat",
   "group": "rms",
   "level": "basic",
-  "title": "RMS 能量",
-  "goal": "feature.rms。",
+  "title": "计算逐帧音量能量（RMS）：一键找出音频里的静音段、停顿和高潮点",
+  "goal": "剪口播视频去气口静音、给字幕对齐找说话停顿，或者检测音频里有没有声音，最靠谱的基础指标就是逐帧均方根能量（RMS）。用 `librosa.feature.rms(y=y)` 就能拿到每一帧的响度曲线。",
   "result": {
-    "summary": "正值。",
+    "summary": "对合成波形计算 `librosa.feature.rms`，验证输出为形状 `(1, T)` 的正值能量曲线。",
     "sample": "rms"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "rms",
-      "text": "短时能量。"
+      "target": "RMS（Root Mean Square，均方根能量）",
+      "text": "把每一帧里所有采样点平方求和、求平均再开根号——它直接反映这一小段时间里声音有多响，比单看某一个瞬时峰值稳得多。"
+    },
+    {
+      "target": "形状 (1, T)，用 rms[0] 取一维响度曲线",
+      "text": "拿到一维数组后，设一个阈值（比如最大值的 5%）就能瞬间标出哪些帧在说话、哪些帧是静音停顿。"
+    },
+    {
+      "target": "配合 frames_to_time 直接拿到静音起止秒数",
+      "text": "把低于阈值的帧下标传给 `librosa.frames_to_time(...)`，就能精确切出每一句台词的时间戳。"
     }
   ],
   "modify": [
     {
-      "change": "frame_length",
-      "how": "调整"
+      "change": "一键切出所有非静音说话片段（连自己写阈值循环都省了）",
+      "how": "直接调用 `intervals = librosa.effects.split(y, top_db=30)`，直接返回所有有声片段的起止采样点区间。"
+    },
+    {
+      "change": "按分贝（dB）刻度查看动态范围",
+      "how": "调用 `rms_db = librosa.amplitude_to_db(rms, ref=np.max)`，安静段会清晰落在 `-40 dB` 以下。"
     }
   ],
-  "limits": "静音接近 0。",
+  "limits": "纯静音段的 RMS 接近于 0；如果在背景空调/电流底噪较大的录音里直接用固定绝对阈值切静音，很容易把底噪误判成说话声，建议按相对峰值分贝（`top_db`）或先降噪再检测。",
   "refs": [
     "librosa-feature"
   ],

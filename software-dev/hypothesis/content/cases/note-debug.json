@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "debug",
   "level": "basic",
-  "title": "note：失败时附加调试信息",
-  "goal": "在测试中 note 关键值；正常路径打印 PASS。",
+  "title": "用 note 在测试失败时自动打印关键中间变量",
+  "goal": "在属性测试函数内部调用 hypothesis.note(f'n={n}') 记录现场值，验证成功路径保持终端清爽、仅失败时附带诊断信息。",
   "result": {
-    "summary": "note 可调用且测试通过。",
+    "summary": "note 正常执行且测试通过，成功路径不刷屏。",
     "sample": "note ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/note_debug.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "note",
-      "text": "把额外信息写入失败报告。"
-    }
+    "如果在 @given 测试里直接写 print(...)，跑 100 组样例就会在终端刷出 100 行垃圾日志，根本找不到哪一行是最终失败的最小反例。",
+    "改用 hypothesis.note(...) 后，所有通过的样例保持完全静默；只有当测试失败并缩小出最小反例后，Hypothesis 才会只把那个最小反例对应的 note 打印在报错报告里。",
+    "这让你在排查复杂中间状态时一眼锁定出错现场。"
   ],
   "modify": [
-    {
-      "change": "结构化",
-      "how": "note(repr(payload))。"
-    }
+    "把函数中间计算出的临时变量（如归一化后的结果、解析出的 AST）通过 note() 记录下来，失败时直接对照输入与中间值定位 Bug。",
+    "配合 hypothesis.event('negative' if n < 0 else 'non-negative') 统计生成数据的分支分布覆盖率。"
   ],
-  "limits": "成功路径通常看不到 note；主要用于失败诊断。",
+  "limits": "测试通过时默认看不到 note 输出；若想强行查看全部生成过程，需在 settings 中把 verbosity 调高至 Verbosity.verbose。",
   "refs": [
     "hyp-docs"
   ],

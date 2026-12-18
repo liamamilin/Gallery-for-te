@@ -3,34 +3,48 @@
   "domain": "tasks",
   "group": "tag",
   "level": "basic",
-  "title": "@tag：只跑 read 标签任务",
-  "goal": "Environment(tags=['read']) 过滤，write 路径零命中。",
+  "title": "用 @tag 给任务打标签，按需只跑 read 读流量压测",
+  "goal": "给不同任务分别贴上 @tag('read') 和 @tag('write')，在 Environment(tags=['read']) 中过滤，验证只有 /read 收到请求、/write 零命中。",
   "result": {
-    "summary": "/read 有请求，/write 无。",
+    "summary": "压测结束后 /read 命中数大于 0，/write 严格为 0，精准隔离写操作。",
     "sample": "hits={'/read': N}\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install locust"],
+    "install": [
+      "pip install locust"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["locust"],
+  "packages": [
+    "locust"
+  ],
   "run": "python examples/task_tag_filter.py",
   "input": "无。",
   "explain": [
-    {"target": "@tag(\"read\")", "text": "给 task 打标签；CLI --tags 或 Environment.tags 过滤。"}
+    "同一份压测脚本里往往既有安全的查询任务，又有会改数据的下单/写入任务；通过 @tag('read') / @tag('write') 给任务分类后，一套代码就能灵活切换多种压测剧本。",
+    "启动时传 Environment(user_classes=[...], tags=['read'])（命令行对应 --tags read），Locust 只会调度带有 read 标签的任务。",
+    "核对服务端统计字典 hits：/read 有真实请求，/write 彻底零命中，防止误把写流量打到只读演练环境。"
   ],
   "modify": [
-    {"change": "排除", "how": "改用 Environment(exclude_tags=['write'])。"}
+    "如果想“除了破坏性删除任务外其他全跑”，使用反向排除参数 exclude_tags=['destructive']（命令行 --exclude-tags destructive）。",
+    "一个任务可以同时贴多个标签，如 @tag('smoke', 'read')，既参与冒烟测试也参与纯读压测。"
   ],
-  "limits": "无标签任务在指定 tags 时默认不跑。",
-  "refs": ["locust-writing"],
-  "tags": ["tag", "filter"],
+  "limits": "一旦显式指定了 tags 白名单，任何未贴任何标签的普通 @task 都会默认被跳过不执行。",
+  "refs": [
+    "locust-writing"
+  ],
+  "tags": [
+    "tag",
+    "filter"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
   },
-  "related": ["sequential-taskset-flow"]
+  "related": [
+    "sequential-taskset-flow"
+  ]
 }

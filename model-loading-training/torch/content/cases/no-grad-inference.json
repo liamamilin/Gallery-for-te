@@ -3,10 +3,10 @@
   "domain": "autograd",
   "group": "infer",
   "level": "basic",
-  "title": "torch.no_grad：推理禁用梯度跟踪",
-  "goal": "在 no_grad 下前向，确认输出无 requires_grad。",
+  "title": "做线上预测必加 with torch.no_grad()：禁用梯度跟踪，省显存又提速",
+  "goal": "模型训练完拿去上线做推理预测时，根本不需要反向求导！如果不加保护直接调 `model(x)`，PyTorch 依然会傻傻地在后台保存海量中间激活值建计算图，白白吃掉几倍显存甚至直接 OOM。包一层 `with torch.no_grad():`，立竿见影省内存又提速。",
   "result": {
-    "summary": "推理张量不建图。",
+    "summary": "在 `torch.no_grad()` 上下文内执行 `nn.Linear` 前向计算，断言输出张量的 `requires_grad` 为 `False`（未构建计算图）。",
     "sample": "requires_grad=False\\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "no_grad",
-      "text": "上下文内运算不记录梯度，省内存加速。"
+      "target": "with torch.no_grad(): 临时关闭自动求导记录",
+      "text": "哪怕模型参数本身带有 `requires_grad=True`，在这个代码块里算出来的任何结果都不会记录计算图（`y.requires_grad is False`），极大降低显存峰值。"
+    },
+    {
+      "target": "上线推理黄金组合：model.eval() + with torch.no_grad():",
+      "text": "`no_grad()` 负责不建图省显存，而 `model.eval()` 负责关掉 Dropout 随机丢弃并固定 BatchNorm 统计量——两者缺一不可！"
+    },
+    {
+      "target": "追求极致速度还可以用更强的 torch.inference_mode()",
+      "text": "PyTorch 1.9+ 提供了 `with torch.inference_mode():`，比 `no_grad()` 更彻底地跳过版本计数开销，纯推理场景更快。"
     }
   ],
   "modify": [
     {
-      "change": "inference_mode",
-      "how": "torch.inference_mode() 更彻底。"
+      "change": "用装饰器写法直接保护整个推理函数",
+      "how": "在预测函数头上直接贴 `@torch.no_grad()`（或 `@torch.inference_mode()`），省去一层缩进。"
+    },
+    {
+      "change": "把 `model.eval()` 和 `torch.inference_mode()` 组合写成标准推理模板",
+      "how": "先调 `model.eval()`，再 `with torch.inference_mode(): preds = model(x)`。"
     }
   ],
-  "limits": "该上下文内不能 backward。",
+  "limits": "在 `torch.no_grad()` 上下文里算出来的张量没有计算图，不能对它调用 `.backward()`（否则会报 `does not require grad` 错误）；切勿误把训练的前向传播包进 `no_grad()` 里。",
   "refs": [
     "torch"
   ],

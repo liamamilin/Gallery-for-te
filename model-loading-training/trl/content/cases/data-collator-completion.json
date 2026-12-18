@@ -3,10 +3,10 @@
   "domain": "utils",
   "group": "collator",
   "level": "basic",
-  "title": "DataCollatorForCompletionOnlyLM：只对回答算损失（若可用）",
-  "goal": "构造 collator；版本无该符号则完整示例 + SKIP。",
+  "title": "探测只对回答部分算损失的数据整理器（CompletionOnly）",
+  "goal": "检查当前 TRL 版本是否提供 DataCollatorForCompletionOnlyLM，了解在指令微调中如何屏蔽提问部分、只让模型学习生成回答。",
   "result": {
-    "summary": "可构造或诚实跳过。",
+    "summary": "若当前版本提供该类则打印类名；若新版 TRL 已迁移或更名则输出 SKIP_EXTERNAL 诚实跳过。",
     "sample": "ok\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/data_collator_completion.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "DataCollatorForCompletionOnlyLM",
-      "text": "指令微调时屏蔽 prompt 损失。"
-    }
+    "常规语言模型微调会对整段文本（包含用户的提问和模型的回答）都算损失；而在指令微调中，我们通常只想惩罚模型答错，不想让模型背诵用户提问。",
+    "DataCollatorForCompletionOnlyLM 会自动在文本里找到回答起始标记（response_template），把标记之前所有提问位置的 label 设为 -100（PyTorch 交叉熵会自动忽略 -100）。",
+    "脚本先用 try/except 探测该符号在当前安装版本中是否存在，避免因为 TRL 版本升级迁移 API 而导致脚本硬崩溃。"
   ],
   "modify": [
-    {
-      "change": "response_template",
-      "how": "设为 '### Response:'。"
-    }
+    "在支持该类的版本里，传入 response_template='### Response:' 和 tokenizer 构造整理器，并传给 SFTTrainer(data_collator=collator)。",
+    "如果使用的是最新 TRL（已改用 SFTConfig(completion_only_loss=True) 搭配 prompt/completion 数据集），可直接切换成新内置参数更省心。"
   ],
-  "limits": "部分新版 TRL 可能迁移/更名。",
+  "limits": "TRL 较新版本已逐步将 CompletionOnly 功能整合进 SFTConfig 的 completion_only_loss 参数并移除旧整理器类；本例仅做符号可用性探测，不运行完整批次整理。",
   "refs": [
     "trl"
   ],

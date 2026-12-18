@@ -3,10 +3,10 @@
   "domain": "run",
   "group": "infer",
   "level": "advanced",
-  "title": "from_pretrained 推理（诚实 SKIP）",
-  "goal": "若无模型/GPU 则 SKIP，绝不伪造成功。",
+  "title": "标准预训练文生图推理入口：未配模型时诚实 SKIP，绝不假装出图",
+  "goal": "写面向多环境的文生图脚本时，既要给出完整的 `from_pretrained` 推理模板，又要避免在没有 GPU 或没下模型的机器上卡死下载几个 GB。通过读取环境变量 `DIFFUSERS_MODEL`，没设就诚实打印 `SKIP_EXTERNAL` 退出，设了本地或在线模型 ID 再真正加载推理。",
   "result": {
-    "summary": "SKIP 或生成。",
+    "summary": "未设置 `DIFFUSERS_MODEL` 时明确打印 `SKIP_EXTERNAL` 提示并安全退出；配置有效模型路径后可执行真实管线加载与推理。",
     "sample": "SKIP"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "from_pretrained",
-      "text": "需下载与算力。"
+      "target": "DIFFUSERS_MODEL 环境变量门控",
+      "text": "把动辄数 GB 的模型路径外部化：默认跑脚本零下载、秒退出；真正有显卡和模型时 `export DIFFUSERS_MODEL=你的模型路径` 即可开跑。"
+    },
+    {
+      "target": "诚实跳过，绝不伪造成功出图",
+      "text": "明确输出 `SKIP_EXTERNAL` 告知当前环境缺模型配置，既不会在 CI 机器里撑爆磁盘，也不会误导你以为已经生成了图片。"
+    },
+    {
+      "target": "无缝兼容 Hugging Face Hub ID 与本地离线文件夹",
+      "text": "无论 `DIFFUSERS_MODEL` 填在线仓库名还是本地下好的目录，底层 `DiffusionPipeline.from_pretrained(model)` 都能直接识别。"
     }
   ],
   "modify": [
     {
-      "change": "DIFFUSERS_MODEL",
-      "how": "环境变量"
+      "change": "在本地已有小模型测试权重时，指定参数跑完并保存 PNG",
+      "how": "设置 `export DIFFUSERS_MODEL=/path/to/sd-model` 后，调用 `img = pipe('a cute cat', num_inference_steps=20).images[0]; img.save('cat.png')`。"
+    },
+    {
+      "change": "固定随机种子（Generator）让同一句提示词每次画出完全一样的图",
+      "how": "传入 `generator=torch.Generator(device).manual_seed(42)`，方便对比不同参数对画面的影响。"
     }
   ],
-  "limits": "本机常 SKIP。",
+  "limits": "在无 GPU 或未配置 `DIFFUSERS_MODEL` 的普通机器上本案例会走 `SKIP_EXTERNAL` 分支；真实运行现代扩散模型通常需要 6～16 GB 以上显存及数 GB 磁盘空间。",
   "refs": [
     "diffusers"
   ],

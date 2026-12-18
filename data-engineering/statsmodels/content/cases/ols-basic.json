@@ -3,10 +3,10 @@
   "domain": "regress",
   "group": "ols",
   "level": "basic",
-  "title": "OLS 拟合 y=a+bx",
-  "goal": "对线性数据拟合并检查系数接近真值。",
+  "title": "用 OLS 拟合一元线性回归并还原真实斜率",
+  "goal": "对按 y = 1 + 2x + 噪声生成的 50 条样本做普通最小二乘回归（OLS），检验估计斜率接近真值 2.0。",
   "result": {
-    "summary": "斜率≈2。",
+    "summary": "成功估计出截距与斜率，且估计斜率与真实值 2.0 偏差小于 0.2。",
     "sample": "params≈[1,2]\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/ols_basic.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "OLS",
-      "text": "最小二乘线性模型。"
-    }
+    "注意 statsmodels 的经典坑：sm.OLS(y, X) 默认不会自动加截距项（常数项），因此必须显式调用 sm.add_constant(x) 在左侧拼一列全 1 常数列。",
+    "调用 .fit() 后，res.params[0] 是截距估计、res.params[1] 是斜率估计，同时还能直接读取标准误 res.bse、p 值 res.pvalues 和拟合优度 res.rsquared。",
+    "与 scikit-learn 偏重黑盒预测不同，statsmodels 强在给出完整的参数显著性检验和置信区间。"
   ],
   "modify": [
-    {
-      "change": "加截距开关",
-      "how": "去掉 add_constant。"
-    }
+    "打印 res.conf_int() 查看截距与斜率的 95% 置信区间，判断斜率是否显著不为 0。",
+    "做新点预测时同样记得把常数列加上：res.predict(sm.add_constant(new_x, has_constant='add'))。"
   ],
-  "limits": "共线导致不稳。",
+  "limits": "多元 OLS 中若自变量之间存在严重多重共线性，估计系数方差会急剧膨胀且符号不稳定；同时强异常值对平方损失影响很大，必要时改用稳健回归 RLM。",
   "refs": [
     "sm-docs"
   ],

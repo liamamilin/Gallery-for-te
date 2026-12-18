@@ -3,10 +3,10 @@
   "domain": "client-collection",
   "group": "persist",
   "level": "basic",
-  "title": "在本地路径创建 PersistentClient",
-  "goal": "PersistentClient(path=...)",
+  "title": "用 PersistentClient 在本地文件夹建一个重启不丢数据的向量库",
+  "goal": "ChromaDB 默认的 `Client()`（内存模式）进程一关数据全没，每次启动都要重新算向量很浪费时间。换成 `chromadb.PersistentClient(path='你的目录')`，它会自动在本地目录生成 SQLite + 向量索引文件，下次运行脚本直接秒开复用。",
   "result": {
-    "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+    "summary": "在指定本地目录成功初始化 `PersistentClient` 并创建/获取 `boot` 集合，验证文件已落盘。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "PersistentClient",
-      "text": "PersistentClient(path=...)"
+      "target": "chromadb.PersistentClient(path=str(PATH))",
+      "text": "只需指定一个本地文件夹路径，不需要安装 Docker、也不用单独启动任何数据库后台进程，就像 SQLite 一样开箱即用。"
     },
     {
-      "target": "HashEmbeddingFunction",
-      "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+      "target": "get_or_create_collection('boot', ...)",
+      "text": "配合持久化客户端使用时，首次运行会建库落盘，第二次运行同一份脚本会直接加载硬盘上已有的数据和向量索引。"
+    },
+    {
+      "target": "重启验证持久化是否生效",
+      "text": "重新实例化指向同一路径的 `PersistentClient`，之前写入的集合和文档条数依然完好无损。"
     }
   ],
   "modify": [
     {
-      "change": "换官方默认 embedding",
-      "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+      "change": "把数据存到你项目目录里长期保留（而不是 `/tmp` 临时目录）",
+      "how": "把 `PATH = Path('/tmp/...')` 改成 `Path('./data/chroma_db')`（并把该目录加进 `.gitignore` 避免提交二进制索引到 Git）。"
+    },
+    {
+      "change": "跑单元测试时想要纯内存零磁盘残留",
+      "how": "把 `PersistentClient(path=...)` 换成 `chromadb.EphemeralClient()`。"
     }
   ],
-  "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+  "limits": "`PersistentClient` 适合单进程本地工具、原型和中小规模（几万到几十万条）知识库；如果有多台 Web 服务器需要同时并发写入同一个向量库，应改用独立部署的 Chroma `HttpClient` 服务模式。",
   "refs": [
     "chroma-py"
   ],

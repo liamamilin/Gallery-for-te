@@ -3,10 +3,10 @@
   "domain": "styles-runs",
   "group": "heading",
   "level": "basic",
-  "title": "用 Heading 1/2/3 写入多级标题",
-  "goal": "验证 add_heading(level=N) 对应的段落样式名。",
+  "title": "用 Heading 1/2/3 写多级标题，让 Word 自动识别大纲目录",
+  "goal": "很多人用代码生成 Word 时只调大字号加粗来“假装标题”，结果打开 Word 导航窗格空空如也、也生成不了自动目录。用 `add_heading(text, level=1/2/3)` 写入真正的内置标题样式，既美观又能被 Word 和文档解析器准确识别层级。",
   "result": {
-    "summary": "重开后样式列表含 Heading 1/2/3。",
+    "summary": "写入一、二、三级标题与正文并保存，重开后确认段落样式列表包含 `Heading 1`、`Heading 2`、`Heading 3`。",
     "sample": "styles: ['Heading 1', 'Heading 2', 'Heading 3', 'Normal']\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "add_heading(..., level)",
-      "text": "level 1–9 映射到内置 Heading 样式。"
+      "target": "add_heading('一级标题', level=1)",
+      "text": "`level` 参数支持 0～9：`level=0` 是文档总标题（Title 样式），`level=1` 到 `9` 对应 `Heading 1` 到 `Heading 9`，写入后 Word 左侧导航栏会自动出现折叠大纲。"
+    },
+    {
+      "target": "p.style.name 读取段落样式名",
+      "text": "重新打开文档后检查 `p.style.name`，标题段落会显示 `'Heading 1'` 等，普通正文则是 `'Normal'`，这也是后续做按标题切分的判断依据。"
+    },
+    {
+      "target": "doc.styles 与 WD_STYLE_TYPE.PARAGRAPH",
+      "text": "文档里所有可用样式都注册在 `doc.styles` 中，按 `WD_STYLE_TYPE.PARAGRAPH` 过滤就能确认当前模板里有哪些段落样式可用。"
     }
   ],
   "modify": [
     {
-      "change": "自定义样式名",
-      "how": "用 doc.styles 新建段落样式再赋给 paragraph.style。"
+      "change": "给中文标题统一指定中文字体（避免在部分电脑上回退成宋体或乱码）",
+      "how": "修改 `doc.styles['Heading 1'].font.name = '微软雅黑'`，并在底层 XML 的 `rFonts` 中同步设置 `w:eastAsia` 字体属性。"
+    },
+    {
+      "change": "在文档开头加一个居中总标题（Title 样式）",
+      "how": "调用 `doc.add_heading('年度技术报告', level=0)`，它会应用内置的 `Title` 样式而不是 `Heading 1`。"
     }
   ],
-  "limits": "依赖模板中已有 Heading 样式；空白模板通常自带。",
+  "limits": "`add_heading` 依赖文档模板中已经定义了对应的 `Heading N` 样式；内置空白模板自带这些样式，但如果加载了被深度删改过的第三方模板，可能会因缺少样式名而报错。",
   "refs": [
     "python-docx-styles"
   ],

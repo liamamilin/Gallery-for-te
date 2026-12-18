@@ -4,78 +4,78 @@
   "taxonomy": [
     {
       "id": "messages",
-      "name": "消息补全",
-      "description": "messages.create / 流式。",
+      "name": "基础对话、流式打字与角色设定",
+      "description": "向 Claude 发送消息拿回回复、边生成边逐字显示，或用系统提示设定助手身份。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础"
+          "基础问答"
         ],
         [
           "stream",
-          "流式"
+          "边生成边显示"
         ],
         [
           "system",
-          "System"
+          "设定助手角色"
         ]
       ]
     },
     {
       "id": "tools",
-      "name": "工具与结构化",
-      "description": "tool use、JSON 提取。",
+      "name": "调用本地工具与提取结构化 JSON",
+      "description": "让 Claude 按需调用你定义的外部工具，或按约定输出可被程序解析的 JSON 数据。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "tools",
-          "Tool Use"
+          "工具调用（Tool Use）"
         ],
         [
           "json",
-          "JSON"
+          "输出结构化 JSON"
         ]
       ]
     },
     {
       "id": "vision",
-      "name": "视觉",
-      "description": "本地图片 base64。",
+      "name": "识别本地图片内容",
+      "description": "把本地图片编码后发给 Claude，让它结合文字问题看图回答。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "image",
-          "图像"
+          "图片问答"
         ]
       ]
     },
     {
       "id": "reliability",
-      "name": "用量与错误",
-      "description": "usage、错误处理。",
+      "name": "统计字数消耗（Token 用量）",
+      "description": "读取每次请求消耗的输入与输出 token 数量，用于成本核算与限额监控。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "usage",
-          "Usage"
+          "Token 用量统计"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "客户端与模式解析。",
+      "name": "客户端连接与模拟切换",
+      "description": "根据环境变量自动决定连 Anthropic 官方 API 还是跑本地离线模拟。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "client",
-          "客户端"
+          "客户端连接配置"
         ]
       ]
     }
@@ -109,10 +109,10 @@
       "domain": "common",
       "group": "client",
       "level": "basic",
-      "title": "解析 Anthropic 客户端模式",
-      "goal": "有 Key→external，否则 mock。",
+      "title": "自动检测 Anthropic 密钥：有密钥连云端，无密钥切离线模拟",
+      "goal": "在本地开发或跑自动化测试时，你不一定随时有付费 API Key。本案例根据 `ANTHROPIC_API_KEY` 环境变量自动切换模式：有密钥就连接官方 Claude 服务，没密钥则自动启用离线模拟客户端，让示例代码零门槛跑通。",
       "result": {
-        "summary": "打印 mode。",
+        "summary": "打印当前生效的运行模式（external 或 mock）与默认模型名称。",
         "sample": "mode=mock"
       },
       "setup": {
@@ -132,17 +132,29 @@
       "input": "",
       "explain": [
         {
-          "target": "Anthropic()",
-          "text": "官方 SDK 客户端。"
+          "target": "Anthropic() 官方客户端",
+          "text": "Anthropic Python SDK 的主入口，会自动从环境变量 `ANTHROPIC_API_KEY` 读取身份凭证。"
+        },
+        {
+          "target": "双模式自动回退",
+          "text": "检测到未配置密钥（或显式开启强制模拟）时切换为本地 Mock，避免新手一运行就卡在鉴权报错。"
+        },
+        {
+          "target": "ANTHROPIC_MODEL 覆盖",
+          "text": "允许通过环境变量随时切换 Claude 模型版本（如 Sonnet / Haiku），无需修改代码文件。"
         }
       ],
       "modify": [
         {
-          "change": "强制 mock",
-          "how": "ANTHROPIC_FORCE_MOCK=1"
+          "change": "强制走离线模拟不花 API 费用",
+          "how": "在命令行运行前设置 `export ANTHROPIC_FORCE_MOCK=1`。"
+        },
+        {
+          "change": "接入真实 Claude 云端接口",
+          "how": "配置 `export ANTHROPIC_API_KEY=sk-ant-...` 后直接运行，脚本会自动切换为 external 模式。"
         }
       ],
-      "limits": "本机默认无密钥。",
+      "limits": "本机默认未配置密钥时会走离线模拟，仅用于验证 SDK 调用方式，不产生真实大模型推理。",
       "refs": [
         "anthropic-sdk"
       ],
@@ -164,10 +176,10 @@
       "domain": "tools",
       "group": "json",
       "level": "basic",
-      "title": "要求模型输出 JSON 文本",
-      "goal": "从回复截取 JSON。",
+      "title": "让 Claude 按指定格式输出 JSON，并自动提取解析为字典",
+      "goal": "当你需要从模型回复里提取结构化字段交给下游程序处理时，纯自然语言很难切分。本案例通过提示词约束 Claude 输出纯 JSON 文本，再用代码从回复中精准截取出 JSON 并解析为 Python 字典。",
       "result": {
-        "summary": "mock 可解析。",
+        "summary": "从助手回复文本中成功截取出合法 JSON，并解析成可直接按键取值的字典对象。",
         "sample": "{\"city\":\"杭州\"}"
       },
       "setup": {
@@ -187,17 +199,29 @@
       "input": "",
       "explain": [
         {
-          "target": "JSON in text",
-          "text": "Anthropic 常用提示约束。"
+          "target": "提示词格式约束",
+          "text": "在问题里明确要求“只返回合法 JSON 且不要加多余说明”，是最轻量的结构化输出方式。"
+        },
+        {
+          "target": "首尾花括号截取",
+          "text": "即使模型偶尔在 JSON 前后加上了“好的，结果如下：”或代码块标记，截取 `{...}` 区间也能稳健解析。"
+        },
+        {
+          "target": "json.loads() 校验",
+          "text": "真正用标准库把文本转成字典，只有解析不报错才算拿到合格的结构化结果。"
         }
       ],
       "modify": [
         {
-          "change": "tool",
-          "how": "也可用 tool 强制结构"
+          "change": "需要更严格的字段类型保证",
+          "how": "在生产环境建议改用 Claude 的 Tool Use（定义一个专门的 `submit_result` 工具），利用 `input_schema` 强制约束结构。"
+        },
+        {
+          "change": "预填助手开头加速 JSON 输出",
+          "how": "在 `messages` 末尾追加一条 `{'role': 'assistant', 'content': '{'}`，引导模型直接续写 JSON 内容。"
         }
       ],
-      "limits": "生产建议用 tool/structured。",
+      "limits": "仅靠提示词约束在复杂嵌套结构下偶有格式偏差；核心生产链路推荐配合 Tool Use 或结构化输出能力。",
       "refs": [
         "anthropic-messages"
       ],
@@ -219,10 +243,10 @@
       "domain": "messages",
       "group": "basic",
       "level": "basic",
-      "title": "messages.create 基础补全",
-      "goal": "用户消息 → 助手文本。",
+      "title": "向 Claude 发送一条消息，获取完整文本回复",
+      "goal": "演示 Anthropic SDK 最核心的单轮对话调用：把用户问题放进 `messages` 列表，指定最多生成的字数上限 `max_tokens`，然后从返回的内容块里取出助手的文字答复。",
       "result": {
-        "summary": "text 非空。",
+        "summary": "成功拿到非空的助手文本回复并打印输出。",
         "sample": "text=mock-ok|真实回复"
       },
       "setup": {
@@ -242,17 +266,29 @@
       "input": "",
       "explain": [
         {
-          "target": "messages.create",
-          "text": "主聊天入口。"
+          "target": "client.messages.create",
+          "text": "Claude 的主力对话接口，接收模型名、最大输出长度 `max_tokens` 以及包含角色的 `messages` 列表。"
+        },
+        {
+          "target": "max_tokens 必填项",
+          "text": "与 OpenAI 不同，Anthropic 要求每次调用都必须显式传入 `max_tokens`，防止单次请求失控超支。"
+        },
+        {
+          "target": "content 内容块列表",
+          "text": "Claude 的回复不是单一字符串，而是由多个内容块（文本块、工具调用块等）组成的列表，纯文字回答通常读取第一个文本块的 `.text`。"
         }
       ],
       "modify": [
         {
-          "change": "模型",
-          "how": "ANTHROPIC_MODEL=..."
+          "change": "切换不同档位的 Claude 模型",
+          "how": "设置环境变量 `ANTHROPIC_MODEL`（如更快的 Haiku 或更强的 Sonnet）。"
+        },
+        {
+          "change": "变成多轮连续对话",
+          "how": "把上一轮的助手回复以 `role='assistant'` 追加到 `messages` 列表，再接着追加新的 `role='user'` 提问。"
         }
       ],
-      "limits": "max_tokens 必填。",
+      "limits": "`max_tokens` 设得太小会导致回复在半句话被截断，可以通过检查 `stop_reason == 'max_tokens'` 来判断是否被截断。",
       "refs": [
         "anthropic-messages"
       ],
@@ -274,10 +310,10 @@
       "domain": "messages",
       "group": "stream",
       "level": "basic",
-      "title": "messages.stream 文本流",
-      "goal": "text_stream 拼接。",
+      "title": "流式接收 Claude 回复：边生成边拼接文字",
+      "goal": "生成长文章或长代码时，等待整段回复写完会显得卡顿。本案例用 `messages.stream` 上下文管理器建立流式连接，一边收到新文字碎片一边即时输出并拼接成完整文本。",
       "result": {
-        "summary": "stream 非空。",
+        "summary": "流式迭代器逐块吐出增量文本，最终拼接得到非空的完整回复。",
         "sample": "stream=mock-ok"
       },
       "setup": {
@@ -297,17 +333,29 @@
       "input": "",
       "explain": [
         {
-          "target": "messages.stream",
-          "text": "上下文管理器流式。"
+          "target": "with client.messages.stream(...) as stream",
+          "text": "使用 `with` 上下文管理器开启流式请求，代码块结束时会自动安全关闭底层网络连接。"
+        },
+        {
+          "target": "stream.text_stream",
+          "text": "SDK 帮你过滤掉了复杂的底层事件包，直接提供“纯文字增量”迭代器，循环读取就能做出打字机效果。"
+        },
+        {
+          "target": "增量收集与汇总",
+          "text": "边打印边把片段存进列表，循环结束后 `''.join()` 就能拿到完整回复，方便落库或记日志。"
         }
       ],
       "modify": [
         {
-          "change": "事件",
-          "how": "迭代 stream"
+          "change": "监听更细粒度的流式事件（如工具调用）",
+          "how": "直接迭代 `for event in stream:` 而不是 `text_stream`，就能分别处理文本增量、思考块和结束事件。"
+        },
+        {
+          "change": "流结束后读取完整消息与用量",
+          "how": "在 `with` 块末尾调用 `stream.get_final_message()` 即可拿到包含 `usage` 的完整消息对象。"
         }
       ],
-      "limits": "mock 模拟 SSE 事件。",
+      "limits": "离线模拟模式下会用本地模拟事件替代真实 SSE 网络流，实际延迟和首字响应速度需在接入真实 API 后实测。",
       "refs": [
         "anthropic-messages"
       ],
@@ -329,10 +377,10 @@
       "domain": "messages",
       "group": "system",
       "level": "basic",
-      "title": "带 system 提示的消息",
-      "goal": "system= 约束助手角色。",
+      "title": "用 system 参数给 Claude 设定专属角色和回答规矩",
+      "goal": "如果你想让 Claude 固定扮演“客服专员”“代码审查员”或“只用三点回答的编辑”，不需要在每次用户提问里反复提醒。Anthropic 提供了独立的顶层 `system` 参数来专门放置全局人设和规则。",
       "result": {
-        "summary": "返回文本。",
+        "summary": "成功带着系统角色指令完成对话并返回符合格式的文本。",
         "sample": "system 生效（行为依赖模型）"
       },
       "setup": {
@@ -352,17 +400,29 @@
       "input": "",
       "explain": [
         {
-          "target": "system=",
-          "text": "顶层 system 参数。"
+          "target": "顶层 system 参数",
+          "text": "不同于 OpenAI 把系统消息混在 `messages` 列表里，Anthropic 把 `system` 设计成独立顶层参数，与用户对话清晰隔离。"
+        },
+        {
+          "target": "角色与边界约束",
+          "text": "把语气要求、禁止事项和输出模板写在 `system` 中，模型会把它当成最高优先级的行为准则。"
+        },
+        {
+          "target": "与用户输入解耦",
+          "text": "这样用户发来的内容只放进 `messages`，能有效降低用户提示词意外冲淡系统规则的风险。"
         }
       ],
       "modify": [
         {
-          "change": "多段 system",
-          "how": "传 content blocks 列表（新 API）"
+          "change": "对超长固定背景资料开启提示词缓存",
+          "how": "把 `system` 从纯字符串改成内容块列表，并在大段参考资料块上加 `cache_control={'type': 'ephemeral'}` 以节省重复费用。"
+        },
+        {
+          "change": "快速切换业务人设",
+          "how": "把不同的 `system` 模板存成独立文本文件，按业务场景动态读取传入。"
         }
       ],
-      "limits": "mock 不验证遵从性。",
+      "limits": "本地模拟模式仅验证参数结构能正确传入 SDK，不会真正检验模型是否服从了你的角色约束。",
       "refs": [
         "anthropic-messages"
       ],
@@ -384,10 +444,10 @@
       "domain": "tools",
       "group": "tools",
       "level": "basic",
-      "title": "Tool Use 天气工具",
-      "goal": "定义 get_weather tool。",
+      "title": "给 Claude 挂载天气查询工具，让模型按需发起工具调用",
+      "goal": "想让 Claude 具备查实时数据或操作外部系统的能力，就要用到工具调用（Tool Use）。本案例把 `get_weather` 函数的用途和参数格式声明给 Claude，观察它在需要查天气时返回一个结构化的 `tool_use` 指令块。",
       "result": {
-        "summary": "mock 返回 tool_use；真实或有或无。",
+        "summary": "在模拟模式下稳定返回 `tool_use` 工具调用块（含工具名与城市参数）；真实模型会根据问题决定调用工具或直接回答。",
         "sample": "tool_blocks"
       },
       "setup": {
@@ -407,17 +467,29 @@
       "input": "",
       "explain": [
         {
-          "target": "tools=",
-          "text": "input_schema 用 JSON Schema。"
+          "target": "tools 与 input_schema",
+          "text": "每个工具都需要写明 `name`（名字）、`description`（什么时候该用它）和 `input_schema`（JSON Schema 参数规范）。"
+        },
+        {
+          "target": "tool_use 内容块",
+          "text": "当模型决定调工具时，回复里的 `content` 会包含一个 `type='tool_use'` 的块，里面写好了它填好的参数字典 `input`。"
+        },
+        {
+          "target": "人工/程序接管执行",
+          "text": "模型本身不会直接联网执行你的函数，而是把参数交给你，由你的程序安全跑完后再把结果以 `tool_result` 传回。"
         }
       ],
       "modify": [
         {
-          "change": "多工具",
-          "how": "tools 列表追加"
+          "change": "给助手同时配备多个业务工具",
+          "how": "在 `tools` 列表里继续追加查订单、发邮件等工具定义，模型会自己挑最合适的一个。"
+        },
+        {
+          "change": "强制要求模型必须使用工具",
+          "how": "传入 `tool_choice={'type': 'any'}` 或指定某个工具名，防止模型偷懒直接口头回答。"
         }
       ],
-      "limits": "真实模型可能直接回答而不调用。",
+      "limits": "在未设置 `tool_choice` 时，真实模型如果觉得自己靠常识就能回答，可能会跳过工具直接回复文字。",
       "refs": [
         "anthropic-tools"
       ],
@@ -439,10 +511,10 @@
       "domain": "reliability",
       "group": "usage",
       "level": "basic",
-      "title": "读取 usage token 计数",
-      "goal": "input_tokens/output_tokens。",
+      "title": "读取每次对话消耗的输入与输出 Token 数，方便核算成本",
+      "goal": "大模型 API 通常按输入字数和输出字数分开计费。本案例演示如何从 Claude 的响应对象里提取 `input_tokens` 和 `output_tokens`，帮你实时掌握单次请求开销、做好预算报警。",
       "result": {
-        "summary": "数值≥0。",
+        "summary": "成功读取非负整数的 `input_tokens`（输入消耗）与 `output_tokens`（输出消耗）计数。",
         "sample": "usage.*"
       },
       "setup": {
@@ -463,16 +535,28 @@
       "explain": [
         {
           "target": "message.usage",
-          "text": "计费与限流依据。"
+          "text": "每次 `messages.create` 返回的响应对象都自带 `usage` 字段，记录本次请求的精确账单计量。"
+        },
+        {
+          "target": "input_tokens 与 output_tokens",
+          "text": "输入（包含系统提示、历史对话和当前问题）和输出（模型新生成的字）单价通常不同，分开记录才能精确算账。"
+        },
+        {
+          "target": "可观测性基础",
+          "text": "把每次调用的 usage 记入日志，能很快发现哪条提示词太啰嗦或哪个接口在偷偷烧钱。"
         }
       ],
       "modify": [
         {
-          "change": "累计",
-          "how": "多请求求和"
+          "change": "统计一整轮会话的累计花费",
+          "how": "在多轮循环中累加每轮的 `input_tokens` 和 `output_tokens`，乘以对应模型的百万 token 单价即可估算费用。"
+        },
+        {
+          "change": "监控缓存命中率",
+          "how": "开启 Prompt Caching 后，还可以读取 `usage` 里的缓存读写字段确认省了多少输入 token。"
         }
       ],
-      "limits": "mock 返回固定小数。",
+      "limits": "离线模拟模式下返回的是固定示例数值，真实精确计量以接入官方 API 后的返回值为准。",
       "refs": [
         "anthropic-messages"
       ],
@@ -494,10 +578,10 @@
       "domain": "vision",
       "group": "image",
       "level": "basic",
-      "title": "本地 PNG base64 视觉问答",
-      "goal": "1×1 PNG + 文本。",
+      "title": "把本地图片转成 Base64 发给 Claude，实现看图问答",
+      "goal": "想让 Claude 帮你看懂报错截图、图表或设计稿，就需要把本地图片作为图像内容块塞进消息里。本案例读取一张 1×1 的 PNG 示例图，按 Anthropic 的要求编码为 Base64 并配合文字提问发送。",
       "result": {
-        "summary": "返回文本。",
+        "summary": "成功发送图文混合消息并拿到模型的文字回复。",
         "sample": "text 非空"
       },
       "setup": {
@@ -517,17 +601,29 @@
       "input": "",
       "explain": [
         {
-          "target": "image content block",
-          "text": "base64 source。"
+          "target": "image 内容块",
+          "text": "在 `messages` 的 `content` 列表里放入 `type='image'` 的字典，与 `type='text'` 的问题并排传给模型。"
+        },
+        {
+          "target": "source={'type': 'base64', ...}",
+          "text": "Anthropic 要求把图片字节先做 Base64 文本编码，并显式标明 `media_type`（如 `image/png`）。"
+        },
+        {
+          "target": "多图同传能力",
+          "text": "因为 `content` 是列表结构，你可以在同一条消息里放多张图片，让模型对比两张截图的差异。"
         }
       ],
       "modify": [
         {
-          "change": "jpeg",
-          "how": "media_type=image/jpeg"
+          "change": "改为发送 JPG 或 WebP 图片",
+          "how": "把 `media_type` 改成 `image/jpeg` 或 `image/webp`，并读取对应图片文件的二进制字节。"
+        },
+        {
+          "change": "把图片放前面、问题放后面",
+          "how": "Anthropic 官方推荐在图文问答时把图片块放在文字问题前面，效果通常更稳。"
         }
       ],
-      "limits": "真实需视觉模型权限。",
+      "limits": "真实识别需要支持视觉的 Claude 模型权限，且单张图片有体积与像素上限，超大图发前应先压缩。",
       "refs": [
         "anthropic-messages"
       ],

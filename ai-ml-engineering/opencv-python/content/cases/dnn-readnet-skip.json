@@ -3,10 +3,10 @@
   "domain": "video",
   "group": "dnn",
   "level": "advanced",
-  "title": "dnn.readNet 结构（无模型 SKIP）",
-  "goal": "若无模型文件则说明，不伪造成功。",
+  "title": "认识轻量化深度推理模块 cv2.dnn：不装 PyTorch 也能跑 ONNX 模型（无模型安全跳过）",
+  "goal": "很多嵌入式设备或轻量桌面工具不想打包几个 GB 的 PyTorch，只想直接跑一个导出好的 `.onnx` 人脸检测或分类模型。OpenCV 自带 `cv2.dnn` 推理引擎就能零框架依赖跑推理；本案例检查模块可用性并在未提供模型文件时诚实跳过。",
   "result": {
-    "summary": "SKIP。",
+    "summary": "验证 `cv2.dnn` 模块与 `readNet` 接口就绪；未配置 `OPENCV_DNN_MODEL` 时诚实打印跳过说明而不伪造推理结果。",
     "sample": "SKIP"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "dnn.readNet",
-      "text": "加载 ONNX/Caffe 等。"
+      "target": "cv2.dnn.readNet(model_path) 零深度学习框架依赖",
+      "text": "原生支持读取 ONNX、TensorFlow、Caffe、Darknet（YOLO）等格式的预训练模型，只装一个几十 MB 的 `opencv-python` 就能做端侧推理。"
+    },
+    {
+      "target": "标准推理三步曲：blobFromImage → setInput → forward",
+      "text": "先用 `cv2.dnn.blobFromImage` 把图片缩放、减均值并转成 4 维 NCHW 批次张量，再 `net.setInput(blob)`、`out = net.forward()` 拿到预测结果。"
+    },
+    {
+      "target": "环境变量 OPENCV_DNN_MODEL 控制真假运行",
+      "text": "没放模型文件时明确跳过不报错；把导出好的 `.onnx` 路径设给环境变量即可立刻实跑推理。"
     }
   ],
   "modify": [
     {
-      "change": "OPENCV_DNN_MODEL",
-      "how": "路径"
+      "change": "加载一个本地 ONNX 图像分类模型跑完整推理",
+      "how": "写 `net = cv2.dnn.readNetFromONNX('resnet.onnx'); blob = cv2.dnn.blobFromImage(img, 1/255.0, (224, 224), swapRB=True); net.setInput(blob); logits = net.forward()`。"
+    },
+    {
+      "change": "切换推理后端加速（如 OpenVINO 或 CUDA）",
+      "how": "加载网络后设置 `net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)` 与 `net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)`（或 CUDA）。"
     }
   ],
-  "limits": "需模型文件。",
+  "limits": "没有提供实际模型权重文件时本案例仅校验模块结构并跳过；对于最新复杂架构（如动态尺寸 Transformer 或最新 opset 的 ONNX 模型），`cv2.dnn` 可能会报不支持某些算子，此时建议改用 `onnxruntime`。",
   "refs": [
     "opencv"
   ],

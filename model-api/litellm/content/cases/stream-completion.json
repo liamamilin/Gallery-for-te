@@ -3,10 +3,10 @@
   "domain": "completion",
   "group": "stream",
   "level": "basic",
-  "title": "litellm 流式 completion",
-  "goal": "stream=True 迭代 delta.content 并汇总。",
+  "title": "开启 stream=True 流式输出：边收边打印，不用干等整段回答生成完",
+  "goal": "让用户盯着空白界面等 10 秒再一次性弹出整段答案体验很差。在 `litellm.completion` 里加上 `stream=True`，返回值就变成一个迭代器，模型每吐出几个字你就能立刻打印出来，最后再把碎片拼回完整文本。",
   "result": {
-    "summary": "gathered 非空。",
+    "summary": "终端实时流式打印出一句 20 字以内的中文短句，并成功汇总成完整字符串。",
     "sample": "gathered: 流式逐字输出。"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "描述流式输出的短句",
   "explain": [
     {
-      "target": "stream=True",
-      "text": "返回 chunk 迭代器，用法接近 OpenAI SDK。"
+      "target": "stream=True 返回逐块迭代器",
+      "text": "开启后 `completion` 不会阻塞等整句生成完，而是立刻返回一个流式迭代器，让你逐个取出每个 `chunk`。"
+    },
+    {
+      "target": "delta = chunk.choices[0].delta.content",
+      "text": "每一小块新增文字藏在 `delta.content` 里；因为部分厂商首尾心跳包或角色包里的 `content` 可能是 `None` 或空串，取出前一定要判空过滤。"
+    },
+    {
+      "target": "print(delta, end='', flush=True) 立刻刷屏",
+      "text": "`end=''` 防止每吐两个字就换行，`flush=True` 强制立刻冲出缓冲区显示在终端上，配合 `parts.append(delta)` 同步留存全文。"
     }
   ],
   "modify": [
     {
-      "change": "异步",
-      "how": "acompletion(..., stream=True)"
+      "change": "在异步服务里用异步流式接口不阻塞其他请求",
+      "how": "把 `litellm.completion(..., stream=True)` 换成 `await litellm.acompletion(..., stream=True)`，循环改成 `async for chunk in stream:`。"
+    },
+    {
+      "change": "顺便在流式结束时拿到本次对话的 Token 用量",
+      "how": "传入 `stream_options={'include_usage': True}`（支持的厂商会在最后一个 chunk 里带上 `usage` 字段）。"
     }
   ],
-  "limits": "部分 provider 的空 chunk 需过滤。",
+  "limits": "不同厂商流式包的末尾结构略有差异，代码里读取 `chunk.choices` 和 `delta.content` 时务必做好空列表/空值防护；另外流式输出开启后，部分中间件缓存或自动校验会更难介入。",
   "refs": [
     "litellm-completion"
   ],

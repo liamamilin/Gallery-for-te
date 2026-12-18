@@ -3,10 +3,10 @@
   "domain": "client-collection",
   "group": "crud",
   "level": "basic",
-  "title": "创建并获取命名集合",
-  "goal": "create_collection / get_collection",
+  "title": "在本地向量库里新建集合（类似建表），再按名字重新取回来",
+  "goal": "ChromaDB 里的 **Collection（集合）** 就相当于传统关系数据库里的一张“表”（比如一张存产品手册、一张存客服 FAQ）。本案例演示如何新建集合、按名称取回集合，以及最省心的“有就拿、没有就建”写法。",
   "result": {
-    "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+    "summary": "在本地持久化目录中成功创建命名集合并按名称取回，验证集合对象可用。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "create_collection",
-      "text": "create_collection / get_collection"
+      "target": "create_collection vs get_collection",
+      "text": "`create_collection('name')` 建新集合（同名已存在会直接报错）；`get_collection('name')` 取已有集合（不存在会报错），适合明确区分初始化与读取阶段。"
     },
     {
-      "target": "HashEmbeddingFunction",
-      "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+      "target": "日常最推荐：get_or_create_collection('name')",
+      "text": "脚本每次重启都会跑一遍时，用 `get_or_create_collection` 可以做到“第一次自动建，以后直接打开接着用”，最不易报错。"
+    },
+    {
+      "target": "读取集合时要传入同一个 embedding_function",
+      "text": "写入和检索必须用同一套向量算法，否则同一句话算出来的向量空间完全对不上，搜出来的全是乱码结果。"
     }
   ],
   "modify": [
     {
-      "change": "换官方默认 embedding",
-      "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+      "change": "把相似度距离算法从默认 L2 欧氏距离改成余弦相似度（cosine）",
+      "how": "建集合时传入 `metadata={'hnsw:space': 'cosine'}`，多数文本嵌入模型在余弦距离下效果更直观。"
+    },
+    {
+      "change": "查看当前数据库里一共建了哪些集合",
+      "how": "调用 `client.list_collections()` 即可列出全部集合。"
     }
   ],
-  "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+  "limits": "集合名称有命名规范（长度 3–63 字符、只允许字母数字下划线和短横线、首尾不能是符号）；本例用确定性哈希嵌入仅演示集合 API。",
   "refs": [
     "chroma-collections"
   ],

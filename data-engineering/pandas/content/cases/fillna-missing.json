@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "clean",
   "level": "basic",
-  "title": "fillna / dropna 处理缺失",
-  "goal": "score 中位数填充，name 缺失 dropna。",
+  "title": "清洗表格里的空白缺失值：关键字段缺了就删，数值缺了用中位数补",
+  "goal": "真实收集到的表格经常有空白单元格（在 pandas 里显示为 `NaN`），直接拿去算平均分或喂给模型会报错或拉偏结果。本案例演示最常用的组合清洗策略：名字等关键标识缺失就整行剔除，分数等数值缺失则用该列中位数稳妥补齐。",
   "result": {
-    "summary": "2 行有效数据。",
+    "summary": "剔除缺少 name 的无效行并补齐缺失的 score 后，保留 2 行完整可用的干净数据。",
     "sample": "rows=2\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "fillna",
-      "text": "用统计量填数值列。"
+      "target": "df.dropna(subset=['name'])",
+      "text": "只盯着 `name` 列检查：只要姓名是空的就把整行删掉，不会误伤其他列偶尔为空但仍可补救的行。"
+    },
+    {
+      "target": "df['score'].median()",
+      "text": "先算出有效分数的中位数（排在正中间的值），相比平均数，中位数不容易被个别极端高分/低分带偏。"
+    },
+    {
+      "target": "df['score'].fillna(...)",
+      "text": "把分数列里的空白格子全部填成刚才算出的中位数，让整列不再有空值，方便后续统计或建模。"
     }
   ],
   "modify": [
     {
-      "change": "ffill",
-      "how": "改用 ffill。"
+      "change": "按时间序列沿用上一行的值填补空白",
+      "how": "把 `fillna(median)` 改成 `df['score'].ffill()`（向前填充），常用于股价、传感器等连续记录。"
+    },
+    {
+      "change": "缺失直接填成固定默认值 0 或 '未知'",
+      "how": "直接写 `df['score'].fillna(0)` 或 `df['city'].fillna('未知')`。"
     }
   ],
-  "limits": "分组填充需 transform。",
+  "limits": "如果不同分组的数值差异很大（比如不同城市薪资），用全表中位数填充会失真，应改用 `groupby('city')['salary'].transform('median')` 按组分别填充。",
   "refs": [
     "pd-user"
   ],

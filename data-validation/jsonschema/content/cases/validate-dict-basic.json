@@ -3,48 +3,68 @@
   "domain": "validate-data",
   "group": "basic",
   "level": "basic",
-  "title": "用 validate() 校验字典：合法通过，缺字段/类型错抛 ValidationError",
-  "goal": "对一份 Python 字典调用 jsonschema.validate(instance, schema)；演示成功路径与两种典型失败。",
+  "title": "一行 validate() 校验字典：合格静默通过，缺字段或类型错立刻拦截",
+  "goal": "收到外部接口、配置文件或前端传来的 JSON 字典时，手动写一堆 `if 'age' in data and isinstance(...)` 又啰嗦又容易漏。写一份 JSON Schema 交给 `jsonschema.validate(data, schema)`，一行就能把必填项和数据类型全部卡死。",
   "result": {
-    "summary": "合法 {name, age} 静默通过；缺 age 抛 required；age 为字符串抛 type。",
+    "summary": "合法字典 `{name, age}` 静默通过；缺少 `age` 时抛出 `required` 错误；`age` 误传为字符串时抛出 `type` 错误。",
     "sample": "== 合法实例 ==\n通过: {'name': '张三', 'age': 30}\n== 缺少必填字段 ==\n捕获 ValidationError: 'age' is a required property\n== 类型错误 ==\n捕获 ValidationError: '三十' is not of type 'integer'\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install jsonschema==4.26.0"],
+    "install": [
+      "pip install jsonschema==4.26.0"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["jsonschema"],
+  "packages": [
+    "jsonschema"
+  ],
   "run": "python examples/validate_dict_basic.py",
   "input": "无外部输入；实例写在脚本内。",
   "explain": [
     {
-      "target": "validate(instance=..., schema=...)",
-      "text": "成功时无返回值；失败抛 jsonschema.exceptions.ValidationError。默认只报第一个错误。"
+      "target": "validate(instance, schema) 的静默成功约定",
+      "text": "数据完全合规时 `validate()` 什么也不返回（返回 `None`）；只要有一处不合规就立刻抛出 `ValidationError`，非常适合写在入口守卫处。"
     },
     {
-      "target": "additionalProperties: False",
-      "text": "禁止 Schema 未声明的键；适合卡住 LLM 或 API 多吐字段。"
+      "target": "required 与 properties 分工",
+      "text": "`properties` 定义每个字段应该长什么样（如 `age` 必须是整数），但默认字段都是可选的——必须写进 `required` 列表里，缺失时才会报错。"
+    },
+    {
+      "target": "err.validator 快速定位违规类型",
+      "text": "捕获 `ValidationError` 后看 `err.validator` 就能知道是缺字段（`'required'`）还是类型不对（`'type'`），不用去解析英文报错句子。"
     }
   ],
   "modify": [
     {
-      "change": "允许额外字段",
-      "how": "删掉 additionalProperties，或改为 True。"
+      "change": "禁止调用方多传未定义的野字段",
+      "how": "在 Schema 顶层加上 `'additionalProperties': False`，只要字典里出现未声明的键就会立刻报错。"
     },
     {
-      "change": "限制年龄上限",
-      "how": "在 age 上加 \"maximum\": 150。"
+      "change": "校验从磁盘读进来的 JSON 字符串",
+      "how": "先用 `data = json.loads(raw_text)` 转成 Python 字典，再把 `data` 传给 `validate(data, schema)`。"
     }
   ],
-  "limits": "validate() 默认不检查 format；见 format-checker-email。要收集全部错误见 iter-all-errors。",
-  "refs": ["jsonschema-docs", "jsonschema-validate"],
-  "tags": ["validate", "ValidationError", "required", "type"],
+  "limits": "`validate()` 每次调用都会重新解析一遍 Schema、默认不启用 `format` 检查（见邮箱格式案例），而且遇到第一个错误就会停下抛出；高频校验或需要收集全部错误时请改用 `Validator` 类。",
+  "refs": [
+    "jsonschema-docs",
+    "jsonschema-validate"
+  ],
+  "tags": [
+    "validate",
+    "ValidationError",
+    "required",
+    "type"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["iter-all-errors", "common-validation-failures", "draft-validator-class"]
+  "related": [
+    "iter-all-errors",
+    "common-validation-failures",
+    "draft-validator-class"
+  ]
 }

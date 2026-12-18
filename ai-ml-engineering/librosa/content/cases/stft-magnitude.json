@@ -3,10 +3,10 @@
   "domain": "feat",
   "group": "stft",
   "level": "basic",
-  "title": "STFT 幅度谱",
-  "goal": "对合成波算 stft。",
+  "title": "算短时傅里叶频谱（STFT）：把一维声波拆成“时间 × 频率”的二维能量图",
+  "goal": "直接盯着一维波形图，人眼和 AI 都很难分辨“此刻有哪些高音和低音”。用 `librosa.stft(y)` 把音频切成一小段一小段做傅里叶变换，再取绝对值 `np.abs(...)` 得到幅度谱，就能看清每一瞬间各个频率有多强。",
   "result": {
-    "summary": "复数谱形状。",
+    "summary": "对合成波形计算 `librosa.stft`，取 `np.abs(D)` 得到二维幅度谱矩阵并验证其 `(频率点数, 帧数)` 形状正常。",
     "sample": "shape"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "librosa.stft",
-      "text": "短时傅里叶。"
+      "target": "D = librosa.stft(y) 返回复数谱，np.abs(D) 取幅度",
+      "text": "STFT 输出的是复数矩阵（含“能量大小”和“相位”两部分）；做画图、降噪或 AI 分类时通常先用 `np.abs(D)` 拿到实数幅度谱。"
+    },
+    {
+      "target": "矩阵形状 (1 + n_fft // 2, T) 的含义",
+      "text": "默认窗口 `n_fft=2048` 时，纵轴有 `1025` 个从低频到高频的频率点，横轴 `T` 是时间帧数（默认每移动 `hop_length=512` 个采样点切一帧）。"
+    },
+    {
+      "target": "时间分辨率 vs 频率分辨率的经典权衡",
+      "text": "窗口 `n_fft` 越大，音高频率分得越细，但时间切得越粗；语音分析常用 `n_fft=512/1024`，音乐分析常用 `2048/4096`。"
     }
   ],
   "modify": [
     {
-      "change": "n_fft",
-      "how": "2048"
+      "change": "把线性幅度转成人耳更习惯的分贝（dB）刻度，方便画频谱图",
+      "how": "调用 `S_db = librosa.amplitude_to_db(np.abs(D), ref=np.max)`，这样弱音细节也能在热力图里看得清清楚楚。"
+    },
+    {
+      "change": "用逆变换 `librosa.istft(D)` 把修改过的复数谱还原回可播放的声音",
+      "how": "在复数谱上把某些噪声频段乘以 `0` 后，调 `y_clean = librosa.istft(D_filtered)` 即可合成新音频。"
     }
   ],
-  "limits": "窗口参数影响分辨。",
+  "limits": "`n_fft` 和 `hop_length` 参数直接影响时间与频率分辨率的取舍；另外取完 `np.abs(D)` 后丢掉了相位信息，若想从幅度谱反推声音需使用 Griffin-Lim 算法估算相位，音质会有损耗。",
   "refs": [
     "librosa-feature"
   ],

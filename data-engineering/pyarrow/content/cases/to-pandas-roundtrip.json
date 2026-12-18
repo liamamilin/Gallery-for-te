@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "pandas",
   "level": "basic",
-  "title": "Table ↔ pandas DataFrame 往返",
-  "goal": "to_pandas 再从 pandas 建 Table。",
+  "title": "在 Arrow Table 与 pandas DataFrame 之间双向互转",
+  "goal": "把 Arrow Table 转成 pandas DataFrame，再通过 pa.Table.from_pandas(df, preserve_index=False) 转回 Arrow Table 并核对数据一致。",
   "result": {
-    "summary": "往返列值一致。",
+    "summary": "往返转换后 id 列准确保持 [1, 2]，且不会把 pandas 默认行索引多变成一列。",
     "sample": "[1,2]\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/to_pandas_roundtrip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "to_pandas",
-      "text": "零拷贝/转换到 DataFrame。"
-    }
+    "实际项目里常采用“PyArrow 负责高速读 Parquet/大 CSV → 转成 pandas 做灵活探索分析 → 转回 Arrow 写出 Parquet”的黄金组合。",
+    "t.to_pandas() 将列式表转为 DataFrame；反向转换时特意加上 preserve_index=False，避免把 pandas 自动生成的 0, 1 行号多写成一列多余的 __index_level_0__。",
+    "断言 id 列转回 Python 列表等于 [1, 2]，确认往返数据完好。"
   ],
   "modify": [
-    {
-      "change": "类型",
-      "how": "types_mapper=pd.ArrowDtype。"
-    }
+    "在 pandas 2.x 中调用 t.to_pandas(types_mapper=pd.ArrowDtype)，让 DataFrame 底层直接保持 Arrow 内存布局，大幅省内存且支持原生可空整数。",
+    "对超大表做互转时传入 self_destruct=True（to_pandas）在转换过程中逐步释放原 Arrow 内存，避免内存峰值翻倍。"
   ],
-  "limits": "时区/分类类型需额外选项。",
+  "limits": "遇到带时区的时间戳、分类类型（Categorical）或含缺失值的整数列时，默认转传统 NumPy 版 pandas 可能会发生类型提升（如 int 变 float），需按需配置 types_mapper 或额外选项。",
   "refs": [
     "pa-docs"
   ],

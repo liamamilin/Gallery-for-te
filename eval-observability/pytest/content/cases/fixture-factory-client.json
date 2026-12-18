@@ -3,10 +3,10 @@
   "domain": "fixtures",
   "group": "factory",
   "level": "standard",
-  "title": "工厂 fixture：按需创建多人格客户端",
-  "goal": "fixture 返回工厂函数，同一用例内创建 translator / summarizer 两个 Client。",
+  "title": "工厂式 Fixture：在同一个测试里按需造出多个不同配置的客户端",
+  "goal": "普通 fixture 每次只能提供一个固定对象，但如果一条测试需要同时用到“翻译助手”和“摘要助手”两个不同人设的客户端，怎么办？本案例让 fixture 返回一个“制造函数（工厂）”，想造几个、传什么参数都随叫随到。",
   "result": {
-    "summary": "pytest.main 返回 0；工厂创建 2 个客户端。",
+    "summary": "测试运行退出码为 0，在单条用例内通过工厂成功创建并验证了 2 个不同人设的客户端。",
     "sample": "1 passed\n摘要：fixture 返回工厂函数，同一用例内可创建多个不同配置的客户端。\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；本案例用 pytest.main 而非 subprocess。",
   "explain": [
     {
-      "target": "工厂 fixture",
-      "text": "当需要「同一个测试里多个实例、参数不同」时，返回可调用工厂，而不是单个对象。"
+      "target": "返回函数的工厂 Fixture",
+      "text": "不直接 `return Client(...)`，而是 `return make_client`，把传参时机留给测试函数自己决定。"
+    },
+    {
+      "target": "同一用例多实例隔离",
+      "text": "可以在一个测试里轻松构造两个角色、两个用户或两份不同配置的连接，互相不打架。"
+    },
+    {
+      "target": "搭配清理列表更安全",
+      "text": "如果造出来的对象需要关闭连接，工厂可以把每个新对象记进列表，再用 `yield` 在测试结束后统一挨个 `close()`。"
     }
   ],
   "modify": [
     {
-      "change": "工厂带默认参数与清理列表",
-      "how": "在 teardown 遍历 created 调用 close。"
+      "change": "给工厂加上自动关闭清理逻辑",
+      "how": "在 fixture 里建 `created = []`，每次制造完追加进去，函数末尾用 `yield make_client` 后遍历调用 `c.close()`。"
+    },
+    {
+      "change": "给工厂参数加上常用默认值",
+      "how": "定义 `def make_client(role='assistant', temperature=0.0): ...`，常规测试可以少传参。"
     }
   ],
-  "limits": "工厂仍建议保持轻量；重量级资源可用 yield + 列表清理。",
+  "limits": "工厂函数本身应保持轻快；如果每个实例初始化都非常耗时（如启动容器），应优先考虑更高作用域（`module`/`session`）复用。",
   "refs": [
     "pytest-fixtures"
   ],

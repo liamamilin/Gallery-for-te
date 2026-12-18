@@ -3,10 +3,10 @@
   "domain": "messages",
   "group": "stream",
   "level": "basic",
-  "title": "messages.stream 文本流",
-  "goal": "text_stream 拼接。",
+  "title": "流式接收 Claude 回复：边生成边拼接文字",
+  "goal": "生成长文章或长代码时，等待整段回复写完会显得卡顿。本案例用 `messages.stream` 上下文管理器建立流式连接，一边收到新文字碎片一边即时输出并拼接成完整文本。",
   "result": {
-    "summary": "stream 非空。",
+    "summary": "流式迭代器逐块吐出增量文本，最终拼接得到非空的完整回复。",
     "sample": "stream=mock-ok"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "messages.stream",
-      "text": "上下文管理器流式。"
+      "target": "with client.messages.stream(...) as stream",
+      "text": "使用 `with` 上下文管理器开启流式请求，代码块结束时会自动安全关闭底层网络连接。"
+    },
+    {
+      "target": "stream.text_stream",
+      "text": "SDK 帮你过滤掉了复杂的底层事件包，直接提供“纯文字增量”迭代器，循环读取就能做出打字机效果。"
+    },
+    {
+      "target": "增量收集与汇总",
+      "text": "边打印边把片段存进列表，循环结束后 `''.join()` 就能拿到完整回复，方便落库或记日志。"
     }
   ],
   "modify": [
     {
-      "change": "事件",
-      "how": "迭代 stream"
+      "change": "监听更细粒度的流式事件（如工具调用）",
+      "how": "直接迭代 `for event in stream:` 而不是 `text_stream`，就能分别处理文本增量、思考块和结束事件。"
+    },
+    {
+      "change": "流结束后读取完整消息与用量",
+      "how": "在 `with` 块末尾调用 `stream.get_final_message()` 即可拿到包含 `usage` 的完整消息对象。"
     }
   ],
-  "limits": "mock 模拟 SSE 事件。",
+  "limits": "离线模拟模式下会用本地模拟事件替代真实 SSE 网络流，实际延迟和首字响应速度需在接入真实 API 后实测。",
   "refs": [
     "anthropic-messages"
   ],

@@ -3,10 +3,10 @@
   "domain": "copy",
   "group": "file",
   "level": "basic",
-  "title": "copy2 复制文件",
-  "goal": "复制文本并校验内容。",
+  "title": "用 shutil.copy2 复制文件并完整保留修改时间与权限元数据",
+  "goal": "相比只拷内容的 copyfile，使用 shutil.copy2(src, dst) 把文件内容连同修改时间（mtime）和权限一并复制过去。",
   "result": {
-    "summary": "内容一致。",
+    "summary": "文件复制成功，目标文件内容与原始修改时间等元数据均被完整保留。",
     "sample": "copied"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/copy2_preserve_meta.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "copy2",
-      "text": "尽量保留元数据。"
-    }
+    "shutil.copy() 只复制文件内容和权限，会把新文件的修改时间变成“当前此刻”；而 shutil.copy2() 还会尽量把原始的访问/修改时间戳（mtime）等元数据一起拷过去。",
+    "在做增量备份、照片整理或同步脚本时，保留原始修改时间极其关键，否则下次按时间比对时会误以为所有文件都被改过了。",
+    "目标参数 dst 既可以传具体的新文件路径，也可以直接传一个已存在的目标文件夹路径（自动沿用原文件名）。"
   ],
   "modify": [
-    {
-      "change": "copy",
-      "how": "不保留全部元数据"
-    }
+    "如果目标位置已有同名文件，copy2 会直接覆盖它；需要防误覆盖时先判断 if dst.exists(): 再决定跳过或改名。",
+    "在受限文件系统（如部分网络挂载盘或 FAT32 U 盘）如果只需要纯拷内容且不希望复制元数据报权限告警，可退回 shutil.copyfile(src, dst)。"
   ],
-  "limits": "跨文件系统权限可能丢。",
+  "limits": "copy2 虽然尽量保留元数据，但在不同操作系统或跨文件系统复制时，文件所有者（owner）、ACL 扩展权限或 macOS 扩展属性（xattr）可能无法 100% 保留。",
   "refs": [
     "py-shutil"
   ],

@@ -3,10 +3,10 @@
   "domain": "fanout",
   "group": "as-completed",
   "level": "standard",
-  "title": "as_completed：先完成的先处理",
-  "goal": "对多个不同耗时任务使用 asyncio.as_completed，按完成顺序打印并收集。",
+  "title": "谁先跑完就先处理谁（as_completed），不必傻等最慢的那一个",
+  "goal": "同时发出 3 个快慢不一的请求时，如果用 `gather` 必须等最慢的那个回来才能一起处理；如果你希望快的任务一返回就立刻展示给用户或落盘入库，用 `asyncio.as_completed` 就能按完成先后逐个收割结果。",
   "result": {
-    "summary": "fast 最先完成；三者集合完整。",
+    "summary": "耗时最短的 `fast` 最先被打印和收集，接着是 `mid` 和 `slow`，三个结果全部收齐。",
     "sample": "完成: fast\n完成: mid\n完成: slow\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "asyncio.as_completed",
-      "text": "返回按完成顺序可 await 的迭代器，适合流式入库/展示进度。"
+      "target": "asyncio.create_task(...) 提前启动后台任务",
+      "text": "先把 3 个耗时不同的协程包装成并发任务一起起跑，它们会在事件循环里同时倒计时。"
+    },
+    {
+      "target": "for fut in asyncio.as_completed(tasks):",
+      "text": "返回一个按完成先后吐出结果的迭代器；谁先跑完，下一轮循环里 `await fut` 就立刻拿到谁的返回值，不用干等慢任务。"
+    },
+    {
+      "target": "与 gather 的核心分工",
+      "text": "需要结果严格按提交顺序一一对应时用 `gather`；追求首字/首条最快响应、边跑边落盘时用 `as_completed`。"
     }
   ],
   "modify": [
     {
-      "change": "加超时",
-      "how": "对每个 fut 再包一层 wait_for。"
+      "change": "单个任务失败时不中断后面其他已完成的结果",
+      "how": "在 `await fut` 外层包上 `try ... except Exception as e:`，记录失败后继续循环收割下一个。"
+    },
+    {
+      "change": "结果返回后还想知道它对应原来的哪条输入",
+      "how": "让 `job` 返回 `(item_id, result)` 元组，这样不管先回来谁都能对上号。"
     }
   ],
-  "limits": "as_completed 不保留原始提交顺序；需要顺序时用 gather。",
+  "limits": "`as_completed` 不保留原始提交顺序；此外如果只想要“最快的那一个结果、其余全部丢弃”，应改用 `asyncio.wait(..., return_when=asyncio.FIRST_COMPLETED)` 并手动取消剩余任务。",
   "refs": [
     "py-asyncio-task"
   ],

@@ -4,91 +4,91 @@
   "taxonomy": [
     {
       "id": "server",
-      "name": "定义 MCP Server",
-      "description": "用 MCPServer 暴露 tools、resources、prompts，构成可被任意 Host 连接的上下文服务。",
+      "name": "搭建 MCP 服务端（对外提供能力）",
+      "description": "用 `MCPServer` 把本地函数和可复用提示词包装成标准 MCP 服务，让任何支持 MCP 的 AI 客户端都能即插即用。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basics",
-          "基础 Server"
+          "最小服务端入门"
         ],
         [
           "compose",
-          "组合多种能力"
+          "提供可复用 Prompt 模板"
         ]
       ]
     },
     {
       "id": "client",
-      "name": "Client 连接与调用",
-      "description": "用官方 Client 连接 Server：列出能力、调用工具、读取资源、渲染 Prompt。",
+      "name": "用客户端连接并发现/调用能力",
+      "description": "连接一个 MCP 服务端，先自动发现它提供了哪些工具及参数格式，再真正发起调用拿回结果。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "discover",
-          "发现能力"
+          "列出所有工具与参数要求"
         ],
         [
           "invoke",
-          "发起调用"
+          "调用工具并读取返回结果"
         ]
       ]
     },
     {
       "id": "transport",
-      "name": "传输与进程",
-      "description": "stdio 子进程启动本地 Server，以及会话建立与关闭的完整链路。",
+      "name": "本机子进程连接方式（stdio 传输）",
+      "description": "复现 Claude Desktop、Cursor 等桌面端最常用的本地对接方式：直接拉起 Python 子进程通过标准输入输出通信。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "stdio",
-          "stdio 子进程"
+          "stdio 子进程启动与通信"
         ]
       ]
     },
     {
       "id": "tools",
-      "name": "工具定义与调用",
-      "description": "注册可被模型调用的工具，并用 Client.call_tool 拿到结果。",
+      "name": "同一服务挂载多个协作工具",
+      "description": "在一个 MCP 服务端里同时注册多个工具，让客户端按需连续调用完成组合任务。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "multi",
-          "多工具组合"
+          "多工具注册与连调"
         ]
       ]
     },
     {
       "id": "resources",
-      "name": "资源读写",
-      "description": "用固定 URI 或 URI 模板暴露只读数据，供 Host 注入模型上下文。",
+      "name": "对外暴露只读文档与数据资源（Resource）",
+      "description": "用类似网址的 `doc://...` 地址把说明文档、笔记或配置暴露成只读资源，方便宿主直接塞进模型上下文。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "read",
-          "读取资源"
+          "固定地址与动态模板资源"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "错误处理、会话管理等跨能力的基础操作。",
+      "name": "错误处理与底层会话生命周期",
+      "description": "学会让工具失败优雅地反馈给模型自行纠错（`ToolError`），并看清底层会话从握手到关闭的完整流程。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "errors",
-          "错误处理"
+          "优雅返回工具错误（ToolError）"
         ],
         [
           "session",
-          "会话管理"
+          "完整会话握手与关闭流程"
         ]
       ]
     }
@@ -145,10 +145,10 @@
       "domain": "client",
       "group": "invoke",
       "level": "basic",
-      "title": "调用 add 工具并读取文本与结构化结果",
-      "goal": "掌握 call_tool 的返回形态：content（给模型看）与 structured_content（给应用代码用）。",
+      "title": "用 MCP 客户端调用计算器 add 工具，同时读出文本与结构化结果",
+      "goal": "很多初学者拿到 `call_tool` 的返回值时，搞不清 `content`、`structured_content` 和 `is_error` 各自是干嘛的。本案例通过子进程拉起计算器服务端并调用 `add(19, 23)`，把这三部分字段拆解展示清楚。",
       "result": {
-        "summary": "调用 add(19,23)，打印 content 文本、structured_content 与 is_error。",
+        "summary": "成功调用 `add(19, 23)`，打印出给模型看的文本结果、给程序用的结构化结果以及 `is_error=False`。",
         "sample": "content: 42.0\nstructured_content: {'result': 42.0}\nis_error: False"
       },
       "setup": {
@@ -168,25 +168,29 @@
       "input": "固定 arguments：a=19, b=23。",
       "explain": [
         {
-          "target": "call_tool",
-          "text": "按工具名与 arguments 字典调用；成功时 is_error=False。"
+          "target": "result.content（给大模型读的内容块）",
+          "text": "是一个内容块列表（最常见是 `TextContent`），里面装着方便大模型直接理解的自然语言或文本结果。"
         },
         {
-          "target": "content / structured_content",
-          "text": "content 是内容块列表（需 isinstance 收窄）；structured_content 是结构化 JSON。"
+          "target": "result.structured_content（给程序代码用的结构化数据）",
+          "text": "直接给你原生字典/数值结构，应用层代码想做二次计算或存数据库时不用再去正则表达式抠字符串。"
+        },
+        {
+          "target": "务必先检查 result.is_error",
+          "text": "MCP 协议里，工具执行失败（甚至传了不存在的工具名）通常不会直接抛 Python 异常，而是把 `is_error` 标成 `True` 返回给你，所以业务代码一定要检查它。"
         }
       ],
       "modify": [
         {
-          "change": "设超时",
-          "how": "Client(..., read_timeout_seconds=30) 或 call_tool(..., read_timeout_seconds=10)。"
+          "change": "改成调用同一计算器服务里的其他运算（如乘法或除法）",
+          "how": "把 `call_tool('add', {'a': 19, 'b': 23})` 里的工具名换成 `'multiply'` 或 `'divide'`。"
         },
         {
-          "change": "换工具",
-          "how": "改为 call_tool('multiply', {'a': 3, 'b': 7})。"
+          "change": "测试传入不存在的工具名会发生什么",
+          "how": "把 `'add'` 改成 `'nonexistent'`，观察程序不会崩，但 `result.is_error` 会变成 `True`。"
         }
       ],
-      "limits": "未知工具名不会抛异常，而是 is_error=True；务必检查该标志。",
+      "limits": "工具参数名和类型必须严格符合服务端声明的 `input_schema`，漏传必填字段或传错类型会被服务端以错误结果打回。",
       "refs": [
         "client",
         "servers-tools"
@@ -215,10 +219,10 @@
       "domain": "client",
       "group": "discover",
       "level": "basic",
-      "title": "列出远程 Server 上的全部工具与 inputSchema",
-      "goal": "在调用前先发现 Server 暴露了哪些工具，以及每个参数的 JSON Schema，供 UI 或模型使用。",
+      "title": "连接 MCP 服务端后，自动发现它有哪些工具以及每个工具怎么传参",
+      "goal": "MCP 最大的好处是“即插即用”：客户端不需要提前把服务端有什么函数写死在代码里，连上之后调一句 `list_tools()`，就能自动拿回所有工具的名字、功能说明和参数说明书（JSON Schema），直接喂给大模型用。",
       "result": {
-        "summary": "打印计算器 Server 的四个工具名、描述与 inputSchema。",
+        "summary": "列出计算器服务端暴露的全部 4 个工具的名称、中文/英文说明以及各自的参数 Schema。",
         "sample": "共 4 个工具：\n- add: 两数相加。\n  inputSchema: {\"type\": \"object\", \"properties\": {\"a\": {\"type\": \"number\"}, \"b\": {\"type\": \"number\"}}, \"required\": [\"a\", \"b\"]}"
       },
       "setup": {
@@ -238,25 +242,29 @@
       "input": "无用户输入；stdio 连接 calculator_server。",
       "explain": [
         {
-          "target": "list_tools",
-          "text": "返回 ListToolsResult；工具定义在 .tools，含 name、description、input_schema。"
+          "target": "await client.list_tools()（能力自发现）",
+          "text": "客户端向服务端发起目录查询，拿回所有可用工具的元数据清单，大模型正是靠这份清单知道自己能干什么。"
         },
         {
-          "target": "input_schema",
-          "text": "由 Server 端函数类型注解自动生成，无需手写 JSON Schema。"
+          "target": "tool.description 与 tool.input_schema",
+          "text": "`description` 来自服务端函数里的文档字符串（docstring），写得越清楚大模型越不容易调错；`input_schema` 则是从 Python 类型注解自动生成的 JSON Schema 参数规范。"
+        },
+        {
+          "target": "StdioServerParameters 自动托管子进程",
+          "text": "只要告诉客户端用什么命令启动服务端脚本，`async with Client(params)` 会自动拉起子进程、完成协议握手，并在结束时自动清理进程。"
         }
       ],
       "modify": [
         {
-          "change": "分页拉取",
-          "how": "循环 list_tools(cursor=...) 直到 next_cursor 为 None（MCPServer 通常一页返回全部）。"
+          "change": "把拿到的 MCP 工具清单转成 OpenAI/Anthropic 的 tools 参数",
+          "how": "遍历 `result.tools`，把 `tool.name`、`tool.description` 和 `tool.input_schema` 映射成目标模型 SDK 要求的工具定义字典即可。"
         },
         {
-          "change": "展示 title",
-          "how": "优先用 tool.title，否则用 tool.name；或用 mcp.shared.metadata_utils.get_display_name。"
+          "change": "只筛选名字以特定前缀开头的工具",
+          "how": "在循环里加一句 `if tool.name.startswith('calc_'):`。"
         }
       ],
-      "limits": "仅发现元数据，不执行工具。",
+      "limits": "`list_tools()` 只拉取工具说明书（元数据），不会真正执行任何工具函数；如果服务端在运行中动态增删了工具，需要重新拉取或监听变更通知。",
       "refs": [
         "client",
         "servers-tools"
@@ -286,10 +294,10 @@
       "domain": "server",
       "group": "basics",
       "level": "basic",
-      "title": "用 MCPServer 定义最小 echo 工具",
-      "goal": "从零创建 MCP Server：一个 @mcp.tool，用进程内 Client 立刻验证，无需子进程。",
+      "title": "10 行代码写出第一个 MCP 服务端，并在同一进程里立刻测通",
+      "goal": "MCP（Model Context Protocol）是 AI 领域的“USB-C 接口标准”，让你写一次工具就能给各种 AI 助手复用。本案例用最简 `@mcp.tool()` 注册一个原样复读的 `echo` 工具，并直接用内存里的 `Client(mcp)` 秒速自测，连子进程都不用起。",
       "result": {
-        "summary": "确认 tools 能力已声明，列出 echo，并打印调用结果。",
+        "summary": "确认服务端声明了 `tools` 能力，列出 `echo` 工具，并成功调用拿回原样字符串。",
         "sample": "capabilities tools: True\ntools: ['echo']\necho: hello-mcp\nstructured: {'result': 'hello-mcp'}"
       },
       "setup": {
@@ -307,29 +315,29 @@
       "input": "echo(message='hello-mcp')。",
       "explain": [
         {
-          "target": "MCPServer",
-          "text": "from mcp.server import MCPServer；v2 中取代了 v1 的 FastMCP。"
+          "target": "mcp = MCPServer('MinimalEcho') 与 @mcp.tool()",
+          "text": "给普通 Python 函数加上 `@mcp.tool()` 装饰器，SDK 会自动读取函数名、参数类型（`message: str`）和 docstring，把它包装成标准 MCP 工具。"
         },
         {
-          "target": "@mcp.tool()",
-          "text": "从函数名、docstring、类型注解自动生成工具元数据与 inputSchema。"
+          "target": "async with Client(mcp)（进程内直连自测）",
+          "text": "直接把 `mcp` 对象传给 `Client`，无需启动外部子进程或网络端口，写单元测试和快速验证功能逻辑极其顺手。"
         },
         {
-          "target": "Client(mcp)",
-          "text": "把 Server 对象直接交给 Client，走进程内传输，适合开发与测试。"
+          "target": "client.server_capabilities 能力协商",
+          "text": "握手完成后，客户端会自动知道这个服务端支持哪些能力模块（例如这里只开启了 `tools`，没开启 `resources`）。"
         }
       ],
       "modify": [
         {
-          "change": "改成可执行脚本",
-          "how": "加 if __name__ == '__main__': mcp.run(transport='stdio')，再用 StdioServerParameters 连接。"
+          "change": "给 `echo` 加一个可选参数 `uppercase: bool = False`",
+          "how": "在函数签名里加上带默认值的参数，`input_schema` 会自动把它标成非必填参数。"
         },
         {
-          "change": "加第二个工具",
-          "how": "再写一个 @mcp.tool() 函数；参考 multi-tool-calculator。"
+          "change": "把这个服务改成可供 Claude Desktop / Cursor 连接的独立进程",
+          "how": "在文件末尾加上 `if __name__ == '__main__': mcp.run()`（默认走 stdio 传输，参见 `stdio-echo-tool-server` 案例）。"
         }
       ],
-      "limits": "进程内模式不覆盖真实子进程环境隔离；桌面集成请看 stdio-echo-tool-server。",
+      "limits": "进程内 `Client(mcp)` 模式虽然调试飞快，但测不出子进程环境变量隔离、路径权限以及误用 `print()` 污染标准输出（stdout）等真实部署问题。",
       "refs": [
         "first-steps",
         "migration-v2",
@@ -360,10 +368,10 @@
       "domain": "resources",
       "group": "read",
       "level": "basic",
-      "title": "注册固定 URI 与模板资源并用 Client 读取",
-      "goal": "把只读文档/配置暴露为 MCP Resource，供 Host 注入模型上下文（应用控制，而非模型主动调用）。",
+      "title": "用 @mcp.resource 暴露只读文档和动态笔记，供客户端按地址读取",
+      "goal": "在 MCP 里，**Tool（工具）** 是给模型主动调用去“干活”的，而 **Resource（资源）** 是给应用/用户按地址读取、塞进模型上下文的“只读资料”（比如项目 README、配置或某篇笔记）。本案例同时演示固定地址和带参数的模板地址。",
       "result": {
-        "summary": "列出 resources 与 templates，再读取 doc://readme 与 doc://notes/stdio。",
+        "summary": "成功列出固定资源与模板资源，并分别读出 `doc://readme` 和动态生成的 `doc://notes/stdio` 内容。",
         "sample": "resources: ['doc://readme']\ntemplates: ['doc://notes/{topic}']\nreadme: MCP Gallery：本地可跑的 MCP Python SDK 操作案例。\nnotes: 关于「stdio」的笔记：用 @mcp.resource 暴露只读数据。"
       },
       "setup": {
@@ -381,29 +389,29 @@
       "input": "读取 URI：doc://readme 与 doc://notes/stdio。",
       "explain": [
         {
-          "target": "@mcp.resource",
-          "text": "无参数 URI 进入 list_resources；含 {param} 的进入 list_resource_templates。"
+          "target": "@mcp.resource('doc://readme') 固定地址资源",
+          "text": "像给本地文档配了一个专属网址一样，任何客户端只要请求 `doc://readme`，就能读到最新的纯文本内容，适合暴露静态说明或配置文件。"
         },
         {
-          "target": "read_resource",
-          "text": "传入完整 URI 字符串；对模板需填好参数段。"
+          "target": "@mcp.resource('doc://notes/{topic}') 动态模板资源",
+          "text": "地址里带 `{topic}` 占位符，当客户端读取 `doc://notes/stdio` 时，框架会自动把 `'stdio'` 提取出来传给函数的 `topic` 参数，按需动态生成内容。"
         },
         {
-          "target": "Client(mcp)",
-          "text": "进程内连接，无需子进程，适合单元测试与本案例。"
+          "target": "Resource 为什么不直接全做成 Tool？",
+          "text": "Resource 明确约定“只读、无副作用”，宿主软件（如编辑器里的 `@引用` 下拉框）可以放心提前展示目录和预加载内容，不用担心误触发写库或扣费。"
         }
       ],
       "modify": [
         {
-          "change": "换 MIME",
-          "how": "@mcp.resource('data://cfg', mime_type='application/json') 并返回 JSON 字符串。"
+          "change": "暴露一个返回 JSON 配置的资源",
+          "how": "把 `mime_type` 改成 `'application/json'`，函数返回 `json.dumps(config, ensure_ascii=False)`。"
         },
         {
-          "change": "缺失资源",
-          "how": "在 handler 里 raise ResourceNotFoundError，Client 侧会收到协议错误。"
+          "change": "按路径读取本地真实 Markdown 笔记文件",
+          "how": "在 `notes(topic)` 里配合 `pathlib` 安全拼接路径（注意防 `../` 越权）再 `read_text()` 返回。"
         }
       ],
-      "limits": "Resource 约定为只读/无副作用；有副作用的操作应做成 Tool。",
+      "limits": "按照 MCP 规范，Resource 必须保持只读无副作用；凡是会修改文件、发请求或写数据库的操作，都应该做成 `@mcp.tool()` 而不是 Resource。",
       "refs": [
         "servers-resources",
         "first-steps",
@@ -433,10 +441,10 @@
       "domain": "tools",
       "group": "multi",
       "level": "standard",
-      "title": "在同一 Server 上注册并调用多个计算工具",
-      "goal": "展示一个 MCPServer 可挂多个 @mcp.tool，Client 连续调用不同工具完成组合计算。",
+      "title": "在同一个 MCP 服务端注册加、乘、除多个工具并连续调用",
+      "goal": "实际业务中一个 MCP 服务端通常会打包一整套相关工具（比如“数据库工具箱”或“计算器工具箱”），而不是每个函数单起一个进程。本案例在一个 `MCPServer` 上同时挂载 `add`、`multiply`、`divide` 三个工具，演示一次连接连续调用。",
       "result": {
-        "summary": "列出三个工具，并打印 2+3、5*6、20/4 的 structured_content。",
+        "summary": "列出全部 3 个计算工具，并依次算出 `2+3=5`、`5*6=30`、`20/4=5` 的结构化结果。",
         "sample": "tools: ['add', 'multiply', 'divide']\n2+3 = {'result': 5.0}\n5*6 = {'result': 30.0}\n20/4 = {'result': 5.0}"
       },
       "setup": {
@@ -454,25 +462,29 @@
       "input": "固定三组数值调用。",
       "explain": [
         {
-          "target": "@mcp.tool()",
-          "text": "每个函数独立注册；名称默认取函数名，描述取 docstring。"
+          "target": "一个 MCPServer 挂多个 @mcp.tool()",
+          "text": "所有工具共享同一个服务实例和同一条连接通道，客户端连一次就能调用全部工具，省去反复拉起进程的开销。"
         },
         {
-          "target": "连续 call_tool",
-          "text": "同一 Client 会话内可多次调用不同工具，无需重新 initialize。"
+          "target": "清晰的类型注解（a: float, b: float -> float）",
+          "text": "参数和返回值都标明类型后，SDK 会自动生成严格的参数校验规则，并把计算结果放进 `structured_content` 里返回。"
+        },
+        {
+          "target": "按业务域划分服务粒度",
+          "text": "把紧密相关的几个工具放在同一个服务里最便于维护；但单个服务工具太多（比如超过 30 个）会占用大量模型上下文，建议按领域拆分成多个小服务。"
         }
       ],
       "modify": [
         {
-          "change": "加幂运算",
-          "how": "新增 @mcp.tool() def power(base, exp): return base ** exp。"
+          "change": "给 `divide` 加上“除数为 0”的友好错误提示",
+          "how": "在 `divide` 里判断 `if b == 0: raise ToolError('除数不能为 0')`，让模型看懂原因后自行修正。"
         },
         {
-          "change": "改成 stdio",
-          "how": "把 Server 挪到 examples/_servers/，主脚本用 StdioServerParameters 连接（参考 client-call-tool）。"
+          "change": "增加一个接收列表求平均值的工具",
+          "how": "新增 `@mcp.tool() def average(nums: list[float]) -> float:`，SDK 同样能自动生成数组类型 Schema。"
         }
       ],
-      "limits": "本案例为进程内 Client(mcp)；生产桌面集成通常用 stdio。",
+      "limits": "本例用进程内 `Client(mcp)` 演示多工具组织方式；如果准备接入外部桌面端 AI 客户端，仍需通过 `stdio` 或 HTTP/Streamable HTTP 传输对外启动。",
       "refs": [
         "servers-tools",
         "first-steps"
@@ -502,10 +514,10 @@
       "domain": "server",
       "group": "compose",
       "level": "standard",
-      "title": "定义 Prompt 模板并用 get_prompt 渲染消息",
-      "goal": "把可复用的用户指令做成 Prompt，由用户/UI 按名选取并填参数，Host 再交给模型。",
+      "title": "用 @mcp.prompt 提供可复用提示词模板，填完参数一键生成标准指令",
+      "goal": "团队里常有一些打磨好的固定指令（比如“按安全与性能重点做代码审查”、“翻译成专业中文”），每次手动复制粘贴既麻烦又容易漏细节。用 MCP 的 **Prompt（提示词模板）** 把它们集中托管在服务端，前端界面就能直接下拉选用并填表渲染。",
       "result": {
-        "summary": "列出 prompts，再渲染 code_review，打印 role=user 的消息文本。",
+        "summary": "列出服务端提供的全部 Prompt 模板，并填入参数渲染出 `code_review` 对应的 `role=user` 消息文本。",
         "sample": "prompts:\n- code_review title='代码审查' args=['language', 'focus']\nmessage role=user: 请以资深工程师身份审查这段 Python 代码，重点关注：错误处理与类型注解。列出问题与改进建议。"
       },
       "setup": {
@@ -523,25 +535,29 @@
       "input": "get_prompt('code_review', language=Python, focus=错误处理与类型注解)。",
       "explain": [
         {
-          "target": "@mcp.prompt()",
-          "text": "返回的字符串会变成一条 user 消息；参数类型在协议层均为字符串。"
+          "target": "@mcp.prompt(title='代码审查')",
+          "text": "把返回提示词文本的 Python 函数注册成标准模板；函数参数（`language`、`focus`）会自动变成客户端界面上要用户填写的表单字段。"
         },
         {
-          "target": "get_prompt",
-          "text": "arguments 为 dict[str,str]；结果在 messages 列表中。"
+          "target": "list_prompts() + get_prompt(name, arguments)",
+          "text": "客户端先发现有哪些可用模板，用户选中某一项并填完参数后，调用 `get_prompt` 就能拿到拼装好的标准消息列表，直接发给大模型。"
+        },
+        {
+          "target": "Prompt 与 Tool、Resource 的区别",
+          "text": "Tool 由模型决定调用，Resource 由应用加载上下文，而 Prompt 通常是**用户主动触发**的快捷指令入口（比如编辑器里的 `/code_review` 斜杠命令）。"
         }
       ],
       "modify": [
         {
-          "change": "多轮消息",
-          "how": "prompt 函数可返回消息列表（见官方 Prompts 文档），而不只是单个字符串。"
+          "change": "渲染第二个带默认值的 `translate` 模板",
+          "how": "调用 `await client.get_prompt('translate', {'text': 'Hello world'})`，不传 `target` 时会自动使用默认的 `'zh-CN'`。"
         },
         {
-          "change": "加 title",
-          "how": "@mcp.prompt(title='...') 便于 UI 展示。"
+          "change": "让模板一次性返回多轮示例对话（few-shot）",
+          "how": "让 `@mcp.prompt()` 函数返回包含多条 `UserMessage` 和 `AssistantMessage` 的列表，而不只是单条字符串。"
         }
       ],
-      "limits": "Prompt 由用户触发，不是模型自主选择；不要把副作用操作做成 Prompt。",
+      "limits": "Prompt 模板只用来生成交给模型的消息文本，不要在 Prompt 函数里执行修改文件、下单等有副作用的业务操作。",
       "refs": [
         "servers-prompts",
         "first-steps",
@@ -571,10 +587,10 @@
       "domain": "common",
       "group": "session",
       "level": "advanced",
-      "title": "走完 initialize → list → call → close 完整会话",
-      "goal": "用低阶 ClientSession + stdio_client 看清会话生命周期，理解高阶 Client 的 async with 背后发生了什么。",
+      "title": "拆解 MCP 客户端完整生命周期：拉起进程 → 握手 → 查工具 → 调用 → 关闭",
+      "goal": "平时用高阶的 `async with Client(params)` 很省心，但一旦遇到连接超时或握手失败，不知道底层卡在哪一步就很难排查。本案例用底层 `stdio_client` + `ClientSession` 把完整 5 步显式摊开，让你彻底看懂幕后原理。",
       "result": {
-        "summary": "按步骤打印 spawn、initialize、list_tools、两次 call_tool，以及关闭会话与传输。",
+        "summary": "按顺序清晰打印子进程启动、打开会话、完成 `initialize` 握手、列出工具、两次调用工具以及优雅关闭全过程。",
         "sample": "1) spawn stdio server\n3) initialize\n   server: LifecycleDemo\n4) list_tools\n   tools: ['ping', 'shout']\n5) call_tool ping\n   result: pong\n8) stdio transport closed (subprocess shutdown)"
       },
       "setup": {
@@ -594,29 +610,29 @@
       "input": "调用 ping 与 shout(text='mcp')。",
       "explain": [
         {
-          "target": "stdio_client",
-          "text": "spawn 子进程并给出 (read, write) 流；退出上下文时按规范关闭 stdin 并回收进程。"
+          "target": "第 1 层：stdio_client(params) 建立传输管道",
+          "text": "负责按给定命令把本地服务端脚本作为子进程拉起来，并返回一对异步读写通道 `(read, write)`。"
         },
         {
-          "target": "ClientSession.initialize",
-          "text": "完成能力协商；高阶 Client 进入 async with 时已自动完成。"
+          "target": "第 2 层：ClientSession(read, write) + session.initialize()",
+          "text": "在管道之上建立 JSON-RPC 会话，必须先调 `await session.initialize()` 完成协议版本与能力协商，之后才能调 `list_tools` 或 `call_tool`。"
         },
         {
-          "target": "双重 async with",
-          "text": "先关 Session 再关 transport，避免泄漏子进程。"
+          "target": "双层 async with 保证优雅退出",
+          "text": "退出上下文块时先关闭会话、再关闭管道并回收子进程，避免在后台留下关不掉的僵尸 Python 进程。"
         }
       ],
       "modify": [
         {
-          "change": "改用高阶 Client",
-          "how": "async with Client(StdioServerParameters(...)) as client: 内部已封装本案例步骤。"
+          "change": "给握手阶段加上 5 秒超时保护",
+          "how": "用 `anyio.fail_after(5): await session.initialize()` 包住握手调用，防止服务端卡死导致客户端无限挂起。"
         },
         {
-          "change": "加采样回调",
-          "how": "ClientSession(..., sampling_callback=...) 以响应 Server 的 sampling 请求。"
+          "change": "打印握手返回的服务端版本号与协议版本",
+          "how": "接住 `init_res = await session.initialize()`，打印 `init_res.serverInfo` 和 `init_res.protocolVersion`。"
         }
       ],
-      "limits": "低阶 API 更灵活也更易漏关资源；日常应用优先高阶 Client。",
+      "limits": "低阶 `ClientSession` 更适合写自定义网关、中间件或深度排错；日常应用开发直接用高阶 `Client` 更简洁，也更不容易漏写 `initialize()`。",
       "refs": [
         "client-transports",
         "client",
@@ -647,10 +663,10 @@
       "domain": "transport",
       "group": "stdio",
       "level": "basic",
-      "title": "用 stdio 启动 Echo Server 并调用 echo 工具",
-      "goal": "演示桌面 Host 最常见的本地连接方式：Client 以子进程启动 Server，通过 stdin/stdout 交换 JSON-RPC，再调用工具。",
+      "title": "像桌面 AI 客户端一样，通过 stdio 子进程启动本地 MCP 服务并调用工具",
+      "goal": "Claude Desktop、Cursor 等桌面端连接本地 Python MCP 工具时，并不是开一个 HTTP 端口，而是直接把你的 `.py` 文件当子进程启动，通过标准输入输出（stdin/stdout）互发 JSON-RPC 消息。本案例在本地完整复现这套真实链路。",
       "result": {
-        "summary": "打印 Server 名称、工具列表，以及 echo 返回的中文原文。",
+        "summary": "成功拉起独立子进程 `_servers/echo_server.py`，打印服务端名称、工具清单及 `echo` 返回的中文原文。",
         "sample": "server: EchoServer\ntools: ['echo']\necho: 你好，MCP\nis_error: False"
       },
       "setup": {
@@ -670,29 +686,29 @@
       "input": "固定调用 echo(message='你好，MCP')。",
       "explain": [
         {
-          "target": "StdioServerParameters",
-          "text": "描述如何启动 Server 子进程：command 为当前 Python，args 指向 echo_server.py。"
+          "target": "StdioServerParameters(command=sys.executable, args=[str(SERVER)])",
+          "text": "用 `sys.executable` 确保子进程和当前脚本用的是同一个 Python 虚拟环境（不会找不到 `mcp` 包），把服务端脚本路径放进 `args`。"
         },
         {
-          "target": "Client(params)",
-          "text": "async with 进入时 spawn 子进程并完成协议握手；退出时关闭 stdin 并回收进程。"
+          "target": "stdin / stdout 专供 MCP 协议通信",
+          "text": "客户端往子进程的 `stdin` 写请求、从 `stdout` 读响应——因此**绝对不能**在 stdio 服务端代码里随手写 `print('调试信息')`，否则会把协议数据流冲乱直接报错！"
         },
         {
-          "target": "mcp.run(transport='stdio')",
-          "text": "Server 侧默认/显式以 stdio 监听；不得向 stdout 打印调试信息，以免污染协议流。"
+          "target": "真实隔离测试",
+          "text": "相比进程内直连，这种启动方式能真实检验子进程的导入路径、依赖环境和退出回收是否健康。"
         }
       ],
       "modify": [
         {
-          "change": "换成自己的工具",
-          "how": "编辑 examples/_servers/echo_server.py，用 @mcp.tool() 注册新函数，再在主脚本 call_tool。"
+          "change": "在服务端代码里安全地打调试日志",
+          "how": "改成往标准错误输出写：`print('debug...', file=sys.stderr)`，或者配置 Python `logging` 输出到 `sys.stderr` / 日志文件。"
         },
         {
-          "change": "传入环境变量",
-          "how": "StdioServerParameters(..., env={'API_KEY': '...'})；子进程默认不继承完整父环境。"
+          "change": "给子进程传入专属环境变量（如 API Key 或数据目录）",
+          "how": "在 `StdioServerParameters` 里传入 `env={**os.environ, 'MY_DATA_DIR': '/tmp/data'}`。"
         }
       ],
-      "limits": "stdio Server 的 stdout 专供协议；调试请写 stderr。不涉及云端 LLM。",
+      "limits": "`stdio` 传输只适合“同一台电脑上的本机父子进程通信”；如果要跨机器部署给团队多人共用，需改用 MCP 的 Streamable HTTP 传输模式。",
       "refs": [
         "client-transports",
         "first-steps",
@@ -724,10 +740,10 @@
       "domain": "common",
       "group": "errors",
       "level": "standard",
-      "title": "用 ToolError 让工具失败变成 is_error 结果",
-      "goal": "理解工具执行失败时协议行为：raise ToolError 不会让 Client 抛异常，而是返回 is_error=True 供模型阅读。",
+      "title": "用 ToolError 优雅报告工具失败，让大模型看懂报错原因并自己纠错",
+      "goal": "当大模型查一本目录里没有的书时，如果你让服务端直接崩掉或抛出一堆底层堆栈，整个对话就中断了。在 MCP 工具里抛出 `ToolError('目录中没有书名 ...')`，协议会把它包装成 `is_error=True` 的友好消息发回给模型，模型看懂后就能换个词重试或礼貌告知用户。",
       "result": {
-        "summary": "成功查询 Dune；失败查询 Solaris（含错误文案）；未知工具同样 is_error=True。",
+        "summary": "查存在的《Dune》正常返回作者；查不存在的《Solaris》以及调用未知工具时，客户端都不崩，而是拿到 `is_error=True` 与清晰错误说明。",
         "sample": "ok is_error: False\nok structured: {'result': 'Frank Herbert'}\nbad is_error: True\nbad content: Error executing tool get_author: 目录中没有书名 'Solaris'\nmissing is_error: True"
       },
       "setup": {
@@ -745,29 +761,29 @@
       "input": "三种调用：Dune / Solaris / no_such_tool。",
       "explain": [
         {
-          "target": "ToolError",
-          "text": "from mcp.server.mcpserver.exceptions import ToolError；消息会出现在 content，模型可读后重试。"
+          "target": "raise ToolError(...)（面向模型的业务错误）",
+          "text": "专门用于“参数查不到、输入格式不对、余额不足”这类模型可以理解甚至自行修正的失败；错误文案会原封不动传回给模型阅读。"
         },
         {
-          "target": "is_error",
-          "text": "务必先检查再信任 structured_content；失败时 structured_content 通常为 None。"
+          "target": "客户端拿到 is_error=True 而不是抛异常",
+          "text": "调用方的 `await client.call_tool(...)` 依然正常返回结果对象，只是 `result.is_error` 为 `True`、`result.content` 里装着你写的错误提示。"
         },
         {
-          "target": "不要 return 错误字符串",
-          "text": "return 错误文案会使 is_error=False，看起来像成功。"
+          "target": "未知工具名同样返回 is_error=True",
+          "text": "如果模型产生幻觉编造了一个根本不存在的工具名，服务端也会用同样的 `is_error=True` 机制温和拒绝，不会把整个会话弄断。"
         }
       ],
       "modify": [
         {
-          "change": "协议级拒绝",
-          "how": "raise MCPError(code=INVALID_PARAMS, message=...) 让整个 JSON-RPC 请求失败（模型看不到 content）。"
+          "change": "在报错文案里顺便提示模型“有哪些合法书名可选”",
+          "how": "把报错改成 `raise ToolError(f'未找到 {title!r}，当前可选书目：{list(CATALOG)}')`，能大幅提高模型自我纠错成功率。"
         },
         {
-          "change": "未捕获异常",
-          "how": "普通 Exception 也会变成 is_error=True，但模型侧消息被消毒，详情只进 Server 日志。"
+          "change": "区分“参数错”与“系统配置坏了”",
+          "how": "业务/参数问题抛 `ToolError` 让模型处理；数据库连不上或缺少密钥等运维级故障应记日志并按需抛协议错误或中止。"
         }
       ],
-      "limits": "ToolError 面向「模型可修正」的失败；配置缺失等应用级问题宜用 MCPError。",
+      "limits": "不要把敏感的内部数据库密码、完整堆栈路径直接塞进 `ToolError` 文案里，因为这段文字会被送进大模型上下文甚至展示给终端用户。",
       "refs": [
         "handling-errors",
         "client"

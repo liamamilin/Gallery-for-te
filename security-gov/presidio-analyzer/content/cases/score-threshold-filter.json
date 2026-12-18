@@ -2,10 +2,10 @@
   "id": "score-threshold-filter",
   "domain": "config",
   "group": "filter",
-  "title": "score_threshold 过滤",
-  "goal": "对比 0.0 与 0.8。",
+  "title": "调高 score_threshold 置信度阈值，过滤掉模棱两可的低分误报",
+  "goal": "在调用 analyzer.analyze(..., score_threshold=...) 时传入置信度门槛，自动筛掉低于该分数的弱置信匹配结果。",
   "result": {
-    "summary": "高阈值结果更少或相等。",
+    "summary": "提高 score_threshold 后，低于门槛的弱匹配被自动过滤，只保留高把握的隐私命中。",
     "sample": "low N high M\nPASS"
   },
   "packages": [
@@ -15,18 +15,15 @@
   "run": "python examples/score_threshold_filter.py",
   "input": "脚本内。",
   "explain": [
-    {
-      "target": "score_threshold",
-      "text": "低于阈值丢弃。"
-    }
+    "隐私扫描永远在“宁可错杀（高召回）”和“尽量别误伤正常数字（高精度）”之间权衡；score_threshold 就是调节这杆秤的最直接旋钮。",
+    "每个识别器命中后都会给出 0.0～1.0 的置信分：例如带标准 @ 域名的邮箱高达 0.5～1.0，而一串孤零零没有上下文的普通数字可能只有 0.3。",
+    "给 analyze() 传 score_threshold=0.6（或更高），就能把模棱两可的低分噪音直接挡在门外，避免把文档里的版本号、日期或金额全打成马赛克。"
   ],
   "modify": [
-    {
-      "change": "更严",
-      "how": "0.95。"
-    }
+    "合规外发场景（如公开数据集发布，宁错杀不漏网）把 score_threshold 调低到 0.3～0.4；在线实时对话脱敏（怕误伤用户体验）则调高到 0.6～0.75。",
+    "也可以先以较低阈值跑出全量结果，再按实体类型分别设不同门槛（例如信用卡号 0.5 就拦截，人名 0.7 才拦截）。"
   ],
-  "limits": "过高漏检。",
+  "limits": "不同识别器的打分标尺并不完全线性统一，阈值调得过高（如 0.95）可能会把没有上下文提示词的合法手机号或邮箱也一并漏掉，务必用真实样本集做调优验证。",
   "refs": [
     "presidio-docs",
     "presidio-analyzer"

@@ -3,10 +3,10 @@
   "domain": "metadata",
   "group": "update",
   "level": "standard",
-  "title": "update 文档内容与 metadata",
-  "goal": "collection.update",
+  "title": "文档内容或标签改了怎么办？用 collection.update 原地更新并自动重算向量",
+  "goal": "公司的售后政策从“7 天退货”改成了“15 天退货”，或者某篇文档换了版本号——不需要删库重建，只需拿着原来的文档 ID 调用 `collection.update(...)`，ChromaDB 会原地更新正文和元数据，并自动用新正文重新算一遍向量覆盖旧向量。",
   "result": {
-    "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+    "summary": "按已有 ID 成功更新文档正文和 `metadata`，随后用 `get()` 读回确认内容与标签已同步变为最新版本。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "update",
-      "text": "collection.update"
+      "target": "col.update(ids=[...], documents=[...], metadatas=[...])",
+      "text": "按 `ids` 精准定位已有记录：如果传了新的 `documents`，底层会自动重新调用 `embedding_function` 生成新向量；如果只想改标签不改正文，也可以只传 `metadatas`。"
     },
     {
-      "target": "HashEmbeddingFunction",
-      "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+      "target": "update vs upsert 的核心区别",
+      "text": "`update()` 只改**已经存在**的 ID（如果 ID 不存在会被忽略或警告）；如果不确定这条文档以前入过库没有，直接用 `upsert()` 更省心，不存在自动新增、存在自动更新。"
+    },
+    {
+      "target": "增量维护知识库避免全量重跑",
+      "text": "搭配文件修改时间或内容哈希检查，每天只把改过的几篇文档 `upsert` 进库，几万篇文档的知识库也能秒级同步更新。"
     }
   ],
   "modify": [
     {
-      "change": "换官方默认 embedding",
-      "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+      "change": "只更新某条文档的版本标签而不动正文（省去重算向量）",
+      "how": "只传 `col.update(ids=['doc-1'], metadatas=[{'version': 2}])` 即可。"
+    },
+    {
+      "change": "把新增和更新合成同一套同步代码",
+      "how": "把 `col.update(...)` 替换成 `col.upsert(...)`。"
     }
   ],
-  "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+  "limits": "更新 `metadatas` 时是整条字典替换（而不是局部合并单个键），如果原记录有 `{'lang': 'zh', 'v': 1}` 而更新时只传 `{'v': 2}`，原来的 `'lang'` 键会被丢掉，记得把保留的旧字段一起带上。",
   "refs": [
     "chroma-docs"
   ],

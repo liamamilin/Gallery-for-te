@@ -3,10 +3,10 @@
   "domain": "responses",
   "group": "openapi",
   "level": "standard",
-  "title": "读取自动生成的 OpenAPI JSON Schema",
-  "goal": "通过 /openapi.json 与 app.openapi() 查看路径与摘要。",
+  "title": "自动生成并读取接口说明书（OpenAPI），免去手写文档",
+  "goal": "前后端协作时，手写接口文档很容易和代码脱节。FastAPI 会根据你的路由和类型注解自动生成一份机器可读的标准接口说明书（OpenAPI JSON），本案例演示如何从网址和代码内部两种方式拿到这份说明书。",
   "result": {
-    "summary": "schema 含 /echo，summary/tag 与代码一致。",
+    "summary": "成功拿到 OpenAPI 3.1 格式的接口描述，里面自动包含了应用标题、版本、`/echo` 路径以及你在代码里写的中文摘要和分组标签。",
     "sample": "openapi: 3.1...\ntitle  : OpenAPI Demo 0.1.0\npaths  : ['/echo']\nsummary: 回显文本\ntag    : ['demo']\napp.openapi paths: ['/echo']"
   },
   "setup": {
@@ -25,20 +25,28 @@
   "explain": [
     {
       "target": "/openapi.json",
-      "text": "FastAPI 默认暴露的 OpenAPI 文档数据。"
+      "text": "FastAPI 默认开放的说明书数据入口；内置的 `/docs`（Swagger 交互网页）就是读取这个 JSON 渲染出来的。"
     },
     {
       "target": "app.openapi()",
-      "text": "进程内直接取同一份 schema。"
+      "text": "在 Python 代码内部直接获取同一份说明书字典，不用发 HTTP 请求，适合在构建脚本里导出给前端生成 TypeScript 类型或 SDK。"
+    },
+    {
+      "target": "summary 与 tags 参数",
+      "text": "写在 `@app.get(..., summary='...', tags=[...])` 里的文字会自动同步到接口说明书中，让文档和代码始终保持一致。"
     }
   ],
   "modify": [
     {
-      "change": "改文档标题",
-      "how": "FastAPI(title=..., version=...)。"
+      "change": "自定义文档标题和版本号",
+      "how": "初始化时传 `FastAPI(title='订单服务 API', version='1.2.0')`，说明书头部会立刻更新。"
+    },
+    {
+      "change": "把接口文档导出成静态文件给合作方",
+      "how": "用 `json.dumps(app.openapi(), ensure_ascii=False, indent=2)` 写入 `openapi.json` 即可离线分享。"
     }
   ],
-  "limits": "自定义 OpenAPI 扩展需覆盖 openapi() 方法。",
+  "limits": "如果不想在公网暴露接口文档，可以在生产环境传 `openapi_url=None` 关闭 `/openapi.json` 和 `/docs`。",
   "refs": [
     "openapi",
     "testing",

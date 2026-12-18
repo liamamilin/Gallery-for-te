@@ -3,10 +3,10 @@
   "domain": "sync",
   "group": "semaphore",
   "level": "basic",
-  "title": "Semaphore：限制同时进入临界区的线程数",
-  "goal": "Semaphore(2) 下启动 5 个线程，记录峰值并发 ≤ 2。",
+  "title": "用 Semaphore 信号量限制同时干活的线程并发上限",
+  "goal": "使用 Semaphore(2) 充当“只有 2 张通行证的闸机”，允许多个线程启动但同一瞬间最多只有 2 个进入受限区。",
   "result": {
-    "summary": "峰值并发为 2。",
+    "summary": "多路线程并发运行期间，实测同时在临界区内的峰值线程数严格不超过 2。",
     "sample": "peak=2\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/semaphore_limit.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Semaphore",
-      "text": "计数信号量；acquire 减一，release 加一。"
-    }
+    "Lock 相当于只能进 1 个人的单间，而 Semaphore(N) 相当于最多同时进 N 个人的通行证池：每进一个线程领一张证（计数减 1），离开时归还（计数加 1）。",
+    "当通行证领光（计数归 0）时，后来线程会在 with sem: 处自动排队等待，直到有人离开还回通行证。",
+    "这是控制并发数据库连接数、限制同时调用第三方限流 API 路数的最经典原语。"
   ],
   "modify": [
-    {
-      "change": "改成互斥",
-      "how": "Semaphore(1) 等价于锁。"
-    }
+    "为了防止不小心多调用了一次 release() 把通行证上限悄悄变大，实战更推荐使用 BoundedSemaphore(2)，多还证时会立刻报错提醒。",
+    "把 Semaphore(5) 包在爬虫下载函数里，即使队列里有 100 个线程也能稳稳把同时在飞的请求压在 5 个以内。"
   ],
-  "limits": "不区分读写；读写锁需自行实现或用第三方。",
+  "limits": "Semaphore 只限制“同时在跑的数量”，不限制“每分钟总请求次数”；如果需要按时间窗口限速（如每秒 10 次），要配合令牌桶或专门的限流器。",
   "refs": [
     "py-th"
   ],

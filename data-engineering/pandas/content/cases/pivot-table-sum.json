@@ -3,10 +3,10 @@
   "domain": "agg",
   "group": "reshape",
   "level": "standard",
-  "title": "pivot_table：区域×品类销售额",
-  "goal": "长表透视成 region×category 求和矩阵。",
+  "title": "一键生成数据透视表：按“区域 × 品类”交叉统计销售额",
+  "goal": "原始流水表是竖着一条条记的（长表），但汇报时老板想看的是“左边列区域、上面列品类、中间格子填总金额”的二维矩阵（宽表）。本案例用 `pivot_table` 一步做出和 Excel 数据透视表一样的交叉统计矩阵。",
   "result": {
-    "summary": "宽表矩阵。",
+    "summary": "生成按 region（区域）为行、category（品类）为列的销售额矩阵（例如 East 区域 food 品类合计 30）。",
     "sample": "East food=30\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "pivot_table",
-      "text": "index/columns/values + aggfunc。"
+      "target": "index='region', columns='category'",
+      "text": "分别决定透视表的“行标题”和“列标题”——相当于在 Excel 透视表里把区域拖到行、把品类拖到列。"
+    },
+    {
+      "target": "values='amount', aggfunc='sum'",
+      "text": "指定每个交叉格子里要汇总哪一列数值（amount），以及怎么算（sum 求和）。"
+    },
+    {
+      "target": "fill_value=0（常用搭配）",
+      "text": "当某个区域完全没卖过某个品类时，默认会显示空白 `NaN`，加上 `fill_value=0` 就能整洁地显示为 0。"
     }
   ],
   "modify": [
     {
-      "change": "计数",
-      "how": "aggfunc='count'。"
+      "change": "把统计销售额改成统计订单笔数或客单价",
+      "how": "把 `aggfunc='sum'` 改成 `aggfunc='count'`（笔数）或 `aggfunc='mean'`（均值）。"
+    },
+    {
+      "change": "加上“行合计”和“列合计”总计栏",
+      "how": "在 `pivot_table(...)` 中传入 `margins=True, margins_name='合计'`。"
     }
   ],
-  "limits": "稀疏交叉用 fill_value=0。",
+  "limits": "如果作为列标题的分类有成百上千种（例如几千个商品 SKU），透视表会变得极宽难以阅读，这种情况更适合用 `groupby` 输出长表。",
   "refs": [
     "pd-docs"
   ],

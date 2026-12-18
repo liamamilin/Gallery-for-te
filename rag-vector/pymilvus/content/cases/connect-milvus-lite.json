@@ -3,10 +3,10 @@
   "domain": "connect-collection",
   "group": "connect",
   "level": "basic",
-  "title": "用本地文件 URI 连接 Milvus Lite",
-  "goal": "MilvusClient(uri=*.db)",
+  "title": "用 MilvusClient(uri='*.db') 免装 Docker 直接连本地单文件 Milvus Lite",
+  "goal": "很多人印象里 Milvus 是个重型分布式集群，本地学习门槛高。其实新版 `pymilvus` 推出了极简的 `MilvusClient` 和 **Milvus Lite**：只要把 `uri` 指向一个本地 `.db` 文件路径，就能像 SQLite 一样零服务端直接跑通全部 Milvus 代码！",
   "result": {
-    "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+    "summary": "优先尝试连接本地 Milvus Lite 单文件数据库并验证连通；若当前环境未装 `milvus-lite` 则清晰提示改接外部服务。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "MilvusClient",
-      "text": "MilvusClient(uri=*.db)"
+      "target": "MilvusClient(uri='./local.db') 极简入口",
+      "text": "新版 `MilvusClient` 大幅简化了老版本繁琐的 `connections.connect` + `Collection` 样板代码；`uri` 填本地 `.db` 文件走 Lite，填 `http://localhost:19530` 就秒切到独立部署的 Milvus 服务器。"
     },
     {
-      "target": "uri",
-      "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+      "target": "一套代码从笔记本平滑升到十亿级集群",
+      "text": "开发和原型验证全在本地 `.db` 文件里完成，上线数据暴涨时只改 `uri` 和 `token`，业务代码几乎零改动。"
+    },
+    {
+      "target": "环境未装 Lite 时明确报错退出（EXTERNAL_REQUIRED）",
+      "text": "如果当前系统架构暂未安装 `milvus-lite`，脚本会坦诚提示如何通过 Docker 启动 Milvus 服务，而不是悄无声息跳过。"
     }
   ],
   "modify": [
     {
-      "change": "连远程 Milvus",
-      "how": "MilvusClient(uri='http://host:19530', token=...)。"
+      "change": "改连本地 Docker 或远程部署的独立 Milvus 服务",
+      "how": "把连接参数改为 `MilvusClient(uri='http://127.0.0.1:19530', token='root:Milvus')`。"
+    },
+    {
+      "change": "用完显式关闭客户端释放本地文件锁",
+      "how": "在脚本末尾加上 `client.close()`。"
     }
   ],
-  "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+  "limits": "`milvus-lite` 目前主要面向 Linux 和 macOS 本地开发/原型（Windows 需通过 WSL 或 Docker 跑服务端），且不支持大规模分布式集群特性。",
   "refs": [
     "milvus-lite"
   ],

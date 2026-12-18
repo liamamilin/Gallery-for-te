@@ -3,10 +3,10 @@
   "domain": "actors",
   "group": "state",
   "level": "basic",
-  "title": "有状态 Actor 计数器",
-  "goal": "Counter Actor inc/value。",
+  "title": "用有状态 Actor（@ray.remote class）在后台常驻一个共享计数器",
+  "goal": "普通 `@ray.remote` 函数是无状态的，跑完内存就销毁了；如果你想在分布式环境里维护一个常驻内存的状态（比如计数器、已加载进显存的大模型、限流令牌桶），就给 Python 类贴上 `@ray.remote` 变成 Actor！",
   "result": {
-    "summary": "最终 value=5。",
+    "summary": "创建 `Counter` Actor，多次远程调用 `inc` 后读取 `value`，最终准确累加得到 `5`。",
     "sample": "value=5"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "@ray.remote class",
-      "text": "Actor 保持状态。"
+      "target": "Counter.remote() 启动一个常驻工作进程",
+      "text": "实例化 Actor 时，Ray 会为它分配一个专属后台进程并保留 `self.n` 等所有实例属性，只要句柄还在它就一直活着。"
+    },
+    {
+      "target": "Actor 方法调用也必须加 .remote()",
+      "text": "调用 `c.inc.remote(2)` 和 `c.value.remote()` 都会返回 `ObjectRef`，需要用 `ray.get()` 取值；且同一个 Actor 内部的方法调用默认按顺序排队执行，天然无竞态脏写。"
+    },
+    {
+      "target": "AI 推理部署的基石",
+      "text": "把耗时的模型加载写在 `__init__` 里、预测写在 `predict()` 里，起 4 个 Actor 就是一套多进程并行推理池。"
     }
   ],
   "modify": [
     {
-      "change": "多 actor",
-      "how": "创建多个 Counter"
+      "change": "给 Actor 起个全局名字，让其他脚本也能直接按名字连上来调用",
+      "how": "创建时传 `Counter.options(name='global_counter').remote()`，别处用 `ray.get_actor('global_counter')` 即可获取句柄。"
+    },
+    {
+      "change": "允许单个 Actor 同时处理多个异步 I/O 请求（如调外部 API）",
+      "how": "把 Actor 方法写成 `async def` 并在装饰器传 `@ray.remote(max_concurrency=10)`。"
     }
   ],
-  "limits": "方法调用也是 .remote()。",
+  "limits": "所有对 Actor 的方法调用都必须带上 `.remote()`，不能像普通对象那样直接读写 `c.n` 属性；另外如果没用完就丢掉 Actor 句柄，Ray 会在引用归零后自动回收销毁该 Actor 及其状态。",
   "refs": [
     "ray-actors"
   ],

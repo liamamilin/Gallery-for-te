@@ -2,10 +2,10 @@
   "id": "python-api-auditor",
   "domain": "exit-api",
   "group": "api",
-  "title": "Python Auditor API",
-  "goal": "RequirementSource + Auditor.audit。",
+  "title": "通过 Python API（RequirementSource + Auditor）在代码内直接执行审计",
+  "goal": "在 Python 脚本内部组装 PyPIService、RequirementSource 和 Auditor，编程式发起依赖审计并迭代拿到每一条 (spec, vulns) 结果。",
   "result": {
-    "summary": "vulns>0。",
+    "summary": "成功通过 Python 内部 API 完成依赖审计并直接拿到了结构化依赖与漏洞对象。",
     "sample": "vulns N\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/python_api_auditor.py",
   "input": "fixtures；需外网。",
   "explain": [
-    {
-      "target": "Auditor.audit",
-      "text": "返回 (dep, vulns)；内部 API 可能变。"
-    }
+    "除了起子进程跑命令行，当你在写内部安全扫描平台或把审计能力嵌进自研 CLI 时，可以直接用 Python 里的 Auditor(service).audit(source) 完成扫描。",
+    "这种方式直接产出强类型的 Python 对象（Dependency 和 VulnerabilityResult），不用来回拼命令行参数或解析 stdout 文本。",
+    "注意这些类位于带下划线的内部模块（pip_audit._audit / _service / _dependency_source），意味着它们属于内部实现接口，升级大版本时可能调整。"
   ],
   "modify": [
-    {
-      "change": "OSV",
-      "how": "换 OsvService。"
-    }
+    "把 PyPIService() 换成 OsvService() 即可在代码里一键切换漏洞查询后端。",
+    "如果希望尽量减少随 pip-audit 升级带来的破坏性风险，生产集成最稳的路线依然是调用 subprocess 跑 pip-audit --format json。"
   ],
-  "limits": "_audit 非稳定公开 API。",
+  "limits": "pip-audit 官方目前主要把命令行（CLI）作为稳定公开接口，下划线开头的 Python 内部 API（_audit / _service）在未来版本中不保证严格向后兼容。",
   "refs": [
     "pip-audit-gh",
     "pip-audit-pypi"

@@ -3,10 +3,10 @@
   "domain": "metadata-structure",
   "group": "meta",
   "level": "basic",
-  "title": "更新 PDF 的 title/subject 元数据",
-  "goal": "set_metadata 后另存校验。",
+  "title": "读取并修改 PDF 的标题、主题、作者等文档属性（Metadata）",
+  "goal": "很多程序生成的 PDF 标题属性全是空的或者写着奇怪的临时文件名，在操作系统搜索、浏览器标签页或文档管理系统里很难辨认。用 PyMuPDF 的 `doc.metadata` 和 `doc.set_metadata(...)` 就能轻松改写并另存为新文件。",
   "result": {
-    "summary": "脚本退出码 0 并打印 PASS。",
+    "summary": "读取原 PDF 元数据，更新 `title` 和 `subject` 后另存为 `fixtures/meta_updated.pdf`，重新打开核对修改已生效。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "本地 PDF fixture",
   "explain": [
     {
-      "target": "metadata",
-      "text": "set_metadata 后另存校验。"
+      "target": "meta = dict(doc.metadata) 复制现有属性",
+      "text": "先读取原有元数据字典（包含 `title`、`author`、`subject`、`keywords` 等标准字段），在其基础上修改，避免把原来已有的作者等信息意外清空。"
+    },
+    {
+      "target": "doc.set_metadata(meta) + doc.save(OUT)",
+      "text": "写入更新后的属性字典并另存为一个新 PDF 文件；不要直接覆盖原文件路径，另存更安全（或需传 `incremental=True`）。"
+    },
+    {
+      "target": "重新打开验证闭环",
+      "text": "保存关闭后再用 `fitz.open(OUT)` 读一遍，确认新的 `title` 和 `subject` 已真正写进文件头。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的 PDF",
-      "how": "把 ensure_sample_pdf() 换成你的路径。"
+      "change": "顺便写入作者和检索关键词",
+      "how": "在 `meta` 字典里一并设置 `meta['author'] = '技术团队'` 和 `meta['keywords'] = 'RAG, PDF, 教程'`。"
+    },
+    {
+      "change": "彻底清空 PDF 里可能泄露隐私的作者/制作软件信息",
+      "how": "调用 `doc.set_metadata({})` 即可一键抹除全部标准元数据字段。"
     }
   ],
-  "limits": "复杂表单/数字签名未覆盖。",
+  "limits": "如果 PDF 被加密锁定且设置了修改权限密码，需要先解密认证才能改写元数据并保存；此外带有数字签名的正式合同修改元数据后会导致原有签名失效。",
   "refs": [
     "pymupdf-docs"
   ],

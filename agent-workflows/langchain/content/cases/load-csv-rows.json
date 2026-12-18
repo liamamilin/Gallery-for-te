@@ -3,10 +3,10 @@
   "domain": "extraction",
   "group": "loaders",
   "level": "basic",
-  "title": "将 CSV 每行转为 Document（列名:值）并写入选定 metadata",
-  "goal": "用自写 BaseLoader + 标准库 csv 加载商品 CSV，每行一个 Document；sku/category 进 metadata，便于后续切分或检索。无模型、不依赖 community CSVLoader。",
+  "title": "把本地 CSV 表格按行加载成 LangChain Document，并把关键列放进 metadata",
+  "goal": "想让知识库能搜商品表或工单 CSV 时，不能直接把整张表当一整块乱糟糟的纯文本塞进去。本案例用 Python 标准库 `csv` 写一个十几行的轻量 `BaseLoader`，把每一行转成一条独立的 `Document`，并把 `sku` 和 `category` 存进 `metadata` 方便后续精确过滤。",
   "result": {
-    "summary": "打印行数与首行 metadata/内容预览。",
+    "summary": "成功读取 `products.csv` 的全部行并打印总行数以及第一条 `Document` 的 `metadata` 与文本内容预览。",
     "sample": "rows=4\nfirst row=0 sku=A17 category=beverage content=sku: A17 | name: House Blend Coffee | ..."
   },
   "setup": {
@@ -26,25 +26,29 @@
   "input": "fixtures/load-csv-rows/products.csv（4 行商品：sku/name/category/price）",
   "explain": [
     {
-      "target": "LocalCsvRowsLoader(BaseLoader)",
-      "text": "csv.DictReader 逐行产出 Document；page_content 为「列名: 值」多行文本。"
+      "target": "继承 BaseLoader 并实现 lazy_load() 生成器",
+      "text": "实现 `lazy_load()`（用 `yield` 逐行吐出 `Document`）后，自动同时获得流式省内存的 `lazy_load()` 和一次性全加载的 `load()` 两个标准方法，且无需依赖已日落的 `langchain_community` 旧包。"
     },
     {
-      "target": "metadata_columns",
-      "text": "指定 sku、category 写入 metadata，同时保留在正文，方便过滤与展示。"
+      "target": "把 sku / category 拆进 metadata，其余列拼进 page_content",
+      "text": "正文放给大模型和向量检索看的描述信息，结构化编号和分类放进 `metadata`，以后检索时就能做“只搜数码类商品”这样的元数据过滤。"
+    },
+    {
+      "target": "每行格式化成“列名: 值”键值对文本",
+      "text": "相比裸逗号分隔值，带上列名后大模型一眼就能看懂每个数字代表价格还是库存。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的 CSV",
-      "how": "改 CSV_PATH；按需要调整 METADATA_COLUMNS。"
+      "change": "把更多列（如 `brand`）也放进 `metadata` 供过滤",
+      "how": "把顶部常量改成 `METADATA_COLUMNS = ('sku', 'category', 'brand')`。"
     },
     {
-      "change": "只要部分列进正文",
-      "how": "在 lazy_load 里过滤 content_parts 的列集合。"
+      "change": "读取 Windows Excel 导出带 BOM 头的中文 CSV",
+      "how": "打开文件时把 `encoding='utf-8'` 改成 `encoding='utf-8-sig'`，自动去掉首行乱码字符。"
     }
   ],
-  "limits": "假定首行为表头、UTF-8、无复杂嵌套引号边缘情况。勿在新案例默认导入 langchain_community.document_loaders.CSVLoader。",
+  "limits": "假定 CSV 第一行为标准表头、UTF-8 编码且每行不太长；如果某个单元格本身是几千字长文，加载后仍需再过一遍文本切分器（TextSplitter）。",
   "refs": [
     "document-loaders"
   ],

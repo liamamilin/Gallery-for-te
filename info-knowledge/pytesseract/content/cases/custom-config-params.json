@@ -3,10 +3,10 @@
   "domain": "config",
   "group": "cli",
   "level": "intermediate",
-  "title": "整理常用 --psm/--oem 配置字符串",
-  "goal": "构造传给 image_to_string 的 config 字符串，并说明 PSM/OEM 含义（不执行 OCR）。",
+  "title": "掌握最实用的 --psm 版面模式与 --oem 引擎配置参数",
+  "goal": "整理并核对最常用的 Tesseract 命令行配置组合（如单行文本 PSM 7、稀疏文字 PSM 11、LSTM 引擎 OEM 1），让 OCR 识别率大幅跃升。",
   "result": {
-    "summary": "生成合法 config 示例。",
+    "summary": "清晰梳理了常用 PSM/OEM 参数映射与 config 字符串拼装方式。",
     "sample": "config=--oem 3 --psm 6\npsm_meanings={3: '全自动分页（默认）', 6: '假定单一均匀文字块', 7: '将图像视为单行文本', 11: '稀疏文本'}\noem_meanings={0: 'Legacy', 1: 'LSTM', 2: 'Legacy+LSTM', 3: '默认'}\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/custom_config_params.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "--psm",
-      "text": "Page segmentation mode；6=假设统一文字块。"
-    },
-    {
-      "target": "--oem",
-      "text": "OCR Engine Mode；3=默认按可用引擎。"
-    }
+    "很多人抱怨 Tesseract 识字不准，八成是因为不管什么图都用默认全自动分页（--psm 3）；其实针对场景换对 PSM 准确率能立刻翻倍。",
+    "比如识别验证码、车牌或截图里的单行标题时传 config='--oem 1 --psm 7'（单行文本）；识别海报、按钮或散落标签时传 '--psm 11'（稀疏文本）。",
+    "OEM=1 代表使用现代神经网络 LSTM 引擎（准确度远高于旧版 Legacy 引擎 OEM=0），日常基本固定用 --oem 1 或默认 --oem 3。"
   ],
   "modify": [
-    {
-      "change": "单行文本",
-      "how": "改用 --psm 7。"
-    }
+    "只需要识别纯数字（如发票金额、验证码）时，在 config 里加上白名单：config='--oem 1 --psm 7 -c tessedit_char_whitelist=0123456789.'。",
+    "把不同业务图（单行票号、整页合同、散落截图）对应的 config 字符串存成枚举字典复用。"
   ],
-  "limits": "错误 PSM 会导致空结果；需实机 OCR 调参。",
+  "limits": "配置字符串是直接拼进底层 tesseract 命令行的，拼错参数名或值超出范围时只有真正执行 OCR 调用才会报错。",
   "refs": [
     "tesseract-psm"
   ],

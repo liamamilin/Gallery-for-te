@@ -3,10 +3,10 @@
   "domain": "sync",
   "group": "get",
   "level": "basic",
-  "title": "同步 Client GET 获取 JSON",
-  "goal": "用同步 httpx.Client 对本机短生命周期 HTTP 服务发 GET 并解析 JSON。",
+  "title": "最简同步 GET 请求：访问接口并直接把返回的 JSON 转成 Python 字典",
+  "goal": "写日常脚本、调公开 API 或查内部服务数据时，同步 GET 是使用频率最高的操作。本案例启动一个轻量本机临时服务，用 `httpx.Client` 发出 GET 请求、检查状态码并一键解析 JSON。",
   "result": {
-    "summary": "200 与 hello 字段。",
+    "summary": "拿到状态码 200，并成功从返回的 JSON 中读取 `hello` 字段。",
     "sample": "status: 200\njson  : {'hello': 'httpx', 'path': '/api/hello'}\nheader content-type: application/json"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "脚本内起标准库 HTTPServer；无外网。",
   "explain": [
     {
-      "target": "Client",
-      "text": "同步 API，适合脚本与多数业务代码。"
+      "target": "with httpx.Client() as client",
+      "text": "httpx 的同步客户端，写法和大家熟悉的 `requests` 几乎一致，但原生支持 HTTP/2 且资源管理更规范。"
     },
     {
-      "target": "HTTPServer",
-      "text": "本案例用标准库起本地服务，避免 ASGITransport 仅支持 AsyncClient 的限制。"
+      "target": "resp.raise_for_status() 与 resp.json()",
+      "text": "前者在状态码不是 2xx 时立刻抛异常（防静默吞错），后者直接把响应体解析成 Python 字典或列表。"
+    },
+    {
+      "target": "内置短生命周期 HTTPServer",
+      "text": "本案例在本地起一个用完即关的微型服务，让你不依赖外网也能跑通完整的真实同步 HTTP 往返。"
     }
   ],
   "modify": [
     {
-      "change": "换真实 URL",
-      "how": "设 base_url 为线上地址，去掉本地 server。"
+      "change": "改成请求真实的线上接口",
+      "how": "删掉本机临时服务代码，给 `httpx.Client(base_url=...)` 填上目标网站域名即可。"
+    },
+    {
+      "change": "附带网址查询参数（如 ?page=1&limit=10）",
+      "how": "传入 `client.get('/items', params={'page': 1, 'limit': 10})`，httpx 会自动帮你做 URL 编码。"
     }
   ],
-  "limits": "httpx 0.28+ 的 ASGITransport 只能配 AsyncClient。",
+  "limits": "同步客户端会阻塞当前线程直到响应返回；如果要同时抓几百个网址，建议切到 `AsyncClient`。",
   "refs": [
     "quickstart",
     "github"

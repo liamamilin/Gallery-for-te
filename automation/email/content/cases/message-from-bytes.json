@@ -3,10 +3,10 @@
   "domain": "parse",
   "group": "bytes",
   "level": "basic",
-  "title": "message_from_bytes 解析",
-  "goal": "往返序列化再解析 Subject。",
+  "title": "用 message_from_bytes + policy.default 解析原始 .eml 邮件字节",
+  "goal": "将原始邮件字节流交给 email.message_from_bytes(raw, policy=policy.default)，一键还原为可读取主题、正文和附件的 EmailMessage。",
   "result": {
-    "summary": "Subject 还原。",
+    "summary": "成功从原始字节流解析出邮件对象，准确读回 Subject 与纯文本正文。",
     "sample": "Hi"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/message_from_bytes.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "message_from_bytes",
-      "text": "解析器。"
-    }
+    "从 IMAP 收件箱拉下来的原始邮件或硬盘上的 .eml 归档文件都是原始字节流；调用 message_from_bytes(raw, policy=policy.default) 就能立刻还原成现代 EmailMessage 对象。",
+    "**务必加上 policy=policy.default**！不加的话默认沿用古老的 compat32 策略，既没有方便的 msg.get_body() 方法，中文标题也不会自动解码。",
+    "拿到解析对象后，用 msg['Subject']、msg['From'] 拿邮件头，用 msg.get_body(preferencelist=('plain', 'html')).get_content() 一行提取干净正文。"
   ],
   "modify": [
-    {
-      "change": "file",
-      "how": "message_from_binary_file"
-    }
+    "遍历邮件里的全部附件时写：for part in msg.iter_attachments(): filename = part.get_filename(); data = part.get_payload(decode=True)。",
+    "如果源文件是硬盘上的 .eml 路径，可以直接用 with open('mail.eml', 'rb') as f: msg = email.message_from_binary_file(f, policy=policy.default)。"
   ],
-  "limits": "损坏输入抛错。",
+  "limits": "部分垃圾邮件或奇葩客户端发出的损坏邮件可能声明了错误的字符集（如标成 gb2312 实为 gbk/utf-8），解码正文时可做好 errors='replace' 容错。",
   "refs": [
     "py-email"
   ],

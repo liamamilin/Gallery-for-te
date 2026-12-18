@@ -3,10 +3,10 @@
   "domain": "score",
   "group": "event",
   "level": "basic",
-  "title": "记录 Event",
-  "goal": "tool_call 事件。",
+  "title": "用 Event 记录瞬时关键事件（如命中缓存、触发工具、用户中断）",
+  "goal": "不是所有事情都有“开始到结束的持续时间”——比如“缓存命中了”、“触发了一次工具调用”、“安全护栏拦截了敏感词”。这类瞬间发生的里程碑适合用 `tr.event(...)` 记录，并把上下文细节放进 `metadata`。",
   "result": {
-    "summary": "events 非空。",
+    "summary": "在 `tools` Trace 下成功记录 `tool_call` 事件（含 `input={'name': 'search'}` 与 `metadata={'ok': True}`），断言 `events` 非空。",
     "sample": "name=tool_call"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "event",
-      "text": "离散事件点。"
+      "target": "Event vs Span 的本质区别",
+      "text": "`Span` 是一段时间区间（有开始和结束，用来算耗时）；`Event` 是时间轴上的一个**瞬间打点**（不需要调 `.end()`），专门记发生了什么事。"
+    },
+    {
+      "target": "input + metadata 记录现场快照",
+      "text": "把触发的工具名、参数放进 `input`，把执行状态、命中策略等附加信息放进 `metadata`，事后排查“为什么走了这条分支”一目了然。"
+    },
+    {
+      "target": "特别适合给 Agent 决策节点打标",
+      "text": "比如记录 `cache_hit`、`fallback_triggered`、`guardrail_blocked`，在看板里按事件名一搜就能统计降级和拦截频率。"
     }
   ],
   "modify": [
     {
-      "change": "metadata",
-      "how": "附加延迟等"
+      "change": "记录安全护栏拦截事件并标红",
+      "how": "调用 `tr.event(name='guardrail_blocked', level='WARNING', input=user_msg, metadata={'rule': 'pii_phone'})`。"
+    },
+    {
+      "change": "记录 RAG 缓存命中事件，统计省了多少次模型调用",
+      "how": "命中缓存直接返回前补一句 `tr.event(name='semantic_cache_hit', metadata={'similarity': 0.96})`。"
     }
   ],
-  "limits": "与 span 区别：通常无持续区间。",
+  "limits": "`Event` 没有持续时间区间，因此不会在瀑布图里显示耗时条；如果你需要统计某一步花了多少毫秒，请改用 `Span` 或 `Generation`。",
   "refs": [
     "langfuse-tracing"
   ],

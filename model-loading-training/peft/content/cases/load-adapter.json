@@ -3,10 +3,10 @@
   "domain": "adapt",
   "group": "load",
   "level": "basic",
-  "title": "PeftModel.from_pretrained：加载已保存适配器",
-  "goal": "保存后再加载到同结构基座。",
+  "title": "用 PeftModel.from_pretrained 把已存适配器挂回基座",
+  "goal": "把刚保存到临时目录的 LoRA 适配器重新加载到一个全新的同结构 BertModel 基座上，并跑通一次前向推理。",
   "result": {
-    "summary": "加载后仍可前向。",
+    "summary": "打印 loaded ok，加载后的模型输出批次维度正确，完整复原了适配器推理能力。",
     "sample": "loaded ok\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/load_adapter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "from_pretrained",
-      "text": "基座 + 适配器目录。"
-    }
+    "先将训练好的 LoRA 存到临时目录 td，再新建一个干净基座 BertModel(cfg) 并调用 PeftModel.from_pretrained(BertModel(cfg), td)。",
+    "from_pretrained 会自动读取目录下的 adapter_config.json，把对应层改成 LoRA 包装并载入权重，无需在推理代码里重复写一遍 LoraConfig。",
+    "喂入随机输入断言输出批次维度为 1，确认加载后的组合模型可直接投入推理。"
   ],
   "modify": [
-    {
-      "change": "多适配器",
-      "how": "load_adapter / set_adapter。"
-    }
+    "如果加载进来是打算继续训练而不是纯推理，务必传入 is_trainable=True（默认 False 会冻结适配器参数）。",
+    "给同一个基座多次调用 loaded.load_adapter(dir2, adapter_name='style2')，再通过 loaded.set_adapter('style2') 毫秒级热切换不同风格。"
   ],
-  "limits": "基座结构必须一致。",
+  "limits": "加载适配器时传入的基座模型结构必须与训练时完全一致（层数、隐藏维度、词表大小均不能变），否则权重形状对不上会报错。",
   "refs": [
     "peft"
   ],

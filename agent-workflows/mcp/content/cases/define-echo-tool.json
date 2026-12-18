@@ -3,10 +3,10 @@
   "domain": "server",
   "group": "basics",
   "level": "basic",
-  "title": "用 MCPServer 定义最小 echo 工具",
-  "goal": "从零创建 MCP Server：一个 @mcp.tool，用进程内 Client 立刻验证，无需子进程。",
+  "title": "10 行代码写出第一个 MCP 服务端，并在同一进程里立刻测通",
+  "goal": "MCP（Model Context Protocol）是 AI 领域的“USB-C 接口标准”，让你写一次工具就能给各种 AI 助手复用。本案例用最简 `@mcp.tool()` 注册一个原样复读的 `echo` 工具，并直接用内存里的 `Client(mcp)` 秒速自测，连子进程都不用起。",
   "result": {
-    "summary": "确认 tools 能力已声明，列出 echo，并打印调用结果。",
+    "summary": "确认服务端声明了 `tools` 能力，列出 `echo` 工具，并成功调用拿回原样字符串。",
     "sample": "capabilities tools: True\ntools: ['echo']\necho: hello-mcp\nstructured: {'result': 'hello-mcp'}"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "echo(message='hello-mcp')。",
   "explain": [
     {
-      "target": "MCPServer",
-      "text": "from mcp.server import MCPServer；v2 中取代了 v1 的 FastMCP。"
+      "target": "mcp = MCPServer('MinimalEcho') 与 @mcp.tool()",
+      "text": "给普通 Python 函数加上 `@mcp.tool()` 装饰器，SDK 会自动读取函数名、参数类型（`message: str`）和 docstring，把它包装成标准 MCP 工具。"
     },
     {
-      "target": "@mcp.tool()",
-      "text": "从函数名、docstring、类型注解自动生成工具元数据与 inputSchema。"
+      "target": "async with Client(mcp)（进程内直连自测）",
+      "text": "直接把 `mcp` 对象传给 `Client`，无需启动外部子进程或网络端口，写单元测试和快速验证功能逻辑极其顺手。"
     },
     {
-      "target": "Client(mcp)",
-      "text": "把 Server 对象直接交给 Client，走进程内传输，适合开发与测试。"
+      "target": "client.server_capabilities 能力协商",
+      "text": "握手完成后，客户端会自动知道这个服务端支持哪些能力模块（例如这里只开启了 `tools`，没开启 `resources`）。"
     }
   ],
   "modify": [
     {
-      "change": "改成可执行脚本",
-      "how": "加 if __name__ == '__main__': mcp.run(transport='stdio')，再用 StdioServerParameters 连接。"
+      "change": "给 `echo` 加一个可选参数 `uppercase: bool = False`",
+      "how": "在函数签名里加上带默认值的参数，`input_schema` 会自动把它标成非必填参数。"
     },
     {
-      "change": "加第二个工具",
-      "how": "再写一个 @mcp.tool() 函数；参考 multi-tool-calculator。"
+      "change": "把这个服务改成可供 Claude Desktop / Cursor 连接的独立进程",
+      "how": "在文件末尾加上 `if __name__ == '__main__': mcp.run()`（默认走 stdio 传输，参见 `stdio-echo-tool-server` 案例）。"
     }
   ],
-  "limits": "进程内模式不覆盖真实子进程环境隔离；桌面集成请看 stdio-echo-tool-server。",
+  "limits": "进程内 `Client(mcp)` 模式虽然调试飞快，但测不出子进程环境变量隔离、路径权限以及误用 `print()` 污染标准输出（stdout）等真实部署问题。",
   "refs": [
     "first-steps",
     "migration-v2",

@@ -3,10 +3,10 @@
   "domain": "stats",
   "group": "sparse",
   "level": "standard",
-  "title": "CSR 稀疏矩阵乘向量",
-  "goal": "构造 CSR 并与向量相乘。",
+  "title": "用 CSR 压缩稀疏矩阵省内存并做高速矩阵向量乘法",
+  "goal": "把绝大部分元素为 0 的矩阵构造为行压缩稀疏矩阵（csr_matrix），并用 @ 运算符与向量 [1, 2] 相乘。",
   "result": {
-    "summary": "得到 [1,0]。",
+    "summary": "算得结果向量 [1.0, 0.0]，与稠密矩阵乘法数学完全等价。",
     "sample": "[1 0]\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/sparse_csr_matvec.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "csr_matrix",
-      "text": "压缩稀疏行格式。"
-    }
+    "推荐系统用户-商品评分表、文本 TF-IDF 词袋矩阵和图邻接矩阵通常 99% 以上都是 0；用普通二维 NumPy 数组存会浪费巨量内存。",
+    "sparse.csr_matrix([[1, 0], [0, 0]]) 只存储非零元素的值、列下标和行偏移（Compressed Sparse Row），直接用标准 @ 运算符即可与稠密 NumPy 向量相乘，跳过所有乘 0 的无效计算。",
+    "断言 np.allclose(y, [1.0, 0.0]) 确认计算结果准确无误。"
   ],
   "modify": [
-    {
-      "change": "csc",
-      "how": "换 csc_matrix。"
-    }
+    "在新代码中优先使用 sparse.csr_array 替代旧的 csr_matrix（SciPy 官方正在向统一 array 语义过渡），并用 (data, (rows, cols)) 三元组从坐标直接高效构建稀疏矩阵。",
+    "如果需要频繁按列切片，改用 csc_matrix（列压缩）；如果需要逐元素动态填充，先用 lil_matrix 或 coo_matrix 建好再 .tocsr() 做计算。"
   ],
-  "limits": "稠密小矩阵未必更快。",
+  "limits": "对于很小或非零比例高于 20%～30% 的较稠密矩阵，稀疏格式的索引跳转开销反而会让乘法比普通 NumPy 稠密矩阵更慢。",
   "refs": [
     "sp-docs"
   ],

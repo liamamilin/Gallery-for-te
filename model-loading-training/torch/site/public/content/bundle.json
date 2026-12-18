@@ -4,64 +4,64 @@
   "taxonomy": [
     {
       "id": "tensor",
-      "name": "张量与设备",
-      "description": "创建张量、运算、device 选择。",
+      "name": "张量基础与自动选设备（CPU / GPU）",
+      "description": "认识 PyTorch 的核心数据容器“张量（Tensor）”：做矩阵乘法、变形，以及写一段无论有没有显卡都能自动适配的设备选择代码。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "ops",
-          "张量运算"
+          "张量创建与矩阵运算"
         ],
         [
           "device",
-          "device"
+          "自动选择 CUDA / CPU"
         ]
       ]
     },
     {
       "id": "autograd",
-      "name": "自动微分",
-      "description": "requires_grad、backward、no_grad。",
+      "name": "自动求导与推理省内存（no_grad）",
+      "description": "亲眼看到 PyTorch 如何一行 `.backward()` 自动算出梯度，以及做线上推理时为什么一定要包一层 `torch.no_grad()`。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "grad",
-          "backward"
+          "自动反向传播求梯度"
         ],
         [
           "infer",
-          "no_grad"
+          "推理禁用梯度省显存"
         ]
       ]
     },
     {
       "id": "nn",
-      "name": "模块与训练",
-      "description": "nn.Module、损失优化、小循环、DataLoader、保存。",
+      "name": "搭神经网络、训练循环与权重保存",
+      "description": "走完深度学习完整五步闭环：自定义 `nn.Module` 网络、用 `DataLoader` 按批喂数据、算损失更新一步权重、跑通小训练循环，最后把学好的权重存盘再读回。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "module",
-          "nn.Module"
+          "自定义网络（nn.Module）"
         ],
         [
           "train",
-          "训练循环"
+          "完整 CPU 小训练循环"
         ],
         [
           "data",
-          "DataLoader"
+          "按批次加载（DataLoader）"
         ],
         [
           "ckpt",
-          "保存加载"
+          "保存与加载权重"
         ],
         [
           "optim",
-          "loss/optim"
+          "损失函数与优化器一步更新"
         ]
       ]
     }
@@ -90,10 +90,10 @@
       "domain": "autograd",
       "group": "grad",
       "level": "basic",
-      "title": "autograd：标量损失 backward 得梯度",
-      "goal": "y = (x**2).sum()；backward 后检查 x.grad。",
+      "title": "亲眼看懂自动微分（autograd）：一行 y.backward() 自动算出精确梯度",
+      "goal": "训练神经网络的核心是“算损失对每个参数的导数（梯度），然后顺着梯度把参数调准”。PyTorch 的 `autograd` 引擎让你完全不用手推导数公式——只要开启 `requires_grad=True`，调用 `y.backward()` 就能瞬间把每个参数的梯度算进 `.grad`。",
       "result": {
-        "summary": "grad == 2x。",
+        "summary": "对 $y = \\sum x_i^2$（$x = [1.0, 2.0]$）调用 `y.backward()`，断言自动求得的 `x.grad` 精确等于 $2x = [2.0, 4.0]$。",
         "sample": "grad=tensor([2., 4.])\\nPASS"
       },
       "setup": {
@@ -111,21 +111,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "requires_grad",
-          "text": "追踪运算以便反向。"
+          "target": "requires_grad=True 打开“计算图记录仪”",
+          "text": "只要张量开了这个开关，PyTorch 就会在背后悄悄记下对它做过的每一次加减乘除，搭出一张动态计算图（`nn.Module` 的参数默认自动开启）。"
         },
         {
-          "target": "backward",
-          "text": "从标量反传填充 .grad。"
+          "target": "y.backward() 从结果一路反向求导",
+          "text": "因为 $y = x_0^2 + x_1^2$，数学上导数是 $2x$；调用 `backward()` 后结果自动存进 `x.grad`，正好是 `[2.0, 4.0]`。"
+        },
+        {
+          "target": "重要习惯：多轮训练里每次 backward 前记得清零梯度！",
+          "text": "PyTorch 默认会把每次 `backward()` 算出的新梯度**累加**到旧的 `.grad` 上（方便做梯度累积），普通训练每步务必先调 `opt.zero_grad()` 清零。"
         }
       ],
       "modify": [
         {
-          "change": "retain_graph",
-          "how": "多次 backward 需 retain_graph=True。"
+          "change": "对同一张计算图连续做两次反向传播（调试用）",
+          "how": "第一次调用 `y.backward(retain_graph=True)` 保留计算图不立即销毁，且注意清零 `x.grad.zero_()`。"
+        },
+        {
+          "change": "只算某个中间表达式的梯度而不写入 `.grad` 属性",
+          "how": "使用函数式接口 `grads = torch.autograd.grad(y, x)` 直接拿回梯度张量。"
         }
       ],
-      "limits": "非标量需 grad_tensors。",
+      "limits": "直接调用无参的 `y.backward()` 要求 `y` 必须是单个标量（例如总 loss）；如果 `y` 是向量或矩阵，必须先 `.sum()` / `.mean()` 聚合成标量，或显式传入同形状的 `grad_tensors` 权重。",
       "refs": [
         "torch"
       ],
@@ -148,10 +156,10 @@
       "domain": "nn",
       "group": "data",
       "level": "basic",
-      "title": "DataLoader：TensorDataset 按 batch 迭代",
-      "goal": "构造 TensorDataset，DataLoader batch_size=4 迭代。",
+      "title": "用 TensorDataset + DataLoader 按批次（Batch）切分和迭代数据",
+      "goal": "真实数据集动辄几万几十万条，不可能一口气全塞进显存算梯度。把特征 `x` 和标签 `y` 打包成 `TensorDataset` 交给 `DataLoader(batch_size=4)`，它自动帮你切批、洗牌（shuffle），还能轻松开多进程预读数据。",
       "result": {
-        "summary": "批次数与末批 shape 正确。",
+        "summary": "将 10 条样本按 `batch_size=4` 切分为 3 个批次（前两批各 4 条，末批 2 条），断言批次数与末批形状完全正确。",
         "sample": "batches=3\\nPASS"
       },
       "setup": {
@@ -169,17 +177,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "DataLoader",
-          "text": "批采样、打乱、多进程加载（num_workers）。"
+          "target": "TensorDataset(x, y) 把特征和标签按行对齐捆绑",
+          "text": "要求 `x` 和 `y` 的第 0 维样本数完全相等；每次按索引取样本时自动返回 `(x[i], y[i])` 一对。"
+        },
+        {
+          "target": "10 条样本按 batch_size=4 切成 [4, 4, 2] 三批",
+          "text": "默认 `drop_last=False` 会保留最后不足一整批的 2 条样本；如果某些网络层（如 BatchNorm）不允许末批只有 1 条样本，可以把 `drop_last=True` 丢弃零头。"
+        },
+        {
+          "target": "训练集务必开 shuffle=True，验证/测试集保持 shuffle=False",
+          "text": "训练时每轮随机打乱顺序能防止模型死记数据排列规律，验证时关闭洗牌方便按顺序核对预测结果。"
         }
       ],
       "modify": [
         {
-          "change": "shuffle",
-          "how": "DataLoader(..., shuffle=True)。"
+          "change": "开启每轮随机洗牌并丢弃不完整的尾批",
+          "how": "写成 `DataLoader(TensorDataset(x, y), batch_size=4, shuffle=True, drop_last=True)`。"
+        },
+        {
+          "change": "处理图片文件或变长文本时自定义 Dataset 类",
+          "how": "继承 `torch.utils.data.Dataset`，实现 `__len__` 和 `__getitem__(self, idx)` 按需懒加载单条样本，再交给同一个 `DataLoader`。"
         }
       ],
-      "limits": "num_workers>0 在 notebook/部分平台需注意。",
+      "limits": "在 macOS、Windows 或 Jupyter Notebook 中设置 `num_workers > 0` 多进程加载时，代码必须放在 `if __name__ == '__main__':` 保护块内，否则容易触发子进程递归报错。",
       "refs": [
         "torch-data"
       ],
@@ -202,10 +222,10 @@
       "domain": "tensor",
       "group": "device",
       "level": "basic",
-      "title": "device 选择：优先 CUDA 否则 CPU",
-      "goal": "检测 cuda 可用性并把张量放到选定 device。",
+      "title": "写一段全平台通用的设备选择代码：有 CUDA 显卡用 GPU，没有自动回退 CPU",
+      "goal": "写死 `.cuda()` 的代码一拿到没显卡的笔记本上就当场崩溃！养成第一行先探测 `device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')` 的好习惯，后续建张量和挪模型全用 `device=device`，一套代码通吃笔记本和算力集群。",
       "result": {
-        "summary": "打印 device；张量 device 一致。",
+        "summary": "自动检测本机 CUDA 可用性并选定目标 `device`，在对应设备上创建全 1 张量并断言 `x.device.type` 完全一致。",
         "sample": "device=cpu\\nPASS"
       },
       "setup": {
@@ -223,17 +243,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "torch.device",
-          "text": "统一描述 cpu/cuda:0。"
+          "target": "torch.device('cuda' if torch.cuda.is_available() else 'cpu')",
+          "text": "有 NVIDIA 显卡就自动切到 `cuda`，没显卡就稳稳留在 `cpu`，无需手动改代码。"
+        },
+        {
+          "target": "直接在目标设备上创建张量（device=device）",
+          "text": "相比先在 CPU 建好再 `.to(device)` 拷贝过去，直接传 `device=device` 省去一次额外内存搬运。"
+        },
+        {
+          "target": "铁律：参与运算的两个张量必须在同一个设备上",
+          "text": "如果模型在 `cuda` 而输入数据留在 `cpu`，前向传播会立刻报经典的 `Expected all tensors to be on the same device` 错误。"
         }
       ],
       "modify": [
         {
-          "change": "强制 CPU",
-          "how": "device = torch.device('cpu')。"
+          "change": "同时兼容苹果芯片 Mac 的 GPU 加速（MPS）",
+          "how": "写成 `device = torch.device('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')`。"
+        },
+        {
+          "change": "把已有模型和输入批次一起搬到目标设备",
+          "how": "调用 `model = model.to(device)` 以及在训练循环里 `x, y = x.to(device), y.to(device)`。"
         }
       ],
-      "limits": "本 gallery 默认 CPU 可复现。",
+      "limits": "本案例库默认保证在纯 CPU 环境下也能 100% 可复现跑通；若在多卡机器上需指定特定某张卡，应显式写成 `torch.device('cuda:1')`。",
       "refs": [
         "torch"
       ],
@@ -256,10 +288,10 @@
       "domain": "nn",
       "group": "optim",
       "level": "basic",
-      "title": "损失与优化器：CrossEntropy + Adam 单步",
-      "goal": "对随机 logits/标签做一步 Adam，确认参数变化。",
+      "title": "跑通一次标准参数更新：CrossEntropyLoss 算损失 + Adam 优化器走一步",
+      "goal": "神经网络到底是怎么“学会”的？核心就是 4 行口诀：`zero_grad()` 清旧账 → `loss = loss_fn(...)` 算有多错 → `loss.backward()` 算该往哪改 → `opt.step()` 真正改权重！本案例用分类损失和 Adam 跑完这一步，并亲眼验证权重确实更新了。",
       "result": {
-        "summary": "参数在 step 后改变。",
+        "summary": "对 `nn.Linear(4, 3)` 执行一步 `CrossEntropyLoss` + `Adam` 更新，断言更新后的 `m.weight` 与更新前不再相等。",
         "sample": "changed=True\\nPASS"
       },
       "setup": {
@@ -277,17 +309,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "CrossEntropyLoss",
-          "text": "分类常用损失，输入为未归一化 logits。"
+          "target": "CrossEntropyLoss 直接吃原始 logits（不要提前套 Softmax！）",
+          "text": "这是初学者最常踩的坑：`nn.CrossEntropyLoss()` 内部已经自带了数值更稳定的 `LogSoftmax + NLLLoss`，模型最后一层直接输出未归一化的线性分数（logits）喂给它就行。"
+        },
+        {
+          "target": "经典训练四步曲：zero_grad → forward/loss → backward → step",
+          "text": "`opt.zero_grad()` 清空上一步残留梯度，`loss.backward()` 算出当前梯度，`opt.step()` 让 Adam 按学习率 `lr=1e-2` 原地修改每一项权重。"
+        },
+        {
+          "target": "before = m.weight.detach().clone() 做更新前后对比",
+          "text": "因为 `opt.step()` 是原地修改张量，必须先 `.detach().clone()` 拷贝一份快照，才能在更新后断言权重确实发生了变化。"
         }
       ],
       "modify": [
         {
-          "change": "加 weight_decay",
-          "how": "Adam(..., weight_decay=1e-4)。"
+          "change": "换用现代大模型训练标配的 `AdamW`（解耦权重衰减）",
+          "how": "把 `torch.optim.Adam(m.parameters(), lr=1e-2)` 换成 `torch.optim.AdamW(m.parameters(), lr=1e-3, weight_decay=0.01)`。"
+        },
+        {
+          "change": "防止深层网络梯度爆炸，在 `step()` 前加一行梯度裁剪",
+          "how": "在 `loss.backward()` 和 `opt.step()` 之间插入 `torch.nn.utils.clip_grad_norm_(m.parameters(), max_norm=1.0)`。"
         }
       ],
-      "limits": "单步只为演示 API。",
+      "limits": "本案例只用随机假数据演示“单步更新”的 API 流程与权重变化验证，并不构成真实收敛训练；完整收敛循环请看 `tiny-train-loop-cpu` 案例。",
       "refs": [
         "torch-nn"
       ],
@@ -310,10 +354,10 @@
       "domain": "nn",
       "group": "module",
       "level": "basic",
-      "title": "nn.Module：自定义两层 MLP 前向",
-      "goal": "定义 TinyMLP，输入 (4,8) 得到 (4,2)。",
+      "title": "继承 nn.Module 搭一个两层神经网络（TinyMLP），走通标准前向传播",
+      "goal": "无论是最简单的两层全连接网络，还是千亿参数的 Transformer 大模型，在 PyTorch 里都是继承 `nn.Module` 写出来的！只要记住两个方法：`__init__` 里组装零件、`forward` 里规定数据怎么流过去，你就掌握了 PyTorch 搭模型的全部秘密。",
       "result": {
-        "summary": "输出 shape 正确。",
+        "summary": "定义两层 `TinyMLP`（8 → 16 → ReLU → 2），喂入形状 `(4, 8)` 的批量输入，断言前向输出形状精确为 `(4, 2)`。",
         "sample": "torch.Size([4, 2])\\nPASS"
       },
       "setup": {
@@ -331,17 +375,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "nn.Module",
-          "text": "参数注册与 forward 约定。"
+          "target": "super().__init__() 千万别忘写",
+          "text": "必须在 `__init__` 第一行调用 `super().__init__()`，否则后续挂在 `self` 上的网络层无法注册进模型参数列表，训练时优化器根本找不到权重！"
+        },
+        {
+          "target": "nn.Sequential 把顺序堆叠的层串成一根管道",
+          "text": "`Linear(8, 16) → ReLU() → Linear(16, 2)` 按顺序依次执行，代码干净利落；有分支或残差连接时再在 `forward()` 里手写逻辑。"
+        },
+        {
+          "target": "调用模型写 m(x)，不要直接写 m.forward(x)",
+          "text": "`m(x)` 除了执行 `forward()`，还会触发 PyTorch 注册的各类前向/后向钩子（Hooks），这是官方强制推荐的调用方式。"
         }
       ],
       "modify": [
         {
-          "change": "加 Dropout",
-          "how": "self.drop = nn.Dropout(0.1)。"
+          "change": "在隐藏层中间加入 Dropout 防止小数据集过拟合",
+          "how": "在 `nn.ReLU()` 后面插入 `nn.Dropout(p=0.2)`，注意训练时用 `m.train()`、评估时用 `m.eval()`。"
+        },
+        {
+          "change": "查看自定义网络总共有多少个可训练参数",
+          "how": "打印 `sum(p.numel() for p in m.parameters() if p.requires_grad)`，本例为 `8*16+16 + 16*2+2 = 178` 个参数。"
         }
       ],
-      "limits": "训练模式/评估模式影响 Dropout/BN。",
+      "limits": "一旦网络中加入了 `Dropout` 或 `BatchNorm` 等层，训练模式（`m.train()`）和评估模式（`m.eval()`）的前向输出行为会不同，务必在对应阶段正确切换模式。",
       "refs": [
         "torch-nn"
       ],
@@ -364,10 +420,10 @@
       "domain": "autograd",
       "group": "infer",
       "level": "basic",
-      "title": "torch.no_grad：推理禁用梯度跟踪",
-      "goal": "在 no_grad 下前向，确认输出无 requires_grad。",
+      "title": "做线上预测必加 with torch.no_grad()：禁用梯度跟踪，省显存又提速",
+      "goal": "模型训练完拿去上线做推理预测时，根本不需要反向求导！如果不加保护直接调 `model(x)`，PyTorch 依然会傻傻地在后台保存海量中间激活值建计算图，白白吃掉几倍显存甚至直接 OOM。包一层 `with torch.no_grad():`，立竿见影省内存又提速。",
       "result": {
-        "summary": "推理张量不建图。",
+        "summary": "在 `torch.no_grad()` 上下文内执行 `nn.Linear` 前向计算，断言输出张量的 `requires_grad` 为 `False`（未构建计算图）。",
         "sample": "requires_grad=False\\nPASS"
       },
       "setup": {
@@ -385,17 +441,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "no_grad",
-          "text": "上下文内运算不记录梯度，省内存加速。"
+          "target": "with torch.no_grad(): 临时关闭自动求导记录",
+          "text": "哪怕模型参数本身带有 `requires_grad=True`，在这个代码块里算出来的任何结果都不会记录计算图（`y.requires_grad is False`），极大降低显存峰值。"
+        },
+        {
+          "target": "上线推理黄金组合：model.eval() + with torch.no_grad():",
+          "text": "`no_grad()` 负责不建图省显存，而 `model.eval()` 负责关掉 Dropout 随机丢弃并固定 BatchNorm 统计量——两者缺一不可！"
+        },
+        {
+          "target": "追求极致速度还可以用更强的 torch.inference_mode()",
+          "text": "PyTorch 1.9+ 提供了 `with torch.inference_mode():`，比 `no_grad()` 更彻底地跳过版本计数开销，纯推理场景更快。"
         }
       ],
       "modify": [
         {
-          "change": "inference_mode",
-          "how": "torch.inference_mode() 更彻底。"
+          "change": "用装饰器写法直接保护整个推理函数",
+          "how": "在预测函数头上直接贴 `@torch.no_grad()`（或 `@torch.inference_mode()`），省去一层缩进。"
+        },
+        {
+          "change": "把 `model.eval()` 和 `torch.inference_mode()` 组合写成标准推理模板",
+          "how": "先调 `model.eval()`，再 `with torch.inference_mode(): preds = model(x)`。"
         }
       ],
-      "limits": "该上下文内不能 backward。",
+      "limits": "在 `torch.no_grad()` 上下文里算出来的张量没有计算图，不能对它调用 `.backward()`（否则会报 `does not require grad` 错误）；切勿误把训练的前向传播包进 `no_grad()` 里。",
       "refs": [
         "torch"
       ],
@@ -418,10 +486,10 @@
       "domain": "nn",
       "group": "ckpt",
       "level": "basic",
-      "title": "state_dict 保存与加载：权重往返一致",
-      "goal": "保存 Linear 的 state_dict 到临时文件再 load，权重相等。",
+      "title": "模型权重保存与加载标准姿势：只存 state_dict，不存整个模型对象",
+      "goal": "好不容易把模型训好了，怎么存到磁盘明天继续用？PyTorch 官方强烈推荐只保存参数字典 `torch.save(m.state_dict(), path)`，加载时先新建同结构模型再 `m2.load_state_dict(...)`——相比直接存整个模型对象，跨目录重构代码完全不怕反序列化报错！",
       "result": {
-        "summary": "往返后 weight 一致。",
+        "summary": "将 `nn.Linear(3, 2)` 的 `state_dict` 写入临时 `.pt` 文件再加载到全新实例 `m2`，验证权重参数往返 100% 一致。",
         "sample": "equal=True\\nPASS"
       },
       "setup": {
@@ -439,17 +507,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "state_dict",
-          "text": "参数与缓冲字典；推荐此方式而非整模 pickle。"
+          "target": "m.state_dict() 只是一个“层名 → 权重张量”的有序字典",
+          "text": "比如 `{'weight': tensor(...), 'bias': tensor(...)}`：它不绑定具体的 Python 文件路径或类定义，未来你重命名脚本或挪文件夹依然能顺利读回来。"
+        },
+        {
+          "target": "torch.load(..., weights_only=True) 安全加载防恶意代码",
+          "text": "传统 `pickle` 反序列化存在执行任意代码的安全风险；现代 PyTorch 强烈推荐加载纯权重文件时加上 `weights_only=True`（或在更严苛场景直接用 `safetensors`）。"
+        },
+        {
+          "target": "完整检查点（Checkpoint）可把优化器状态和 epoch 一起打包",
+          "text": "想中途断电续训时，把 `{'epoch': e, 'model': m.state_dict(), 'opt': opt.state_dict()}` 放进同一个字典一次 `torch.save()` 即可。"
         }
       ],
       "modify": [
         {
-          "change": "保存优化器",
-          "how": "torch.save({'model':..., 'opt': opt.state_dict()}, path)。"
+          "change": "把在 GPU 上训练保存的权重安全加载到没有显卡的 CPU 机器上",
+          "how": "调用 `state = torch.load(path, map_location='cpu', weights_only=True)`，再 `m2.load_state_dict(state)`。"
+        },
+        {
+          "change": "使用更安全、加载更快的 `safetensors` 格式存权重",
+          "how": "安装 `safetensors` 后调用 `save_file(m.state_dict(), 'model.safetensors')` 和 `m2.load_state_dict(load_file('model.safetensors'))`。"
         }
       ],
-      "limits": "跨设备 load 需 map_location。",
+      "limits": "加载 `state_dict` 前必须先实例化出**网络结构完全一致**的模型对象；另外在 GPU 机器保存的权重拿到纯 CPU 机器加载时，务必传 `map_location='cpu'`，否则会报 CUDA 不可用错误。",
       "refs": [
         "torch"
       ],
@@ -472,10 +552,10 @@
       "domain": "tensor",
       "group": "ops",
       "level": "basic",
-      "title": "张量创建与基本运算：matmul / reshape",
-      "goal": "创建 float 张量做矩阵乘与 reshape，打印 shape。",
+      "title": "张量（Tensor）入门：创建二维矩阵、用 @ 做矩阵乘法并重塑形状",
+      "goal": "PyTorch 里的“张量（Tensor）”你可以直接把它理解成**“能跑在 GPU 上、还能自动求导的超级 NumPy 数组”**。本案例用最简代码演示创建浮点张量、矩阵相乘（`@`）和 `reshape(-1)` 拉平。",
       "result": {
-        "summary": "输出 shape 正确。",
+        "summary": "对 `(2, 2)` 与 `(2, 3)` 张量执行矩阵乘法得到形状 `[2, 3]`，拉平校验前两项精确等于 `[1.0, 2.0]`。",
         "sample": "torch.Size([2, 3])\\nPASS"
       },
       "setup": {
@@ -493,21 +573,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "torch.tensor",
-          "text": "从 Python 数据创建张量。"
+          "target": "c = a @ b 矩阵乘法",
+          "text": "`@` 是 Python 标准的矩阵乘法运算符（等价于 `torch.matmul(a, b)`）：`(2, 2)` 乘 `(2, 3)` 得到 `(2, 3)`，这是神经网络全连接层和注意力机制最核心的运算。"
         },
         {
-          "target": "@ / matmul",
-          "text": "矩阵乘法。"
+          "target": "c.reshape(-1) 自动推算维度拉成一维",
+          "text": "传 `-1` 表示“这一维长度请 PyTorch 帮我自动算”，把 2×3 矩阵直接摊平成长度为 6 的一维向量。"
+        },
+        {
+          "target": "torch.allclose() 比较浮点张量更靠谱",
+          "text": "浮点数计算常有极微小的精度尾差，写断言时用 `torch.allclose(a, b)` 而不是 `==` 才不会误报错。"
         }
       ],
       "modify": [
         {
-          "change": "改 dtype",
-          "how": "dtype=torch.float64。"
+          "change": "和 NumPy 数组零拷贝互相转换",
+          "how": "NumPy 转张量用 `torch.from_numpy(arr)`，CPU 张量转 NumPy 用 `t.detach().numpy()`。"
+        },
+        {
+          "change": "用 `torch.float16` 或 `torch.bfloat16` 半精度节省一半内存",
+          "how": "创建或转换时指定 `dtype=torch.bfloat16`，如 `a = a.to(torch.bfloat16)`。"
         }
       ],
-      "limits": "大张量注意内存。",
+      "limits": "超大张量乘法会瞬间吃满内存或显存；另外注意整数张量（`int64`）与浮点张量（`float32`）做矩阵乘法时不会自动隐式转浮点，需要显式 `.float()` 对齐类型。",
       "refs": [
         "torch"
       ],
@@ -530,10 +618,10 @@
       "domain": "nn",
       "group": "train",
       "level": "basic",
-      "title": "CPU 小训练循环：拟合 y=2x",
-      "goal": "线性层 + MSE + SGD，若干 step 后损失下降。",
+      "title": "15 行完整 CPU 小训练循环：用线性层 + SGD 从零学会 y = 2x",
+      "goal": "把模型、损失函数、优化器和循环拼在一起，亲眼看着损失值（Loss）一步步掉到接近 0、随机初始化的权重自动学成 `2.0`！这个在 CPU 上几十毫秒跑完的“麻雀虽小五脏俱全”循环，就是一切大模型训练脚本的原型。",
       "result": {
-        "summary": "末损失显著小于初损失。",
+        "summary": "在 32 个合成样本上用 `nn.Linear(1, 1)` + `MSELoss` + `SGD(lr=0.1)` 训练多步，验证末轮损失显著低于初始损失且逼近目标规律 $y=2x$。",
         "sample": "loss_start>loss_end\\nPASS"
       },
       "setup": {
@@ -551,17 +639,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "zero_grad/backward/step",
-          "text": "标准优化三步。"
+          "target": "torch.manual_seed(0) 固定随机种子确保可复现",
+          "text": "每次新建 `nn.Linear` 权重都是随机初始化的；固定种子后，每次跑这组实验的初始损失和下降曲线完全一致，方便对照调参。"
+        },
+        {
+          "target": "MSELoss（均方误差）专治连续数值回归任务",
+          "text": "预测房价、温度或这里的 $y = 2x$ 连续值用 `MSELoss`；做多分类选类别才用 `CrossEntropyLoss`。"
+        },
+        {
+          "target": "用 loss.item() 把单值张量转成普通 Python float 再存列表",
+          "text": "千万别把张量 `loss` 直接 `losses.append(loss)`！直接存张量会把整张计算图一直拽在内存里引发严重内存泄漏，必须调 `.item()` 取出纯浮点数。"
         }
       ],
       "modify": [
         {
-          "change": "换 Adam",
-          "how": "torch.optim.Adam(model.parameters(), lr=1e-2)。"
+          "change": "打印模型最终学出来的斜率 `weight` 和截距 `bias`，看看离 2 和 0 有多近",
+          "how": "训练循环结束后加一句 `print(f'w={model.weight.item():.4f}, b={model.bias.item():.4f}')`。"
+        },
+        {
+          "change": "加上学习率衰减调度器（Scheduler）让后期收敛更稳",
+          "how": "配 `sched = torch.optim.lr_scheduler.StepLR(opt, step_size=20, gamma=0.5)`，每轮结束调用 `sched.step()`。"
         }
       ],
-      "limits": "玩具数据；非真实数据集。",
+      "limits": "本案例使用的是无噪声的理想合成直线玩具数据，仅用于完整演示端到端训练闭环；真实业务训练还需划分验证集、加早停（Early Stopping）与定期保存检查点。",
       "refs": [
         "torch-nn"
       ],

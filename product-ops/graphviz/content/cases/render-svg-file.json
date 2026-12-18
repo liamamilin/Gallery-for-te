@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "svg",
   "level": "intermediate",
-  "title": "render 输出 SVG 文件",
-  "goal": "渲染到 fixtures/out/simple.svg。",
+  "title": "把有向图直接渲染保存为矢量 SVG 文件",
+  "goal": "探测系统 Graphviz 引擎是否可用，可用时把 start → end 流程图渲染为无损缩放的 SVG 文件并清理中间 DOT 源码文件。",
   "result": {
-    "summary": "生成 SVG 或诚实 SKIP。",
+    "summary": "系统装有 Graphviz 时成功写出 fixtures/out/simple.svg；未安装系统引擎时输出 SKIP 并安全退出。",
     "sample": "simple.svg"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/render_svg_file.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Digraph.render",
-      "text": "调用系统 dot。"
-    }
+    "开头用 require_engine() 调用 graphviz.version() 探测宿主机是否装了 dot 可执行程序：缺失时打印 SKIP 而不是抛出 ExecutableNotFound 崩溃。",
+    "创建 graphviz.Digraph(format='svg') 后调用 g.render(filename=..., cleanup=True)：format='svg' 输出无限放大不模糊的矢量图，cleanup=True 会在渲染成功后自动删掉同名中间 DOT 文本文件，保持输出目录整洁。",
+    "返回实际生成的文件路径 out 并断言 Path(out).exists()，确保文件已真正落盘。"
   ],
   "modify": [
-    {
-      "change": "format",
-      "how": "png/pdf"
-    }
+    "在本地调试时加上 view=True，渲染完自动调用系统默认浏览器或预览应用弹出查看。",
+    "把 format='svg' 改成 'pdf'，直接导出适合放进论文或打印文档的高清矢量 PDF。"
   ],
-  "limits": "需安装 graphviz 系统包。",
+  "limits": "必须安装系统级 Graphviz 引擎（macOS 可执行 brew install graphviz，Linux 执行 apt install graphviz），仅 pip install graphviz 无法完成渲染。",
   "refs": [
     "gv-docs"
   ],

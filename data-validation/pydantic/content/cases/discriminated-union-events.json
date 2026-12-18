@@ -3,10 +3,10 @@
   "domain": "variant",
   "group": "union",
   "level": "standard",
-  "title": "用 discriminated union 按 type 分派事件模型",
-  "goal": "一个事件列表里混合 click / key / scroll 三种结构，按 type 字段精确分派。",
+  "title": "同一份列表里混着点击、按键、滚动三种事件，按类型标签自动分流",
+  "goal": "埋点日志或消息队列里，一个数组经常混着多种结构不同的事件（点击有坐标、按键有键名、滚动有距离）。本案例用“带判别标签的联合类型（Discriminated Union）”，让 Pydantic 看一眼 `type` 字段就直接选对模型，解析更快、报错也更精准。",
   "result": {
-    "summary": "每个元素被解析为对应子模型；缺字段/未知 type 的错误只指向命中的分支。",
+    "summary": "列表里的每个元素都被准确解析为对应的子模型；缺字段或遇到未知 `type` 时，报错只精准指向命中的那一个分支。",
     "sample": "Click type='click' x=10 y=20\nKeyPress type='key' key='Enter'\nScroll type='scroll' delta=-3.5\n缺字段 : (0, 'click', 'y') missing\n未知 type: union_tag_invalid"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "脚本内置事件列表。",
   "explain": [
     {
-      "target": "Literal[...]",
-      "text": "每个子模型用 Literal 固定标签值。"
+      "target": "Literal['click'] 固定标签",
+      "text": "每个子模型用 `Literal` 声明自己专属的 `type` 取值，相当于给每种事件贴上唯一的身份徽章。"
     },
     {
       "target": "Field(discriminator='type')",
-      "text": "按标签直接选分支，报错更清晰且更快。"
+      "text": "告诉 Pydantic“先看 `type` 字段再选模型”，避免挨个试错，既提速又不会吐出一大屏无关分支的报错。"
     },
     {
       "target": "TypeAdapter(list[Event])",
-      "text": "对非 BaseModel 的类型标注做校验。"
+      "text": "用来直接校验一个“事件列表”，不用专门为外层列表再套一层多余的 `BaseModel`。"
     }
   ],
   "modify": [
     {
-      "change": "新增事件类型",
-      "how": "新建带 Literal 的子模型并加入 Union。"
+      "change": "新增一种事件（如页面曝光）",
+      "how": "新建带 `type: Literal['expose']` 的子模型，把它并入 `Event = Annotated[Click | Key | Scroll | Expose, ...]` 即可。"
     },
     {
-      "change": "标签嵌套在对象里",
-      "how": "可使用 Discriminator + Tag 的 callable 方式。"
+      "change": "当标签藏在嵌套字段里时",
+      "how": "把字符串判别器换成 `Discriminator(callable_fn)`，通过自定义函数提取嵌套标签。"
     }
   ],
-  "limits": "所有分支必须有 Literal 标签字段；未知 type 会报 union_tag_invalid。",
+  "limits": "所有参与分流的分支都必须包含同名的 `Literal` 标签字段；遇到清单之外的未知 `type` 会报 `union_tag_invalid`。",
   "refs": [
     "unions",
     "type-adapter"

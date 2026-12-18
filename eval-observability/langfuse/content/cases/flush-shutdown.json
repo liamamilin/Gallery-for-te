@@ -3,10 +3,10 @@
   "domain": "flush",
   "group": "flush",
   "level": "basic",
-  "title": "flush 刷出缓冲",
-  "goal": "确保客户端缓冲落盘/发送。",
+  "title": "脚本退出前必须调 flush()：把内存缓冲里的追踪数据真正发出去",
+  "goal": "很多新手跑完一个命令行脚本或 Serverless 云函数后，打开 Langfuse 看板发现一条记录都没有——不是代码写错了，而是 SDK 为了不拖慢主流程，默认先把追踪数据攒在后台队列里异步批量发！进程一退出队列全丢，必须显式调 `flush()` 刷出缓冲。",
   "result": {
-    "summary": "flushed True 或无异常。",
+    "summary": "记录 Trace 后调用 `client.flush()`（外部模式下并调用 `shutdown()`），验证缓冲已成功刷出无遗漏。",
     "sample": "flushed=true"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "flush",
-      "text": "短脚本结束前必须 flush。"
+      "target": "为什么 Langfuse SDK 默认异步批量上报？",
+      "text": "如果每次写一条 `Span` 都要同步等一次 HTTP 请求，你的 AI 接口会变慢好几百毫秒；后台线程攒批发送能把业务延迟影响降到几乎为零。"
+    },
+    {
+      "target": "短脚本 / CLI / Lambda 退出前必调 client.flush()",
+      "text": "`flush()` 会阻塞等待后台队列里所有待发事件全部发送完毕，防止脚本一结束进程被杀、最后几条追踪人间蒸发。"
+    },
+    {
+      "target": "优雅停机时调用 client.shutdown()",
+      "text": "在 Web 服务（FastAPI）关闭钩子或批处理任务彻底结束时调用 `shutdown()`，既会刷完剩余数据，也会干净关闭后台工作线程。"
     }
   ],
   "modify": [
     {
-      "change": "shutdown",
-      "how": "进程退出调 shutdown"
+      "change": "在 CLI 脚本里用 `try ... finally: client.flush()` 兜底",
+      "how": "把主逻辑包在 `try` 里，无论中途是正常结束还是抛异常崩溃，`finally` 里的 `client.flush()` 都能把报错前的现场发出去。"
+    },
+    {
+      "change": "在 FastAPI 的 lifespan 关闭阶段统一做优雅停机",
+      "how": "在 `yield` 之后的停机代码里调用 `langfuse.flush(); langfuse.shutdown()`，无需在每次 HTTP 请求末尾都阻塞 `flush()`。"
     }
   ],
-  "limits": "不 flush 可能丢事件。",
+  "limits": "忘记在短生命周期脚本里调 `flush()` 是造成“数据丢失/看板空白”的头号原因；反过来，在高并发 Web 服务里不要在每次请求内频繁同步 `flush()`，以免抵消后台异步批发的吞吐优势。",
   "refs": [
     "langfuse-py"
   ],

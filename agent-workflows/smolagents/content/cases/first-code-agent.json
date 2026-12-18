@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "code",
   "level": "basic",
-  "title": "用最小 CodeAgent 算出 1 到 20 的和",
-  "goal": "不挂业务工具，只用 CodeAgent 写 Python 代码完成算术，理解「代码即动作」范式。",
+  "title": "体验“代码即动作”：用最简 CodeAgent 自己写 Python 算出 1 到 20 的和",
+  "goal": "为什么大模型老是算错数学题？因为它在用“猜下一个字”的方式硬算！Hugging Face 的 `CodeAgent` 换了个聪明思路：不让模型自己心算，而是让它写一小段 Python 代码（比如 `sum(range(1, 21))`）在安全解释器里跑完再报答案。本案例不挂任何外部工具，带你零门槛体验这种范式。",
   "result": {
-    "summary": "终端打印 Agent 的最终答案（应为 210）。",
+    "summary": "Agent 自动生成并执行求和 Python 代码，准确打印最终答案 `210`。",
     "sample": "210"
   },
   "setup": {
@@ -31,29 +31,29 @@
   "input": "固定任务：计算 1..20 的和并 final_answer。",
   "explain": [
     {
-      "target": "CodeAgent",
-      "text": "tools=[] 时 Agent 仍可用内置 final_answer 与安全 Python 解释器执行算术代码。"
+      "target": "CodeAgent(tools=[], model=model, max_steps=6)",
+      "text": "就算 `tools=[]` 一个外部工具都不给，`CodeAgent` 天生就会写 Python 代码来算术、处理字符串和做逻辑推理；`max_steps=6` 防止出错时无限重试。"
     },
     {
-      "target": "OpenAIModel / make_openai_model",
-      "text": "通过 OpenAI 兼容接口连本机 Ollama；OpenAIServerModel 是同名别名。"
+      "target": "“代码即动作”为什么更稳、更省步数",
+      "text": "遇到复杂计算或循环筛选时，写 3 行 Python 一步算准，比用 JSON 工具来回调用十几次省 Token 得多，也彻底杜绝算术幻觉。"
     },
     {
-      "target": "agent.run",
-      "text": "同步跑完整 ReAct 循环，返回最终答案字符串/对象。"
+      "target": "verbosity_level=1 查看思考与执行日志",
+      "text": "在终端可以直观看到模型每一轮写了什么代码、解释器跑出了什么结果，非常适合教学和排错。"
     }
   ],
   "modify": [
     {
-      "change": "换成别的算术题",
-      "how": "改 task 字符串，例如求阶乘或列表均值。"
+      "change": "给它出一道更难的数学题（比如求 100 以内所有质数之和）",
+      "how": "直接改 `agent.run('计算 100 以内所有质数的和')`，体验它自己写循环筛质数秒出准确结果。"
     },
     {
-      "change": "换云端模型",
-      "how": "设置真实 OPENAI_API_KEY 与 OPENAI_API_BASE，覆盖 OPENAI_MODEL。"
+      "change": "静默运行只输出最终结果",
+      "how": "把 `verbosity_level=1` 改成 `verbosity_level=0`。"
     }
   ],
-  "limits": "依赖本地 Ollama 或兼容 Chat Completions 的模型；复杂题可能超过 max_steps。",
+  "limits": "需要底座模型具备基本的写 Python 代码能力；如果题目太复杂导致多次写错代码，超过 `max_steps` 后会提前中止。",
   "refs": [
     "index",
     "guided-tour",

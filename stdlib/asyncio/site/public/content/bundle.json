@@ -4,86 +4,86 @@
   "taxonomy": [
     {
       "id": "fanout",
-      "name": "并发扇出与限流",
-      "description": "对多个 LLM/工具调用做并发 gather、信号量限流、按完成顺序消费。",
+      "name": "同时发多路请求与控制并发数",
+      "description": "把多路耗时等待（如多次大模型/接口调用）改成同时发出大幅提速，并学会限制最大并发数和“谁先回来先处理谁”。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "gather",
-          "gather 扇出"
+          "同时发出并汇总（gather）"
         ],
         [
           "limit",
-          "Semaphore 限流"
+          "限制最大并发数（Semaphore）"
         ],
         [
           "as-completed",
-          "按完成顺序"
+          "谁先完成先处理谁"
         ]
       ]
     },
     {
       "id": "timeout-cancel",
-      "name": "超时与取消",
-      "description": "wait_for 超时、Task 取消与清理。",
+      "name": "超时兜底与优雅取消任务",
+      "description": "给慢接口设死线防止无限卡死，并在中途取消长任务时安全做好收尾清理。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "timeout",
-          "wait_for 超时"
+          "超时自动中断（wait_for）"
         ],
         [
           "cancel",
-          "取消任务"
+          "主动取消并做清理"
         ]
       ]
     },
     {
       "id": "pipeline",
-      "name": "队列与流水线",
-      "description": "用 asyncio.Queue 做生产者-消费者流水线；Event 做就绪信号。",
+      "name": "任务队列与状态协同",
+      "description": "用异步队列把“产生任务”和“处理任务”解耦成流水线，用信号灯等初始化完成后再统一放行。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "queue",
-          "Queue 流水线"
+          "生产者-消费者队列（Queue）"
         ],
         [
           "event",
-          "Event 协调"
+          "等就绪信号再开工（Event）"
         ]
       ]
     },
     {
       "id": "bridge",
-      "name": "阻塞桥接与流式",
-      "description": "run_in_executor 卸载 CPU/阻塞 IO；async for 消费流式 chunk。",
+      "name": "老同步代码桥接与流式输出",
+      "description": "把会卡死异步循环的重计算函数挪到后台线程跑，以及用 `async for` 逐段接收大模型流式回答。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "executor",
-          "run_in_executor"
+          "把耗时计算挪进后台线程"
         ],
         [
           "stream",
-          "异步流式"
+          "逐段接收流式输出（async for）"
         ]
       ]
     },
     {
       "id": "errors",
-      "name": "错误汇聚",
-      "description": "gather(return_exceptions=True) 收集部分失败而不中断整批。",
+      "name": "部分失败不拖垮整批",
+      "description": "一批并发任务里个别报错时，照常拿回其他成功结果，并把异常单独收集起来排查。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "partial-fail",
-          "部分失败"
+          "收集部分失败继续汇总"
         ]
       ]
     }
@@ -116,10 +116,10 @@
       "domain": "fanout",
       "group": "as-completed",
       "level": "standard",
-      "title": "as_completed：先完成的先处理",
-      "goal": "对多个不同耗时任务使用 asyncio.as_completed，按完成顺序打印并收集。",
+      "title": "谁先跑完就先处理谁（as_completed），不必傻等最慢的那一个",
+      "goal": "同时发出 3 个快慢不一的请求时，如果用 `gather` 必须等最慢的那个回来才能一起处理；如果你希望快的任务一返回就立刻展示给用户或落盘入库，用 `asyncio.as_completed` 就能按完成先后逐个收割结果。",
       "result": {
-        "summary": "fast 最先完成；三者集合完整。",
+        "summary": "耗时最短的 `fast` 最先被打印和收集，接着是 `mid` 和 `slow`，三个结果全部收齐。",
         "sample": "完成: fast\n完成: mid\n完成: slow\nPASS"
       },
       "setup": {
@@ -135,17 +135,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "asyncio.as_completed",
-          "text": "返回按完成顺序可 await 的迭代器，适合流式入库/展示进度。"
+          "target": "asyncio.create_task(...) 提前启动后台任务",
+          "text": "先把 3 个耗时不同的协程包装成并发任务一起起跑，它们会在事件循环里同时倒计时。"
+        },
+        {
+          "target": "for fut in asyncio.as_completed(tasks):",
+          "text": "返回一个按完成先后吐出结果的迭代器；谁先跑完，下一轮循环里 `await fut` 就立刻拿到谁的返回值，不用干等慢任务。"
+        },
+        {
+          "target": "与 gather 的核心分工",
+          "text": "需要结果严格按提交顺序一一对应时用 `gather`；追求首字/首条最快响应、边跑边落盘时用 `as_completed`。"
         }
       ],
       "modify": [
         {
-          "change": "加超时",
-          "how": "对每个 fut 再包一层 wait_for。"
+          "change": "单个任务失败时不中断后面其他已完成的结果",
+          "how": "在 `await fut` 外层包上 `try ... except Exception as e:`，记录失败后继续循环收割下一个。"
+        },
+        {
+          "change": "结果返回后还想知道它对应原来的哪条输入",
+          "how": "让 `job` 返回 `(item_id, result)` 元组，这样不管先回来谁都能对上号。"
         }
       ],
-      "limits": "as_completed 不保留原始提交顺序；需要顺序时用 gather。",
+      "limits": "`as_completed` 不保留原始提交顺序；此外如果只想要“最快的那一个结果、其余全部丢弃”，应改用 `asyncio.wait(..., return_when=asyncio.FIRST_COMPLETED)` 并手动取消剩余任务。",
       "refs": [
         "py-asyncio-task"
       ],
@@ -170,10 +182,10 @@
       "domain": "bridge",
       "group": "stream",
       "level": "basic",
-      "title": "async for：拼装流式 LLM chunk",
-      "goal": "异步生成器 yield 文本片段，主协程 async for 拼接完整回答。",
+      "title": "用 async for 逐段接收并拼装大模型流式输出（打字机效果）",
+      "goal": "调用大模型接口开启流式输出（streaming）时，服务端不会等整段话说完才返回，而是每生成几个字就吐出一小块（chunk）。本案例演示如何写一个异步生成器模拟吐字，并在主流程里用 `async for` 边收边拼出完整回答。",
       "result": {
-        "summary": "全文 Hello, Agent!",
+        "summary": "依次收到 5 个文本片段，最终无缝拼接成完整字符串 `Hello, Agent!`。",
         "sample": "chunk: 'Hel'\n...\n全文: Hello, Agent!\nPASS"
       },
       "setup": {
@@ -189,17 +201,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "async for",
-          "text": "迭代异步生成器；适合 SSE/websocket 流式 token。"
+          "target": "async def 搭配 yield（异步生成器）",
+          "text": "函数里既有 `await` 又有 `yield` 就是一个异步生成器：每等来一小段文本就立刻交出去，而不是攒齐整个列表再返回。"
+        },
+        {
+          "target": "async for c in stream_answer('Agent'):",
+          "text": "普通 `for` 只能在同步循环里跑，`async for` 会在等下一段文本的间隙把控制权让给事件循环，让其他任务也能同时推进。"
+        },
+        {
+          "target": "边收边用 + 最后 ''.join(chunks)",
+          "text": "收到每个片段时可以立刻推给前端展示打字机效果，同时存进 `chunks` 列表，结束后用 `''.join` 高效拼成完整文本用于存档。"
         }
       ],
       "modify": [
         {
-          "change": "提前中止",
-          "how": "在循环里 break，并取消上游任务。"
+          "change": "在终端实时打出像 ChatGPT 一样的打字机效果",
+          "how": "把 `print('chunk:', repr(c))` 改成 `print(c, end='', flush=True)`。"
+        },
+        {
+          "change": "在收到特定关键词时提前中止流式读取",
+          "how": "在 `async for` 循环内判断条件后直接 `break`，就能提前停止消费后续片段。"
         }
       ],
-      "limits": "真实 SDK 可能用回调而非 async generator，需自行适配。",
+      "limits": "部分第三方 SDK 采用回调函数而非异步生成器来推送流式片段；遇到回调式接口时，通常要配合 `asyncio.Queue` 把回调里收到的片段转成 `async for` 流。",
       "refs": [
         "py-asyncio"
       ],
@@ -223,10 +247,10 @@
       "domain": "timeout-cancel",
       "group": "cancel",
       "level": "standard",
-      "title": "取消 Task：在 finally/CancelledError 中清理",
-      "goal": "create_task 启动长任务后 cancel，验证 CancelledError 路径执行清理。",
+      "title": "中途取消长时间运行的任务，并在取消路径里做好收尾清理",
+      "goal": "用户点了“停止生成”或主任务已经超时，后台还在跑的协程不能不管不顾地泄露资源。本案例演示如何用 `task.cancel()` 发送取消信号，并在任务内部捕获 `asyncio.CancelledError` 完成清理工作。",
       "result": {
-        "summary": "清理计数为 1 且 task.cancelled() 为真。",
+        "summary": "长任务在 0.02 秒后被取消，内部清理逻辑被准确执行 1 次，`task.cancelled()` 返回 `True`。",
         "sample": "任务被取消，已清理\nPASS"
       },
       "setup": {
@@ -242,17 +266,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "Task.cancel",
-          "text": "向任务注入 CancelledError；任务应重新抛出以正确标记取消状态。"
+          "target": "task.cancel() 发送取消请求",
+          "text": "调用后不会暴力杀线程，而是会在任务下一次停在 `await` 处时向它注入一个 `asyncio.CancelledError` 异常，让它有机会体面退出。"
+        },
+        {
+          "target": "捕获 CancelledError 清理后必须重新 raise",
+          "text": "在 `except asyncio.CancelledError:` 里做完释放锁、关连接或记日志后，务必再 `raise` 出去——如果吞掉它，外部就会误以为任务正常结束了，取消状态也会失效。"
+        },
+        {
+          "target": "await task 确认清理真正完成",
+          "text": "发完 `cancel()` 后再 `await task`（并捕获 `CancelledError`），可以确保任务里的清理代码已经执行完毕，避免程序直接退出把清理逻辑截断。"
         }
       ],
       "modify": [
         {
-          "change": "屏蔽取消",
-          "how": "一般不要 except CancelledError: pass；会破坏取消语义。"
+          "change": "不管正常结束、报错还是被取消都要释放资源",
+          "how": "把清理代码放进 `finally:` 块（例如关闭文件或数据库连接），这样连 `raise` 都不用操心，Python 会自动继续传播取消异常。"
+        },
+        {
+          "change": "取消前给清理动作留一点异步收尾时间（如写一条取消日志）",
+          "how": "在 `except asyncio.CancelledError:` 里可以 `await` 短暂的清理协程，但要避免再做耗时的重操作。"
         }
       ],
-      "limits": "Python 3.11+ 有 TaskGroup / ExceptionGroup，本案例保持 3.10 兼容。",
+      "limits": "`cancel()` 只能在任务遇到 `await` 挂起点时生效，如果任务正卡在一个纯同步的死循环或阻塞 IO 里，取消信号无法立刻打断它；另外 Python 3.11+ 新增了更结构化的 `asyncio.TaskGroup`。",
       "refs": [
         "py-asyncio-task"
       ],
@@ -276,10 +312,10 @@
       "domain": "pipeline",
       "group": "event",
       "level": "basic",
-      "title": "Event：客户端就绪后再批量请求",
-      "goal": "warmup 协程 set Event，batch 协程 wait 后再返回结果。",
+      "title": "用 asyncio.Event 当“起跑发令枪”：等初始化就绪后再批量发请求",
+      "goal": "很多程序启动时需要先拉取配置、建立连接池或预热模型客户端，其他批量任务必须等这一步完成才能开工。与其写笨拙的 `while not ready: sleep(0.1)` 轮询，不如用 `asyncio.Event` 实现零浪费的“绿灯放行”。",
       "result": {
-        "summary": "批量结果 ok1/ok2，Event 已 set。",
+        "summary": "批处理协程先挂起等待，待 `warmup` 打印“客户端就绪”并亮绿灯后立刻执行，返回 `['ok1', 'ok2']`。",
         "sample": "等待就绪…\n客户端就绪\nPASS"
       },
       "setup": {
@@ -295,17 +331,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "asyncio.Event",
-          "text": "wait/set/clear；适合一次性就绪信号或闸门。"
+          "target": "ready = asyncio.Event()（状态信号灯）",
+          "text": "内部只维护一个布尔开关，初始为未就绪（红灯）。多个等待方可以同时盯着同一盏灯。"
+        },
+        {
+          "target": "await ready.wait()（挂起等待不占 CPU）",
+          "text": "如果是红灯，当前协程会直接挂起让出 CPU；一旦亮绿灯，所有等在这盏灯前的协程会被瞬间全部唤醒继续执行。"
+        },
+        {
+          "target": "ready.set()（点亮绿灯）",
+          "text": "初始化完成后调一次 `set()`，之后哪怕又有新任务来调 `wait()`，也会立刻通过不再阻塞。"
         }
       ],
       "modify": [
         {
-          "change": "可重复闸门",
-          "how": "每次 batch 前 clear，完成后再 set。"
+          "change": "需要重新进入“等待中”状态（比如连接断开重连）",
+          "how": "调用 `ready.clear()` 把信号灯重新拨回红灯，重连成功后再 `ready.set()`。"
+        },
+        {
+          "change": "防止初始化永远失败导致等待方无限卡死",
+          "how": "给等待加上超时：`await asyncio.wait_for(ready.wait(), timeout=5.0)`。"
         }
       ],
-      "limits": "Event 不传递数据；要传数据用 Queue 或 Future。",
+      "limits": "`asyncio.Event` 只传递“好了没”这一位布尔信号，不能附带具体数据；如果既要通知就绪又要把结果对象传过去，请改用 `asyncio.Future` 或 `asyncio.Queue`。",
       "refs": [
         "py-asyncio-sync"
       ],
@@ -329,10 +377,10 @@
       "domain": "fanout",
       "group": "gather",
       "level": "basic",
-      "title": "gather 并发扇出：5 路模拟 LLM 调用汇总",
-      "goal": "用 asyncio.gather 同时发起多个 mock LLM 调用，一次拿到全部结果，证明比串行更快。",
+      "title": "用 asyncio.gather 同时发出 5 路请求，把串行 0.25 秒压缩到约 0.05 秒",
+      "goal": "如果你要调 5 次大模型或 5 个外部 API，写普通 `for` 循环一个等完再发下一个，总耗时就是 5 次相加。用 `asyncio.gather` 把它们同时发出去，等待网络回包的空闲时间互相重叠，总耗时接近最慢那一次的耗时。",
       "result": {
-        "summary": "5 个结果全部返回；总耗时显著小于各 delay 之和。",
+        "summary": "同时跑完 5 路模拟调用并按提交顺序收齐全部结果，总耗时显著小于串行累加的 0.25 秒。",
         "sample": "并发结果数: 5\n  {'prompt': 'Q0', ...}\nPASS"
       },
       "setup": {
@@ -348,21 +396,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "asyncio.gather",
-          "text": "并发调度多个 awaitable，默认任一异常会取消其余；全部成功则按输入顺序返回列表。"
+          "target": "asyncio.gather(*(mock_llm(p) for p in prompts))",
+          "text": "星号 `*` 把生成器里的 5 个协程拆开传给 `gather`，让事件循环同时把它们全部派发出去，最后统一等待全部完成。"
         },
         {
-          "target": "asyncio.run",
-          "text": "脚本入口创建事件循环并运行主协程。"
+          "target": "严格保留原始顺序",
+          "text": "不管后台哪一路先回来，`results` 列表里的顺序一定和 `prompts` 的提交顺序一一对应，方便直接和原数据对齐。"
+        },
+        {
+          "target": "为什么并发能省时间",
+          "text": "调网络接口或大模型时，99% 的时间程序都在干等远端回复；`await` 在等待期间会把 CPU 腾出来去发下一个请求，从而大幅缩短总等待时间。"
         }
       ],
       "modify": [
         {
-          "change": "改成 20 路",
-          "how": "把 prompts 列表拉长；注意下游 API 限流，可配合 Semaphore 案例。"
+          "change": "同时并发 50 路时避免把对方接口打爆",
+          "how": "配合 `asyncio.Semaphore(5)` 包住单次调用，把最大同时在途请求数压在 5 以内（参见本库的限流案例）。"
+        },
+        {
+          "change": "把模拟函数换成真实异步 HTTP 请求",
+          "how": "用 `httpx.AsyncClient` 的 `await client.post(...)` 替换 `asyncio.sleep(delay)`。"
         }
       ],
-      "limits": "真实 LLM HTTP 仍可能阻塞；生产中用 httpx.AsyncClient 或把同步 SDK 放进 executor。",
+      "limits": "`asyncio.gather` 只能加速“异步可等待”的 IO 操作；如果你在 `async def` 里误用了同步阻塞库（如 `requests.get` 或 `time.sleep`），整个事件循环会被卡住，并发会退化成串行。",
       "refs": [
         "py-asyncio",
         "py-asyncio-task"
@@ -389,10 +445,10 @@
       "domain": "errors",
       "group": "partial-fail",
       "level": "standard",
-      "title": "gather(return_exceptions=True)：部分工具失败仍汇总",
-      "goal": "三路工具调用中一路抛 ValueError，用 return_exceptions=True 收集成功与异常对象。",
+      "title": "并发批量调用时容忍个别失败（return_exceptions=True），不拖垮整批结果",
+      "goal": "默认情况下，`asyncio.gather` 只要有一路任务报错，就会立刻向上抛异常，导致其他已经成功的结果也拿不到。加上 `return_exceptions=True` 后，异常会被当成普通元素放进返回列表，让你轻松把“成功的”和“失败的”分开处理。",
       "result": {
-        "summary": "两路成功字符串 + 一个 ValueError。",
+        "summary": "3 路工具调用中 `bad` 抛出 `ValueError`，但 `search` 和 `calc` 的成功结果依然完整收回。",
         "sample": "ValueError tool failed\nPASS"
       },
       "setup": {
@@ -408,17 +464,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "return_exceptions=True",
-          "text": "异常作为结果返回而不直接抛出，便于批处理容错。"
+          "target": "return_exceptions=True（把异常收进结果列表）",
+          "text": "开启后，单路协程抛出的异常不会被直接炸到外层，而是原样占据结果列表里对应的位置，保证其余任务不受牵连。"
+        },
+        {
+          "target": "isinstance(r, BaseException) 分拣成败",
+          "text": "遍历返回列表时，用 `isinstance(r, BaseException)` 就能把成功的返回值和失败的异常对象干净地分成两拨。"
+        },
+        {
+          "target": "适合多源检索与 Agent 多工具并行",
+          "text": "比如同时查搜索引擎、知识库和计算器，哪怕其中一个挂了，另外两个的结果依然可以用来继续回答用户。"
         }
       ],
       "modify": [
         {
-          "change": "失败重试",
-          "how": "对异常项单独再 gather 或接入 tenacity。"
+          "change": "同时把失败任务的名字和报错原因记录下来",
+          "how": "用 `for name, r in zip(names, results):` 配对遍历，遇到异常时打印 `f'{name} 失败: {r}'`。"
+        },
+        {
+          "change": "只对失败的那几项自动重试一次",
+          "how": "筛出 `failed_names = [n for n, r in zip(names, results) if isinstance(r, Exception)]`，再对 `failed_names` 跑一轮 `gather`。"
         }
       ],
-      "limits": "默认 return_exceptions=False 时一个失败会取消其余任务。",
+      "limits": "注意 `BaseException` 也包含 `CancelledError` 和 `KeyboardInterrupt`；在生产代码里过滤业务错误时，通常建议只捕获 `Exception`（或显式放行 `CancelledError`），以免误吞系统取消信号。",
       "refs": [
         "py-asyncio-task"
       ],
@@ -442,10 +510,10 @@
       "domain": "pipeline",
       "group": "queue",
       "level": "standard",
-      "title": "Queue 流水线：prompt 生产 → 推理消费",
-      "goal": "生产者把 prompt 放入 asyncio.Queue，消费者取出并产出 ans:*，用 None 哨兵结束。",
+      "title": "用 asyncio.Queue 搭建“生产者-消费者”异步流水线",
+      "goal": "当任务不断产生（比如爬虫发现新网页、用户不断发来待处理的 Prompt），而后台推理或入库的速度有限时，直接全部 `gather` 会撑爆内存。用 `asyncio.Queue` 在中间放一个传送带：上游往里放，下游按自己节奏取，彼此互不卡壳。",
       "result": {
-        "summary": "产出 ans:a/b/c。",
+        "summary": "生产者把 `a/b/c` 依次放进队列，消费者逐条取出加工成 `ans:a`、`ans:b`、`ans:c`，收到哨兵 `None` 后优雅停机。",
         "sample": "生产: a\n消费: ans:a\n...\nPASS"
       },
       "setup": {
@@ -461,21 +529,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "asyncio.Queue",
-          "text": "协程安全队列；maxsize 可反压生产者。"
+          "target": "await q.put(item) 与 await q.get()",
+          "text": "队列就像一条异步传送带：队列空时消费者会自动挂起等待不空转；如果给队列设了上限（`maxsize`），队列满时生产者也会自动减速等待，实现天然的“背压”保护。"
         },
         {
-          "target": "task_done",
-          "text": "与 join() 配对；本例用哨兵结束，仍示范 task_done。"
+          "target": "None 哨兵（结束暗号）",
+          "text": "消费者是个 `while True:` 循环，不知道什么时候才算全部发完；生产者发完所有真实数据后放一个约定的 `None` 进去，消费者一拿到就知道可以下班了。"
+        },
+        {
+          "target": "finally 里的 q.task_done()（若配合 q.join()）",
+          "text": "每处理完一条消息在 `finally` 里报一次完成，确保即使某条处理报错也不会让外部等队列清空的 `q.join()` 永远死等。"
         }
       ],
       "modify": [
         {
-          "change": "多消费者",
-          "how": "启动多个 consumer，用多个 None 或计数哨兵。"
+          "change": "开 3 个消费者同时并行干活提速",
+          "how": "用 `gather` 启动 3 个 `consumer`，但别忘了生产者结束时也要往队列里放 3 个 `None` 哨兵（每个消费者领一个下班）。"
+        },
+        {
+          "change": "防止上游生产太快撑爆内存",
+          "how": "初始化时写成 `asyncio.Queue(maxsize=100)`，队列攒满 100 条时生产者会自动等下游消化。"
         }
       ],
-      "limits": "跨进程请用 multiprocessing.Queue；本案例仅单事件循环。",
+      "limits": "`asyncio.Queue` 只能在同一个事件循环、同一个进程内部使用；如果跨线程请用 `queue.Queue`，如果跨进程请用 `multiprocessing.Queue` 或 Redis 队列。",
       "refs": [
         "py-asyncio-queue"
       ],
@@ -499,10 +575,10 @@
       "domain": "bridge",
       "group": "executor",
       "level": "standard",
-      "title": "run_in_executor：CPU 分词不阻塞事件循环",
-      "goal": "把忙等分词函数丢进默认 ThreadPoolExecutor，同时跑 ticker 证明事件循环仍推进。",
+      "title": "用 run_in_executor 把耗时同步计算挪进后台线程，不卡死主事件循环",
+      "goal": "在异步程序里，一旦调用了一个纯同步的耗时函数（比如本地分词、图片压缩、旧版同步数据库驱动），整个事件循环会被彻底冻住，其他协程连心跳都跑不动。用 `loop.run_in_executor(None, ...)` 可以把它丢给后台线程池去算，主循环继续丝滑运转。",
       "result": {
-        "summary": "返回 token 近似 4，ticker 标记为 True。",
+        "summary": "后台线程执行忙等分词计算返回结果 4，同时主循环里的 `ticker` 协程照常准时推进（`marker['tick'] == True`）。",
         "sample": "token 近似: 4 tick: True\nPASS"
       },
       "setup": {
@@ -518,17 +594,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "loop.run_in_executor",
-          "text": "在线程池跑同步函数并返回 awaitable。CPU 重可用 ProcessPoolExecutor。"
+          "target": "loop.run_in_executor(None, fn, *args)",
+          "text": "第一个参数传 `None` 表示使用 Python 默认的线程池（`ThreadPoolExecutor`）；它会返回一个可 `await` 的对象，把同步阻塞函数无缝变成异步等待。"
+        },
+        {
+          "target": "ticker 协程证明事件循环没有被冻住",
+          "text": "如果在 `async def` 里直接调 `cpu_count_tokens()`，整个循环会卡到算完为止；放进 executor 后，`ticker` 能在 0.01 秒时正常插队执行。"
+        },
+        {
+          "target": "Python 3.9+ 更短的语法糖",
+          "text": "如果不需要自定义线程池，现代代码也可以直接写 `await asyncio.to_thread(cpu_count_tokens, text)`，底层做的就是同一件事。"
         }
       ],
       "modify": [
         {
-          "change": "指定进程池",
-          "how": "传入 concurrent.futures.ProcessPoolExecutor 实例。"
+          "change": "用更简洁的 `asyncio.to_thread` 写法",
+          "how": "把 `loop.run_in_executor(None, cpu_count_tokens, text)` 替换成 `asyncio.to_thread(cpu_count_tokens, text)`，还能直接传关键字参数。"
+        },
+        {
+          "change": "真正榨干多核 CPU（绕开 Python GIL 锁）",
+          "how": "把第一个参数 `None` 换成 `concurrent.futures.ProcessPoolExecutor()`，把纯计算任务丢进多进程池。"
         }
       ],
-      "limits": "默认线程池受 GIL 影响；纯 CPU 更宜进程池（见 concurrent.futures Gallery）。",
+      "limits": "默认线程池受 Python 全局解释器锁（GIL）限制，适合“同步网络/磁盘 IO”或“会释放 GIL 的 C 扩展（如 NumPy/Pillow）”；纯 Python 密集循环计算要想真正多核并行，需换成 `ProcessPoolExecutor`。",
       "refs": [
         "py-asyncio-task"
       ],
@@ -552,10 +640,10 @@
       "domain": "fanout",
       "group": "limit",
       "level": "basic",
-      "title": "Semaphore 限流：最多 2 路并发 API",
-      "goal": "用 asyncio.Semaphore(2) 包裹模拟 API，保证峰值并发不超过 2。",
+      "title": "用 Semaphore（信号量）限流：不管提交多少任务，同时最多只跑 2 路",
+      "goal": "调大模型或外部 API 时，通常有并发上限（比如同时最多 2 路或 5 路），一次把 100 个任务全丢进 `gather` 会瞬间触发 429 限流报错。`asyncio.Semaphore(2)` 就像只有 2 张通行证的闸机，拿到证才能发请求，用完还回去下一个人再进。",
       "result": {
-        "summary": "6 个任务全部完成，峰值并发 ≤ 2。",
+        "summary": "6 个并发任务全部顺利跑完，全程实时监测到的峰值并发数严格不超过 2。",
         "sample": "start #0 并发=1\n...\n峰值并发: 2\nPASS"
       },
       "setup": {
@@ -571,17 +659,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "asyncio.Semaphore",
-          "text": "async with sem 获取许可；离开时释放。适合给 Provider QPS/并发上限。"
+          "target": "sem = asyncio.Semaphore(2)（发 2 张通行证）",
+          "text": "括号里的数字就是允许同时进入临界区的最大任务数；本案例设为 2，确保任何时刻最多只有 2 个接口调用在同时进行。"
+        },
+        {
+          "target": "async with sem:（自动领证与还证）",
+          "text": "进入 `async with` 时自动领一张通行证（没证就排队挂起），离开代码块时——哪怕里面抛了异常——也会自动归还通行证，绝不死锁。"
+        },
+        {
+          "target": "与 gather 搭配的黄金组合",
+          "text": "外层照样用 `gather` 提交整批 6 个（甚至上千个）任务，内层靠 `sem` 稳稳把并发压在安全红线内。"
         }
       ],
       "modify": [
         {
-          "change": "限流到 1",
-          "how": "Semaphore(1) 即严格串行。"
+          "change": "把最大并发上限提高到 5 路",
+          "how": "只需把 `asyncio.Semaphore(2)` 改成 `asyncio.Semaphore(5)`。"
+        },
+        {
+          "change": "同时限制“每秒请求数（QPS）”而不仅是并发数",
+          "how": "在 `async with sem:` 内接口返回后补一句 `await asyncio.sleep(0.2)`，或者引入令牌桶限流库（如 `aiolimiter`）。"
         }
       ],
-      "limits": "Semaphore 只限制本进程内并发，不能替代远端账户级配额。",
+      "limits": "`asyncio.Semaphore` 只限制当前这一个 Python 进程内的并发数；如果你同时起了多个服务实例或共用同一个 API Key，仍需配合远端限流或重试退避策略。",
       "refs": [
         "py-asyncio-sync"
       ],
@@ -606,10 +706,10 @@
       "domain": "timeout-cancel",
       "group": "timeout",
       "level": "basic",
-      "title": "wait_for：工具调用超时抛 TimeoutError",
-      "goal": "对慢工具使用 wait_for(..., timeout=0.05)，捕获 TimeoutError；对照短调用成功。",
+      "title": "给慢接口设超时红线（wait_for）：到点自动中断并抛 TimeoutError",
+      "goal": "外部工具或大模型偶尔会“卡死不回包”，如果不设超时，整条业务流程就会无限挂在那里。用 `asyncio.wait_for(coro, timeout=...)` 给调用加上倒计时，超时立刻抛出 `TimeoutError` 并自动取消底层慢任务。",
       "result": {
-        "summary": "慢调用超时；短调用返回 ok。",
+        "summary": "耗时 1 秒的慢调用在 0.05 秒时触发 `TimeoutError` 被捕获，而 0.01 秒的快调用在 0.5 秒超时内正常返回 `ok`。",
         "sample": "捕获 TimeoutError（预期）\n短调用结果: ok\nPASS"
       },
       "setup": {
@@ -625,17 +725,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "asyncio.wait_for",
-          "text": "超时会取消被等待的任务并抛 TimeoutError。"
+          "target": "asyncio.wait_for(slow_tool(), timeout=0.05)",
+          "text": "给任意异步调用套上一个秒表；如果 0.05 秒内没拿到结果，它会自动向底层任务发取消信号，并向调用方抛出 `asyncio.TimeoutError`。"
+        },
+        {
+          "target": "超时捕获后走降级兜底",
+          "text": "在 `except asyncio.TimeoutError:` 里可以切换备用模型、返回缓存结果或给用户友好的超时提示，避免页面一直转圈。"
+        },
+        {
+          "target": "快调用零额外延迟",
+          "text": "对照实验表明，只要任务在倒计时结束前完成，`wait_for` 会立刻把返回值交给你，不会多等一毫秒。"
         }
       ],
       "modify": [
         {
-          "change": "超时 2 秒",
-          "how": "timeout=2.0。"
+          "change": "Python 3.11+ 用更现代的上下文超时语法",
+          "how": "写成 `async with asyncio.timeout(0.05): await slow_tool()`，一次就能给多行连续 `await` 设总超时。"
+        },
+        {
+          "change": "超时后自动返回默认值而不是中断程序",
+          "how": "在 `except asyncio.TimeoutError:` 分支里赋值 `result = 'fallback'` 继续往下走。"
         }
       ],
-      "limits": "取消是否真正中断底层 HTTP/子进程取决于实现是否响应 CancelledError。",
+      "limits": "`wait_for` 超时会尝试取消底层协程，但如果底层调用的是不响应取消的同步阻塞代码，线程可能仍在后台继续运行；另外 Python 3.11+ 中 `asyncio.TimeoutError` 已统一为内置 `TimeoutError` 的别名。",
       "refs": [
         "py-asyncio-task"
       ],

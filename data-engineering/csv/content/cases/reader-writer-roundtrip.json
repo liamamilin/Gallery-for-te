@@ -3,10 +3,10 @@
   "domain": "rw",
   "group": "basic",
   "level": "basic",
-  "title": "writer/reader 往返两行",
-  "goal": "写入再读回列表相等。",
+  "title": "用 csv.writer / reader 写入两行数据再完整读回",
+  "goal": "把包含表头和两条订单记录的二维列表写入本地 CSV 文件，再读回核对内容完全一致并清理临时文件。",
   "result": {
-    "summary": "往返成功。",
+    "summary": "成功写入 3 行并读回列表，确认第 1 条数据行等于 ['A', '1']。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/reader_writer_roundtrip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "csv.writer",
-      "text": "按行写列表。"
-    }
+    "打开文件时必须加上 newline='' 和 encoding='utf-8'：Python 官方 csv 模块自己控制行尾换行符，不写 newline='' 在 Windows 上会导致每两行之间多出空行。",
+    "csv.writer(f).writerows(...) 接收二维列表并自动按逗号拼接各列，csv.reader(f) 逐行解析回字符串列表（注意数字 '1' 读回后仍是字符串）。",
+    "验证 rows[1] == ['A', '1'] 后调用 p.unlink(missing_ok=True) 清理临时文件，保持工作目录干净。"
   ],
   "modify": [
-    {
-      "change": "分隔符",
-      "how": "delimiter=';'。"
-    }
+    "如果要给国内 Excel 双击直接打开且不乱码，把写出编码改成 encoding='utf-8-sig'（带 BOM 头的 UTF-8）。",
+    "处理几百 MB 大文件时不要用 list(csv.reader(f)) 一次全载入内存，直接用 for row in csv.reader(f): 逐行流式处理。"
   ],
-  "limits": "Excel 方言差异。",
+  "limits": "标准库 csv 读回的所有单元格都是字符串，数值与日期需要手工转换；此外不同地区版 Excel 默认分隔符可能是分号而非逗号。",
   "refs": [
     "csv-doc"
   ],

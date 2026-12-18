@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "tools",
   "level": "basic",
-  "title": "Tool Use 天气工具",
-  "goal": "定义 get_weather tool。",
+  "title": "给 Claude 挂载天气查询工具，让模型按需发起工具调用",
+  "goal": "想让 Claude 具备查实时数据或操作外部系统的能力，就要用到工具调用（Tool Use）。本案例把 `get_weather` 函数的用途和参数格式声明给 Claude，观察它在需要查天气时返回一个结构化的 `tool_use` 指令块。",
   "result": {
-    "summary": "mock 返回 tool_use；真实或有或无。",
+    "summary": "在模拟模式下稳定返回 `tool_use` 工具调用块（含工具名与城市参数）；真实模型会根据问题决定调用工具或直接回答。",
     "sample": "tool_blocks"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "tools=",
-      "text": "input_schema 用 JSON Schema。"
+      "target": "tools 与 input_schema",
+      "text": "每个工具都需要写明 `name`（名字）、`description`（什么时候该用它）和 `input_schema`（JSON Schema 参数规范）。"
+    },
+    {
+      "target": "tool_use 内容块",
+      "text": "当模型决定调工具时，回复里的 `content` 会包含一个 `type='tool_use'` 的块，里面写好了它填好的参数字典 `input`。"
+    },
+    {
+      "target": "人工/程序接管执行",
+      "text": "模型本身不会直接联网执行你的函数，而是把参数交给你，由你的程序安全跑完后再把结果以 `tool_result` 传回。"
     }
   ],
   "modify": [
     {
-      "change": "多工具",
-      "how": "tools 列表追加"
+      "change": "给助手同时配备多个业务工具",
+      "how": "在 `tools` 列表里继续追加查订单、发邮件等工具定义，模型会自己挑最合适的一个。"
+    },
+    {
+      "change": "强制要求模型必须使用工具",
+      "how": "传入 `tool_choice={'type': 'any'}` 或指定某个工具名，防止模型偷懒直接口头回答。"
     }
   ],
-  "limits": "真实模型可能直接回答而不调用。",
+  "limits": "在未设置 `tool_choice` 时，真实模型如果觉得自己靠常识就能回答，可能会跳过工具直接回复文字。",
   "refs": [
     "anthropic-tools"
   ],

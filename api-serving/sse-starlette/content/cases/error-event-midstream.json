@@ -3,10 +3,10 @@
   "domain": "lifecycle",
   "group": "error",
   "level": "basic",
-  "title": "中途推送 error 事件",
-  "goal": "token → error → token。",
+  "title": "流式输出半路报错怎么办？推送专属 event: error 优雅通知前端",
+  "goal": "普通接口报错可以返回 HTTP 500，但 SSE 流一旦开始吐第一个字，HTTP 200 状态码就已经发出去了，再也没法改回 500！正确做法是在生成器里捕获异常，推送一条 `event='error'` 的结构化事件再结束流，让前端弹出友好提示而不是莫名断流。",
   "result": {
-    "summary": "可见 event: error。",
+    "summary": "在流式响应中依次推送 `token` → `event: error` → `token`，验证响应流完整包含 `event: error` 帧。",
     "sample": "event: error"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "event=error",
-      "text": "协议层错误事件，不等于 HTTP 500。"
+      "target": "为什么不能让生成器直接抛未捕获异常？",
+      "text": "HTTP 200 头已发出去，半路抛异常只会导致 TCP 连接被粗暴掐断；前端根本分不清是“用户自己断网了”还是“后端大模型额度用光了”。"
+    },
+    {
+      "target": "try ... except Exception: yield ServerSentEvent(event='error', data=...)",
+      "text": "把错误码和人话原因打包成 JSON 走 `event='error'` 推下去，前端监听到后既能展示「服务繁忙，请重试」，又能避免触发无意义的自动重连。"
+    },
+    {
+      "target": "可区分“可恢复告警”与“致命终止”",
+      "text": "像案例里那样推完 `error` 后仍可选择继续推降级内容，或者直接 `return` 干净收尾。"
     }
   ],
   "modify": [
     {
-      "change": "中断",
-      "how": "error 后 return 结束生成器"
+      "change": "用标准结构化 JSON 返回错误码和是否允许重试",
+      "how": "写 `yield ServerSentEvent(event='error', data=json.dumps({'code': 'RATE_LIMIT', 'message': '请求过快，请稍后再试', 'retryable': True}, ensure_ascii=False))`。"
+    },
+    {
+      "change": "遇到不可恢复错误时，推完 `error` 帧后立刻 `return` 结束流",
+      "how": "在 `except` 块里 `yield` 完错误事件紧跟 `return`，防止后续代码继续往坏掉的状态里写数据。"
     }
   ],
-  "limits": "客户端需自行解释 error。",
+  "limits": "SSE 协议本身没有规定 `event: error` 的载荷格式（而且浏览器 `EventSource` 原生的 `onerror` 回调也会在断网时触发），客户端必须自行约定并解析自定义的业务 `error` 事件。",
   "refs": [
     "sse-starlette"
   ],

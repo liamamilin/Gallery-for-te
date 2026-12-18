@@ -3,10 +3,10 @@
   "domain": "futures-api",
   "group": "errors",
   "level": "basic",
-  "title": "Future 异常在 result() 重新抛出",
-  "goal": "工作函数抛 RuntimeError，主线程 result() 捕获；exception() 非空。",
+  "title": "让工作线程里的异常在调用 result() 时原样抛出",
+  "goal": "理解 Future 对子任务异常的封装机制：子线程报错不会立刻炸掉主线程，而是在主线程取 result() 时重新抛出。",
   "result": {
-    "summary": "捕获 tool crashed。",
+    "summary": "子任务抛出 RuntimeError 后，主线程在调用 future.result() 时准确捕获到了同一异常。",
     "sample": "捕获: tool crashed\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/future_exception_propagate.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Future.exception",
-      "text": "返回异常实例；未完成则阻塞（可 timeout）。"
-    }
+    "如果工作线程里抛出异常，concurrent.futures 会先把它安静地接住并保存在对应的 Future 对象里，不会让整个程序瞬间崩溃。",
+    "直到主线程调用 future.result() 取结果时，这个异常才会被原样重新抛出，方便你用标准的 try/except 做精细兜底或重试。",
+    "如果不想触发异常抛出、只想先检查有没有出错，也可以改调 future.exception() 直接拿到异常对象（没出错则返回 None）。"
   ],
   "modify": [
-    {
-      "change": "批量容错",
-      "how": "as_completed 中 try/except 每个 result()。"
-    }
+    "在批量任务循环里给每条 future.result() 单独包一层 try/except，就能做到“单条失败记日志，其余 99 条继续成功”。",
+    "捕获异常后记录输入 ID 和报错信息到失败清单，跑完后统一重试失败项。"
   ],
-  "limits": "不要忽略 Future 异常，否则可能在解释器关机时才显现。",
+  "limits": "如果你提交了一个任务却从未调用过它的 result() 或 exception()，里面的报错会被彻底静默吞掉，排障时极易漏看。",
   "refs": [
     "py-cf"
   ],

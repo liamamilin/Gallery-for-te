@@ -3,10 +3,10 @@
   "domain": "sync",
   "group": "event",
   "level": "basic",
-  "title": "Event：等待就绪信号后再开工",
-  "goal": "工作线程 wait Event；主线程 set 后工作继续。",
+  "title": "用 Event 实现“等主线程发就绪信号，工作线程再开工”",
+  "goal": "创建一个初始未触发的 threading.Event()，让工作线程在 ready.wait() 处等待，主线程初始化完成后调用 ready.set() 一键放行。",
   "result": {
-    "summary": "工作在 set 之后执行。",
+    "summary": "工作线程严格在主线程发出 ready.set() 信号之后才执行后续任务，先后顺序完全可控。",
     "sample": "order=['set', 'work']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/event_wait_set.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Event",
-      "text": "wait() 阻塞直到 set()；clear() 可再次等待。"
-    }
+    "Event 就像一盏只有红绿两种状态的信号灯：默认是红灯（未设置），任何调 ready.wait() 的线程都会原地暂停；主线程调 ready.set() 变绿灯后，所有等待线程立刻放行。",
+    "相比用 time.sleep() 瞎猜“初始化大概要等几秒”，用 Event 既不会多等浪费时间，也不会等太短撞上未就绪状态。",
+    "给 ready.wait(timeout=2) 加上超时参数是好习惯，避免主线程万一异常没发信号导致子线程永久挂起。"
   ],
   "modify": [
-    {
-      "change": "多等待者",
-      "how": "多个线程 wait 同一 Event，一次 set 全部唤醒。"
-    }
+    "把 Event 用来做“优雅停机开关（stop_event）”：后台轮询线程写成 while not stop_event.is_set(): stop_event.wait(5.0)，停机时调 stop_event.set() 即可毫秒级唤醒并安全退出。",
+    "如果需要重复发多次信号，放行后再调用 ready.clear() 把灯重新切回红灯。"
   ],
-  "limits": "set 前的竞态需结合初始状态设计。",
+  "limits": "Event 是无参数的纯布尔开关，不能顺带传递消息内容；如果既要唤醒又要传数据，应使用 queue.Queue。",
   "refs": [
     "py-th"
   ],

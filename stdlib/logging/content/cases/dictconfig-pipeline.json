@@ -3,10 +3,10 @@
   "domain": "dictconfig",
   "group": "dict",
   "level": "standard",
-  "title": "dictConfig：console + 文件双输出",
-  "goal": "用字典配置 agent.dict 同时写 stdout 与 fixtures 文件。",
+  "title": "用 dictConfig 一次性搭好“控制台 + 文件”双路日志流水线",
+  "goal": "用一份清晰的字典集中声明 formatter、控制台 Handler、文件 Handler 和 logger 级别，一次调用完成全部装配。",
   "result": {
-    "summary": "文件含 configured。",
+    "summary": "dictConfig 生效后，同一条日志同时输出到控制台和本地日志文件，且两路格式互不干扰。",
     "sample": "INFO configured\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/dictconfig_pipeline.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "dictConfig",
-      "text": "声明式配置；version 必须为 1。"
-    }
+    "logging.config.dictConfig(cfg) 把日志系统拆成 formatters（长什么样）、handlers（发到哪儿）、loggers（谁负责记录）三层，配置结构清晰易读。",
+    "通过把同一个 logger 绑定到 console 和 file 两个 handler，你可以做到“屏幕只看简短摘要、文件保存完整详情”。",
+    "配置本身是纯 Python 字典，随时可以存成 JSON 或 YAML 文件外置管理，改日志级别不用改业务代码。"
   ],
   "modify": [
-    {
-      "change": "加 JSON formatter",
-      "how": "() 指定自定义 Formatter 路径。"
-    }
+    "把配置文件的 disable_existing_loggers 设为 False，避免导入配置后意外把第三方库（如 uvicorn、sqlalchemy）的日志全关掉。",
+    "给 console handler 设 level='INFO'、给 file handler 设 level='DEBUG'，实现终端清爽、文件事无巨细。"
   ],
-  "limits": "disable_existing_loggers 行为要谨慎，以免静默第三方库。",
+  "limits": "dictConfig 字典里的键名和 version: 1 必须严格遵循标准 schema，拼错一个键名就会在启动时直接抛出 ValueError。",
   "refs": [
     "py-logging-config"
   ],

@@ -3,10 +3,10 @@
   "domain": "client-collection",
   "group": "memory",
   "level": "basic",
-  "title": "用 :memory: 创建客户端并建空集合",
-  "goal": "QdrantClient(':memory:') + create_collection",
+  "title": "用 QdrantClient(':memory:') 零安装启动本地内存向量库并建第一个集合",
+  "goal": "很多人想试 Qdrant 却卡在“还要装 Docker 起服务”。其实 `qdrant-client` 内置了完整的本地 Python 引擎：只要传 `':memory:'`（或本地文件夹路径），不用起任何服务器就能跑通全套 API，写测试和做原型极其顺手。",
   "result": {
-    "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+    "summary": "成功初始化内存客户端，建好 4 维余弦距离集合 `demo_memory`，并打印集合点数和状态。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "QdrantClient",
-      "text": "QdrantClient(':memory:') + create_collection"
+      "target": "QdrantClient(':memory:') 零服务秒启动",
+      "text": "和 SQLite 的 `:memory:` 一样，完全在当前进程内存里运行，不占端口、不留垃圾文件，跑完测试自动清空。"
+    },
+    {
+      "target": "vectors_config=m.VectorParams(size=4, distance=m.Distance.COSINE)",
+      "text": "建集合时必须明确告诉 Qdrant 两个硬指标：每条向量有几个浮点数（`size`，必须和你的嵌入模型输出维度严格一致）以及用什么距离算法算相似度。"
+    },
+    {
+      "target": "本地开发无缝切换生产集群",
+      "text": "开发测试用 `QdrantClient(':memory:')`，上线时只要把这一行改成 `QdrantClient(url='http://你的服务器:6333', api_key=...)`，后面所有业务代码完全不用动。"
     }
   ],
   "modify": [
     {
-      "change": "改连远程",
-      "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+      "change": "把数据持久保存到本地硬盘文件夹（依然无需 Docker）",
+      "how": "只需把 `QdrantClient(':memory:')` 改成 `QdrantClient(path='./qdrant_local_db')`。"
+    },
+    {
+      "change": "对接常见 384 维或 1536 维真实文本嵌入模型",
+      "how": "把 `size=4` 改成实际模型维度（如 `384`、`768` 或 `1536`）。"
     }
   ],
-  "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+  "limits": "本地 `:memory:` 和 `path=` 模式适合开发、单机脚本和中小规模数据集；高并发多进程读写、分布式分片或千万级向量请部署官方 Qdrant 服务容器。",
   "refs": [
     "qdrant-python"
   ],

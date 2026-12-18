@@ -3,10 +3,10 @@
   "domain": "filter-payload",
   "group": "filter",
   "level": "basic",
-  "title": "搜索时按 lang=zh 过滤 payload",
-  "goal": "Filter + FieldCondition",
+  "title": "向量搜索时叠加 Payload 条件过滤（只搜 lang='zh' 的中文向量）",
+  "goal": "在 Qdrant 里，每条向量附带的业务属性字典叫 **Payload**（类似标签或元数据）。本案例演示如何在做相似度搜索时传一个 `Filter`，强制只返回 `lang == 'zh'` 的中文记录，哪怕英文记录的向量距离更近也会被直接筛掉。",
   "result": {
-    "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+    "summary": "虽然英文记录（id=2）的向量离查询更近，但加上 `lang='zh'` 过滤条件后，精准只返回中文记录（id=1 和 id=3）。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "Filter",
-      "text": "Filter + FieldCondition"
+      "target": "m.Filter(must=[m.FieldCondition(key='lang', match=m.MatchValue(value='zh'))])",
+      "text": "`must` 相当于 SQL 里的 `AND`（必须全部满足）；还可以用 `should` 表示 `OR`（满足其一即可）、`must_not` 表示排除。"
+    },
+    {
+      "target": "先过滤还是边过滤边搜？Qdrant 自动优化",
+      "text": "相比某些数据库“先拿 Top-10 再事后过滤导致结果不够数”，Qdrant 在底层图索引遍历时直接融合过滤条件，既准又快、不会漏掉真正满足条件的匹配。"
+    },
+    {
+      "target": "天然支持嵌套 JSON payload",
+      "text": "Qdrant 的 payload 支持深层嵌套字典和数组（如 `{'tags': ['vip', '2026']}`），比只支持扁平字段的向量库更灵活。"
     }
   ],
   "modify": [
     {
-      "change": "改连远程",
-      "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+      "change": "按数值范围过滤（例如价格在 100 到 500 之间）",
+      "how": "把 `match=...` 换成 `range=m.Range(gte=100, lte=500)`。"
+    },
+    {
+      "change": "在远程生产服务上给高频过滤字段建索引提速",
+      "how": "调用 `client.create_payload_index('docs', field_name='lang', field_schema='keyword')`。"
     }
   ],
-  "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+  "limits": "在纯内存模式 `:memory:` 下直接暴力扫描过滤很快；部署到生产 Qdrant 服务器存上百万条向量时，务必给高频过滤的 payload 字段建 `payload_index` 否则查询会变慢。",
   "refs": [
     "qdrant-filter"
   ],

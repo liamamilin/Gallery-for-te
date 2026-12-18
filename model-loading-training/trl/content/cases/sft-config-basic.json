@@ -3,10 +3,10 @@
   "domain": "sft",
   "group": "config",
   "level": "basic",
-  "title": "SFTConfig：构造监督微调配置对象",
-  "goal": "创建 SFTConfig 并读取关键字段（输出目录、batch）。",
+  "title": "用 SFTConfig 构造监督微调（SFT）核心配置",
+  "goal": "实例化 TRL 的 SFTConfig，设定输出目录、单卡批大小、最大步数、禁用外部日志上报并强制 CPU 模式，验证关键配置项生效。",
   "result": {
-    "summary": "配置字段可读。",
+    "summary": "成功构造 SFTConfig 并读出 per_device_train_batch_size=2，配置对象可直接交给 SFTTrainer。",
     "sample": "batch_size=2\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/sft_config_basic.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "SFTConfig",
-      "text": "TRL 对 TrainingArguments 的 SFT 扩展。"
-    }
+    "SFTConfig 继承自 Transformers 的 TrainingArguments，把训练超参数（输出路径、批大小、max_steps）和 SFT 专属选项统一收口在一个对象里。",
+    "示例里特意传了 report_to=[] 和 use_cpu=True：前者关闭 WandB/TensorBoard 自动上报以免离线报错，后者确保在无显卡机器上也能稳定跑最小验证。",
+    "脚本顶部带了 _ensure_lzma_shim() 兼容垫片，确保在缺少 _lzma 编译模块的 Python 环境中依然能顺利导入 trl 和 datasets。"
   ],
   "modify": [
-    {
-      "change": "改 epoch",
-      "how": "num_train_epochs=1。"
-    }
+    "正式微调时补充 learning_rate=2e-4、max_length=1024、packing=True（把多条短样本拼满上下文窗口以大幅提速）和 logging_steps=10。",
+    "在 GPU 机器上移除 use_cpu=True，改成 bf16=True 并配合 gradient_accumulation_steps 放大有效批量。"
   ],
-  "limits": "字段名随 TRL 大版本可能调整。",
+  "limits": "TRL 大版本迭代较快，部分专属字段名（如 max_seq_length vs max_length）在不同版本间可能微调，升级库版本时建议对照当前版本文档核对参数名。",
   "refs": [
     "trl"
   ],

@@ -1,69 +1,69 @@
 {
   "generated": true,
   "title": "email Gallery",
-  "description": "",
+  "description": "email：标准库构造与解析邮件及附件。",
   "taxonomy": [
     {
       "id": "msg",
-      "name": "消息",
-      "description": "EmailMessage。",
+      "name": "组装纯文本邮件、HTML 富文本邮件与二进制附件",
+      "description": "使用现代标准库 EmailMessage 轻松构造纯文本信件、带 HTML 排版的多版本邮件以及附带文件的完整邮件。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "text",
-          "文本"
+          "纯文本邮件与字节体积"
         ],
         [
           "html",
-          "HTML"
+          "纯文本 + HTML 双版本正文"
         ],
         [
           "attach",
-          "附件"
+          "添加二进制文件附件"
         ]
       ]
     },
     {
       "id": "header",
-      "name": "头字段",
-      "description": "编码与策略。",
+      "name": "正确编码中文主题与按 SMTP 标准协议序列化",
+      "description": "让中文标题不再在收件箱里变乱码，并用 policy.SMTP 严格生成符合 RFC 标准的 CRLF 换行字节流。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "encode",
-          "编码"
+          "中文 Subject 自动 UTF-8 编码"
         ],
         [
           "policy",
-          "策略"
+          "SMTP 协议策略序列化"
         ]
       ]
     },
     {
       "id": "parse",
-      "name": "解析",
-      "description": "从字节解析。",
+      "name": "把原始 .eml 邮件字节流解析回结构化对象",
+      "description": "使用 message_from_bytes 配合 policy.default 读取原始邮件，自动解码主题与正文文本。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "bytes",
-          "字节"
+          "从字节流解析邮件对象"
         ]
       ]
     },
     {
       "id": "mime",
-      "name": "MIME",
-      "description": "MIMEMultipart。",
+      "name": "了解传统 MIMEMultipart 组合写法（兼容旧代码）",
+      "description": "认识老项目中常见的 MIMEMultipart('mixed') + MIMEText 构造方式，看懂并维护存量邮件代码。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "multi",
-          "混合"
+          "传统 MIMEMultipart 组装"
         ]
       ]
     }
@@ -84,10 +84,10 @@
       "domain": "msg",
       "group": "text",
       "level": "basic",
-      "title": "as_bytes 长度",
-      "goal": "序列化后长度>0。",
+      "title": "用 as_bytes() 序列化邮件并提前检查整封邮件的字节体积",
+      "goal": "将构造好的 EmailMessage 转为最终发送的原始字节流，并计算字节长度，用于在发信前拦截超大附件。",
       "result": {
-        "summary": "n>0。",
+        "summary": "成功将邮件序列化为合法字节流并测得准确字节长度。",
         "sample": "n=..."
       },
       "setup": {
@@ -102,18 +102,15 @@
       "run": "python examples/as_bytes_size.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "as_bytes",
-          "text": "发送前字节。"
-        }
+        "大多数邮件服务器（如 Gmail、企业邮箱）都对单封邮件总大小有限制（常见 10～25 MB），而且附件经 Base64 编码后体积还会凭空膨胀约 33%。",
+        "调用 msg.as_bytes() 拿到真正要通过 SMTP 发出去的完整字节流，再用 len() 测体积，就能在发信前提前告警或改发云盘下载链接。",
+        "as_bytes() 产出的内容同时也是标准的 .eml 文件格式，直接写成 demo.eml 双击就能在系统邮件客户端里预览效果。"
       ],
       "modify": [
-        {
-          "change": "cte",
-          "how": "content transfer"
-        }
+        "把 msg.as_bytes() 写进本地 .eml 文件做发信前人工预览，不用每次调试模板都真的给测试邮箱发几十封垃圾邮件。",
+        "在发信网关里加一道体积检查：if len(raw) > 20 * 1024 * 1024: raise ValueError('邮件超过 20MB 上限')。"
       ],
-      "limits": "编码影响大小。",
+      "limits": "EmailMessage 只负责构造和解析邮件内容本身，真正把邮件发到对方收件箱还需要配合标准库 smtplib（如 SMTP_SSL）或第三方邮件 API。",
       "refs": [
         "py-email"
       ],
@@ -135,10 +132,10 @@
       "domain": "header",
       "group": "policy",
       "level": "basic",
-      "title": "policy.SMTP 序列化",
-      "goal": "用 SMTP 策略 as_bytes。",
+      "title": "用 policy.SMTP 按严格网络协议规范（\\r\\n 换行）序列化邮件",
+      "goal": "实例化 EmailMessage(policy=policy.SMTP)，确保生成的邮件头和正文行尾严格使用 SMTP 协议要求的 CRLF（\\r\\n）与合规折行。",
       "result": {
-        "summary": "\\r\\n 行尾。",
+        "summary": "成功使用 policy.SMTP 构造并序列化邮件，行尾格式与头字段完全符合 RFC SMTP 规范。",
         "sample": "policy"
       },
       "setup": {
@@ -153,18 +150,15 @@
       "run": "python examples/email_policy_smtp.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "email.policy.SMTP",
-          "text": "适合发送。"
-        }
+        "Python 的 email 模块默认使用 policy.default（行尾是 \\n），本地读写方便，但真正的 SMTP 邮件传输协议规定每行必须以 \\r\\n（CRLF）结尾。",
+        "指定 policy=policy.SMTP 后，as_bytes() 会严格生成 \\r\\n 换行并按 RFC 限制单行长度自动折行，确保极度挑剔的老旧邮件网关也能稳稳接收。",
+        "如果在支持 UTF-8 邮件地址的现代服务器间通信，还可以选用 policy.SMTPUTF8。"
       ],
       "modify": [
-        {
-          "change": "HTTP",
-          "how": "policy.HTTP"
-        }
+        "通过 smtplib.SMTP_SSL(...).send_message(msg) 发送时，smtplib 内部会自动帮你做好 SMTP 行尾转换，直接传默认 policy.default 的 EmailMessage 也没问题。",
+        "在做邮件签名（DKIM）计算哈希前，务必统一固定为 policy.SMTP 序列化，避免因为换行符差异导致验签失败。"
       ],
-      "limits": "策略影响折行。",
+      "limits": "policy.SMTP 会按 78 字符行宽自动折行编码，肉眼直接打印原始字节时可能看到折行和 =?utf-8? 编码块，这是完全正常的协议格式。",
       "refs": [
         "py-email"
       ],
@@ -186,10 +180,10 @@
       "domain": "msg",
       "group": "attach",
       "level": "intermediate",
-      "title": "添加字节附件",
-      "goal": "add_attachment。",
+      "title": "用 add_attachment() 给邮件轻松挂上任意二进制附件",
+      "goal": "调用 msg.add_attachment(data, maintype=..., subtype=..., filename=...)，把字节数据以指定文件名作为附件装进邮件。",
       "result": {
-        "summary": "有附件部件。",
+        "summary": "成功为邮件添加带文件名的二进制附件，结构自动升级为 multipart/mixed。",
         "sample": "filename=note.txt"
       },
       "setup": {
@@ -204,18 +198,15 @@
       "run": "python examples/emailmessage_attachment.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "add_attachment",
-          "text": "maintype/subtype。"
-        }
+        "以前用老式 MIMEBase 加附件要手动 Base64 编码、手动填 Content-Disposition 头，非常繁琐；现代 EmailMessage 只需一行 msg.add_attachment()。",
+        "它会自动把原本的纯文本邮件升级成 multipart/mixed 容器，自动完成 Base64 编码并正确处理包含中文的附件文件名。",
+        "对于常见文件，可以配合标准库 mimetypes.guess_type(path) 自动推断 maintype 和 subtype（猜不到就统一用 application/octet-stream）。"
       ],
       "modify": [
-        {
-          "change": "图片",
-          "how": "image/png"
-        }
+        "发送本地 PDF 报表时写成：msg.add_attachment(Path('report.pdf').read_bytes(), maintype='application', subtype='pdf', filename='月度报告.pdf')。",
+        "反复调用 add_attachment() 即可在一封邮件里同时挂载多份表格和图片附件。"
       ],
-      "limits": "大附件需注意大小。",
+      "limits": "附件数据会完整驻留在邮件对象内存里并按 Base64 编码膨胀约 1/3，超过 20 MB 的大文件不适合塞进邮件附件，应改发网盘或对象存储临时链接。",
       "refs": [
         "py-email"
       ],
@@ -237,10 +228,10 @@
       "domain": "msg",
       "group": "html",
       "level": "basic",
-      "title": "HTML 与 plain 替代",
-      "goal": "add_alternative HTML。",
+      "title": "用 add_alternative() 同时提供纯文本和 HTML 双版本正文",
+      "goal": "先用 set_content() 写纯文本兜底版本，再调用 add_alternative(..., subtype='html') 附上精美 HTML 版本，兼顾所有收件客户端。",
       "result": {
-        "summary": "multipart/alternative。",
+        "summary": "成功构造 multipart/alternative 双版本邮件，现代客户端渲染 HTML、老客户端自动回退纯文本。",
         "sample": "text/html"
       },
       "setup": {
@@ -255,18 +246,15 @@
       "run": "python examples/emailmessage_html_alt.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "add_alternative",
-          "text": "多部件。"
-        }
+        "直接只发 HTML 邮件不仅在手表、纯文本终端或无障碍读屏器上体验差，还更容易被反垃圾邮件过滤器扣分。",
+        "标准做法是先 set_content('纯文本正文')，再紧跟 msg.add_alternative('<b>HTML 正文</b>', subtype='html')，邮件会自动包装成 multipart/alternative。",
+        "收件客户端会优先展示排在后面的富文本 HTML 版本，不支持时无缝回退到纯文本版本，既美观又高送达率。"
       ],
       "modify": [
-        {
-          "change": "纯 HTML",
-          "how": "subtype"
-        }
+        "如果想在 HTML 正文里内嵌图片（而不是作为底部附件），给 html 部分调用 add_related(img_bytes, maintype='image', subtype='png', cid=make_msgid()) 并在 <img src='cid:...'> 引用。",
+        "用 Jinja2 模板渲染好 HTML 邮件正文，再用 BeautifulSoup 抽出纯文本作为 set_content() 的兜底版本，一份模板同步产出两版。"
       ],
-      "limits": "客户端选择部件。",
+      "limits": "各大邮件客户端（尤其是 Outlook 和 Gmail）对现代 CSS（如 Flexbox、Grid、外部样式表）支持极差，HTML 邮件排版应坚持使用内联 style 和简单表格布局。",
       "refs": [
         "py-email"
       ],
@@ -288,10 +276,10 @@
       "domain": "msg",
       "group": "text",
       "level": "basic",
-      "title": "EmailMessage 纯文本",
-      "goal": "构造 From/To/Subject/正文。",
+      "title": "用现代 EmailMessage 几行代码写一封标准纯文本邮件",
+      "goal": "创建 EmailMessage()，像操作字典一样填好 From、To、Subject 头并用 set_content() 写入正文。",
       "result": {
-        "summary": "as_string 含正文。",
+        "summary": "成功构造包含标准发件人、收件人、主题和正文的纯文本邮件对象。",
         "sample": "Hello"
       },
       "setup": {
@@ -306,18 +294,15 @@
       "run": "python examples/emailmessage_text.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "EmailMessage",
-          "text": "现代 API。"
-        }
+        "从 Python 3.6 起，email.message.EmailMessage 就是官方推荐的首选现代接口，彻底取代了繁琐的老式 MIMEText。",
+        "邮件头（From、To、Cc、Subject）直接用 msg['Subject'] = '...' 赋值即可，邮件正文调用 msg.set_content('...')，自动处理 UTF-8 编码。",
+        "发件人和收件人既可以写裸邮箱 'a@example.com'，也可以用 email.utils.formataddr(('张三', 'a@example.com')) 带上中文显示名。"
       ],
       "modify": [
-        {
-          "change": "Cc",
-          "how": "加抄送"
-        }
+        "同时抄送多人时，用逗号把多个地址拼起来赋给 msg['To'] = 'a@example.com, b@example.com' 和 msg['Cc'] = 'c@example.com'。",
+        "给系统告警邮件加上 msg['Message-ID'] = email.utils.make_msgid() 和 msg['Date'] = email.utils.formatdate(localtime=True)，避免被企业邮件网关拒收。"
       ],
-      "limits": "未发送。",
+      "limits": "EmailMessage 里同一个头字段（如 Subject）不要重复赋值两次——msg['Subject'] = ... 会追加第二个同名头而不是覆盖，修改前需先 del msg['Subject']。",
       "refs": [
         "py-email"
       ],
@@ -339,10 +324,10 @@
       "domain": "header",
       "group": "encode",
       "level": "basic",
-      "title": "中文 Subject 编码",
-      "goal": "Subject 含中文，as_bytes 可生成。",
+      "title": "验证 EmailMessage 自动对中文 Subject 做合规 UTF-8 编码",
+      "goal": "给邮件赋中文主题“主题测试”和中文正文，观察 as_bytes() 自动将其按 RFC 2047 编码为兼容全球邮件服务器的 ASCII 安全格式。",
       "result": {
-        "summary": "可序列化。",
+        "summary": "中文主题在序列化字节流中被自动安全编码，避免了收件箱标题乱码问题。",
         "sample": "主题"
       },
       "setup": {
@@ -357,18 +342,15 @@
       "run": "python examples/header_utf8_encode.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "政策 utf8",
-          "text": "Header 自动编码。"
-        }
+        "古老的互联网邮件协议规定邮件头只能传输纯英文 ASCII 字符；如果直接把裸 UTF-8 中文塞进 Subject 头，很多老邮件服务器会直接变成一串问号或乱码。",
+        "现代 EmailMessage 会自动把中文主题转成 RFC 2047 格式（形如 =?utf-8?b?...?=），收件客户端收到后会自动无损还原出清晰中文。",
+        "你完全不需要再像十年前的教程那样手动调用 Header(..., 'utf-8').encode() 了。"
       ],
       "modify": [
-        {
-          "change": "From 显示名",
-          "how": "张三 <a@x.com>"
-        }
+        "发件人显示名含中文时，用 Address('产品日报助手', 'bot', 'example.com')（来自 email.headerregistry）赋值，同样会自动合规编码。",
+        "把序列化后的字节喂给 message_from_bytes(..., policy=policy.default) 读回 msg['Subject']，就能立刻得到自动解码好的中文原字符串。"
       ],
-      "limits": "老客户端兼容。",
+      "limits": "如果用的是老旧的 MIMEText/MIMEMultipart 搭配旧版 policy.compat32，解析回来的中文头不会自动解码，仍需配合 decode_header() 处理。",
       "refs": [
         "py-email"
       ],
@@ -390,10 +372,10 @@
       "domain": "parse",
       "group": "bytes",
       "level": "basic",
-      "title": "message_from_bytes 解析",
-      "goal": "往返序列化再解析 Subject。",
+      "title": "用 message_from_bytes + policy.default 解析原始 .eml 邮件字节",
+      "goal": "将原始邮件字节流交给 email.message_from_bytes(raw, policy=policy.default)，一键还原为可读取主题、正文和附件的 EmailMessage。",
       "result": {
-        "summary": "Subject 还原。",
+        "summary": "成功从原始字节流解析出邮件对象，准确读回 Subject 与纯文本正文。",
         "sample": "Hi"
       },
       "setup": {
@@ -408,18 +390,15 @@
       "run": "python examples/message_from_bytes.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "message_from_bytes",
-          "text": "解析器。"
-        }
+        "从 IMAP 收件箱拉下来的原始邮件或硬盘上的 .eml 归档文件都是原始字节流；调用 message_from_bytes(raw, policy=policy.default) 就能立刻还原成现代 EmailMessage 对象。",
+        "**务必加上 policy=policy.default**！不加的话默认沿用古老的 compat32 策略，既没有方便的 msg.get_body() 方法，中文标题也不会自动解码。",
+        "拿到解析对象后，用 msg['Subject']、msg['From'] 拿邮件头，用 msg.get_body(preferencelist=('plain', 'html')).get_content() 一行提取干净正文。"
       ],
       "modify": [
-        {
-          "change": "file",
-          "how": "message_from_binary_file"
-        }
+        "遍历邮件里的全部附件时写：for part in msg.iter_attachments(): filename = part.get_filename(); data = part.get_payload(decode=True)。",
+        "如果源文件是硬盘上的 .eml 路径，可以直接用 with open('mail.eml', 'rb') as f: msg = email.message_from_binary_file(f, policy=policy.default)。"
       ],
-      "limits": "损坏输入抛错。",
+      "limits": "部分垃圾邮件或奇葩客户端发出的损坏邮件可能声明了错误的字符集（如标成 gb2312 实为 gbk/utf-8），解码正文时可做好 errors='replace' 容错。",
       "refs": [
         "py-email"
       ],
@@ -441,10 +420,10 @@
       "domain": "mime",
       "group": "multi",
       "level": "intermediate",
-      "title": "MIMEMultipart mixed",
-      "goal": "经典 MIMEText+MIMEBase 结构。",
+      "title": "认识传统 MIMEMultipart('mixed') + MIMEText 的组合写法",
+      "goal": "使用老式 MIME 类构造 multipart/mixed 复合邮件并挂载 MIMEText 正文，便于阅读和维护存量项目中的历史发信代码。",
       "result": {
-        "summary": "multipart/mixed。",
+        "summary": "成功组装包含 MIMEText 子部件的 MIMEMultipart 复合邮件。",
         "sample": "mixed"
       },
       "setup": {
@@ -459,18 +438,15 @@
       "run": "python examples/mime_multipart_mixed.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "MIMEMultipart",
-          "text": "旧式 API 仍常见。"
-        }
+        "在无数老教程和历史代码库里，你都会见到 MIMEMultipart('mixed') 配 msg.attach(MIMEText(..., 'plain', 'utf-8')) 的写法。",
+        "它的底层概念依然清晰：'mixed' 容器用来装“正文 + 附件”，'alternative' 容器用来装“纯文本 + HTML 备选版本”，每个子部件通过 .attach() 挂上去。",
+        "虽然新项目强烈推荐直接用更简洁的 EmailMessage，但看懂这套传统 MIME 拼装能帮你轻松接手和排查旧系统的邮件 Bug。"
       ],
       "modify": [
-        {
-          "change": "related",
-          "how": "multipart/related"
-        }
+        "如果在维护老项目时顺手升级，把 MIMEMultipart + MIMEText 替换为 EmailMessage + set_content + add_attachment，代码量通常会减少一半且更不容易中文乱码。",
+        "老式代码里如果 Subject 含中文，记得用 from email.header import Header 包装为 Header('中文主题', 'utf-8')。"
       ],
-      "limits": "优先 EmailMessage。",
+      "limits": "MIMEMultipart 属于传统 compat32 接口族，容易在中文附件名编码、HTML 换行和头字段折行上踩坑，新写代码应优先采用 EmailMessage。",
       "refs": [
         "py-email"
       ],

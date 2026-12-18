@@ -3,10 +3,10 @@
   "domain": "create-slides",
   "group": "layout",
   "level": "basic",
-  "title": "按空白版式追加一张幻灯片",
-  "goal": "按名称找 Blank 版式并 add_slide。",
+  "title": "按版式名称精准挑选空白母版，避免硬编码下标翻车",
+  "goal": "遍历母版 slide_layouts 找名字含 Blank 的空白版式（找不到再兜底），追加一张干净无占位框的新幻灯片。",
   "result": {
-    "summary": "slides 数 +1。",
+    "summary": "成功按名称匹配空白版式并追加幻灯片，保存的 .pptx 含 1 张空白页。",
     "sample": "slides=2 layout=Blank\nPASS"
   },
   "setup": {
@@ -24,22 +24,15 @@
   "run": "python examples/add_blank_slide.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "slide_layouts",
-      "text": "主题版式列表。"
-    },
-    {
-      "target": "add_slide",
-      "text": "按版式追加一页。"
-    }
+    "很多教程直接写 prs.slide_layouts[6] 当空白页，但换了公司定制模板后下标 6 可能是两栏对比页，会导致页面凭空多出一堆乱七八糟的占位符。",
+    "示例封装了按 layout.name 匹配 'blank' 的辅助函数，既兼容默认母版也能平滑适配企业自定义模板。",
+    "拿到空白页后，你就可以完全自由地按英寸坐标排版卡片、图表和图片，不受默认模板框限制。"
   ],
   "modify": [
-    {
-      "change": "用标题版式",
-      "how": "按 name 含 Title 选择。"
-    }
+    "在企业模板项目里先写个小脚本打印 [f'{i}: {l.name}' for i, l in enumerate(prs.slide_layouts)]，把母版名做成常量字典复用。",
+    "同时设置 prs.slide_width = Inches(13.333) 和 prs.slide_height = Inches(7.5)，把默认老式 4:3 切换成现代宽屏 16:9。"
   ],
-  "limits": "版式索引随主题变化。",
+  "limits": "部分中文版 PowerPoint 模板里的空白版式名称是中文“空白”而不是英文“Blank”，匹配时建议同时检查 'blank' 与 '空白'。",
   "refs": [
     "pptx-docs",
     "pptx-api"

@@ -3,10 +3,10 @@
   "domain": "create-read",
   "group": "create",
   "level": "basic",
-  "title": "从零创建含标题与两段正文的 docx",
-  "goal": "用 Document() 新建文件，add_heading / add_paragraph 后 save，再打开核对段落文本。",
+  "title": "从零新建一份带标题和正文的 Word 文档并保存",
+  "goal": "想用脚本批量生成合同、周报或说明文档，但不想手动打开 Word 敲字？用 `Document()` 建一个空白文档对象，调 `add_heading` 和 `add_paragraph` 往里塞内容再 `save()`，几行代码就能生成标准 `.docx` 文件。",
   "result": {
-    "summary": "写出 fixtures/created_simple.docx，重开后首段为标题且至少 3 段非空。",
+    "summary": "成功生成 `fixtures/created_simple.docx`（大于 1 KB），重新打开校验首段为标题且至少包含 3 段非空文本。",
     "sample": "wrote .../created_simple.docx\nparagraphs=3\nPASS"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "Document()",
-      "text": "创建空白 Word 文档对象；尚未落盘。"
+      "target": "doc = Document() 新建内存文档对象",
+      "text": "不传路径调用 `Document()` 时，库会自动加载内置的空白 Word 模板，后续所有标题、段落、表格都先加到内存里，直到调用 `save()` 才真正落盘。"
     },
     {
-      "target": "add_heading / add_paragraph",
-      "text": "向文档追加段落；heading 会套用 Heading N 样式。"
+      "target": "add_heading(..., level=1) 与 add_paragraph(...)",
+      "text": "`add_heading` 会添加带层级样式的标题段落（level=1 是一级大标题），`add_paragraph` 则追加普通正文段落，每次调用都会自动换行起新段。"
     },
     {
-      "target": "save",
-      "text": "把 OOXML 包写到指定路径。"
+      "target": "重新打开校验（Round-trip 验证）",
+      "text": "保存后用 `Document(str(OUT))` 再读一遍并过滤空段，既确认文件没损坏，也确认写进去的中文内容能原样读回。"
     }
   ],
   "modify": [
     {
-      "change": "改成英文标题",
-      "how": "改 add_heading 字符串后重跑。"
+      "change": "基于公司现有 Word 模板（带页眉 Logo 和固定字体）生成新文档",
+      "how": "把 `Document()` 改成 `Document('company_template.docx')`，追加内容后另存为新文件名，就能直接沿用模板的样式和版式。"
+    },
+    {
+      "change": "往文档里插入一张本地图片",
+      "how": "引入 `from docx.shared import Inches`，调用 `doc.add_picture('chart.png', width=Inches(5.5))` 即可把图表按指定宽度插进正文。"
     }
   ],
-  "limits": "不覆盖页眉页脚与复杂节属性。",
+  "limits": "本案例只演示最基础的正文与标题写入，未涉及页眉页脚、分栏或复杂页面边距设置；且 `python-docx` 只支持 `.docx` 格式，无法直接读写老式的 `.doc` 二进制文件。",
   "refs": [
     "python-docx-docs",
     "python-docx-api"

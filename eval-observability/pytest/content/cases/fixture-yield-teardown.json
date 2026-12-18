@@ -3,10 +3,10 @@
   "domain": "fixtures",
   "group": "teardown",
   "level": "basic",
-  "title": "yield fixture：测试后关闭会话",
-  "goal": "用 yield 把 fixture 分成 setup / teardown：测试用完后 close Session。",
+  "title": "用 yield 写“有借有还”的测试夹具：哪怕测试失败也自动关闭清理",
+  "goal": "测试里打开了数据库会话、临时服务器或网络连接，如果只管开不管关，跑久了会占满端口或锁死文件。本案例用 `yield` 把一个 fixture 拆成上下两半：上半段负责准备，下半段在测试结束后自动兜底清理。",
   "result": {
-    "summary": "2 passed；第二个测试确认上一用例 teardown 已写入 closed。",
+    "summary": "2 项测试全部通过，第二条测试验证了第一条测试结束后会话已被自动标记为 `closed`。",
     "sample": "2 passed\n摘要：yield 前是 setup，yield 后是 teardown；第二个测试确认上一用例已执行 close。\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "yield",
-      "text": "yield 之前是准备，之后是清理；即使测试失败也会尽量执行 teardown。"
+      "target": "yield 分割准备与清理",
+      "text": "`yield session` 之前的代码在测试开始前执行，`yield` 之后的代码会在测试运行完毕后自动接管执行。"
+    },
+    {
+      "target": "失败也能兜底清理",
+      "text": "就算测试函数中间断言失败抛出异常，pytest 依然会尽力执行 `yield` 后面的清理步骤，避免留下垃圾进程或未关句柄。"
+    },
+    {
+      "target": "比传统 setup/teardown 更清晰",
+      "text": "准备和清理写在同一个函数里，上下文一目了然，省去来回翻找配对方法。"
     }
   ],
   "modify": [
     {
-      "change": "在 teardown 里写文件",
-      "how": "把 close 改为向 tmp_path 追加一行，验证清理副作用。"
+      "change": "测试结束后清理临时输出文件",
+      "how": "在 `yield` 之后删除或归档测试产生的临时日志，保持工作目录整洁。"
+    },
+    {
+      "change": "配合上下文管理器自动开关资源",
+      "how": "直接在 fixture 里写 `with open_session() as s: yield s`，连手动 `close()` 都省了。"
     }
   ],
-  "limits": "用例顺序依赖仅用于演示 teardown；正式测试应避免隐式顺序耦合。",
+  "limits": "示例用第二条测试观察第一条的清理结果仅作教学演示；真实项目里每条测试必须彼此独立，不能依赖执行顺序。",
   "refs": [
     "pytest-fixtures"
   ],

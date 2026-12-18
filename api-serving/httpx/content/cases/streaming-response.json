@@ -3,10 +3,10 @@
   "domain": "transfer",
   "group": "stream",
   "level": "standard",
-  "title": "用 iter_bytes 流式读取响应",
-  "goal": "用 AsyncClient.stream + aiter_bytes 分块读取响应。",
+  "title": "下载大文件或长响应时边下边读，不一次性塞爆内存（流式响应）",
+  "goal": "如果一次性把几百 MB 的文件或长视频读进 `resp.content`，程序内存会瞬间暴涨甚至崩溃。本案例用 `client.stream()` 配合 `aiter_bytes()`，把响应拆成小块边接收边处理，内存占用始终保持极低。",
   "result": {
-    "summary": "收到 3 个 chunk 并拼接。",
+    "summary": "按顺序分 3 个数据块流式接收全部响应字节并完整拼接。",
     "sample": "got chunk: b'chunk-A\\nchunk-B\\nchunk-C\\n'\njoined: chunk-A\nchunk-B\nchunk-C\nchunks: 1"
   },
   "setup": {
@@ -25,21 +25,29 @@
   "input": "无外网。",
   "explain": [
     {
-      "target": "client.stream",
-      "text": "保持连接，按需拉取 body。"
+      "target": "async with client.stream('GET', ...)",
+      "text": "只先读取响应头，不急着把整个正文拉进内存，等你主动迭代时才一点点从网络读取。"
     },
     {
-      "target": "aiter_bytes",
-      "text": "异步迭代原始字节块；ASGITransport 需配 AsyncClient。"
+      "target": "async for chunk in resp.aiter_bytes()",
+      "text": "每次只取一小块原始字节（chunk），读完立刻处理或写盘，内存里永远只留当前这一小块。"
+    },
+    {
+      "target": "实时进度与早停能力",
+      "text": "流式读取还能顺便累加已下载字节数画进度条，或者发现文件头不对时中途直接断开省流量。"
     }
   ],
   "modify": [
     {
-      "change": "写文件",
-      "how": "边读边 write 到磁盘。"
+      "change": "边下载边直接写入本地磁盘文件",
+      "how": "在 `with open('out.bin', 'wb') as f:` 里循环执行 `f.write(chunk)`，下载 10 GB 文件也只占几 MB 内存。"
+    },
+    {
+      "change": "按行流式读取文本日志或 SSE 事件",
+      "how": "把 `aiter_bytes()` 换成 `aiter_lines()`，每来一行文本立刻解析。"
     }
   ],
-  "limits": "httpx 0.28+ ASGITransport 不支持同步 Client。",
+  "limits": "在 `httpx 0.28+` 中，本地测试用的 `ASGITransport` 仅支持异步 `AsyncClient`，若要测试同步 `Client.stream` 需连真实或本地 `HTTPServer`。",
   "refs": [
     "streaming",
     "quickstart"

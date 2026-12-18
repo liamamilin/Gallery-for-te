@@ -3,19 +3,63 @@
   "domain": "page-api",
   "group": "shot",
   "level": "basic",
-  "title": "screenshot：写入临时 PNG",
-  "goal": "截图到 TemporaryDirectory，文件大于 100 字节。",
-  "result": {"summary": "PNG 已生成。", "sample": "path=shot.png bytes=N\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": []},
-  "packages": ["playwright"],
+  "title": "把网页渲染画面保存成 PNG 截图，用于巡检存档或视觉排查",
+  "goal": "无头浏览器在后台跑定时巡检或抓取时，出错了看不到屏幕怎么办？拍一张当前网页截图是最直观的留证方式。本案例打开页面并把截图保存到临时目录，校验生成的 PNG 文件有效且非空。",
+  "result": {
+    "summary": "成功在临时目录生成大于 100 字节的有效 PNG 截图文件。",
+    "sample": "path=shot.png bytes=N\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/screenshot_tmp.py",
   "input": "无。",
-  "explain": [{"target": "page.screenshot", "text": "path 写文件；full_page=True 可整页。"}],
-  "modify": [{"change": "元素截图", "how": "locator.screenshot(path=...)。"}],
-  "limits": "字体/动画会导致像素差。",
-  "refs": ["pw-python"],
-  "tags": ["screenshot"],
+  "explain": [
+    {
+      "target": "page.screenshot(path=...)",
+      "text": "把当前浏览器可视区域的真实渲染画面编码保存为 PNG（或 JPEG）图片文件。"
+    },
+    {
+      "target": "TemporaryDirectory 安全存放",
+      "text": "示例用标准库临时目录存放测试产物，跑完自动回收，不把测试图片散落到项目文件夹里。"
+    },
+    {
+      "target": "视觉回归与现场留证",
+      "text": "自动化测试失败时在 `except` 里顺手拍一张图，排查为什么找不到按钮会轻松十倍。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "截取包含滚动条以下的整张长网页",
+      "how": "加上参数 `page.screenshot(path='full.png', full_page=True)`。"
+    },
+    {
+      "change": "只精准截取某张图表或弹窗区域",
+      "how": "改用定位器截图：`page.locator('#chart').screenshot(path='chart.png')`。"
+    }
+  ],
+  "limits": "不同操作系统安装的系统字体、抗锯齿效果以及页面动画时机都会导致截图存在细微像素差异，做像素级比对时需设置容差并禁用动画。",
+  "refs": [
+    "pw-python"
+  ],
+  "tags": [
+    "screenshot"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["goto-data-url"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "goto-data-url"
+  ]
 }

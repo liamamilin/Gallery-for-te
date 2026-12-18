@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "ctx",
   "level": "basic",
-  "title": "连接上下文管理器：退出时提交事务",
-  "goal": "with connect(...) as con 成功块结束自动 commit。",
+  "title": "用 with 管理数据库连接：代码块正常结束自动提交事务",
+  "goal": "写数据库代码最常忘的一件事就是手动调用 `con.commit()`，或者中途报错忘了 `con.rollback()`。把连接放进 `with con:` 块里，代码块正常跑完会自动提交，一旦中途抛异常会自动回滚。",
   "result": {
-    "summary": "with 块内插入被提交。",
+    "summary": "`with con:` 块内插入的数据被自动提交生效，查询记录数为 1。",
     "sample": "n=1\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "连接作上下文",
-      "text": "__exit__ 无异常则 commit，有异常则 rollback；不自动 close（3.12 前）。"
+      "target": "with con: 自动管事务（commit / rollback）",
+      "text": "只要 `with` 缩进块里没有抛出异常，退出时会自动执行 `con.commit()`；如果中途报错，则自动执行 `con.rollback()` 撤销半成品改动。"
+    },
+    {
+      "target": "重要易错点：with con 不会自动关闭连接！",
+      "text": "和文件 `with open(...)` 不同，`sqlite3` 的 `with con:` 只负责提交/回滚事务，退出后连接依然开着，所以脚本末尾仍然需要显式调用 `con.close()`。"
+    },
+    {
+      "target": "减少手写 try/except/commit 样板代码",
+      "text": "让关键写入逻辑更干净，尤其适合一次连续改多张表的业务操作。"
     }
   ],
   "modify": [
     {
-      "change": "关闭连接",
-      "how": "再套 closing(con) 或手动 close。"
+      "change": "希望退出代码块时顺便自动关闭数据库连接",
+      "how": "使用 `from contextlib import closing`，写成 `with closing(sqlite3.connect('app.db')) as con:`，里面再套 `with con:`。"
+    },
+    {
+      "change": "验证中途报错时真的会自动回滚",
+      "how": "在 `with con:` 里插入一行后故意 `raise RuntimeError('test')`，外面捕获异常再查表，会发现行数仍为 0。"
     }
   ],
-  "limits": "上下文提交语义易与 close 混淆，注意版本差异。",
+  "limits": "Python 3.12+ 新增了更明确的 `autocommit` 参数；不同版本里 `with con:` 都不等于自动 `close()`，长跑服务忘记关连接仍可能导致文件句柄泄露。",
   "refs": [
     "py-sqlite"
   ],

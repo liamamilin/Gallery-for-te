@@ -3,10 +3,10 @@
   "domain": "adminops",
   "group": "cmd",
   "level": "basic",
-  "title": "management command：BaseCommand.handle 结构",
-  "goal": "实现 BaseCommand 子类并用 call_command 执行。",
+  "title": "继承 BaseCommand 编写自定义 manage.py 风格管理命令",
+  "goal": "定义支持 --name 参数的 BaseCommand 子类，用 StringIO 捕获输出并运行，验证打印出 'greet: world'。",
   "result": {
-    "summary": "命令打印 greet: world。",
+    "summary": "管理命令顺利执行并在输出缓冲中准确写入 'greet: world'。",
     "sample": "greet: world\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/management_command_structure.py",
   "input": "通过 call_command 传 --name。",
   "explain": [
-    {
-      "target": "BaseCommand.handle",
-      "text": "自定义管理命令的入口。"
-    },
-    {
-      "target": "call_command",
-      "text": "在进程内调用命令，无需 manage.py。"
-    }
+    "Django 项目里的定时任务、数据批量导入导出、缓存预热脚本，标准做法都是写成继承 BaseCommand 的管理命令，这样就能复用整个项目的 settings 和 ORM 模型。",
+    "重写 add_arguments(self, parser)（底层就是标准 argparse）声明命令行参数，重写 handle(self, *args, **options) 写核心逻辑，并用 self.stdout.write(...) 输出以便测试捕获。",
+    "本例直接实例化 Command(stdout=buf) 并调 run_from_argv 执行，不依赖完整目录结构也能单测命令逻辑。"
   ],
   "modify": [
-    {
-      "change": "加布尔开关",
-      "how": "add_argument('--loud', action='store_true')。"
-    }
+    "在真实项目中，把文件放到 <app>/management/commands/hello.py 后，就能直接运行 python manage.py hello --name Ada，或在测试里用 call_command('hello', name='Ada') 调用。",
+    "使用 self.stdout.write(self.style.SUCCESS('完成')) 给终端输出加上绿色成功高亮样式。"
   ],
-  "limits": "未注册到 management/commands 包路径；形式验证。",
+  "limits": "单文件示例未按标准目录挂到 management/commands/ 包路径下，因此不能直接通过 manage.py 自动发现，只能直接实例化调用。",
   "refs": [
     "django-mgmt"
   ],

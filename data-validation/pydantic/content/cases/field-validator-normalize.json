@@ -3,10 +3,10 @@
   "domain": "constrain",
   "group": "custom",
   "level": "standard",
-  "title": "用 field_validator 清洗并校验邮箱与标签",
-  "goal": "在字段级别用 before 模式整理原始输入、after 模式做业务校验，并让一个校验器作用于多字段。",
+  "title": "自动清洗脏输入：把邮箱去空格转小写、把逗号字符串拆成标签列表",
+  "goal": "用户填的表单常常带着多余空格、大小写乱混，或者把多个标签用逗号挤在一个字符串里。本案例用 `@field_validator` 在类型检查前先自动整理原始输入，再在检查后执行业务规则校验。",
   "result": {
-    "summary": "\"  Alice@Example.COM \" 被规范化为小写；逗号分隔字符串被拆成列表；违规项给出带字段名的错误。",
+    "summary": "`'  Alice@Example.COM '` 被自动清洗成小写邮箱，逗号分隔的标签字符串被拆成干净列表，违规值会给出带字段名的明确报错。",
     "sample": "email='alice@example.com' username='alice' tags=['python', 'pydantic', 'web']\nemail: Value error, 邮箱格式不正确\nusername: Value error, 不能包含空格"
   },
   "setup": {
@@ -24,33 +24,29 @@
   "input": "脚本内置注册数据。",
   "explain": [
     {
-      "target": "@field_validator(mode='before')",
-      "text": "在类型转换前拿到原始值。"
+      "target": "@field_validator(..., mode='before')",
+      "text": "在 Pydantic 做类型检查之前先截住原始值，最适合做“把逗号字符串拆成列表”这类格式预处理。"
     },
     {
-      "target": "默认 after",
-      "text": "类型转换后拿到已校验类型的值。"
+      "target": "默认 mode='after'",
+      "text": "在类型已经转换完毕后再运行，适合写“不能包含禁用词”这类纯业务规则，代码不用再担心类型不对。"
     },
     {
-      "target": "raise ValueError",
-      "text": "会被包装成 ValidationError，消息前缀 'Value error, '。"
-    },
-    {
-      "target": "@classmethod",
-      "text": "校验器需要写在 field_validator 之下。"
+      "target": "raise ValueError('...')",
+      "text": "校验器里只要抛出 `ValueError`，Pydantic 会自动把它包装成统一的 `ValidationError` 并附带精确字段位置。"
     }
   ],
   "modify": [
     {
-      "change": "新增规则",
-      "how": "增加新的 @field_validator 方法即可。"
+      "change": "同时清洗多个文本字段",
+      "how": "在装饰器里传入多个字段名，如 `@field_validator('email', 'username', mode='before')`。"
     },
     {
-      "change": "简单规则",
-      "how": "能用 Field 约束就不用 validator。"
+      "change": "优先使用内置简单约束",
+      "how": "如果只是测长度或大小范围，直接用 `Field(min_length=...)` 比写校验器更简洁，还能自动进 JSON Schema。"
     }
   ],
-  "limits": "校验器内不要做 I/O 或有副作用的操作；需要真实邮箱格式校验请用 EmailStr（需 email-validator）。",
+  "limits": "校验器里只应做纯内存清洗与判断，不要在里面查数据库或发网络请求；严格邮箱格式校验推荐安装 `email-validator` 后使用 `EmailStr`。",
   "refs": [
     "validators"
   ],

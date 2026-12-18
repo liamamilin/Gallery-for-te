@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "security",
   "level": "basic",
-  "title": "演示 CodeAgent 导入白名单安全边界",
-  "goal": "用与 CodeAgent 相同的 LocalPythonExecutor 展示：默认允许 math、拒绝 json、授权后放行。",
+  "title": "亲眼看懂 CodeAgent 的安全护栏：默认拦截未授权 import，加白名单才放行",
+  "goal": "很多开发者一听“让 AI 自己写 Python 代码并执行”第一反应就是“那它把我家文件删了怎么办？”。`smolagents` 内置了受限的 `LocalPythonExecutor`：默认只放行 `math`、`re` 等极少数安全基础库，哪怕 `import json` 或 `import os` 都会被当场拦截，只有你显式加入白名单才放行。",
   "result": {
-    "summary": "三段执行：math 成功、json 被 InterpreterError 拦截、授权 json 后成功。",
+    "summary": "三段测试清晰展示：`import math` 默认通过、`import json` 被 `InterpreterError` 拦截、加入白名单授权后 `import json` 顺利通过。",
     "sample": "OK logs='12.0\\n'\\nBLOCKED/ERROR: InterpreterError: Import of json is not allowed...\\nOK logs='{\"a\": 1}'"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "无 LLM 任务；直接对解释器喂三段代码。",
   "explain": [
     {
-      "target": "BASE_BUILTIN_MODULES",
-      "text": "默认安全导入集合（math、datetime 等），不含 json/os。"
+      "target": "默认极小安全白名单（BASE_BUILTIN_MODULES）",
+      "text": "`LocalPythonExecutor` 解析代码的抽象语法树（AST）逐行解释执行，不在默认白名单里的模块（如 `os`、`subprocess`、`shutil`）一律禁止导入，挡住常见误删和命令执行风险。"
     },
     {
-      "target": "additional_authorized_imports",
-      "text": "CodeAgent 同名参数；本案例直接传给 LocalPythonExecutor 以确定性演示。"
+      "target": "additional_authorized_imports=['json'] 按需放权",
+      "text": "当你的业务确实需要 Agent 用 `pandas`、`numpy` 或 `json` 处理数据时，只把需要的库名加进白名单，做到“最小权限原则”。"
     },
     {
-      "target": "InterpreterError",
-      "text": "未授权 import 会在执行期失败，不会真正加载模块。"
+      "target": "为什么还要区分本地受限解释器与容器沙箱",
+      "text": "本机 AST 解释器足以防住普通模型乱写代码，但如果面向外部不可信用户开放，仍应把代码执行隔离到 Docker / E2B / Modal 等独立沙箱里。"
     }
   ],
   "modify": [
     {
-      "change": "在真实 Agent 里授权",
-      "how": "CodeAgent(..., additional_authorized_imports=['json','pandas'])。"
+      "change": "在真实 `CodeAgent` 里允许它使用 `json` 和 `datetime`",
+      "how": "初始化时传 `CodeAgent(tools=[], model=model, additional_authorized_imports=['json', 'datetime'])`。"
     },
     {
-      "change": "测试危险模块",
-      "how": "尝试 import os，应被拒绝；切勿在生产授权 os/subprocess。"
+      "change": "测试拦截危险的 `import os` 会报什么错",
+      "how": "把测试代码里的 `import json` 换成 `import os; os.listdir('.')`，确认同样被 `InterpreterError` 拦下。"
     }
   ],
-  "limits": "本地执行仍非完整沙箱；高风险场景应改用 executor_type=e2b/docker/modal 等。",
+  "limits": "`LocalPythonExecutor` 属于进程内 AST 受限解释器，不是操作系统级强隔离沙箱；处理不可信公网用户输入时，切勿授权 `os`/`subprocess`/`pathlib`，并优先改用容器沙箱执行器（`executor_type='docker'` 或 `'e2b'`）。",
   "refs": [
     "secure-code",
     "guided-tour",

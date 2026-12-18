@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "setup",
   "level": "basic",
-  "title": "初始化 TracerProvider + Console 导出",
-  "goal": "SimpleSpanProcessor 把 span 打到 stdout。",
+  "title": "零服务器起步：初始化 TracerProvider，把追踪 Span 直接打到控制台",
+  "goal": "很多人一听 OpenTelemetry 就觉得必须先搭 Jaeger、Grafana、Collector 一大堆基础设施。其实本地开发只需配一个 `TracerProvider` 接 `ConsoleSpanExporter`，不连任何外部服务，跑完立刻就能在终端看到完整的 JSON 追踪记录。",
   "result": {
-    "summary": "强制 flush 后打印 OK。",
+    "summary": "初始化 `TracerProvider` 与控制台导出器，创建 `bootstrap` Span 并写入 `ok=True`，执行 `force_flush()` 后在终端输出完整 Span JSON。",
     "sample": "span_id 非零"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "ConsoleSpanExporter",
-      "text": "开发期无需 Collector。"
+      "target": "TracerProvider + SimpleSpanProcessor + ConsoleSpanExporter",
+      "text": "`Provider` 是总开关，`Processor` 负责决定什么时候发送（`SimpleSpanProcessor` 同步立刻发，适合本地调试），`Exporter` 负责发往哪里（控制台打印最直观）。"
+    },
+    {
+      "target": "with tracer.start_as_current_span('bootstrap') as span:",
+      "text": "用 `with` 上下文开一个 Span，进入时自动记下开始时间戳，离开时自动记下结束时间并触发导出，哪怕中间抛异常也能正常收口。"
+    },
+    {
+      "target": "provider.force_flush() 防止短脚本丢最后一条",
+      "text": "命令行脚本跑完立刻退出前调用 `force_flush()`，确保缓冲区里所有 Span 都完整打印/发送出去。"
     }
   ],
   "modify": [
     {
-      "change": "Batch",
-      "how": "改用 BatchSpanProcessor"
+      "change": "上线生产环境时对接 Jaeger / Tempo / Datadog 等 OTLP 后端",
+      "how": "把 `SimpleSpanProcessor(ConsoleSpanExporter())` 换成 `BatchSpanProcessor(OTLPSpanExporter(endpoint='http://collector:4318/v1/traces'))`，业务埋点代码一行不用改。"
+    },
+    {
+      "change": "给服务起个辨识度高的 `service.name`（在监控面板里一眼认出）",
+      "how": "构造 Provider 时传入 `Resource.create({'service.name': 'rag-api', 'service.version': '1.0.0'})`。"
     }
   ],
-  "limits": "生产应改 OTLP exporter。",
+  "limits": "`ConsoleSpanExporter` + `SimpleSpanProcessor` 仅供本地学习与调试使用；生产环境直接打控制台会刷屏且同步阻塞，务必切换为 `BatchSpanProcessor` + `OTLPSpanExporter`。",
   "refs": [
     "otel-py"
   ],

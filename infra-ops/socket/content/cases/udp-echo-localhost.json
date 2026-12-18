@@ -3,10 +3,10 @@
   "domain": "udp",
   "group": "echo",
   "level": "basic",
-  "title": "UDP 本地回显",
-  "goal": "UDP server/client 交换。",
+  "title": "用 SOCK_DGRAM 在本机跑通无连接的 UDP 数据报收发",
+  "goal": "创建 UDP 套接字（SOCK_DGRAM），不经历三次握手直接用 sendto() 发包、recvfrom() 收包并沿原地址回传。",
   "result": {
-    "summary": "收到数据。",
+    "summary": "UDP 客户端与服务端成功通过 sendto/recvfrom 完成数据报往返，确认消息完整回显。",
     "sample": "udp-ok"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/udp_echo_localhost.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "SOCK_DGRAM",
-      "text": "无连接。"
-    }
+    "相比 TCP（SOCK_STREAM），UDP（SOCK_DGRAM）是面向“独立数据报”的无连接协议：不需要 listen() 和 accept()，谁想发直接往目标 (ip, port) 调 sendto() 就行。",
+    "服务端调用 data, addr = srv.recvfrom(4096) 会同时拿到数据包内容和发件人的 (ip, port) 地址，直接再 srv.sendto(data, addr) 就能原路回复。",
+    "DNS 查询、实时音视频推流、在线游戏状态同步和轻量监控埋点（StatsD）都偏爱 UDP 的零握手极低延迟。"
   ],
   "modify": [
-    {
-      "change": "载荷",
-      "how": "改 bytes"
-    }
+    "记得给客户端 UDP 套接字加上 cli.settimeout(1.0)，因为 UDP 不保证对方一定收到或回复，不设超时一旦丢包就会永远卡在 recvfrom()。",
+    "单条 UDP 数据报大小尽量控制在 1200～1400 字节以内（小于常见网络 MTU 1500），避免被路由器分片导致高丢包率。"
   ],
-  "limits": "丢包本例忽略。",
+  "limits": "UDP 不保证送达、不保证顺序也不做拥塞控制，跨公网传输时可能丢包或乱序；需要可靠送达的数据（文件、交易、网页）应选 TCP。",
   "refs": [
     "py-socket"
   ],

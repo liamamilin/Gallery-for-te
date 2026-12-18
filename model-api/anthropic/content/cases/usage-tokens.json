@@ -3,10 +3,10 @@
   "domain": "reliability",
   "group": "usage",
   "level": "basic",
-  "title": "读取 usage token 计数",
-  "goal": "input_tokens/output_tokens。",
+  "title": "读取每次对话消耗的输入与输出 Token 数，方便核算成本",
+  "goal": "大模型 API 通常按输入字数和输出字数分开计费。本案例演示如何从 Claude 的响应对象里提取 `input_tokens` 和 `output_tokens`，帮你实时掌握单次请求开销、做好预算报警。",
   "result": {
-    "summary": "数值≥0。",
+    "summary": "成功读取非负整数的 `input_tokens`（输入消耗）与 `output_tokens`（输出消耗）计数。",
     "sample": "usage.*"
   },
   "setup": {
@@ -27,16 +27,28 @@
   "explain": [
     {
       "target": "message.usage",
-      "text": "计费与限流依据。"
+      "text": "每次 `messages.create` 返回的响应对象都自带 `usage` 字段，记录本次请求的精确账单计量。"
+    },
+    {
+      "target": "input_tokens 与 output_tokens",
+      "text": "输入（包含系统提示、历史对话和当前问题）和输出（模型新生成的字）单价通常不同，分开记录才能精确算账。"
+    },
+    {
+      "target": "可观测性基础",
+      "text": "把每次调用的 usage 记入日志，能很快发现哪条提示词太啰嗦或哪个接口在偷偷烧钱。"
     }
   ],
   "modify": [
     {
-      "change": "累计",
-      "how": "多请求求和"
+      "change": "统计一整轮会话的累计花费",
+      "how": "在多轮循环中累加每轮的 `input_tokens` 和 `output_tokens`，乘以对应模型的百万 token 单价即可估算费用。"
+    },
+    {
+      "change": "监控缓存命中率",
+      "how": "开启 Prompt Caching 后，还可以读取 `usage` 里的缓存读写字段确认省了多少输入 token。"
     }
   ],
-  "limits": "mock 返回固定小数。",
+  "limits": "离线模拟模式下返回的是固定示例数值，真实精确计量以接入官方 API 后的返回值为准。",
   "refs": [
     "anthropic-messages"
   ],

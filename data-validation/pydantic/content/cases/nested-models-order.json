@@ -3,10 +3,10 @@
   "domain": "define-parse",
   "group": "nested",
   "level": "basic",
-  "title": "把嵌套订单 JSON 解析为多层强类型对象",
-  "goal": "Order 包含 Address 与 Item 列表，一次解析整棵树，并通过 loc 定位深层错误。",
+  "title": "一次性校验多层嵌套订单（含地址和商品明细），出错精准定位到第几行",
+  "goal": "真实接口的 JSON 往往是树状多层嵌套的：一张订单里嵌套着收货地址对象，还挂着一个商品明细数组。本案例用子模型组合出完整订单树，一次校验全部层级，并演示出错时如何精准定位到 `items.0.qty`。",
   "result": {
-    "summary": "得到可直接调用方法的 Order 对象；错误路径形如 items.0.qty。",
+    "summary": "合法订单被解析为可直接调用 `order.total()` 的强类型对象；商品数量出错时，错误路径精准指明 `('items', 0, 'qty')`。",
     "sample": "城市      : Shanghai\n第二项    : sku='B2' qty=3 unit_price=20.0\n订单总额  : 79.0\n错误路径  : address.zip_code -> Field required\n错误路径  : items.0.qty -> Input should be a valid integer, unable to parse string as an integer"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "脚本内置 JSON 字符串 PAYLOAD 与一份缺字段的 dict。",
   "explain": [
     {
-      "target": "address: Address / items: list[Item]",
-      "text": "子模型作为类型注解即自动递归校验。"
+      "target": "address: Address 与 items: list[Item]",
+      "text": "只要把另一个 `BaseModel` 当作字段类型，Pydantic 就会自动递归往下校验每一层子对象和列表元素。"
     },
     {
-      "target": "err['loc']",
-      "text": "元组路径，整数表示列表下标。"
+      "target": "err['loc'] 精确定位路径",
+      "text": "报错里的 `loc` 是由字段名和列表下标组成的路径元组，前端或日志一眼就能定位到是“第 1 件商品的数量错了”。"
     },
     {
-      "target": "Order.total()",
-      "text": "校验后的对象可放业务方法。"
+      "target": "Order.total() 业务方法",
+      "text": "解析完成后拿到的是活生生的 Python 对象，可以直接在类上挂汇总金额等方法，彻底告别层层 `order['items'][0]['price']`。"
     }
   ],
   "modify": [
     {
-      "change": "更深层嵌套",
-      "how": "继续把字段类型写成其他 BaseModel。"
+      "change": "允许收货地址可选（如虚拟商品免邮）",
+      "how": "把 `address: Address` 改成 `address: Address | None = None`。"
     },
     {
-      "change": "可选子对象",
-      "how": "用 Address | None = None。"
+      "change": "限制订单至少包含一件商品",
+      "how": "改成 `items: list[Item] = Field(min_length=1)`，空购物车会被自动拦住。"
     }
   ],
-  "limits": "超大嵌套数据校验开销与深度成正比；循环引用需使用前向引用与 model_rebuild。",
+  "limits": "超深层或几万条元素的巨型嵌套 JSON 校验耗时与节点数成正比；如果存在树形自引用（如评论回复评论），需使用前向引用并调用 `model_rebuild()`。",
   "refs": [
     "models",
     "fields"

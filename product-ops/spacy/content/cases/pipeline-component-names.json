@@ -3,10 +3,10 @@
   "domain": "pipe",
   "group": "components",
   "level": "basic",
-  "title": "检查 pipe_names 与 analyze_pipes",
-  "goal": "打印组件列表与 analyze 摘要。",
+  "title": "用 pipe_names 和 analyze_pipes 体检当前流水线结构",
+  "goal": "查看空白管线的组件名称列表，并调用 analyze_pipes(pretty=False) 获取结构化的管线依赖与属性分析摘要。",
   "result": {
-    "summary": "结构可检查。",
+    "summary": "打印空列表 pipe_names=[] 以及 analyze_pipes 返回的分析字典键，确认管线体检接口可用。",
     "sample": "pipe_names=[]"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/pipeline_component_names.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "analyze_pipes",
-      "text": "返回问题/建议结构。"
-    }
+    "nlp.pipe_names 按执行顺序列出当前管线里的全部处理步骤（如 ['tok2vec', 'tagger', 'parser', 'ner']）；空白管线默认没有任何额外组件，因此返回空列表。",
+    "nlp.analyze_pipes(pretty=False) 会自动检查每个组件需要哪些前置属性、会产出哪些下游属性，以及是否存在组件顺序颠倒或缺失依赖的隐患。",
+    "在复杂项目里叠加了五六个内置和自定义组件后，跑一次 analyze_pipes 能一眼看清整条处理链。"
   ],
   "modify": [
-    {
-      "change": "组件",
-      "how": "add_pipe 后再看"
-    }
+    "把 pretty=False 改成 pretty=True，在终端直接打印出排版整齐的 ASCII 管线依赖表格。",
+    "先 add_pipe 加上 'sentencizer' 或自定义组件，再对比前后 pipe_names 和 analyze_pipes 的输出变化。"
   ],
-  "limits": "blank 默认无组件。",
+  "limits": "blank 管线本身没有任何组件，analyze_pipes 的排错价值主要体现在加载了完整预训练模型或串联了多个自定义组件之后。",
   "refs": [
     "spacy-docs"
   ],

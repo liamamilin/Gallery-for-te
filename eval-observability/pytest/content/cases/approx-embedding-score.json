@@ -3,10 +3,10 @@
   "domain": "observe",
   "group": "approx",
   "level": "basic",
-  "title": "approx 比较 embedding 相似度浮点",
-  "goal": "用 pytest.approx 断言近乎 1.0 的余弦相似度，容忍浮点误差。",
+  "title": "安全比对小数分数：用 pytest.approx 容忍浮点微误差",
+  "goal": "在计算机里算向量余弦相似度或金额折扣时，常会出现 `0.9999999999999999` 而不是精确的 `1.0`，直接写 `==` 会莫名其妙报错。本案例用 `pytest.approx` 在合理误差范围内比对浮点分数，让数值测试既严谨又不脆弱。",
   "result": {
-    "summary": "1 passed；abs/rel 容差下分数通过。",
+    "summary": "1 项测试通过：在设定的绝对/相对容差范围内，近似 1.0 的相似度分数顺利通过断言。",
     "sample": "1 passed\n摘要：浮点相似度用 approx(abs=/rel=) 断言，避免 == 直接比较失败。\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；向量为手写小数。",
   "explain": [
     {
-      "target": "pytest.approx",
-      "text": "支持 abs= 与 rel=；比较浮点、序列乃至近似字典。"
+      "target": "pytest.approx(1.0, abs=1e-5)",
+      "text": "告诉 pytest“只要实际值和 1.0 的差距不超过 0.00001 就算相等”，彻底告别二进制浮点精度坑。"
+    },
+    {
+      "target": "abs= 与 rel= 两种容差",
+      "text": "`abs` 是绝对误差上限（适合接近 0 的数），`rel` 是相对比例误差（默认百万分之一），可按场景自由指定。"
+    },
+    {
+      "target": "不止能比单个小数",
+      "text": "`pytest.approx` 同样可以直接套在数字列表、NumPy 数组甚至字典的值上，一行比完一整组向量。"
     }
   ],
   "modify": [
     {
-      "change": "收紧容差故意失败",
-      "how": "把 abs=1e-5 改为 abs=1e-15，观察失败信息中的 approx 展示。"
+      "change": "收紧误差故意看一次失败报告",
+      "how": "把 `abs=1e-5` 改成 `abs=1e-15`，观察 pytest 如何清晰打印出实际值与允许区间。"
+    },
+    {
+      "change": "直接比对整条向量或指标字典",
+      "how": "写成 `assert scores == pytest.approx({'precision': 0.92, 'recall': 0.88}, abs=1e-3)`。"
     }
   ],
-  "limits": "相似度阈值/阈值门禁属于评测策略，不在 approx 本身范围内。",
+  "limits": "`approx` 只解决浮点计算本身的微小舍入误差；至于业务上“相似度 ≥ 0.8 才算合格”，应直接用 `assert score >= 0.8`。",
   "refs": [
     "pytest-approx"
   ],

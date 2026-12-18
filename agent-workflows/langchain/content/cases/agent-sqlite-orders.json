@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "compose",
   "level": "standard",
-  "title": "自然语言问订单，Agent 调 SQLite 只读工具作答",
-  "goal": "种子库 + 参数化 @tool + create_agent 完整循环：用中文问客户订单，工具查库后给出含 order_id/status 的答复。",
+  "title": "用自然语言问订单，让 Agent 自动调只读 SQLite 工具查库作答",
+  "goal": "很多业务数据都躺在数据库里，但你并不想让大模型直接乱写自由 SQL（容易写错甚至误删表）。最稳妥的落地做法是：把高频查询写成固定的参数化 `@tool`（例如按客户名查订单），让 Agent 听懂人话、提取客户名去调工具，再把查到的结果整理成自然中文答复。",
   "result": {
-    "summary": "最终中文答复提到林沫的 A100（shipped）与 A102（delivered）。",
+    "summary": "用中文询问林沫的订单，Agent 自动调只读工具查库并准确回答出 `A100（shipped）` 和 `A102（delivered）`。",
     "sample": "林沫有两笔订单：A100 已发货（coffee×2），A102 已送达（mug×1）。"
   },
   "setup": {
@@ -33,29 +33,29 @@
   "input": "固定用户消息：「林沫有哪些订单？各自状态是什么？」",
   "explain": [
     {
-      "target": "seed.sql + :memory:",
-      "text": "启动时加载 fixtures/agent-sqlite-orders/seed.sql 到内存库，案例自包含。"
+      "target": "把固定参数化 SQL 包装成 @tool",
+      "text": "工具内部用 `?` 占位符执行写死的 `SELECT` 查询，模型只能传客户姓名参数、绝对不可能拼出 `DROP TABLE` 之类的破坏性语句，安全可控。"
     },
     {
-      "target": "参数化 @tool",
-      "text": "find_order_by_id / find_orders_by_customer 使用 ? 占位符，禁止拼接 SQL。"
+      "target": "sqlite3.connect(':memory:', check_same_thread=False)",
+      "text": "LangGraph 的工具执行节点可能在后台线程池里运行工具函数；SQLite 默认禁止跨线程复用连接，加上 `check_same_thread=False`（或每次查询现开连接）才能避免线程报错。"
     },
     {
-      "target": "create_agent 工具循环",
-      "text": "相对仅 tool.invoke 的 sqlite-order-tool，本案例补齐「自然语言 → Agent → 工具 → 中文结论」闭环。"
+      "target": "端到端闭环：人话 → 工具参数 → 真实库行 → 人话总结",
+      "text": "模型既充当了“自然语言转查询参数”的前台，又充当了“把冰冷表格行翻译成客服话术”的整理员。"
     }
   ],
   "modify": [
     {
-      "change": "按状态筛选",
-      "how": "新增 find_orders_by_status(status: str) 工具，并更新 system_prompt。"
+      "change": "再增加一个“按订单号查物流详情”工具",
+      "how": "用 `@tool` 再写一个 `get_order_detail(order_id: str)` 放进 `tools=[...]` 列表，助手就能同时应付按人名和按单号两种问法。"
     },
     {
-      "change": "换持久化文件库",
-      "how": "sqlite3.connect(\"orders.db\") 并保留同一 seed。"
+      "change": "连接真实的磁盘 `.db` 文件而不是内存库",
+      "how": "把 `':memory:'` 换成真实数据库文件路径，并在只读场景下使用 `uri=True` 加 `?mode=ro` 从底层锁死只读权限。"
     }
   ],
-  "limits": "只读演示库；未做 SQL Agent 通用 NL→SQL。内存连接使用 check_same_thread=False 以适配 ToolNode 线程池。模型需正确选择工具与客户名参数。",
+  "limits": "本方案只覆盖你预先封装好的几种固定查询，无法回答任意开放式聚合分析（开放式分析见 `sql-agent-chinook`）；真实多线程生产库建议用连接池或 SQLAlchemy。",
   "refs": [
     "create-agent",
     "tools",

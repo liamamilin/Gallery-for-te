@@ -3,10 +3,10 @@
   "domain": "middleware",
   "group": "latex",
   "level": "intermediate",
-  "title": "LatexDecodingMiddleware 解码 LaTeX 字符",
-  "goal": "解析含 \\'{e} 的 title，经中间件解码为 Unicode。",
+  "title": "用 LatexDecodingMiddleware 把 LaTeX 转义字符解码成可读 Unicode",
+  "goal": "在 parse_string(..., append_middleware=[LatexDecodingMiddleware()]) 里挂载解码中间件，把 \\\"o、\\'e 等 LaTeX 符号还原成正常重音字母。",
   "result": {
-    "summary": "title 变为 Café。",
+    "summary": "中间件自动将标题/作者中的 LaTeX 转义序列还原为干净的 Unicode 字符。",
     "sample": "title=Café\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/latex_decode_middleware.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "append_middleware",
-      "text": "解析管道中追加中间件。"
-    },
-    {
-      "target": "LatexDecodingMiddleware",
-      "text": "把常见 LaTeX 重音转成 Unicode。"
-    }
+    "很多老牌学术数据库（如 IEEE、DBLP）导出的 .bib 文件里会把人名写成 Schr{\\\"o}dinger 或 Ren\\'e；如果直接展示到网页或做搜索匹配会非常难看。",
+    "bibtexparser v2 引入了可插拔的 middleware（中间件）管线：传入 LatexDecodingMiddleware() 就能在解析时自动把这些转义符解码成标准 UTF-8 字符（ö、é）。",
+    "解码后不管是做网页展示、全文检索还是转 JSON 喂给知识库，都能直接得到人类可读的正常文本。"
   ],
   "modify": [
-    {
-      "change": "关闭解码",
-      "how": "不传 middleware，保留原始转义。"
-    }
+    "如果需要把包含中文或重音符号的 Unicode 文献库重新导出给只认纯 ASCII 的老旧 LaTeX 编译器，反向挂载 LatexEncodingMiddleware() 即可。",
+    "还可以串联多个内置中间件（如 SeparateCoAuthors 拆分作者列表），一次解析就拿到结构化作者数组。"
   ],
-  "limits": "并非覆盖全部 LaTeX 宏。",
+  "limits": "LatexDecodingMiddleware 覆盖绝大多数常见重音与符号，但遇到极其生僻的自定义 LaTeX 宏或复杂数学公式（$...$）时仍可能保留原样或需要手动处理。",
   "refs": [
     "bib-docs"
   ],

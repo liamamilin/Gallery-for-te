@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "models",
   "level": "basic",
-  "title": "配置 Ollama OpenAI 兼容的 dspy.LM",
-  "goal": "展示 api_base/api_key/model 约定，并用一次 Predict 冒烟确认通道可用。",
+  "title": "配置 dspy.LM 接入本机 Ollama 兼容接口并跑一次冒烟验证",
+  "goal": "使用 DSPy 的第一步是告诉它“用哪个大模型”。本案例演示如何通过 `dspy.LM` 配好本机 Ollama 的 OpenAI 兼容地址、密钥占位符和模型名，再用 `dspy.configure(lm=lm)` 设为全局默认，最后跑一次简短预测确认通道畅通。",
   "result": {
-    "summary": "打印实际 model 与冒烟 reply。",
+    "summary": "打印生效的 `api_base`、`model` 名称以及一次冒烟问答的返回结果。",
     "sample": "model: qwen3.5:9b-mlx\nlm_model: openai/qwen3.5:9b-mlx\nreply: 就绪"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "固定 prompt：「只回复两个字：就绪」",
   "explain": [
     {
-      "target": "dspy.LM",
-      "text": "模型名写成 openai/<ollama-tag>，并传 api_base 指向 Ollama /v1。"
+      "target": "dspy.LM('openai/<model>', api_base=..., api_key=...)",
+      "text": "DSPy 底层借助 LiteLLM 路由，给本机 Ollama `/v1` 兼容端点加上 `openai/` 前缀即可按标准 OpenAI 协议通信。"
     },
     {
-      "target": "dspy.configure(lm=...)",
-      "text": "设置全局默认 LM；后续 Predict/Module 自动使用。"
+      "target": "dspy.configure(lm=lm) 一次全局生效",
+      "text": "配置一次之后，后面所有 `Predict`、`ChainOfThought`、`ReAct` 模块都会自动使用这个模型，不用每个模块重复传参。"
+    },
+    {
+      "target": "局部临时切换另一个模型（with dspy.context）",
+      "text": "如果某个难题想临时借用更强的大模型，用 `with dspy.context(lm=strong_lm):` 包住那几行即可，不影响全局默认设置。"
     }
   ],
   "modify": [
     {
-      "change": "回退小模型",
-      "how": "export DSPY_MODEL=qwen3.5:2b 后重跑。"
+      "change": "通过环境变量一键切换另一个本地模型测试",
+      "how": "运行前在终端执行 `export DSPY_MODEL=openai/qwen2.5:7b` 再跑脚本。"
     },
     {
-      "change": "云端 OpenAI",
-      "how": "改 api_base/api_key，模型写 openai/gpt-4o-mini。"
+      "change": "查看刚才发给大模型的底层真实提示词长什么样",
+      "how": "在预测完成后加一句 `dspy.inspect_history(n=1)`，DSPy 会把完整发送给模型的原始 Prompt 和回复打印出来。"
     }
   ],
-  "limits": "需本机 Ollama 监听 11434 且已拉取模型；与 litellm 路由细节以安装版 DSPy 为准。",
+  "limits": "需要本机 Ollama 正在 11434 端口运行且已下载目标模型；不同版本的 DSPy / LiteLLM 对路由前缀和缓存行为略有差异。",
   "refs": [
     "lm",
     "dspy-home"

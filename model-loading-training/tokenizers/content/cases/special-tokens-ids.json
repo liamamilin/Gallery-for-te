@@ -3,10 +3,10 @@
   "domain": "encode",
   "group": "special",
   "level": "basic",
-  "title": "特殊符号：token_to_id / id_to_token",
-  "goal": "查询 [PAD] 的 id 并反查 token 字符串。",
+  "title": "按名字查特殊符号编号，再从编号反查回符号文本",
+  "goal": "查询训练时注册的特殊符号 '[PAD]' 在词表中的整数编号，并用该编号反向查回字符串，验证双向映射一致。",
   "result": {
-    "summary": "往返一致。",
+    "summary": "成功查出 '[PAD]' 的非空编号并反向还原为 '[PAD]'，双向映射严格一致。",
     "sample": "pad=[PAD]\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/special_tokens_ids.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "token_to_id",
-      "text": "特殊符号用于分类头/掩码等。"
-    }
+    "训练时把 ['[UNK]', '[PAD]'] 写进 BpeTrainer 的 special_tokens 参数，确保它们被永久收录在词表开头，不会被拆分。",
+    "用 tok.token_to_id('[PAD]') 获取该符号对应的整数编号（如果词表里没有则返回 None，因此先断言 pid is not None）。",
+    "再用 tok.id_to_token(pid) 反查回字符串并确认等于 '[PAD]'：在给损失函数设置 ignore_index 或给模型传 pad_token_id 时经常需要这套双向核对。"
   ],
   "modify": [
-    {
-      "change": "添加符号",
-      "how": "trainer special_tokens 列表扩展。"
-    }
+    "在已有分词器上通过 tok.add_special_tokens(['<|im_start|>', '<|im_end|>']) 追加对话模板专用标签，再查出它们的新编号。",
+    "遍历 tok.get_added_tokens_decoder() 一次性列出词表里所有已注册的特殊符号及其编号。"
   ],
-  "limits": "训练后添加符号需 resize 模型嵌入。",
+  "limits": "如果在预训练模型基础上事后新增了特殊符号，光改分词器还不够，必须同步调用模型的 resize_token_embeddings(len(tokenizer)) 扩容词嵌入矩阵，否则前向计算会越界崩溃。",
   "refs": [
     "tok"
   ],

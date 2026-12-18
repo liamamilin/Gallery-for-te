@@ -2,10 +2,10 @@
   "id": "pattern-recognizer-custom",
   "domain": "custom",
   "group": "pattern",
-  "title": "PatternRecognizer 正则",
-  "goal": "注册 TICKET-\\\\d{4}。",
+  "title": "用 PatternRecognizer 写正则规则，识别工单号等业务专属编号",
+  "goal": "组合 Pattern(name=..., regex=..., score=...) 和 PatternRecognizer，把类似 TKT-12345 的企业内部工单号/客户号纳入自动隐私检测。",
   "result": {
-    "summary": "命中 TICKET-2048。",
+    "summary": "自定义正则识别器成功注册并精准检出了文本中的工单号实体。",
     "sample": "[...]\nPASS"
   },
   "packages": [
@@ -15,18 +15,15 @@
   "run": "python examples/pattern_recognizer_custom.py",
   "input": "脚本内。",
   "explain": [
-    {
-      "target": "Pattern",
-      "text": "name/regex/score。"
-    }
+    "每家公司都有自己的结构化敏感编号：病历号、员工工号、内部工单号（TKT-12345）、专属 API Key 前缀（sk-live-...）等。",
+    "只需定义一个 Pattern(name='ticket', regex=r'\\bTKT-\\d{5}\\b', score=0.85)，包进 PatternRecognizer(supported_entity='TICKET_ID', patterns=[...]) 并注册到 analyzer.registry，就能和内置邮箱/手机号识别器无缝并肩工作。",
+    "更赞的是你还可以给它加 context=['ticket', '工单'] 上下文词：当正则本身较宽松时，基础分设 0.4，旁边出现“工单”二字时 Presidio 自动把分抬到 0.85，大幅压低误报！"
   ],
   "modify": [
-    {
-      "change": "context",
-      "how": "context=['ticket']。"
-    }
+    "给高风险的云密钥（如 AWS Key AKIA[0-9A-Z]{16}、GitHub Token ghp_[A-Za-z0-9]{36}）各自写一条 PatternRecognizer，就能把 Presidio 变成实时代码/提示词防密钥泄露网关。",
+    "如果一种编号有固定校验位算法（如中国 18 位身份证最后一位校验码），可以继承 PatternRecognizer 并重写 validate_result()，把随机撞上的 18 位纯数字全部剔除。"
   ],
-  "limits": "正则过宽误报。",
+  "limits": "复杂的回溯型正则表达式在面对超长恶意文本时可能触发 ReDoS 性能卡顿，编写自定义 regex 时应避免嵌套量词（如 (a+)+）。",
   "refs": [
     "presidio-docs",
     "presidio-analyzer"

@@ -3,10 +3,10 @@
   "domain": "objects",
   "group": "wait",
   "level": "basic",
-  "title": "ray.wait 取最先完成",
-  "goal": "快/慢两个 task，wait num_returns=1。",
+  "title": "用 ray.wait() 优先捞出“最先算完”的结果，不被慢任务卡住进度",
+  "goal": "派发了两个任务：一个 0.05 秒就算完，另一个要跑 1 秒。如果直接 `ray.get(refs)`，你必须死等 1 秒后才能看到快的那个结果！用 `ray.wait(refs, num_returns=1)` 可以谁先跑完立刻先收谁，适合流式展示进度或做“双路竞速”。",
   "result": {
-    "summary": "ready 为 fast。",
+    "summary": "同时提交快、慢两个任务，调用 `ray.wait(refs, num_returns=1)` 立刻拿到 `ready` 中的快任务结果 `'fast'`。",
     "sample": "ready=['fast']"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "ray.wait",
-      "text": "不要阻塞等全部完成。"
+      "target": "ready, not_ready = ray.wait(refs, num_returns=1)",
+      "text": "`ray.wait` 把凭证列表一分为二：`ready` 是已经算完可以直接秒 `get` 的列表，`not_ready` 是还在后台跑着的剩余凭证。"
+    },
+    {
+      "target": "边完成边消费的经典循环模式",
+      "text": "写 `while not_ready: ready, not_ready = ray.wait(not_ready, num_returns=1)`，就能按真实完成顺序逐个处理结果、实时更新进度条。"
+    },
+    {
+      "target": "竞速模式（Speculative Execution）",
+      "text": "同时向两个备用接口发请求，谁先返回就用谁，另一个直接取消，轻松压低长尾延迟。"
     }
   ],
   "modify": [
     {
-      "change": "timeout",
-      "how": "调 timeout"
+      "change": "加上超时参数避免无限期干等",
+      "how": "调用 `ready, not_ready = ray.wait(refs, num_returns=1, timeout=0.5)`，超时后哪怕一个没完也会把空 `ready` 返回给你做降级。"
+    },
+    {
+      "change": "拿到最先完成的结果后，顺手把剩下没用的慢任务取消掉",
+      "how": "遍历 `for ref in not_ready: ray.cancel(ref, force=True)` 及时释放算力。"
     }
   ],
-  "limits": "剩余 pending 仍需 get 或 cancel。",
+  "limits": "`ray.wait` 只是检查完成状态，并不会自动取消 `not_ready` 里的慢任务；如果不再需要它们，记得显式 `ray.get` 收尾或 `ray.cancel` 释放资源。",
   "refs": [
     "ray-objects"
   ],

@@ -3,10 +3,10 @@
   "domain": "jsonl",
   "group": "errors",
   "level": "standard",
-  "title": "JSONL：跳过坏行并计数",
-  "goal": "混入非法行，捕获 JSONDecodeError 后继续。",
+  "title": "读取 JSONL 数据集时跳过损坏行并统计成功/失败数量",
+  "goal": "清洗爬虫日志或大模型批量推理结果时，几万行 JSONL 里偶尔混进一两行截断的残缺文本，如果直接读就会整批崩溃。本案例在循环里捕获 `JSONDecodeError`，记录行号并跳过坏行，让其余好数据顺利入库。",
   "result": {
-    "summary": "good=2 bad=1。",
+    "summary": "跳过第 2 行的非法文本 `not-json`，保留 2 条有效记录并准确统计出 `good=2, bad=1`。",
     "sample": "跳过第 2 行: ...\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "JSONDecodeError",
-      "text": "含 msg/doc/pos；可定位列。"
+      "target": "enumerate(..., 1) 从 1 开始记行号",
+      "text": "文本编辑器的行号是从 1 开始的，带上行号打印报错信息，事后排查原文件能一眼定位到具体哪一行坏了。"
+    },
+    {
+      "target": "单行 try / except json.JSONDecodeError",
+      "text": "把异常捕获收紧在单行解析内部，坏一行只影响这一行，`good` 列表和后续行的读取完全不受干扰。"
+    },
+    {
+      "target": "打印 e.msg 与统计 bad 计数",
+      "text": "既有可读的失败原因，又能汇总坏行总数，方便在任务结束时判断数据质量是否超标。"
     }
   ],
   "modify": [
     {
-      "change": "失败即停",
-      "how": "去掉 try，让异常冒泡。"
+      "change": "把坏行单独保存到“隔离区文件”方便人工复查",
+      "how": "打开一个 `quarantine.txt`，在 `except` 分支里把 `f'L{i}: {line}\n'` 写进去。"
+    },
+    {
+      "change": "当坏行比例超过 5% 时主动中止任务",
+      "how": "读完后检查 `if bad / (len(good) + bad) > 0.05: raise RuntimeError('坏行过多')`。"
     }
   ],
-  "limits": "生产可把坏行写入 quarantine 文件。",
+  "limits": "本示例为了简洁用了 `read_text().splitlines()` 一次性读入；如果文件超过几百 MB，应改成 `with path.open(encoding='utf-8') as f: for i, line in enumerate(f, 1):` 逐行流式读取以节省内存。",
   "refs": [
     "py-json",
     "jsonl"

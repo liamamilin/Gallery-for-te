@@ -4,64 +4,64 @@
   "taxonomy": [
     {
       "id": "load",
-      "name": "加载数据",
-      "description": "from_dict / CSV。",
+      "name": "从内存字典或本地表格建数据集",
+      "description": "不联网拉取远端库，直接把 Python 字典或本地 CSV 文件变成 Hugging Face Dataset 对象。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "dict",
-          "from_dict"
+          "从字典创建"
         ],
         [
           "csv",
-          "CSV"
+          "从本地 CSV 创建"
         ]
       ]
     },
     {
       "id": "transform",
-      "name": "变换",
-      "description": "map/filter/select/rename/concat/format。",
+      "name": "清洗、变换、拼接与格式切换",
+      "description": "对数据集做逐行加工（map）、按条件筛选（filter）、打乱抽样、增删改列、纵向合并，以及切换成 PyTorch 张量输出。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "map",
-          "map"
+          "批量加工加列"
         ],
         [
           "filter",
-          "filter"
+          "按条件筛行"
         ],
         [
           "select",
-          "select/shuffle"
+          "打乱与抽样"
         ],
         [
           "rename",
-          "列操作"
+          "改名与删列"
         ],
         [
           "concat",
-          "拼接"
+          "纵向合并多表"
         ],
         [
           "format",
-          "set_format"
+          "切 PyTorch 输出"
         ]
       ]
     },
     {
       "id": "split",
-      "name": "划分",
-      "description": "train_test_split。",
+      "name": "切分训练集与测试集",
+      "description": "按比例随机拆分训练与验证/测试数据，支持固定随机种子保证每次切分可复现。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "tts",
-          "train_test_split"
+          "随机划分训练测试集"
         ]
       ]
     }
@@ -82,10 +82,10 @@
       "domain": "transform",
       "group": "concat",
       "level": "basic",
-      "title": "concatenate_datasets：纵向拼接",
-      "goal": "拼接两个同 schema 数据集。",
+      "title": "把多份结构一致的数据集纵向拼接成一张大表",
+      "goal": "将包含 2 行数据的表 a 和包含 3 行数据的表 b 纵向合并成一个 5 行的统一数据集。",
       "result": {
-        "summary": "长度相加。",
+        "summary": "拼接后数据集总长度为 5（2 + 3），数据顺序按传入列表依次衔接。",
         "sample": "n=5\\nPASS"
       },
       "setup": {
@@ -102,18 +102,15 @@
       "run": "python examples/concatenate_datasets.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "concatenate_datasets",
-          "text": "合并多来源语料。"
-        }
+        "用 Dataset.from_dict 分别创建两个都只有整数列 x 的数据集 a 和 b，模拟来自不同批次或不同文件的数据分片。",
+        "调用 concatenate_datasets([a, b]) 执行纵向拼接（类似 SQL 的 UNION ALL）：底层直接拼接 Arrow 内存块，速度极快且零拷贝开销低。",
+        "断言 len(ds) == 5 验证所有行都已完整合入，且不会因为拼接丢失任何记录。"
       ],
       "modify": [
-        {
-          "change": "interleave",
-          "how": "interleave_datasets([...])。"
-        }
+        "如果需要按列横向拼接两张行数相同的表（比如把特征表和标签表拼在一起），可传入 axis=1：concatenate_datasets([feat_ds, label_ds], axis=1)。",
+        "合并多个来源的数据前，可以先给每张表用 add_column 加上 source 来源标记列，方便后续按来源排查脏数据。"
       ],
-      "limits": "列 schema 必须兼容。",
+      "limits": "纵向拼接要求所有输入数据集的列名和字段类型（schema）完全兼容；如果某张表多了一列或类型一个是 int 一个是 str，会直接报错，需先统一对齐。",
       "refs": [
         "ds"
       ],
@@ -136,10 +133,10 @@
       "domain": "transform",
       "group": "filter",
       "level": "basic",
-      "title": "filter：按条件保留样本",
-      "goal": "只保留 label==1 的行。",
+      "title": "用 filter 按条件筛选出符合要求的样本行",
+      "goal": "从包含正负标签的 3 条样本中，按规则只保留 label 等于 1 的目标样本并核对留存结果。",
       "result": {
-        "summary": "过滤后 1 行。",
+        "summary": "过滤后仅剩 1 条样本，且其 text 字段准确对应原表中的 'b'。",
         "sample": "n=1\\nPASS"
       },
       "setup": {
@@ -156,18 +153,15 @@
       "run": "python examples/filter_rows.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "filter",
-          "text": "谓词返回 True 保留。"
-        }
+        "ds.filter(lambda r: r['label'] == 1) 会对每一行执行布尔判断函数，返回 True 的行被保留、返回 False 的行被剔除。",
+        "与 map 一样，filter 返回新的 Dataset 对象 ds2，原始 ds 保持完整不受影响。",
+        "通过断言 len(ds2) == 1 and ds2[0]['text'] == 'b' 确认过滤条件既准确筛掉了无关行，又保留了对应行的完整字段。"
       ],
       "modify": [
-        {
-          "change": "按长度",
-          "how": "lambda r: len(r['text'])>3。"
-        }
+        "传入多条件组合过滤，例如同时剔除空文本和超长文本：lambda r: bool(r['text'].strip()) and len(r['text']) < 512。",
+        "对百万级数据集设置 num_proc=4 开启多进程过滤，缩短全表扫描耗时。"
       ],
-      "limits": "大集过滤仍扫全表。",
+      "limits": "filter 本质上必须逐行扫描全表，没有数据库索引加速；频繁按同一条件过滤大表时建议把清洗结果 save_to_disk 落盘复用。",
       "refs": [
         "ds"
       ],
@@ -190,10 +184,10 @@
       "domain": "load",
       "group": "csv",
       "level": "basic",
-      "title": "load_dataset CSV：读本地文件",
-      "goal": "写临时 CSV，用 load_dataset('csv') 加载。",
+      "title": "离线读取本地 CSV 文件并转成带正确类型的 Dataset",
+      "goal": "在临时目录生成本地 CSV 表格，用标准库 csv.DictReader 离线读入后转成 Dataset，再把字符串形式的标签列转换成整数类型。",
       "result": {
-        "summary": "行数正确。",
+        "summary": "成功读入 2 行 CSV 数据并完成 label 列类型规范化，全程不触发网络请求。",
         "sample": "n=2\\nPASS"
       },
       "setup": {
@@ -210,18 +204,15 @@
       "run": "python examples/from_csv_local.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "load_dataset('csv')",
-          "text": "data_files 指向本地路径，可完全离线。"
-        }
+        "在临时目录写出两行样例 CSV（含表头 text,label），再用标准库 csv.DictReader 逐行读成字典列表并交给 Dataset.from_list(rows)：完全避开压缩格式探测，在缺少 _lzma 扩展的环境也能 100% 离线跑通。",
+        "csv.DictReader 读出来的所有字段默认都是字符串，因此紧接着用 ds.map(lambda r: {'label': int(r['label'])}) 把 label 列统一转换成整数，避免后续训练报类型错。",
+        "代码注释里同时提示了标准写法 load_dataset('csv', data_files=...)：在完整编译的 Python 环境下处理大体积 CSV 时可直接用该接口享受自动类型推断和内存映射。"
       ],
       "modify": [
-        {
-          "change": "多文件",
-          "how": "data_files=['a.csv','b.csv']。"
-        }
+        "若 CSV 使用制表符或分号分隔，可在 csv.DictReader(f, delimiter=';') 中指定分隔符，并按需把 encoding 改成 'utf-8-sig' 自动去掉 Excel 导出的 BOM 头。",
+        "在标准 Python 环境中直接改用 load_dataset('csv', data_files='data.csv', split='train')，省去手动转整型的步骤。"
       ],
-      "limits": "分隔符/编码用参数控制。",
+      "limits": "手工 csv.DictReader + from_list 会把整个文件先读入内存，不适合单文件数 GB 的超大 CSV；大文件建议先转 Parquet 或使用 load_dataset 流式加载。",
       "refs": [
         "ds"
       ],
@@ -244,10 +235,10 @@
       "domain": "load",
       "group": "dict",
       "level": "basic",
-      "title": "Dataset.from_dict：纯本地构造数据集",
-      "goal": "从字典创建 Dataset 并检查长度与列。",
+      "title": "用 Python 字典直接创建本地 Dataset",
+      "goal": "在内存中把按列组织的 Python 字典传给 Dataset.from_dict，快速构造一份包含文本列和标签列的 3 行数据集并核对行列信息。",
       "result": {
-        "summary": "3 行 2 列。",
+        "summary": "成功构造 3 行 2 列（text、label）的 Dataset，长度与列名断言全部通过。",
         "sample": "n=3 cols=['text','label']\\nPASS"
       },
       "setup": {
@@ -264,18 +255,15 @@
       "run": "python examples/from_dict_local.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "from_dict",
-          "text": "最快的本地构造方式，无需下载。"
-        }
+        "Dataset.from_dict({'text': ['a', 'b', 'c'], 'label': [0, 1, 0]}) 采用列式输入：每个键是一列列名，对应的值是等长列表，底层会自动转成 Apache Arrow 列存格式。",
+        "通过 len(ds) 检查样本总数、通过 ds.column_names 检查列顺序，确认数据结构符合下游训练代码的预期。",
+        "脚本顶部内置了 _ensure_lzma_shim() 兼容垫片：部分精简版 pyenv Python 编译时缺少 _lzma 扩展，垫片可防止导入 datasets 库时直接崩溃。"
       ],
       "modify": [
-        {
-          "change": "加列",
-          "how": "字典多一个 key。"
-        }
+        "如果手里已经是逐行字典列表 [{'text': 'a', 'label': 0}, ...]，可改用 Dataset.from_list(rows) 直接构造，无需手动转置成列字典。",
+        "把已有 pandas DataFrame 传给 Dataset.from_pandas(df, preserve_index=False)，无缝衔接传统表格清洗流程。"
       ],
-      "limits": "大表可改 from_pandas。",
+      "limits": "from_dict 需要先把数据全部放进内存，适合小中型样本或快速测试；几十 GB 以上的超大数据应改用流式读取（streaming=True）或分片 Arrow/Parquet 文件。",
       "refs": [
         "ds"
       ],
@@ -298,10 +286,10 @@
       "domain": "transform",
       "group": "map",
       "level": "basic",
-      "title": "map：逐样本或批处理加新列",
-      "goal": "给 text 加前缀列 upper。",
+      "title": "用 map 逐条加工数据并新增衍生列",
+      "goal": "遍历数据集中的每一条样本，将 text 列文本转成全大写，作为新列 upper 追加回数据集。",
       "result": {
-        "summary": "新列存在。",
+        "summary": "第一条样本成功新增 upper 列且值为 'HELLO'，原有 text 列保持不变。",
         "sample": "HELLO\\nPASS"
       },
       "setup": {
@@ -318,18 +306,15 @@
       "run": "python examples/map_transform.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Dataset.map",
-          "text": "核心变换 API；batched=True 可加速。"
-        }
+        "调用 ds.map(lambda r: {'upper': r['text'].upper()})：回调函数只需返回想新增或覆写的字段字典，datasets 会自动将其合并到原有列中，不需要手动复制未改动的列。",
+        "map 不会原地修改旧对象 ds，而是返回一个新数据集 ds2，方便按流水线一步步链式调试且保留原始数据快照。",
+        "验证 ds2[0]['upper'] == 'HELLO' 确认转换生效；在真实 NLP 任务里，最常见的用法就是在 map 里批量调用分词器生成 input_ids。"
       ],
       "modify": [
-        {
-          "change": "batched",
-          "how": "map(fn, batched=True)。"
-        }
+        "开启批处理模式 ds.map(fn, batched=True, batch_size=1000) 并配合 num_proc=4 多进程并行，能把文本清洗和分词速度提升数倍。",
+        "如果加工后不再需要原始文本列，可直接传 remove_columns=['text'] 在一次 map 里顺手删掉旧列。"
       ],
-      "limits": "错误处理与缓存目录注意磁盘。",
+      "limits": "datasets 默认会把 map 的中间结果缓存到磁盘（~/.cache/huggingface/datasets）；反复调试大数据集时要注意及时清理缓存或设置 load_from_cache_file=False，以免占满磁盘。",
       "refs": [
         "ds"
       ],
@@ -352,10 +337,10 @@
       "domain": "transform",
       "group": "rename",
       "level": "basic",
-      "title": "rename_columns / remove_columns：整理列",
-      "goal": "重命名 text→prompt 并删除 label。",
+      "title": "整理表头：给列改名并删除不需要的旧列",
+      "goal": "把样本里的 text 列重命名为模型期望的 prompt，同时删掉多余的 label 列，让数据集只保留干净的目标字段。",
       "result": {
-        "summary": "只剩 prompt 列。",
+        "summary": "整理后 ds.column_names 仅剩 ['prompt']，符合下游接口字段约定。",
         "sample": "cols=['prompt']\\nPASS"
       },
       "setup": {
@@ -372,18 +357,15 @@
       "run": "python examples/rename_remove_columns.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "列操作",
-          "text": "对接模型字段名。"
-        }
+        "rename_columns({'text': 'prompt'}) 接收旧名到新名的映射字典，批量修改列名而无需重写底层数据内容，执行几乎是瞬时的。",
+        "链式调用 remove_columns(['label']) 删掉不需要参与训练的辅助列，减少数据加载器（DataLoader）搬运无用字段的开销。",
+        "最后断言 ds.column_names == ['prompt']，确保喂给模型或 SFT 训练器前的字段名严丝合缝。"
       ],
       "modify": [
-        {
-          "change": "cast",
-          "how": "ds.cast_column('label', ClassLabel(...))。"
-        }
+        "若只想改单列名字，也可用单数形式 ds.rename_column('text', 'prompt')；若列很多只想留两列，可先算出差集再传给 remove_columns。",
+        "在多源数据拼接前先用 rename_columns 把不同来源的列名统一（如把 content/question 都改成 prompt），再执行 concatenate_datasets。"
       ],
-      "limits": "remove 不可逆（需保留引用）。",
+      "limits": "这两个操作只影响返回的新对象引用，但如果把结果直接赋回原变量 ds，旧列在当前引用中就不可找回了，重要原始列建议先保留副本。",
       "refs": [
         "ds"
       ],
@@ -406,10 +388,10 @@
       "domain": "transform",
       "group": "select",
       "level": "basic",
-      "title": "shuffle + select：打乱后取子集",
-      "goal": "shuffle 后 select 前 3 条。",
+      "title": "先固定种子打乱顺序，再抽取前 N 条子集",
+      "goal": "对 10 条有序样本设置固定随机种子打乱顺序，然后用 select 截取前 3 条作为小样本调试集。",
       "result": {
-        "summary": "子集长度 3。",
+        "summary": "成功得到打乱后的 3 条子集，且因固定 seed=1 每次运行抽出的样本完全一致。",
         "sample": "n=3\\nPASS"
       },
       "setup": {
@@ -426,18 +408,15 @@
       "run": "python examples/select_shuffle.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "shuffle/select",
-          "text": "快速采样与预览。"
-        }
+        "先调用 .shuffle(seed=1)：seed 固定了随机数序列，保证今天跑和明天跑得到的打乱顺序一模一样，便于实验复现和排查问题。",
+        "紧接着链式调用 .select(range(3))：按位置索引精准切出前 3 条，不会真正复制底层全量数据，而是通过轻量索引表做视图切片。",
+        "这种 shuffle + select 组合非常适合在正式全量微调前，先抽几百条样本快速验证训练脚本能不能跑通。"
       ],
       "modify": [
-        {
-          "change": "shard",
-          "how": "ds.shard(num_shards=4, index=0)。"
-        }
+        "把 select(range(3)) 换成 select([0, 2, 4, 6]) 按指定下标挑选特定样本，或用 select(range(len(ds) - 100, len(ds))) 截取末尾 100 条。",
+        "若数据按类别排过序，先 shuffle 再切分可避免前 N 条全是同一类别导致模型学偏。"
       ],
-      "limits": "shuffle 索引映射有内存开销。",
+      "limits": "shuffle 会在内存中维护一张重排索引映射表，并对硬盘随机读造成一定开销；处理超大规模流式数据时应改用带缓冲区的 IterableDataset.shuffle(buffer_size=...)。",
       "refs": [
         "ds"
       ],
@@ -460,10 +439,10 @@
       "domain": "transform",
       "group": "format",
       "level": "basic",
-      "title": "set_format('torch')：输出 PyTorch 张量",
-      "goal": "数值列设为 torch 格式，索引得到 Tensor。",
+      "title": "一键切换数据集输出为 PyTorch 张量（set_format）",
+      "goal": "对包含二维浮点列表的数据集启用 torch 输出格式，让按索引取出的样本自动变成 PyTorch Tensor，省去在训练循环里手工转换。",
       "result": {
-        "summary": "类型为 Tensor。",
+        "summary": "索引 ds[0]['x'] 返回对象的类型为 Tensor，可直接送入 PyTorch 模型计算。",
         "sample": "type=Tensor\\nPASS"
       },
       "setup": {
@@ -481,18 +460,15 @@
       "run": "python examples/set_format_torch.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "set_format",
-          "text": "与 DataLoader 对接的便捷格式。"
-        }
+        "先构造包含二维浮点数组的普通 Dataset，默认情况下索引 ds[0]['x'] 返回的是原生 Python list。",
+        "调用 ds.set_format('torch', columns=['x'])：这是一个原地切换视图的轻量设置，不会改动底层 Arrow 数据，只是在每次读取时自动把指定列转成 torch.Tensor。",
+        "验证 isinstance(ds[0]['x'], torch.Tensor) 为真：这样数据集就能直接交给 PyTorch DataLoader 做批加载和 GPU 搬运。"
       ],
       "modify": [
-        {
-          "change": "columns",
-          "how": "set_format('torch', columns=['input_ids'])。"
-        }
+        "如果希望保留未转成张量的原始文本列（比如同时读回原始 prompt 和张量化后的 input_ids），加上 output_all_columns=True 参数。",
+        "如需恢复默认的 Python 原生类型或改成 NumPy 输出，可调用 ds.reset_format() 或 ds.set_format('numpy')。"
       ],
-      "limits": "需安装 torch。",
+      "limits": "使用 'torch' 格式前提是环境已安装 PyTorch；另外不能对纯字符串列强行转 Tensor，必须用 columns 参数精确指定数值列。",
       "refs": [
         "ds"
       ],
@@ -515,10 +491,10 @@
       "domain": "split",
       "group": "tts",
       "level": "basic",
-      "title": "train_test_split：划分训练/测试",
-      "goal": "10 条数据按 test_size=0.2 划分。",
+      "title": "按比例把数据集切分成训练集和测试集",
+      "goal": "把 10 条带标签样本按 8:2 比例随机划分为 train 和 test 两部分，并固定随机种子确保切分可复现。",
       "result": {
-        "summary": "8/2 划分。",
+        "summary": "切分出 8 条训练样本和 2 条测试样本，封装在标准 DatasetDict 容器中。",
         "sample": "train=8 test=2\\nPASS"
       },
       "setup": {
@@ -535,18 +511,15 @@
       "run": "python examples/train_test_split.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "train_test_split",
-          "text": "返回 DatasetDict 含 train/test。"
-        }
+        "调用 ds.train_test_split(test_size=0.2, seed=0)：test_size=0.2 表示留出 20% 做测试集（也可直接传整数如 test_size=2），seed=0 保证每次运行切分结果一致。",
+        "返回值是一个 DatasetDict，包含 'train' 和 'test' 两个键，可直接用 split['train'] 和 split['test'] 分别喂给训练与评估阶段。",
+        "断言验证训练集 8 条、测试集 2 条，确认没有样本遗漏或比例计算偏差。"
       ],
       "modify": [
-        {
-          "change": "分层",
-          "how": "stratify_by_column='label'。"
-        }
+        "分类任务中如果担心随机切分导致某类样本全跑进测试集，可先把 label 列转为 ClassLabel 类型，再传 stratify_by_column='label' 做分层抽样。",
+        "需要切出训练/验证/测试三份数据时，可对第一次切出的 train 再调一次 train_test_split 得到验证集。"
       ],
-      "limits": "极小样本分层可能失败。",
+      "limits": "当总样本数极少或某类别只有 1 条样本时，开启分层抽样（stratify_by_column）会因无法分配到两边而报错；另外切分前若有按用户/文档分组防泄露需求，需按组切分而非直接随机行切分。",
       "refs": [
         "ds"
       ],

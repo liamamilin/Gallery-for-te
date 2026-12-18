@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "temp",
   "level": "basic",
-  "title": "TemporaryDirectory：临时工作区自动清理",
-  "goal": "在临时目录写 out.json，with 结束目录消失。",
+  "title": "创建用完自动销毁的临时工作目录（不留垃圾文件）",
+  "goal": "写自动化脚本或跑测试时，经常需要临时落盘一些中间 JSON、解压文件或转码产物，事后忘了删就会堆满硬盘。把 `tempfile.TemporaryDirectory` 和 `Path` 配合使用，退出 `with` 代码块时整个临时目录会自动清理干净。",
   "result": {
-    "summary": "退出后 Path 不存在。",
+    "summary": "在带 `agent-` 前缀的临时目录里成功写入 `out.json`，离开 `with` 块后该目录自动消失。",
     "sample": "temp agent-... has out.json\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "TemporaryDirectory",
-      "text": "来自 tempfile；与 Path 配合做隔离工作区。"
+      "target": "with tempfile.TemporaryDirectory(prefix='agent-') as td",
+      "text": "向操作系统申请一个独一无二的临时文件夹，`prefix` 参数让你在排查问题时一眼认出这是哪个程序建的目录。"
+    },
+    {
+      "target": "work = Path(td) 衔接 pathlib",
+      "text": "`TemporaryDirectory` 返回的是普通字符串路径，包一层 `Path(td)` 后就可以继续丝滑地用 `/` 拼路径和 `write_text` 写文件。"
+    },
+    {
+      "target": "退出 with 块自动递归删除",
+      "text": "不管是正常跑完还是中途抛异常退出，Python 都会自动把临时目录和里面的所有文件一并删掉。"
     }
   ],
   "modify": [
     {
-      "change": "保留失败现场",
-      "how": "异常时 copytree 到 fixtures/debug。"
+      "change": "调试时想暂时保留临时目录，进去看一眼中间文件",
+      "how": "Python 3.12+ 可以传 `delete=False`；旧版本可在 `with` 块末尾加一句 `input('按回车继续清理...')` 暂停观察。"
+    },
+    {
+      "change": "指定把临时目录建在容量更大的外接硬盘上",
+      "how": "传入 `dir='/你的大容量目录'` 参数，避免塞满系统盘 `/tmp`。"
     }
   ],
-  "limits": "delete 失败时可能残留，长跑任务需监控磁盘。",
+  "limits": "在 Windows 上如果临时目录里还有文件句柄没关闭，退出清理时可能触发权限报错；长期运行的服务仍建议监控临时盘空间，防止进程被强杀后残留目录。",
   "refs": [
     "py-pathlib"
   ],

@@ -3,10 +3,10 @@
   "domain": "canvas",
   "group": "sig",
   "level": "intermediate",
-  "title": "signature / group / chain 结构",
-  "goal": "构造 canvas 对象并看类型名。",
+  "title": "用 signature、group 和 chain 像搭积木一样编排异步工作流",
+  "goal": "使用 Celery Canvas 原语构建任务签名（.s()）、并行任务组（group）和串行流水线（chain）并检查其结构。",
   "result": {
-    "summary": "对象可创建。",
+    "summary": "成功构造出 signature、group 与 chain 编排对象，清晰验证了任务拓扑结构。",
     "sample": "group/chain"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/canvas_signature_structure.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "group/chain",
-      "text": "工作流原语，未必执行。"
-    }
+    "signature（简写为 add.s(2, 3)）把“要跑哪个任务 + 传什么参数”打包成一个可传递、可序列化的任务工单，但此时还没真正发出去。",
+    "group([add.s(1, 2), add.s(3, 4)]) 表示把多个任务同时扇出给多台 Worker 并行跑；chain(add.s(2, 3) | mul.s(10)) 表示把前一步的返回值自动作为下一步的第一个参数串行接力。",
+    "组合出这些工作流对象后，只需要对最外层调一次 .apply_async()，Celery 就会全自动协调分布式执行。"
   ],
   "modify": [
-    {
-      "change": "chord",
-      "how": "试 chord"
-    }
+    "用 chord(group(...), callback.s()) 可以实现经典 Map-Reduce：等所有并行子任务全部算完后，自动把结果列表汇总交给 callback 任务。",
+    "如果串行链里下一步不需要接收上一步的返回值，用不可变签名 .si(...)（immutable signature）阻断结果透传。"
   ],
-  "limits": "执行需 worker。",
+  "limits": "group/chord 等需要汇聚结果的编排强依赖配置了真正的持久化 Result Backend（如 Redis 或数据库），仅配 Broker 而不配 Backend 会无法触发汇总回调。",
   "refs": [
     "celery-canvas"
   ],

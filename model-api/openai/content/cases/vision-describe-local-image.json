@@ -3,10 +3,10 @@
   "domain": "vision",
   "group": "image",
   "level": "standard",
-  "title": "本地 PNG data URL 视觉描述",
-  "goal": "读取 fixtures 红块 PNG，以 image_url data URL 调用多模态 chat。",
+  "title": "把电脑里的本地图片发给大模型，让它用中文描述画面内容",
+  "goal": "多模态大模型不仅能读文字，还能看图识物。由于云端模型无法直接读取你电脑硬盘上的文件路径，本案例把本地 PNG 图片转成 Base64 编码字符串（Data URL）嵌入消息里，让模型识别出画面主色并用中文回复。",
   "result": {
-    "summary": "一句中文主色描述，或 PARTIAL 错误信息。",
+    "summary": "返回一句中文图片主色描述；如果当前连接的模型不支持看图，则会如实输出 PARTIAL 提示。",
     "sample": "reply: 图片主体为红色方块。"
   },
   "setup": {
@@ -29,17 +29,29 @@
   "input": "fixtures/red_square.png（脚本可自动生成）。",
   "explain": [
     {
-      "target": "image_url",
-      "text": "content 数组含 text 与 image_url；本地文件需先 base64 data URL。"
+      "target": "Base64 Data URL 打包",
+      "text": "把图片二进制字节编码成 `data:image/png;base64,...` 文本串，就可以像发普通文字一样把本地图片随 JSON 请求发给模型。"
+    },
+    {
+      "target": "图文混合 content 数组",
+      "text": "用户消息的 `content` 从单个字符串变成列表，同时放进一个 `text`（提问）和一个 `image_url`（图片），模型就会结合提问看图作答。"
+    },
+    {
+      "target": "视觉能力降级提示",
+      "text": "不是所有模型都能看图；脚本在遇到纯文本模型报错时会清晰标出 PARTIAL，方便排查是否选错了模型。"
     }
   ],
   "modify": [
     {
-      "change": "换图",
-      "how": "替换 fixtures 文件并改 MIME。"
+      "change": "换成分析你自己的照片或截图",
+      "how": "替换示例图片路径；如果是 JPG 图片，记得把前缀里的 `image/png` 改成 `image/jpeg`。"
+    },
+    {
+      "change": "让模型从截图里提取表格或文字",
+      "how": "把 `text` 提问改成“请把这张截图里的账单金额和日期整理成 JSON”。"
     }
   ],
-  "limits": "需视觉模型；失败时诚实打印 PARTIAL。",
+  "limits": "需要选用具备视觉能力的模型（如 gpt-4o-mini、qwen2.5vl 等）；超高分辨率大图会消耗较多图片 token，发送前建议先适当缩放。",
   "refs": [
     "vision",
     "chat-completions"

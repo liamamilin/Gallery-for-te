@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "argv",
   "level": "basic",
-  "title": "列表 argv：恶意文件名不会触发 shell",
-  "goal": "把含 ; 的字符串当 argv[1] 传入，验证只被原样回显。",
+  "title": "用列表传参杜绝 Shell 注入，哪怕文件名含恶意命令也能原样当文本",
+  "goal": "把包含分号和危险命令（如 file; rm -rf /）的用户输入放进参数列表里传给 subprocess.run，证明默认 shell=False 下完全不会触发命令注入。",
   "result": {
-    "summary": "回显与输入完全一致。",
+    "summary": "恶意文件名被子进程当作普通字符串参数原样接收，没有触发任何额外 Shell 命令执行。",
     "sample": "回显参数: file; rm -rf /\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/list_args_no_shell.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "shell=False",
-      "text": "默认；参数不做 shell 展开。永远不要对用户输入 shell=True。"
-    }
+    "如果把用户输入拼成字符串再开 shell=True 跑（例如 f'ls {filename}'），只要对方传个 'a; rm -rf /'，Shell 就会把分号后面的破坏命令当真执行——这就是经典的命令注入漏洞。",
+    "subprocess.run 默认 shell=False，并且接收参数列表 [exe, arg1, arg2]，操作系统直接把每个元素原封不动塞进子进程的 sys.argv，完全绕过 Shell 解释器。",
+    "不仅彻底安全，还省去了手动处理路径里的空格、引号、括号等繁琐的转义问题。"
   ],
   "modify": [
-    {
-      "change": "多参数",
-      "how": "追加更多列表元素。"
-    }
+    "调用任何接受用户可控文件名、搜索词或 URL 的外部命令行工具（如 ffmpeg、curl、git）时，一律坚持用列表传参并保持 shell=False。",
+    "遇到某些命令（如 grep/rm）怕用户输入以短横线 - 开头被当成选项时，在参数列表里用户输入前加一个 '--' 分隔符。"
   ],
-  "limits": "即使用列表，仍要校验可执行文件路径白名单。",
+  "limits": "关闭 shell=True 后，管道符 |、通配符 *.txt 和重定向 > 不会自动展开；需要这些能力时应在 Python 里用 glob.glob() 展开文件或用两个 Popen 管道连接。",
   "refs": [
     "py-subprocess",
     "owasp-cmdi"

@@ -3,10 +3,10 @@
   "domain": "assets",
   "group": "pagesize",
   "level": "basic",
-  "title": "使用 A4 页面尺寸创建 PDF",
-  "goal": "pagesize=A4。",
+  "title": "明确指定标准 A4 页面尺寸并读取页面宽高做相对定位",
+  "goal": "导入 reportlab.lib.pagesizes.A4 传给 Canvas(..., pagesize=A4)，用解包出的 width, height 来动态计算标题位置。",
   "result": {
-    "summary": "画布页面为 A4。",
+    "summary": "成功按标准 A4（595.27 x 841.89 pt）尺寸创建 PDF，页面坐标定位准确。",
     "sample": "pagesize=A4\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/set_pagesize.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "A4",
-      "text": "预定义页面元组 (w,h) 点。"
-    }
+    "ReportLab 默认页面尺寸是美国信纸 Letter（比 A4 更宽更矮），在亚洲和欧洲打印时容易出现边距偏移；显式传 pagesize=A4 可以彻底对齐国际标准。",
+    "width, height = A4 直接解包出以磅（pt）为单位的页面宽高，写 height - 72 就代表“距顶部 1 英寸”，再也不用死记 792 还是 842。",
+    "如果习惯用毫米或厘米思考尺寸，可以导入 from reportlab.lib.units import mm, cm，直接写 20 * mm 当边距，直觉又精准。"
   ],
   "modify": [
-    {
-      "change": "改 letter",
-      "how": "pagesize=letter。"
-    }
+    "要做横向宽屏幻灯片或横版宽表格时，直接包一层 landscape(A4)（来自 reportlab.lib.pagesizes）即可把宽高互换。",
+    "打印不干胶标签或小票时，直接传自定义元组 pagesize=(80 * mm, 120 * mm)。"
   ],
-  "limits": "单位是点 (1/72 inch)。",
+  "limits": "PDF 一旦调用 showPage() 写完该页，页面尺寸即固定；虽然中途可以调 setPageSize() 让后续页变横向，但混排横竖页在双面打印时需留意装订方向。",
   "refs": [
     "rl-docs"
   ],

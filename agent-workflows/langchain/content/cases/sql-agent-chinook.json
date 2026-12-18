@@ -3,10 +3,10 @@
   "domain": "data",
   "group": "nl2sql",
   "level": "advanced",
-  "title": "对迷你曲库用自然语言经 list/schema/query Agent 回答聚合问题",
-  "goal": "演示 LangChain 1.x create_agent 时代的完整 NL→SQL：Agent 先列表明细、再看 schema、再执行只读 SELECT，回答「AC/DC 有多少张专辑」。",
+  "title": "完整自然语言查库 Agent：自己先看有哪些表、查表结构，再写只读 SQL 回答统计问题",
+  "goal": "面对一个不熟悉的多表数据库，怎么让 AI 回答“AC/DC 一共有多少张专辑”这种开放式聚合问题？本案例给 `create_agent` 配齐三把只读工具（列所有表名 → 看表字段结构 → 执行只读 SELECT），让它像真实数据分析师一样先摸清库结构再精准查数。",
   "result": {
-    "summary": "打印使用过的 SQL 工具名与最终答案（专辑数为 2）。",
+    "summary": "打印 Agent 依次调用的 SQL 工具清单，并准确查出并回答 AC/DC 的专辑数量为 2。",
     "sample": "=== tools_used ===\nsql_db_list_tables, sql_db_schema, sql_db_query\n=== answer ===\nAC/DC has 2 albums."
   },
   "setup": {
@@ -33,29 +33,29 @@
   "input": "固定英文问题：How many albums does AC/DC have？库为迷你 Chinook（Artist/Album/Genre/Track），AC/DC 有 2 张专辑。",
   "explain": [
     {
-      "target": "sql_db_list_tables / sql_db_schema / sql_db_query",
-      "text": "手写 @tool 薄封装 sqlite3，对齐官方 SQL Agent 教程，不依赖已 sunset 的 SQLDatabaseToolkit。"
+      "target": "三步标准探查工具：list_tables → get_schema → run_select",
+      "text": "先看有哪些表、再看相关表的列名和外键关系、最后才写 SQL 查询——这能极大减少大模型瞎猜列名（把 `ArtistId` 猜成 `artist_id`）导致的报错。"
     },
     {
-      "target": "create_agent",
-      "text": "system prompt 强制 list→schema→query 工作流，并禁止 DML；query 工具额外拦截非 SELECT。"
+      "target": "只读安全护栏（正则禁止增删改）",
+      "text": "在执行查询工具里用正则硬拦截 `INSERT`、`UPDATE`、`DELETE`、`DROP` 等写操作关键字，只允许 `SELECT` 放行。"
     },
     {
-      "target": "mini Chinook fixture",
-      "text": "seed.sql 多表外键样库，运行时物化为 fixtures/.../mini_chinook.db，无需下载完整 Chinook。"
+      "target": "自动看报错自我纠错",
+      "text": "如果模型第一条 SQL 写错语法或表名，工具把 SQLite 的错误信息原样返回给模型，Agent 看懂后会自动修正 SQL 重查一次。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的业务库",
-      "how": "改 SEED/DB_PATH，并收紧表白名单与只读连接账号。"
+      "change": "给所有查询强制加上最大返回行数上限防止拉爆内存",
+      "how": "在执行查询工具里对结果只取 `cursor.fetchmany(50)`，避免模型漏写 `LIMIT` 把几万行全拉进上下文。"
     },
     {
-      "change": "换问题",
-      "how": "修改 QUESTION，例如按 Genre 平均曲长聚合。"
+      "change": "换成你自己的业务 SQLite 数据库",
+      "how": "把建库脚本换成连接你自己的 `.db` 文件（强烈建议以只读模式打开）。"
     }
   ],
-  "limits": "模型生成 SQL 有风险；本例仅演示 + 正则禁 DML，生产需只读账号、表白名单、强制 LIMIT。迷你库非完整 Chinook。本地 9B 可能多轮纠错，耗时较长。",
+  "limits": "让模型自由生成 SQL 永远存在写错逻辑或慢查询风险：生产环境绝不能只靠正则拦写操作，必须配合数据库级只读账号、允许访问的表白名单、查询超时和强制行数限制；另外本地 9B 模型偶尔需要多轮纠错，耗时偏长。",
   "refs": [
     "sql-agent",
     "create-agent",

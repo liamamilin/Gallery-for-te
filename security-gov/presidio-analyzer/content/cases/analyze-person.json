@@ -2,10 +2,10 @@
   "id": "analyze-person",
   "domain": "builtin",
   "group": "person",
-  "title": "检测 PERSON 实体",
-  "goal": "对含人名句子跑 PERSON。",
+  "title": "借助底层 NLP 模型识别句子里的真实人名（PERSON）",
+  "goal": "对包含人名（如 'Patient John Smith ...'）的句子运行分析，体验 Presidio 如何结合 spaCy NER 识别无法靠正则写死的姓名实体。",
   "result": {
-    "summary": "至少一个 PERSON。",
+    "summary": "成功识别出文本中的 PERSON 人名实体（在无 spaCy 模型时按运行时策略优雅处理）。",
     "sample": "[...]\nPASS"
   },
   "packages": [
@@ -15,18 +15,15 @@
   "run": "python examples/analyze_person.py",
   "input": "英文示例。",
   "explain": [
-    {
-      "target": "spaCy NER",
-      "text": "需 en_core_web_sm。"
-    }
+    "邮箱和手机号有固定格式，写正则就能抓；但像“John Smith”或“张伟”这样的人名没有固定格式，必须靠自然语言处理（NLP）命名实体识别（NER）模型结合语境判断。",
+    "Presidio 默认底层接入 spaCy（如 en_core_web_lg 或 zh_core_web_sm）负责识别人名（PERSON）、地点（LOCATION）和机构名（ORGANIZATION），再与规则识别器融合去重。",
+    "如果句子里出现 'Patient'、'Mr.' 等上下文提示词，Presidio 还会自动提高该人名的置信度打分。"
   ],
   "modify": [
-    {
-      "change": "换句子",
-      "how": "替换 text。"
-    }
+    "部署中文隐私脱敏时，在 NlpEngineProvider 配置里加载 zh_core_web_sm/trf 中文 spaCy 模型并传 language='zh'。",
+    "如果业务只需要检测邮箱/卡号/工单号、完全不需要识别人名，可以只用轻量规则引擎而不加载几百 MB 的大语言模型，内存立省 90%。"
   ],
-  "limits": "短名可能漏检。",
+  "limits": "人名识别强依赖底层 spaCy/Transformers 模型质量，生僻姓名、全小写英文名或中英混排网名仍可能出现漏检或把产品品牌名误判为人名。",
   "refs": [
     "presidio-docs",
     "presidio-analyzer"

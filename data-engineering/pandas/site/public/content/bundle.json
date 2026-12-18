@@ -1,77 +1,77 @@
 {
   "generated": true,
   "title": "pandas Gallery",
-  "description": "pandas：表格数据处理，覆盖构造、清洗、聚合、连接与时间重采样。",
+  "description": "pandas：表格数据加载、清洗、聚合与分析。",
   "taxonomy": [
     {
       "id": "io",
-      "name": "读写与构造",
-      "description": "从字典/CSV 构造与导出 DataFrame。",
+      "name": "把数据装进表格与读写文件",
+      "description": "把 Python 列表或 CSV 文件读成类似 Excel 的数据表（DataFrame），并检查每列数据类型。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "construct",
-          "构造"
+          "从内存数据建表"
         ],
         [
           "files",
-          "文件读写"
+          "读写 CSV 表格文件"
         ]
       ]
     },
     {
       "id": "transform",
-      "name": "变换与清洗",
-      "description": "筛选、缺失值、时间序列。",
+      "name": "筛选、补全空值与按时间汇总",
+      "description": "按条件挑出目标行、处理残缺空白单元格，以及把零散时间记录按天/按月汇总。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "filter",
-          "筛选"
+          "按条件筛选行"
         ],
         [
           "clean",
-          "清洗"
+          "处理缺失空白值"
         ],
         [
           "time",
-          "时间"
+          "按时间周期汇总"
         ]
       ]
     },
     {
       "id": "agg",
-      "name": "聚合与连接",
-      "description": "groupby、merge、透视表。",
+      "name": "分组统计、双表拼接与透视表",
+      "description": "像 Excel 分类汇总、VLOOKUP 和数据透视表一样，把多张表拼在一起做多维统计。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "groupby",
-          "分组聚合"
+          "分组汇总指标"
         ],
         [
           "join",
-          "连接"
+          "两张表按编号拼接"
         ],
         [
           "reshape",
-          "重塑"
+          "生成交叉透视表"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "索引与导出。",
+      "name": "表索引与主键切换",
+      "description": "把某一列设成行标签（主键）方便快速查找，用完再还原成普通列。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "index",
-          "索引"
+          "设置与还原行索引"
         ]
       ]
     }
@@ -96,10 +96,10 @@
       "domain": "io",
       "group": "construct",
       "level": "basic",
-      "title": "用字典列表构造 DataFrame 并查看 dtypes",
-      "goal": "从订单字典列表构造 DataFrame，打印 shape 与 dtypes。",
+      "title": "把几条订单记录变成结构化数据表，并检查每列的数据类型",
+      "goal": "拿到接口返回的 JSON 列表或手工整理的几条记录后，第一步通常是把它们装进 pandas 的二维数据表（DataFrame，类似可编程的 Excel 工作表）。本案例把 3 条订单字典转成表格，并检查表格尺寸（行数×列数）与每列的数据类型。",
       "result": {
-        "summary": "得到 3 行订单表。",
+        "summary": "生成一张 3 行 4 列的订单表（shape=(3, 4)），并自动识别出整数、小数和文本列，确认数据已整齐对齐。",
         "sample": "shape=(3, 4)\nPASS"
       },
       "setup": {
@@ -117,17 +117,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "pd.DataFrame",
-          "text": "按列对齐字典键。"
+          "target": "pd.DataFrame(rows)",
+          "text": "把“字典组成的列表”转换成二维表格：每个字典变成一行，字典里的键名自动对齐成表头列名。"
+        },
+        {
+          "target": "df.shape",
+          "text": "返回 `(行数, 列数)` 元组，用来快速核对数据有没有少读行或错位列。"
+        },
+        {
+          "target": "df.dtypes",
+          "text": "列出每一列被识别成什么类型（整数 int、小数 float、文本 object）；很多后续计算报错都是因为数字列混进了文字。"
         }
       ],
       "modify": [
         {
-          "change": "多一列",
-          "how": "dicts 加入 region。"
+          "change": "增加一列地区或状态信息",
+          "how": "在每条字典里加上 `'region': 'East'` 即可自动多出一列；如果某条记录缺这个键，表格会自动补成空值 NaN。"
+        },
+        {
+          "change": "只保留关心的几列并调整列顺序",
+          "how": "建表时传入 `columns=['order_id', 'sku', 'price']`，多余字段会自动忽略。"
         }
       ],
-      "limits": "混合类型可能变 object。",
+      "limits": "如果同一列里混了数字和文字（例如既有 `100` 又有 `'未知'`），整列会被退化成通用的 `object` 文本类型，做加减汇总前需要先清洗转换。",
       "refs": [
         "pd-docs"
       ],
@@ -148,10 +160,10 @@
       "domain": "transform",
       "group": "time",
       "level": "standard",
-      "title": "DatetimeIndex 按日 resample 求和",
-      "goal": "事件时间设索引，按 D 重采样金额。",
+      "title": "把零散时间戳记录按天自动合并求和（时间重采样）",
+      "goal": "流水账、点击日志或传感器数据通常是精确到秒/分钟的零散记录，看趋势时需要把它们折算成“每天总额”或“每小时均值”。本案例把时间列设为索引，用 `resample('D')` 一行代码按自然日自动打包求和。",
       "result": {
-        "summary": "日汇总序列。",
+        "summary": "把同一天内的多笔零散金额自动合并，输出按自然日排列的日汇总序列（如 2024-01-01 合计 30）。",
         "sample": "2024-01-01 30\nPASS"
       },
       "setup": {
@@ -169,17 +181,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "resample",
-          "text": "需 DatetimeIndex。"
+          "target": "pd.to_datetime(...) + set_index",
+          "text": "先把时间列转成标准日期时间格式并设为行索引（DatetimeIndex），这是告诉 pandas “这张表是按时间顺序排的”。"
+        },
+        {
+          "target": "resample('D').sum()",
+          "text": "相当于针对时间的“自动分组器”：`'D'` 代表按天（Day）切桶，把落进同一天的所有金额自动加总。"
+        },
+        {
+          "target": "自动补齐时间粒度",
+          "text": "如果某天没有任何记录，重采样结果里仍会保留那一天（求和为 0），画折线图时时间轴不会突然跳空。"
         }
       ],
       "modify": [
         {
-          "change": "按小时",
-          "how": "rule='h'。"
+          "change": "改成按小时、按周或按月汇总",
+          "how": "把 `'D'` 换成 `'h'`（每小时）、`'W'`（每周）或 `'ME'`（每月末），就能瞬间切换统计周期。"
+        },
+        {
+          "change": "把求和改成求平均值或笔数",
+          "how": "把 `.sum()` 换成 `.mean()`（均值）或 `.count()`（记录条数）。"
         }
       ],
-      "limits": "时区需 localize/convert。",
+      "limits": "遇到跨时区日志（如 UTC 转北京时间）时，重采样前应先用 `tz_localize('UTC').tz_convert('Asia/Shanghai')` 统一时区，否则“哪一天”的切分边界会错位。",
       "refs": [
         "pd-user"
       ],
@@ -200,10 +224,10 @@
       "domain": "transform",
       "group": "clean",
       "level": "basic",
-      "title": "fillna / dropna 处理缺失",
-      "goal": "score 中位数填充，name 缺失 dropna。",
+      "title": "清洗表格里的空白缺失值：关键字段缺了就删，数值缺了用中位数补",
+      "goal": "真实收集到的表格经常有空白单元格（在 pandas 里显示为 `NaN`），直接拿去算平均分或喂给模型会报错或拉偏结果。本案例演示最常用的组合清洗策略：名字等关键标识缺失就整行剔除，分数等数值缺失则用该列中位数稳妥补齐。",
       "result": {
-        "summary": "2 行有效数据。",
+        "summary": "剔除缺少 name 的无效行并补齐缺失的 score 后，保留 2 行完整可用的干净数据。",
         "sample": "rows=2\nPASS"
       },
       "setup": {
@@ -221,17 +245,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "fillna",
-          "text": "用统计量填数值列。"
+          "target": "df.dropna(subset=['name'])",
+          "text": "只盯着 `name` 列检查：只要姓名是空的就把整行删掉，不会误伤其他列偶尔为空但仍可补救的行。"
+        },
+        {
+          "target": "df['score'].median()",
+          "text": "先算出有效分数的中位数（排在正中间的值），相比平均数，中位数不容易被个别极端高分/低分带偏。"
+        },
+        {
+          "target": "df['score'].fillna(...)",
+          "text": "把分数列里的空白格子全部填成刚才算出的中位数，让整列不再有空值，方便后续统计或建模。"
         }
       ],
       "modify": [
         {
-          "change": "ffill",
-          "how": "改用 ffill。"
+          "change": "按时间序列沿用上一行的值填补空白",
+          "how": "把 `fillna(median)` 改成 `df['score'].ffill()`（向前填充），常用于股价、传感器等连续记录。"
+        },
+        {
+          "change": "缺失直接填成固定默认值 0 或 '未知'",
+          "how": "直接写 `df['score'].fillna(0)` 或 `df['city'].fillna('未知')`。"
         }
       ],
-      "limits": "分组填充需 transform。",
+      "limits": "如果不同分组的数值差异很大（比如不同城市薪资），用全表中位数填充会失真，应改用 `groupby('city')['salary'].transform('median')` 按组分别填充。",
       "refs": [
         "pd-user"
       ],
@@ -252,10 +288,10 @@
       "domain": "transform",
       "group": "filter",
       "level": "basic",
-      "title": "用 query 筛选达标订单",
-      "goal": "筛选 qty>=2 且 sku=='A'。",
+      "title": "按多个条件筛选达标订单，像写自然句子一样过滤表格",
+      "goal": "面对成千上万行订单表，你经常需要挑出“同时满足多个条件”的子集（比如数量不少于 2 且商品是 A）。本案例用 `df.query()` 写出清爽易读的筛选表达式，避免传统方括号嵌套里满屏的 `&` 和括号。",
       "result": {
-        "summary": "筛出 2 行。",
+        "summary": "从订单表中精准筛出符合 `qty >= 2` 且 `sku == 'A'` 的 2 条订单（编号 1 和 3）。",
         "sample": "order_id 1,3\nPASS"
       },
       "setup": {
@@ -273,17 +309,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "query",
-          "text": "表达式字符串筛选。"
+          "target": "df.query(\"qty >= 2 and sku == 'A'\")",
+          "text": "直接用接近英语/SQL 的条件字符串筛选行，支持 `and`、`or`、`not`，比 `df[(df['qty']>=2) & (df['sku']=='A')]` 好读得多。"
+        },
+        {
+          "target": "多条件组合逻辑",
+          "text": "字符串里可以直接写数值比较和文本相等，筛出来的是一张包含原表列结构的新表，不会改坏原数据。"
+        },
+        {
+          "target": "结果核对",
+          "text": "通过检查筛出行的 `order_id` 列表，确认没有漏选或误选边界值（例如 `qty == 2` 是否包含）。"
         }
       ],
       "modify": [
         {
-          "change": "或条件",
-          "how": "qty>=2 or price>15。"
+          "change": "改成“满足任意一个条件即可”（或关系）",
+          "how": "把 `and` 换成 `or`，例如 `df.query(\"qty >= 2 or price > 15\")`。"
+        },
+        {
+          "change": "在筛选条件里引用外部 Python 变量",
+          "how": "变量名前加 `@` 符号即可，比如 `min_qty = 2; df.query('qty >= @min_qty')`。"
         }
       ],
-      "limits": "列名空格需反引号。",
+      "limits": "如果列名里包含空格或短横线（如 `order-id`），在 `query()` 字符串里需要用反引号包裹（`` `order-id` ``），否则会被当成减号报错。",
       "refs": [
         "pd-docs"
       ],
@@ -304,10 +352,10 @@
       "domain": "agg",
       "group": "groupby",
       "level": "basic",
-      "title": "groupby：按 SKU 求销量与均价",
-      "goal": "按 sku 聚合 qty 求和与 price 均值。",
+      "title": "按商品分类汇总订单：一次算出每种商品的总销量和平均单价",
+      "goal": "老板问“每个商品一共卖了多少件、平均卖多少钱”时，你不需要把表拆开一个个算。本案例用 `groupby` 搭配 `agg`，一次分组就能给不同列指定不同的统计方式（数量求和、价格求均值）。",
       "result": {
-        "summary": "A/B 聚合。",
+        "summary": "按商品编号（sku）分组输出汇总表，清晰得到商品 A 总销量 7 件及各商品对应的平均单价。",
         "sample": "A qty=7\nPASS"
       },
       "setup": {
@@ -325,17 +373,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "agg",
-          "text": "不同列不同聚合。"
+          "target": "df.groupby('sku')",
+          "text": "像把一叠订单按商品名字分堆摆放，接下来所有的计算都会在每一堆内部独立进行。"
+        },
+        {
+          "target": ".agg(total_qty=('qty', 'sum'), avg_price=('price', 'mean'))",
+          "text": "“命名聚合”写法：同时指定新列名、要算的原列名以及统计方式（sum 求和 / mean 求均值），结果表头干净明了。"
+        },
+        {
+          "target": "一次扫描算多指标",
+          "text": "比起分别算完销量再算均价最后拼表，单次 `agg` 既省代码又跑得更快。"
         }
       ],
       "modify": [
         {
-          "change": "多级",
-          "how": "groupby(['sku','region'])。"
+          "change": "按“地区 + 商品”两级维度细分统计",
+          "how": "把分组字段改成列表：`df.groupby(['region', 'sku']).agg(...)`。"
+        },
+        {
+          "change": "加一列订单笔数或最高单价",
+          "how": "在 `agg(...)` 里继续追加 `orders=('qty', 'count')` 或 `max_price=('price', 'max')`。"
         }
       ],
-      "limits": "样本过少均值不稳。",
+      "limits": "当某个分组样本极少（比如只有 1–2 单）时，平均值很容易受异常单价干扰，建议同时输出订单数 `count` 或中位数 `median` 一起看。",
       "refs": [
         "pd-docs"
       ],
@@ -356,10 +416,10 @@
       "domain": "agg",
       "group": "join",
       "level": "standard",
-      "title": "merge 左连接订单与商品维表",
-      "goal": "订单 left merge 商品表。",
+      "title": "像 Excel 的 VLOOKUP 一样，把订单表和商品信息表按编号拼在一起",
+      "goal": "业务数据通常分散在多张表里：订单表只有商品编号 `sku`，商品分类和名称藏在另一张商品资料表里。本案例用左连接（`left merge`）按 `sku` 把商品分类补到每一笔订单上，同时保留匹配不上的订单以便排查缺失资料。",
       "result": {
-        "summary": "未匹配 category 为 NaN。",
+        "summary": "所有订单行全部保留，已建档商品成功补上 category 分类，而商品表里没有的 C 自动标为 NaN（未匹配），一眼就能发现漏录商品。",
         "sample": "C -> NaN\nPASS"
       },
       "setup": {
@@ -377,17 +437,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "how='left'",
-          "text": "保留左表全部键。"
+          "target": "pd.merge(orders, products, on='sku', how='left')",
+          "text": "以左边的订单表为主表，按两张表共有的 `sku` 列去右边商品表里找对应资料拼过来，等价于 Excel 的 VLOOKUP 或 SQL 的 LEFT JOIN。"
+        },
+        {
+          "target": "how='left' 的保护作用",
+          "text": "即使某笔订单的商品编号在右表里找不到，这笔订单也不会被悄悄丢掉，而是把缺失列填成 `NaN`，避免总销售额莫名其妙变少。"
+        },
+        {
+          "target": "用 NaN 反向发现脏数据",
+          "text": "拼完后查一下 `merged['category'].isna()`，就能立刻列出所有没建档的商品编号。"
         }
       ],
       "modify": [
         {
-          "change": "inner",
-          "how": "how='inner'。"
+          "change": "只保留两张表都匹配成功的记录",
+          "how": "把 `how='left'` 改成 `how='inner'`（内连接），未匹配上的行会被过滤掉。"
+        },
+        {
+          "change": "两张表的编号列名不一样（如 sku 和 item_code）",
+          "how": "把 `on='sku'` 换成 `left_on='sku', right_on='item_code'`。"
         }
       ],
-      "limits": "重复键会膨胀。",
+      "limits": "如果右表（商品维表）里同一个 `sku` 意外出现了两条重复记录，左连接会把对应订单复制成两行导致金额翻倍；拼接前建议加 `validate='many_to_one'` 让 pandas 自动防呆。",
       "refs": [
         "pd-user"
       ],
@@ -408,10 +480,10 @@
       "domain": "agg",
       "group": "reshape",
       "level": "standard",
-      "title": "pivot_table：区域×品类销售额",
-      "goal": "长表透视成 region×category 求和矩阵。",
+      "title": "一键生成数据透视表：按“区域 × 品类”交叉统计销售额",
+      "goal": "原始流水表是竖着一条条记的（长表），但汇报时老板想看的是“左边列区域、上面列品类、中间格子填总金额”的二维矩阵（宽表）。本案例用 `pivot_table` 一步做出和 Excel 数据透视表一样的交叉统计矩阵。",
       "result": {
-        "summary": "宽表矩阵。",
+        "summary": "生成按 region（区域）为行、category（品类）为列的销售额矩阵（例如 East 区域 food 品类合计 30）。",
         "sample": "East food=30\nPASS"
       },
       "setup": {
@@ -429,17 +501,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "pivot_table",
-          "text": "index/columns/values + aggfunc。"
+          "target": "index='region', columns='category'",
+          "text": "分别决定透视表的“行标题”和“列标题”——相当于在 Excel 透视表里把区域拖到行、把品类拖到列。"
+        },
+        {
+          "target": "values='amount', aggfunc='sum'",
+          "text": "指定每个交叉格子里要汇总哪一列数值（amount），以及怎么算（sum 求和）。"
+        },
+        {
+          "target": "fill_value=0（常用搭配）",
+          "text": "当某个区域完全没卖过某个品类时，默认会显示空白 `NaN`，加上 `fill_value=0` 就能整洁地显示为 0。"
         }
       ],
       "modify": [
         {
-          "change": "计数",
-          "how": "aggfunc='count'。"
+          "change": "把统计销售额改成统计订单笔数或客单价",
+          "how": "把 `aggfunc='sum'` 改成 `aggfunc='count'`（笔数）或 `aggfunc='mean'`（均值）。"
+        },
+        {
+          "change": "加上“行合计”和“列合计”总计栏",
+          "how": "在 `pivot_table(...)` 中传入 `margins=True, margins_name='合计'`。"
         }
       ],
-      "limits": "稀疏交叉用 fill_value=0。",
+      "limits": "如果作为列标题的分类有成百上千种（例如几千个商品 SKU），透视表会变得极宽难以阅读，这种情况更适合用 `groupby` 输出长表。",
       "refs": [
         "pd-docs"
       ],
@@ -460,10 +544,10 @@
       "domain": "io",
       "group": "files",
       "level": "basic",
-      "title": "读写 CSV：指定解析日期",
-      "goal": "写入临时 CSV，read_csv 解析日期列。",
+      "title": "读写 CSV 表格文件，并把日期文本自动转成真正的日期类型",
+      "goal": "日常工作中大量报表都是 CSV（逗号分隔的纯文本表格）格式，直接读进来时日期往往只是普通字符串，没法按月份筛选或算天数差。本案例演示写入一份临时 CSV，并在读取时一步把日期列解析成标准时间戳。",
       "result": {
-        "summary": "读回 2 行且 day 为 datetime64。",
+        "summary": "成功写盘并读回 2 行记录，且 day 列的类型直接变成了 `datetime64`（真正的日期时间类型），而非普通文本。",
         "sample": "datetime64\nPASS"
       },
       "setup": {
@@ -481,17 +565,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "parse_dates",
-          "text": "把 day 解析为时间戳。"
+          "target": "df.to_csv(..., index=False)",
+          "text": "把数据表导出成 CSV 文件；加上 `index=False` 是为了避免把左侧 0, 1, 2 的行号也当成一列多余数据写进文件。"
+        },
+        {
+          "target": "pd.read_csv(..., parse_dates=['day'])",
+          "text": "读取 CSV 时顺手把 `day` 列的字符串（如 '2024-01-01'）解析成真正的日期对象，后续就能直接取 `.dt.month` 或做时间加减。"
+        },
+        {
+          "target": "dtype 检查（datetime64）",
+          "text": "读完后确认列类型包含 `datetime64`，是防止“日期看起来像日期、实际按字符串排序出错”的好习惯。"
         }
       ],
       "modify": [
         {
-          "change": "分隔符",
-          "how": "sep=';'。"
+          "change": "读取欧洲风格的分号分隔文件",
+          "how": "在 `read_csv` 里加上 `sep=';'`；如果是制表符分隔的 TSV 文件，传 `sep='\\t'`。"
+        },
+        {
+          "change": "解决中文 Windows 导出 CSV 乱码",
+          "how": "读取时传 `encoding='utf-8-sig'` 或 `encoding='gbk'`，导出给 Excel 直接打开时推荐 `encoding='utf-8-sig'`。"
         }
       ],
-      "limits": "大文件用 chunksize。",
+      "limits": "单个 CSV 超过几百 MB 时，一次性读入可能占满内存；可以传 `chunksize=100000` 分批流式读取，或改存成体积更小、读写更快的 Parquet 格式。",
       "refs": [
         "pd-user"
       ],
@@ -512,10 +608,10 @@
       "domain": "common",
       "group": "index",
       "level": "basic",
-      "title": "set_index / reset_index 切换主键",
-      "goal": "order_id 设索引再还原。",
+      "title": "把订单号设为行主键方便按号查单，用完再还原成普通列",
+      "goal": "默认情况下表格左侧的行号是 0, 1, 2，但业务里你往往想直接按“订单号”或“用户 ID”定位整行数据。本案例演示如何用 `set_index` 把订单号提升为行主键，以及处理完后如何用 `reset_index` 干净地还原回普通列。",
       "result": {
-        "summary": "往返恢复列。",
+        "summary": "订单号成功切换为行索引并可按号定位，随后通过 reset_index 完整还原回普通列（`order_id` 重新出现在 columns 中）。",
         "sample": "order_id in columns\nPASS"
       },
       "setup": {
@@ -533,17 +629,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "set_index",
-          "text": "便于 loc 按主键取行。"
+          "target": "df.set_index('order_id')",
+          "text": "把 `order_id` 这一列挪到表格最左侧当行标签（主键），之后就能直接用 `df.loc[1001]` 秒查 1001 号订单。"
+        },
+        {
+          "target": "df.reset_index()",
+          "text": "把行索引重新变回一张普通数据列，同时恢复默认的 0, 1, 2 行号——在导出 CSV、做 `merge` 或喂给画图库前非常常用。"
+        },
+        {
+          "target": "非破坏性操作习惯",
+          "text": "这两个方法默认都会返回新表而不改动原表，方便链式调用且不怕把原始数据改乱。"
         }
       ],
       "modify": [
         {
-          "change": "多级",
-          "how": "set_index(['region','sku'])。"
+          "change": "设置“地区 + 商品”两层复合主键",
+          "how": "传入列名列表：`df.set_index(['region', 'sku'])`，适合按多层维度精确取切片。"
+        },
+        {
+          "change": "重置行号但丢弃旧的无意义索引",
+          "how": "筛完行后想重新排 0, 1, 2 行号，用 `df.reset_index(drop=True)` 避免多出一列名为 `index` 的旧行号。"
         }
       ],
-      "limits": "重复索引影响 reindex。",
+      "limits": "作为行主键的列最好保持唯一；如果存在重复订单号，`df.loc[id]` 会返回多行而不是单行，且后续使用 `reindex` 时会报错。",
       "refs": [
         "pd-docs"
       ],

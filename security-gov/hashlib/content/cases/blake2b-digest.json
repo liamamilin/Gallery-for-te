@@ -3,10 +3,10 @@
   "domain": "digest",
   "group": "blake",
   "level": "basic",
-  "title": "BLAKE2b 指定 digest_size",
-  "goal": "blake2b(digest_size=16) 短摘要。",
+  "title": "用 BLAKE2b 高速计算自定义长度短指纹（如 16 字节）",
+  "goal": "调用 hashlib.blake2b(data, digest_size=16) 在单步内算出比 SHA-256 更快、且长度可自由定制的 128 位安全摘要。",
   "result": {
-    "summary": "hex 长度 32。",
+    "summary": "成功计算出 16 字节（32 位十六进制）BLAKE2b 摘要，长度精确受控。",
     "sample": "<32-hex>\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/blake2b_digest.py",
   "input": "脚本内构造。",
   "explain": [
-    {
-      "target": "digest_size",
-      "text": "可输出 1–64 字节。"
-    }
+    "很多人想拿短一点的哈希当缓存键或文件去重 ID，于是退回去用不安全的 MD5；其实标准库内置的 BLAKE2b 既比 MD5/SHA-256 在 64 位 CPU 上更快，安全性又达到现代高标准。",
+    "传 digest_size=16（可在 1～64 字节间任选）会直接原生生成对应长度的独立安全摘要，不需要事后硬截断。",
+    "BLAKE2b 还原生支持 key=b'secret' 参数直接充当高速带密钥消息认证码（MAC），功能非常全能。"
   ],
   "modify": [
-    {
-      "change": "加 key",
-      "how": "key=b'secret'。"
-    }
+    "在 32 位嵌入式设备上追求极致速度时可换用对应的 hashlib.blake2s(..., digest_size=16)。",
+    "给缓存键加命名空间防碰撞时，使用 person=b'user-cache-v1' 个性化参数即可让同样输入在不同业务域产出完全不同的哈希。"
   ],
-  "limits": "key 仅用于 blake2。",
+  "limits": "虽然 BLAKE2b 极快且安全，但如果你需要和外部系统（如 Docker 镜像校验、GitHub Release SHA256SUMS）互通对账，仍需沿用生态最通用的 sha256。",
   "refs": [
     "py-hashlib"
   ],

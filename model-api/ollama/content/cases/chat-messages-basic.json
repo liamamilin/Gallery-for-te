@@ -3,10 +3,10 @@
   "domain": "chat",
   "group": "messages",
   "level": "basic",
-  "title": "Chat 消息接口生成中文短答",
-  "goal": "POST /api/chat，think=false，取得 message.content。",
+  "title": "向本机 Ollama 发一条对话消息，直接拿到中文简短回答",
+  "goal": "把大模型跑在自己电脑上最大的好处是免费、断网可用且数据不外泄。本案例直接调用 Ollama 原生 `/api/chat` 接口发一条中文提问，并显式关闭深度思考模式（`think=false`），让你干脆利落地拿到最终答复。",
   "result": {
-    "summary": "非空中文短句。",
+    "summary": "本机模型成功返回非空的中文短句回复。",
     "sample": "content: Ollama 是本地大模型运行工具。"
   },
   "setup": {
@@ -28,17 +28,29 @@
   "input": "解释 Ollama 的短提示",
   "explain": [
     {
-      "target": "think",
-      "text": "部分模型默认思考；原生 API 传 think=false 可直接拿 content。"
+      "target": "POST /api/chat",
+      "text": "Ollama 的原生多轮对话接口，接收和 OpenAI 类似的 `messages` 列表，返回里直接包含 `message.content`。"
+    },
+    {
+      "target": "think=false 开关",
+      "text": "像 Qwen3、DeepSeek-R1 这类思考模型默认会先输出一大段内心独白；原生接口传 `think=false` 可跳过思考，直接拿简洁正答且速度快得多。"
+    },
+    {
+      "target": "完全离线本地推理",
+      "text": "所有计算都在你本机 CPU/GPU 完成，不需要注册账号或配置 API Key。"
     }
   ],
   "modify": [
     {
-      "change": "多轮",
-      "how": "追加 assistant/user messages。"
+      "change": "改成多轮连续对话",
+      "how": "在 `messages` 列表里交替追加上一轮的 `assistant` 回复和新的 `user` 提问即可。"
+    },
+    {
+      "change": "开启思考过程查看模型怎么推理",
+      "how": "把 `think` 改成 `true`，并额外打印返回体里的 `message.thinking` 字段。"
     }
   ],
-  "limits": "OpenAI 兼容层对 think 支持可能不同。",
+  "limits": "`think` 开关是 Ollama 原生接口特性，通过 OpenAI 兼容层（`/v1`）调用时支持情况可能不同，且仅对具备思考能力的模型生效。",
   "refs": [
     "ollama-chat",
     "ollama-api"

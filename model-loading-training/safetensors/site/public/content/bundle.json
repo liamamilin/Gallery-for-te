@@ -4,51 +4,51 @@
   "taxonomy": [
     {
       "id": "io",
-      "name": "读写张量",
-      "description": "numpy/torch 保存加载。",
+      "name": "安全保存与加载张量权重",
+      "description": "用 .safetensors 格式读写 NumPy 数组、PyTorch 张量以及包含多层权重的完整模型字典，彻底告别 pickle 反序列化安全风险。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "numpy",
-          "numpy"
+          "读写 NumPy 数组"
         ],
         [
           "torch",
-          "torch"
+          "读写 PyTorch 张量"
         ],
         [
           "multi",
-          "多张量"
+          "保存多层权重字典"
         ]
       ]
     },
     {
       "id": "meta",
-      "name": "元数据与探测",
-      "description": "metadata、safe_open、切片。",
+      "name": "免全量加载探测、切片与格式校验",
+      "description": "读写自定义字符串元数据头、按需只取单个张量或局部切片、核对半精度/整型类型往返，并与传统 torch.save 对比验证。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "metadata",
-          "metadata"
+          "自定义元数据头"
         ],
         [
           "open",
-          "safe_open"
+          "按需按键读取"
         ],
         [
           "slice",
-          "切片"
+          "只读张量局部切片"
         ],
         [
           "dtype",
-          "dtype"
+          "多种数值类型往返"
         ],
         [
           "size",
-          "体积"
+          "与 torch.save 互验"
         ]
       ]
     }
@@ -70,10 +70,10 @@
       "domain": "meta",
       "group": "dtype",
       "level": "basic",
-      "title": "dtype 往返：float16 / int64 保持类型",
-      "goal": "保存不同 dtype，加载后 dtype 不变。",
+      "title": "验证 float16、int64 等不同数值精度原样往返",
+      "goal": "在同一个 .safetensors 文件里混合保存半精度浮点（float16）和 64 位整数（int64），读回后确认各自的数据类型分毫不差。",
       "result": {
-        "summary": "dtype 匹配。",
+        "summary": "读回后 f16 保持 float16、i64 保持 int64，没有发生隐式类型提升或截断。",
         "sample": "dtypes ok\\nPASS"
       },
       "setup": {
@@ -90,18 +90,15 @@
       "run": "python examples/dtype_roundtrip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "dtype",
-          "text": "safetensors 保留数值类型信息。"
-        }
+        "构造包含 np.float16（常用于大模型半精度推理省显存）和 np.int64（常用于词编号或索引表）的混合字典。",
+        "safetensors 会在 JSON 头部为每个张量单独记录精确的数据类型标签（如 F16、I64）并按统一小端序存原始字节，因此同一个文件里可以自由混存多种精度。",
+        "读回后分别断言 loaded['f16'].dtype == np.float16 和 loaded['i64'].dtype == np.int64，确保量化/半精度权重不会在保存读取时被误转成 float32。"
       ],
       "modify": [
-        {
-          "change": "bfloat16",
-          "how": "若框架支持可测 bf16。"
-        }
+        "换用 safetensors.torch 额外测试 torch.bfloat16（大脑浮点，现代大模型训练主力精度）和 torch.uint8 量化权重的往返。",
+        "同时用 np.array_equal 核对数值内容，确保特殊浮点值（如极小值）在半精度下也没有变化。"
       ],
-      "limits": "端序由格式处理。",
+      "limits": "字节端序由格式规范统一按小端序处理；注意 NumPy 原生不包含 bfloat16 类型，若权重含 bfloat16 需通过 safetensors.torch 或 ml_dtypes 等支持库加载。",
       "refs": [
         "st"
       ],
@@ -124,10 +121,10 @@
       "domain": "meta",
       "group": "size",
       "level": "basic",
-      "title": "对比：同权重 safetensors 与 torch.save 均可读回",
-      "goal": "同一张量分别存两种格式并读回，确认都可用（不比较绝对大小承诺）。",
+      "title": "同一份权重分别用 safetensors 与 torch.save 互验",
+      "goal": "把同一张 32×32 随机权重分别保存为 .safetensors 和传统 .pt（pickle）文件，再分别读回比对，确认两种格式恢复出的数值完全一致。",
       "result": {
-        "summary": "两种格式都能恢复。",
+        "summary": "打印 both ok，safetensors 与 torch.load(weights_only=True) 恢复出的张量与原权重逐位相等。",
         "sample": "both ok\\nPASS"
       },
       "setup": {
@@ -145,18 +142,15 @@
       "run": "python examples/file_size_vs_pickle.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "安全格式",
-          "text": "safetensors 避免 pickle 任意代码执行风险。"
-        }
+        "分别用 safetensors.torch.save_file 写出 a.safetensors，用 torch.save 写出传统 PyTorch 文件 a.pt，模拟从旧格式向安全格式迁移的场景。",
+        "读回传统 .pt 文件时显式传了 map_location='cpu', weights_only=True：这是 PyTorch 官方推荐的安全加载参数，用于尽量降低 pickle 执行恶意代码的风险。",
+        "断言 torch.equal(w, w1) and torch.equal(w, w2)：证明把旧项目里的 .pt 权重迁移成 .safetensors 不会改变任何参数数值，且还能获得免代码执行的安全保障与更快加载速度。"
       ],
       "modify": [
-        {
-          "change": "打印字节数",
-          "how": "path.stat().st_size。"
-        }
+        "打印 st.stat().st_size 和 pt.stat().st_size 对比两种格式在当前张量规模下的文件字节数差异（小张量下主要体现文件头开销）。",
+        "把这段逻辑封装成一个小转换脚本，批量把旧项目的 .bin / .pt 权重转存为更安全的 .safetensors。"
       ],
-      "limits": "大小因对齐/元数据而异，不作性能基准。",
+      "limits": "两种格式的文件体积会随头部元数据、ZIP 压缩选项和字节对齐而略有差异，本例仅验证数值等价性，不作为体积或加载速度的基准测试。",
       "refs": [
         "st"
       ],
@@ -179,10 +173,10 @@
       "domain": "meta",
       "group": "metadata",
       "level": "basic",
-      "title": "写入并读取 metadata 字符串头",
-      "goal": "save_file(..., metadata={...}) 后用 safe_open 读 metadata。",
+      "title": "在权重文件头里写入并读取自定义元数据（metadata）",
+      "goal": "保存权重时一并写入 format='pt' 等字符串元数据，随后用 safe_open 只读文件头即可取出这些说明信息。",
       "result": {
-        "summary": "metadata 键值正确。",
+        "summary": "成功从文件头读出 format='pt'，无需加载权重本体即可查看来源与版本备注。",
         "sample": "format=pt\\nPASS"
       },
       "setup": {
@@ -199,18 +193,15 @@
       "run": "python examples/metadata_header.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "metadata",
-          "text": "文件头字符串字典，便于记录框架/版本。"
-        }
+        "调用 save_file(..., metadata={'format': 'pt'})：safetensors 允许在文件头部 JSON 的 __metadata__ 区存放任意字符串键值对，常用于记录框架来源、训练步数、版本号或协议声明。",
+        "用 with safe_open(path, framework='np') as f: 打开文件并调用 f.metadata()：只解析开头几 KB 的头信息，哪怕权重文件有几十 GB 也能毫秒级读出元数据。",
+        "断言 meta['format'] == 'pt' 确认自定义备注已准确写入并可被下游工具识别（例如 Hugging Face Transformers 就靠这个字段识别 PyTorch 权重）。"
       ],
       "modify": [
-        {
-          "change": "加版本号",
-          "how": "metadata={'version':'1'}。"
-        }
+        "在 metadata 中记录模型版本、训练日期和评估指标，如 metadata={'format': 'pt', 'epoch': '3', 'val_loss': '0.42'}，让权重文件自带说明书。",
+        "写一个模型仓库巡检脚本，用 safe_open 批量扫目录里所有 .safetensors 文件的 metadata()，快速盘点每个权重对应的框架和训练配置。"
       ],
-      "limits": "值必须是 str。",
+      "limits": "metadata 字典里的键和值都必须是纯字符串（str），不能直接放整数、列表或嵌套字典；如需存复杂结构，需先用 json.dumps 转成 JSON 字符串再写入。",
       "refs": [
         "st"
       ],
@@ -233,10 +224,10 @@
       "domain": "io",
       "group": "multi",
       "level": "basic",
-      "title": "一次保存完整 state 字典（多张量）",
-      "goal": "模拟小模型 state_dict 多键保存加载。",
+      "title": "一次保存并恢复包含多层参数的完整 state_dict",
+      "goal": "构造模拟神经网络 state_dict 的多键张量字典（含层权重、偏置和分类头），整包保存为 .safetensors 再读回核对键名集合。",
       "result": {
-        "summary": "所有键形状正确。",
+        "summary": "成功写入并读回全部 3 个权重键（layer.weight、layer.bias、head.weight），键集合完全匹配。",
         "sample": "keys=3\\nPASS"
       },
       "setup": {
@@ -254,18 +245,15 @@
       "run": "python examples/multi_tensor_dict.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "多键字典",
-          "text": "一个文件容纳整个模型权重集合。"
-        }
+        "构造包含 'layer.weight'、'layer.bias'、'head.weight' 的字典，完整还原真实 PyTorch 模型 model.state_dict() 的层级命名风格。",
+        "单次 save_file(state, path) 会把所有张量的元信息（名称、形状、数据类型、字节偏移）写进文件开头的 JSON 头，再顺序拼接各张量的原始字节。",
+        "读回后断言 set(loaded) == set(state)，确保整套多层权重可以打包成单文件交付而不会丢键。"
       ],
       "modify": [
-        {
-          "change": "分片",
-          "how": "超大模型可用 save_model 分片 API（视版本）。"
-        }
+        "直接传入真实模型的 state_dict：save_file(model.state_dict(), 'model.safetensors')，加载后再用 model.load_state_dict(load_file('model.safetensors')) 恢复。",
+        "加上形状与数值校验：all(torch.equal(loaded[k], v) for k, v in state.items())，确认每一层参数都毫发无损。"
       ],
-      "limits": "极大模型需分片策略。",
+      "limits": "单文件保存适合中小模型；对于几十 GB 的超大语言模型，把所有层塞进一个文件会导致下载和加载不便，通常需要按几 GB 一片切分成多个分片并配 model.safetensors.index.json 索引文件。",
       "refs": [
         "st"
       ],
@@ -288,10 +276,10 @@
       "domain": "meta",
       "group": "open",
       "level": "basic",
-      "title": "safe_open：列出键并按需 get_tensor",
-      "goal": "不一次 load 全部，按键取张量。",
+      "title": "用 safe_open 列出所有键名并按需只读单个张量",
+      "goal": "不一次性把整个文件读进内存，而是先用 safe_open 探测文件里有哪些权重键，再只取出需要的 'w' 张量进行计算。",
       "result": {
-        "summary": "keys 含 w/b。",
+        "summary": "探测到键名列表 ['b', 'w']，且只加载 'w' 就准确算出元素之和为 3。",
         "sample": "keys=['b', 'w']\\nPASS"
       },
       "setup": {
@@ -308,18 +296,15 @@
       "run": "python examples/safe_open_keys.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "safe_open",
-          "text": "惰性打开，适合大文件探查。"
-        }
+        "用 with safe_open(path, framework='np') as f: 以懒加载（memory-mapped）方式打开文件：此时只读了文件头，几乎不占内存。",
+        "调用 sorted(f.keys()) 列出全部张量名称，再用 f.get_tensor('w') 按字节偏移直接定位并只读出 'w'，完全跳过不需要的 'b'。",
+        "在处理几十 GB 的大模型权重、只需要抽查某一层参数或按层流式转换格式时，这种按需读取能省下绝大部分内存。"
       ],
       "modify": [
-        {
-          "change": "framework=pt",
-          "how": "framework='pt' 返回 torch 张量。"
-        }
+        "把 framework='np' 改成 framework='pt', device='cuda:0'，直接按需把指定层加载到指定显卡上，实现手工多卡切分加载。",
+        "在循环里按 f.keys() 逐个检查张量是否含 NaN/Inf，快速定位训练崩坏的异常层而不撑爆内存。"
       ],
-      "limits": "with 块外张量生命周期注意。",
+      "limits": "safe_open 依赖内存映射，部分框架下取出的张量生命周期与 with 上下文绑定；如果需要在 with 块外面长期持有或修改数据，建议做一次拷贝，且退出 with 后不能再调用 f.get_tensor。",
       "refs": [
         "st"
       ],
@@ -342,10 +327,10 @@
       "domain": "io",
       "group": "numpy",
       "level": "basic",
-      "title": "numpy 张量 save_file / load_file 往返",
-      "goal": "把 numpy 数组写入 .safetensors 再读回比对。",
+      "title": "把 NumPy 数组存成 .safetensors 再无损读回",
+      "goal": "将一个 2×3 的 float32 NumPy 数组写入 .safetensors 文件并重新读回，逐元素核对数值完全一致。",
       "result": {
-        "summary": "数组相等。",
+        "summary": "打印 equal=True，读回的数组形状、数据类型和每个元素与原数组完全相等。",
         "sample": "equal=True\\nPASS"
       },
       "setup": {
@@ -363,18 +348,15 @@
       "run": "python examples/save_load_numpy.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "save_file/load_file",
-          "text": "以名称→数组字典读写，格式无 pickle。"
-        }
+        "从 safetensors.numpy 导入 save_file 和 load_file：safetensors 原生支持把命名张量字典直接落盘，且文件只存纯二进制数据和 JSON 头部，不会执行任意 Python 代码（比 pickle 安全得多）。",
+        "调用 save_file({'weight': arr}, path) 把数组按名字 'weight' 写入临时文件，再用 load_file(path)['weight'] 一次性读回。",
+        "用 np.array_equal(arr, loaded) 校验全部元素完全一致，证明序列化与反序列化过程零精度损失。"
       ],
       "modify": [
-        {
-          "change": "多键",
-          "how": "tensors={'w':..., 'b':...}。"
-        }
+        "把非连续切片（例如 arr[:, ::2]）保存前先调 np.ascontiguousarray(...) 转成连续内存，避免 safetensors 拒绝写入非连续数组。",
+        "在不需要安装 PyTorch 的纯推理或数据预处理环境里，用 safetensors.numpy 直接读取大模型权重文件做权重分析。"
       ],
-      "limits": "需 numpy。",
+      "limits": "依赖已安装 numpy；safetensors 只接受键值映射到连续多维数组的字典，不支持直接保存普通 Python 列表、标量字符串或任意自定义类对象。",
       "refs": [
         "st"
       ],
@@ -397,10 +379,10 @@
       "domain": "io",
       "group": "torch",
       "level": "basic",
-      "title": "torch 张量 safetensors 往返",
-      "goal": "保存 Linear 权重字典并 load_file 恢复。",
+      "title": "把 PyTorch 张量存成 .safetensors 再原样读回",
+      "goal": "将随机生成的 4×3 PyTorch 权重张量保存为 .safetensors 文件并加载恢复，验证每个浮点数比特位完全相同。",
       "result": {
-        "summary": "weight 一致。",
+        "summary": "打印 equal=True，加载回来的 PyTorch 张量与原权重逐位一致。",
         "sample": "equal=True\\nPASS"
       },
       "setup": {
@@ -418,18 +400,15 @@
       "run": "python examples/save_load_torch.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "safetensors.torch",
-          "text": "与 PyTorch 张量互操作的官方适配。"
-        }
+        "使用 safetensors.torch 提供的 save_file / load_file，无需经过 NumPy 中转就能直接读写 torch.Tensor，支持零拷贝内存映射加载，启动大模型极快。",
+        "save_file({'weight': w}, path) 将权重字典落盘，load_file(path) 默认加载到 CPU 并返回一个键名相同的张量字典。",
+        "用 torch.equal(w, w2) 做逐位精确比对，确认读写往返没有发生数值漂移。"
       ],
       "modify": [
-        {
-          "change": "device",
-          "how": "load 后 .to(device)。"
-        }
+        "加载时传入 load_file(path, device='cuda:0') 或 device='mps'，直接把权重读入目标 GPU 显存，跳过多余的 CPU 拷贝。",
+        "如果模型存在共享内存权重（tied weights，如输入输出词嵌入共享同一张表），改用 safetensors.torch.save_model(model, path) 和 load_model(model, path) 自动处理。"
       ],
-      "limits": "需安装 torch。",
+      "limits": "需要环境已安装 PyTorch；如果字典里有两个不同的键指向同一块底层显存/内存（共享权重），直接调用 save_file 会报错提示数据别名冲突，需改用 save_model 或 clone 一份。",
       "refs": [
         "st"
       ],
@@ -452,10 +431,10 @@
       "domain": "meta",
       "group": "slice",
       "level": "basic",
-      "title": "get_slice：只读取张量的一个切片",
-      "goal": "对二维权重只取第一行，验证数值。",
+      "title": "用 get_slice 只读大张量里的某一行切片",
+      "goal": "面对一个 3×4 的二维权重矩阵，不把整张矩阵全读入内存，而是用 get_slice 只精准取出第 0 行并校验数值。",
       "result": {
-        "summary": "切片与源一致。",
+        "summary": "成功只读出第 0 行 [0, 1, 2, 3]，与原始数组 arr[0] 完全一致。",
         "sample": "row0 ok\\nPASS"
       },
       "setup": {
@@ -472,18 +451,15 @@
       "run": "python examples/slice_tensor_load.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_slice",
-          "text": "按切片从文件读子集，减少内存。"
-        }
+        "把 3×4 浮点矩阵存入 .safetensors 后，用 safe_open 打开并调用 f.get_slice('w')：它返回一个支持下标切片的懒加载句柄，此时尚未拷贝整张矩阵。",
+        "紧接着用 [0, :] 索引切片：safetensors 会自动换算出第 0 行在磁盘文件里的精确字节区间，只把这一行读进内存。",
+        "用 np.array_equal(row0, arr[0]) 验证结果无误；在多卡张量并行（Tensor Parallelism）加载超大词嵌入表或线性层时，每张卡正是靠 get_slice 只读自己负责的那一片。"
       ],
       "modify": [
-        {
-          "change": "列切片",
-          "how": "get_slice('w')[:, :2]。"
-        }
+        "先打印 s = f.get_slice('w'); print(s.get_shape(), s.get_dtype())，在不读任何实际权重数据的前提下先查看张量形状和精度。",
+        "改为切片多行或局部列（如 s[1:3, :2]），验证任意连续或跨步子块提取。"
       ],
-      "limits": "framework 影响返回类型。",
+      "limits": "返回对象的类型受 safe_open 的 framework 参数控制（'np' 返回 NumPy 数组，'pt' 返回 PyTorch Tensor）；此外过于零碎的高维跨步切片仍可能需要读取较多磁盘页，尽量沿最外维切片效率最高。",
       "refs": [
         "st"
       ],

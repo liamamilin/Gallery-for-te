@@ -3,10 +3,10 @@
   "domain": "read",
   "group": "headers",
   "level": "basic",
-  "title": "读取 WARC-Type 与 WARC-Date 头",
-  "goal": "从 rec_headers 取出标准 WARC 头字段。",
+  "title": "读取每条 WARC 记录的 WARC-Type、WARC-Date 等标准归档头",
+  "goal": "通过 record.rec_headers.get_header(...) 提取 WARC-Type、WARC-Date 和 WARC-Target-URI 等核心元数据。",
   "result": {
-    "summary": "类型与日期头存在。",
+    "summary": "准确读出了记录的 WARC-Type、UTC 抓取时间戳 WARC-Date 与目标网址。",
     "sample": "warc_type=response has_date=True\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/record_warc_headers.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_header(name)",
-      "text": "大小写不敏感读取 WARC 头。"
-    }
+    "WARC 规范为每条记录规定了标准元数据头：WARC-Type（记录种类）、WARC-Date（精确到秒的 UTC 抓取时间）、WARC-Target-URI（原始网址）和 WARC-Record-ID（全球唯一 UUID）。",
+    "注意区分 record.rec_headers（外层 WARC 归档头）和 record.http_headers（内层目标服务器返回的 HTTP 响应头），两者各司其职。",
+    "在法律取证、学术网页存档或版本回溯（类似 Wayback Machine 时光机）里，WARC-Date 和 WARC-Target-URI 是证明“某网页在某时刻长什么样”的关键凭证。"
   ],
   "modify": [
-    {
-      "change": "读 Record-ID",
-      "how": "WARC-Record-ID。"
-    }
+    "读取 record.rec_headers.get_header('WARC-Payload-Digest') 拿到内容哈希值，用于跨批次网页抓取的精确去重。",
+    "把 (url, warc_date, status_code, content_length) 汇总成一张索引表，快速统计整个归档覆盖了多少域名与时间跨度。"
   ],
-  "limits": "自定义头需写入时自行添加。",
+  "limits": "并不是所有记录类型都带 WARC-Target-URI（例如 warcinfo 档案级说明记录就没有目标 URL），读取可选头时务必做好返回 None 的判空处理。",
   "refs": [
     "warcio-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "filter-payload",
   "group": "payload",
   "level": "standard",
-  "title": "scroll 分页取出全部点",
-  "goal": "client.scroll",
+  "title": "不用查向量，用 client.scroll 分页把集合里的记录全部拉出来浏览或导出",
+  "goal": "当你想全库导出备份、批量清洗标签，或者做管理后台列表页时，手里根本没有“查询向量”。用 Qdrant 的 `client.scroll(limit=2)` 配合游标 `next_offset`，就能像数据库翻页一样稳定地把全库所有点一页页拉完。",
   "result": {
-    "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+    "summary": "写入 5 条点后，用 `limit=2` 取出第一页 ID `[1, 2]` 并拿到下一页游标 `next_offset`，顺着游标可遍历全库。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "scroll",
-      "text": "client.scroll"
+      "target": "records, next_offset = client.scroll('docs', limit=2, ...)",
+      "text": "`scroll` 返回二元组：当前这一页的记录列表，以及下一页的起点游标 `next_offset`；当 `next_offset` 变成 `None` 时就说明已经翻到最后一页了。"
+    },
+    {
+      "target": "with_payload=True, with_vectors=False 省带宽省内存",
+      "text": "翻页浏览通常只需要看业务字段（payload），不需要把上千维的巨大浮点向量数组也拖回来，关掉 `with_vectors` 能大幅提速。"
+    },
+    {
+      "target": "支持叠加 scroll_filter 只遍历某类记录",
+      "text": "比如只想导出所有 `lang='zh'` 的文档，把 `Filter` 传给 `scroll_filter=` 即可。"
     }
   ],
   "modify": [
     {
-      "change": "改连远程",
-      "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+      "change": "写一个 `while` 循环一次性把所有页全部遍历完",
+      "how": "初始化 `offset = None`，循环调用 `records, offset = client.scroll('docs', limit=100, offset=offset)`，直到 `offset is None` 时 `break`。"
+    },
+    {
+      "change": "导出备份时把原始向量也一并拉出来",
+      "how": "把 `with_vectors=False` 改成 `with_vectors=True`。"
     }
   ],
-  "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+  "limits": "遍历超大集合期间如果同时有并发增删，页面边界可能会有轻微变动；千万级数据量不建议在单次 Web 请求里全量 `scroll` 进内存。",
   "refs": [
     "qdrant-points"
   ],

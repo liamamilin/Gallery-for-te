@@ -3,10 +3,10 @@
   "domain": "async-llm",
   "group": "asyncio",
   "level": "standard",
-  "title": "pytest-asyncio 测 async mock LLM",
-  "goal": "在 asyncio_mode=auto 下写 async 测试，await FakeLLM.acomplete，无外网。",
+  "title": "用 pytest-asyncio 测试异步函数：离线验证 async AI 客户端",
+  "goal": "现代 AI 应用和 FastAPI 后端大量使用 `async/await` 异步函数，但标准 pytest 默认不会自动 `await` 异步测试。本案例配置 `pytest-asyncio` 并在全离线假客户端上跑通单次和批量异步调用测试。",
   "result": {
-    "summary": "2 passed；单次与批量异步调用均成功。",
+    "summary": "2 项异步测试全部通过，单次与并发批量调用 `acomplete` 均返回预期结果。",
     "sample": "2 passed\n摘要：asyncio_mode=auto + async def 测试；FakeLLM 无外网，贴近 Agent 异步调用形态。\nPASS"
   },
   "setup": {
@@ -26,20 +26,28 @@
   "explain": [
     {
       "target": "asyncio_mode = auto",
-      "text": "pytest-asyncio 自动识别 async 测试；亦可显式 @pytest.mark.asyncio。"
+      "text": "开启自动模式后，pytest-asyncio 会自动识别所有 `async def test_*` 函数并替你放进事件循环运行，免去每个函数都写装饰器。"
     },
     {
-      "target": "AsyncFakeLLM",
-      "text": "本地假客户端，验证状态为 mock：不冒充真实模型 API。"
+      "target": "AsyncFakeLLM 本地替身",
+      "text": "用内存里的异步假客户端模拟大模型 `acomplete`，既能验证 `await` 和并发逻辑，又不花一分钱 API 费、断网也能秒跑。"
+    },
+    {
+      "target": "显式标记与自动模式二选一",
+      "text": "如果项目里只想让部分测试跑异步，也可以不设 auto，而在具体函数上挂 `@pytest.mark.asyncio`。"
     }
   ],
   "modify": [
     {
-      "change": "注入超时",
-      "how": "在 acomplete 里 asyncio.sleep 并配合 pytest 的超时插件或手动 wait_for。"
+      "change": "测试异步超时兜底逻辑",
+      "how": "在 `acomplete` 里加 `await asyncio.sleep(0.2)`，并用 `asyncio.wait_for(..., timeout=0.05)` 断言触发 `TimeoutError`。"
+    },
+    {
+      "change": "测试并发限流或批量汇总",
+      "how": "用 `asyncio.gather` 同时调用 5 次 `acomplete`，断言总耗时接近单次而非 5 倍。"
     }
   ],
-  "limits": "真实 HTTP/SDK 异步客户端需另行集成；本案例只覆盖插件用法与 await 形态。",
+  "limits": "本案例使用本地假客户端验证异步测试写法（验证状态为 mock），真实网络波动和 SDK 异常仍需在集成测试阶段补充。",
   "refs": [
     "pytest-asyncio",
     "pytest-docs"

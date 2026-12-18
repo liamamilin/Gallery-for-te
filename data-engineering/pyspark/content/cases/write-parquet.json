@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "write",
   "level": "standard",
-  "title": "write.parquet 落盘再读回",
-  "goal": "写出 parquet 目录并 count。",
+  "title": "把 Spark DataFrame 写出为 Parquet 目录再读回验证",
+  "goal": "以 overwrite 覆盖模式将 2 行 DataFrame 写成 Parquet 输出目录，再用 spark.read.parquet 读回并核对行数。",
   "result": {
-    "summary": "读回 2 行。",
+    "summary": "成功写出并重新读回 2 行记录，验证分布式存储往返流程。",
     "sample": "2"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/write_parquet.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "write.parquet",
-      "text": "列式落盘。"
-    }
+    "write.mode('overwrite').parquet(str(path)) 是 Spark 写结果表的标准姿势：mode('overwrite') 确保重复跑同一脚本时自动覆盖旧目录，不会因目录已存在而报错。",
+    "Spark 写出的 Parquet 是一个文件夹而非单个文件（内部包含 _SUCCESS 标记文件和若干 part-*.parquet 分片），这是为了允许多个并行任务同时各自写文件不互相锁死。",
+    "读取时同样直接把目录路径传给 spark.read.parquet(str(path))，Spark 会自动汇总所有分片并校验总行数等于 2。"
   ],
   "modify": [
-    {
-      "change": "分区",
-      "how": "partitionBy('sku')。"
-    }
+    "加上 .partitionBy('sku') 按字段分目录写出，下游按 sku 查询时可自动触发分区裁剪大幅加速。",
+    "如果小结果表确实希望只落盘成 1 个分片文件，写出前加 .coalesce(1)（仅限小表，大表慎用以免单机内存溢出）。"
   ],
-  "limits": "目录输出非单文件。",
+  "limits": "Spark 默认输出目录结构而非单文件，直接拿给只认单个 .parquet 文件的轻量工具时需指定里面的 part-*.parquet 或先合并；另外 mode('overwrite') 会清空目标目录里的原有文件，务必核对路径。",
   "refs": [
     "spark"
   ],

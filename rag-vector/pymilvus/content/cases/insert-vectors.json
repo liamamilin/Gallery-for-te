@@ -3,10 +3,10 @@
   "domain": "crud-search",
   "group": "insert",
   "level": "basic",
-  "title": "insert 带标量字段的向量行",
-  "goal": "insert",
+  "title": "用 client.insert 批量写入“向量 + 业务属性字典”行数据",
+  "goal": "新版 `MilvusClient` 的写入体验非常像写 JSON 列表：每一条记录就是一个普通 Python 字典（至少包含 `id` 和 `vector`，其他任意业务属性如 `color`、`text` 随便往里加），整批丢给 `client.insert` 即可入库。",
   "result": {
-    "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+    "summary": "把多条带标量字段的 4 维向量字典批量插入 `gallery_insert` 集合，并确认成功插入条数。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "insert",
-      "text": "insert"
+      "target": "data=[{'id': 1, 'vector': [...], 'color': 'red'}, ...]",
+      "text": "行式字典列表极其直观，不再需要像老版本那样把所有 ID 拆一个列表、所有向量拆一个列表、所有标签再拆一个列表。"
     },
     {
-      "target": "uri",
-      "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+      "target": "动态字段自动接住额外属性",
+      "text": "快速建表默认开启动态字段，字典里除了 `id` 和 `vector` 之外的业务字段会自动存下来，后面都能拿来做 `filter` 过滤和展示。"
+    },
+    {
+      "target": "需要“存在就覆盖”时改用 upsert",
+      "text": "如果重复写入相同 `id`，`insert` 可能会产生重复或报错；改用 `client.upsert(collection_name=..., data=...)` 就能安全覆盖旧记录。"
     }
   ],
   "modify": [
     {
-      "change": "连远程 Milvus",
-      "how": "MilvusClient(uri='http://host:19530', token=...)。"
+      "change": "把插入改写成幂等的覆盖更新",
+      "how": "把 `client.insert(...)` 替换成 `client.upsert(...)`。"
+    },
+    {
+      "change": "往每条记录里加上原始文档正文和来源文件名",
+      "how": "在字典里直接追加 `'text': '段落原文', 'source': 'faq.md'` 即可。"
     }
   ],
-  "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+  "limits": "每条记录的 `vector` 长度必须严格等于建集合时的 `dimension`；超大规模导入（几十万条以上）应按每批 1000–5000 条分批插入，避免单次请求体超过 gRPC 大小限制。",
   "refs": [
     "pymilvus-api"
   ],

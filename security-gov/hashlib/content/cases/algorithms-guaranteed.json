@@ -3,10 +3,10 @@
   "domain": "inventory",
   "group": "list",
   "level": "basic",
-  "title": "列出 algorithms_guaranteed",
-  "goal": "打印保证可用的哈希名。",
+  "title": "列出 hashlib.algorithms_guaranteed，挑选全平台都自带的哈希算法",
+  "goal": "查看所有 Python 发行版跨平台 100% 保证内置的哈希算法集合，确认 sha256 等现代标准算法可用。",
   "result": {
-    "summary": "含 sha256。",
+    "summary": "成功列出全部跨平台保证支持的哈希算法，确认 sha256/sha512/blake2b/sha3_256 均在其中。",
     "sample": "[...]\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/algorithms_guaranteed.py",
   "input": "脚本内构造。",
   "explain": [
-    {
-      "target": "algorithms_guaranteed",
-      "text": "全平台保证；available 可能更多。"
-    }
+    "hashlib 有两个容易混淆的清单：algorithms_guaranteed 是 Python 官方承诺在所有操作系统上一定有的算法，而 algorithms_available 还包含当前机器 OpenSSL 额外带来的算法。",
+    "写跨平台分发的工具时，只从 algorithms_guaranteed 里挑算法（首选 sha256 或 blake2b），绝不会遇到在自己 Mac 上能跑、到了客户 Linux 上报错的尴尬。",
+    "清单里虽然为了兼容历史文件仍保留了 md5 和 sha1，但它们已被密码学攻破，切忌用于安全防伪或签名。"
   ],
   "modify": [
-    {
-      "change": "差集",
-      "how": "available - guaranteed。"
-    }
+    "当允许用户通过命令行参数指定 --algo 时，先检查 if algo not in hashlib.algorithms_guaranteed: 拒绝不支持的算法名。",
+    "Python 3.11+ 可以配合 hashlib.file_digest(f, 'sha256') 一行算完整个文件哈希，底层由 C 语言加速更快。"
   ],
-  "limits": "OpenSSL 构建影响 available。",
+  "limits": "某些开启了 FIPS 严格合规模式的企业 Linux 机器可能会禁用 md5 等弱算法用于安全用途（除非额外传 usedforsecurity=False）。",
   "refs": [
     "py-hashlib"
   ],

@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "png",
   "level": "basic",
-  "title": "渲染 Digraph 为 PNG 文件",
-  "goal": "写出 fixtures/out/render_png.png。",
+  "title": "把有向图渲染保存为 PNG 图片文件",
+  "goal": "将带 Start/End 标签的两节点流程图渲染成 PNG 位图落盘，并核对生成文件大小大于 0；无系统引擎时诚实跳过。",
   "result": {
-    "summary": "生成非空 PNG；无系统引擎则 SKIP。",
+    "summary": "系统引擎就绪时生成非空 PNG 文件并打印字节大小；无系统引擎时打印 SKIP。",
     "sample": "out=.../render_png.png"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/render_png_file.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Digraph.render(format='png')",
-      "text": "调用系统 dot 写出位图。"
-    }
+    "先经 require_engine() 确认系统 dot 引擎可用，再实例化 graphviz.Digraph(format='png')。",
+    "用 g.node('A', 'Start') 和 g.node('B', 'End') 把节点内部 ID 与展示文本分开，连线后调用 g.render(..., cleanup=True) 导出成可直接插入 PPT 或文档的 PNG 图片。",
+    "检查 p.exists() and p.stat().st_size > 0，确认图片不仅创建出来了，而且确实写入了有效像素数据。"
   ],
   "modify": [
-    {
-      "change": "输出路径",
-      "how": "改 OUT / 文件名"
-    }
+    "加上 g.attr(dpi='300') 提高导出分辨率，让 PNG 放进高清屏或印刷文档里不再发虚。",
+    "加上 g.attr(bgcolor='transparent') 导出透明底 PNG，方便直接叠在深色或彩色幻灯片背景上。"
   ],
-  "limits": "无系统 Graphviz 时诚实 SKIP。",
+  "limits": "同样强依赖系统级 Graphviz 引擎；与 SVG 不同，PNG 是固定分辨率位图，放大过多会变模糊。",
   "refs": [
     "gv-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "geo",
   "group": "reproject",
   "level": "advanced",
-  "title": "reproject 数组到新变换",
-  "goal": "把源数组重投影到目标 transform。",
+  "title": "用 reproject 把栅格数组重采样并投影到新分辨率网格",
+  "goal": "将 8×8（分辨率 1）的全 1 源数组，通过最近邻重采样（Resampling.nearest）重投影到 4×4（分辨率 2）的目标网格。",
   "result": {
-    "summary": "目标数组写满。",
+    "summary": "目标 4×4 数组全部成功写入有效数值（dst.sum() > 0）。",
     "sample": "dst ok"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/reproject_array.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "reproject",
-      "text": "按变换重采样。"
-    }
+    "rasterio.warp.reproject 是遥感影像对齐的核心函数：只要给出源和目标各自的数组、仿射变换（transform）和坐标系（CRS），它就能一次性完成投影变换和分辨率缩放。",
+    "这里源像元大小是 1×1（8×8 网格），目标像元大小是 2×2（4×4 网格），覆盖完全相同的 [0,8]×[0,8] 地理范围，因此实现了 2 倍降采样。",
+    "resampling=Resampling.nearest 使用最近邻插值，不产生新数值，适合土地利用分类图；连续高程/温度图通常改用双线性插值。"
   ],
   "modify": [
-    {
-      "change": "重采样",
-      "how": "Resampling.bilinear。"
-    }
+    "对连续数值（如高程 DEM、温度或卫星反射率）把 Resampling.nearest 改成 Resampling.bilinear 或 Resampling.cubic，过渡更平滑。",
+    "把 dst_crs 改成 'EPSG:3857'，并先用 rasterio.warp.calculate_default_transform(...) 自动算出目标网格的最佳宽高和 transform。"
   ],
-  "limits": "CRS 不一致需 dest CRS。",
+  "limits": "跨不同坐标系重投影时必须同时提供准确的 src_crs 和 dst_crs；大范围跨投影变换会产生黑边（nodata 区域），需指定 src_nodata / dst_nodata。",
   "refs": [
     "rio"
   ],

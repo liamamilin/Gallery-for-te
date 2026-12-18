@@ -3,10 +3,10 @@
   "domain": "inspect",
   "group": "meta",
   "level": "intermediate",
-  "title": "读取 wheel METADATA：Name/Version",
-  "goal": "构建 wheel 后用 zipfile 读取 METADATA 字段。",
+  "title": "用 zipfile 直接读取 .whl 内部的 METADATA 核对 Name 和 Version",
+  "goal": "打好 .whl 包后用标准库 zipfile 打开它，找到 .dist-info/METADATA 文件并用 email.parser 解析出 Name 和 Version 字段。",
   "result": {
-    "summary": "METADATA 含 Name 与 Version。",
+    "summary": "成功读出 wheel 内部 METADATA 的包名与版本号，验证元数据写入正确。",
     "sample": "meta ok\nPASS"
   },
   "setup": {
@@ -28,18 +28,15 @@
   "run": "python examples/read_wheel_metadata.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "METADATA",
-      "text": "wheel 内的包元数据文件。"
-    }
+    "每个 .whl 本质上就是一个标准 ZIP 压缩包，里面必定有一个 <包名>-<版本>.dist-info/METADATA 文件，采用类似电子邮件头的 RFC 822 键值格式记录包名、版本、作者、依赖和 README。",
+    "用 zipfile.ZipFile(whl) 定位并读出 METADATA 文本，再交给标准库 email.parser.Parser().parsestr(raw) 解析成字典式消息对象，一行就能读出 msg.get('Name') 和 msg.get('Version')。",
+    "完全不需要安装这个 wheel，就能在 CI 里精准审计它的声明依赖（Requires-Dist）和 Python 版本门槛（Requires-Python）。"
   ],
   "modify": [
-    {
-      "change": "Requires-Python",
-      "how": "断言字段存在。"
-    }
+    "用 msg.get_all('Requires-Dist') 取出该 wheel 声明的全部运行时依赖，检查是否漏写或误把开发依赖（pytest）打进了正式依赖。",
+    "同样用 zf.namelist() 检查包内是否意外包含了不该分发的 __pycache__、测试夹具或本地密钥文件。"
   ],
-  "limits": "不同 backend 对字段细节可能略有差异。",
+  "limits": "不同构建后端（setuptools/hatch/poetry）生成的 METADATA 字段顺序和可选头细节略有差异，解析时应始终按标准头字段名读取而不是按行号截取。",
   "refs": [
     "build-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "adapt",
   "group": "disable",
   "level": "basic",
-  "title": "disable_adapter_layers：临时禁用 LoRA",
-  "goal": "禁用后前向仍可运行（回退基座行为）。",
+  "title": "用 disable_adapter 上下文临时关闭 LoRA，对比基座原貌",
+  "goal": "在 with model.disable_adapter(): 代码块内运行前向推理，临时屏蔽 LoRA 旁路、回退到原始基座行为，退出代码块后自动恢复。",
   "result": {
-    "summary": "禁用上下文可跑。",
+    "summary": "打印 disabled ok，禁用上下文内前向输出维度保持 32，无需重新加载模型即可随时 A/B 对比。",
     "sample": "disabled ok\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/disable_adapter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "disable_adapter",
-      "text": "对比有无适配器输出差异时常用。"
-    }
+    "用 with model.disable_adapter(): 包裹前向计算时，PEFT 会在进入块时跳过所有 LoRA 旁路加法，只跑原始基座权重，退出块时自动恢复启用。",
+    "这在开发和线上评测时非常实用：只需在显存里放一份模型，就能对同一条提示词分别跑出“微调前基座回答”和“微调后 LoRA 回答”做直观对比。",
+    "验证输出维度依然为 32，证明开关适配器完全不影响接口形态。"
   ],
   "modify": [
-    {
-      "change": "enable",
-      "how": "退出上下文自动恢复。"
-    }
+    "把同一个 ids 分别在 with model.disable_adapter(): 内外各跑一次，计算两次输出张量的最大差值，确认训练后的 LoRA 确实改变了模型输出。",
+    "在需要同时保留基座通用能力和特定领域能力的服务里，按请求路由动态决定是否进入 disable_adapter()。"
   ],
-  "limits": "API 名随版本可能是 disable_adapter()。",
+  "limits": "不同历史版本的 PEFT 上下文方法名可能叫 disable_adapter() 或 disable_adapter_layers()；且如果已经执行过 merge_and_unload() 把权重焊死进基座，就无法再临时禁用了。",
   "refs": [
     "peft"
   ],

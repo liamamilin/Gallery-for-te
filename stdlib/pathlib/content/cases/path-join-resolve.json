@@ -3,10 +3,10 @@
   "domain": "construct",
   "group": "join",
   "level": "basic",
-  "title": "Path 拼接与 resolve 绝对路径",
-  "goal": "从 __file__ 定位仓库根再拼 examples 并 resolve。",
+  "title": "基于当前脚本位置拼接路径，再转成绝对路径（不怕切换运行目录）",
+  "goal": "新手写相对路径（如 `'examples/a.py'`）时，换个目录运行脚本就会报“找不到文件”。本案例以当前脚本自带的 `__file__` 为锚点，用 `/` 拼出目标目录并转成绝对路径，无论在哪个文件夹启动命令都能准确找到。",
   "result": {
-    "summary": "目录存在且名为 examples。",
+    "summary": "稳定定位到项目根目录下的 `examples` 绝对路径，并确认该目录存在。",
     "sample": ".../examples\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "Path /",
-      "text": "重载除法做跨平台拼接。"
+      "target": "Path(__file__).resolve().parents[1]",
+      "text": "`__file__` 是当前 `.py` 脚本自己的路径；先 `.resolve()` 转成绝对路径，再 `.parents[1]` 往上退两级拿到项目根目录，彻底摆脱当前终端所在工作目录的影响。"
+    },
+    {
+      "target": "root / 'examples'（用斜杠运算符拼接）",
+      "text": "`pathlib` 重载了 `/` 运算符来拼路径，不用担心 Windows 的反斜杠 `\\` 和 macOS/Linux 的正斜杠 `/` 差异，也不用操心首尾多写或漏写斜杠。"
+    },
+    {
+      "target": "examples.is_dir() 存在性检查",
+      "text": "在真正读取文件前先确认目录存在且类型正确，比等报错再排查更直观。"
     }
   ],
   "modify": [
     {
-      "change": "定位 fixtures",
-      "how": "root / 'fixtures'。"
+      "change": "定位与当前脚本在同一级目录下的 `config.json`",
+      "how": "把 `parents[1]` 改成 `parent`：`Path(__file__).resolve().parent / 'config.json'`。"
+    },
+    {
+      "change": "在拼接多级路径时传入变量",
+      "how": "可以直接连续使用 `/`：`root / 'fixtures' / env_name / 'data.csv'`。"
     }
   ],
-  "limits": "resolve 会跟随符号链接。",
+  "limits": "在交互式 Jupyter Notebook 或 REPL 环境中没有 `__file__` 变量，需改用 `Path.cwd()` 作为起点；此外 `resolve()` 会把软链接解析成真实物理路径。",
   "refs": [
     "py-pathlib"
   ],

@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "function",
   "level": "basic",
-  "title": "Function calling 查天气",
-  "goal": "声明 get_weather。",
+  "title": "给 Gemini 声明天气查询工具，让模型按需发出函数调用请求",
+  "goal": "要让 Gemini 查实时天气、库存或公司内部数据，需要把你的函数规格以“工具声明”的形式告诉它。本案例注册了一个 `get_weather` 函数声明，演示模型在遇到天气提问时如何返回结构化的 `function_call` 请求。",
   "result": {
-    "summary": "mock 返回 function_call。",
+    "summary": "在模拟模式下返回包含函数名与城市参数的 `function_call`；真实调用时模型会按需决定调用工具或直接回答。",
     "sample": "name=get_weather"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "Tool/FunctionDeclaration",
-      "text": "工具声明。"
+      "target": "FunctionDeclaration",
+      "text": "用结构化的名称、用途说明和参数定义（JSON Schema）把本地函数“介绍”给 Gemini。"
+    },
+    {
+      "target": "Tool(function_declarations=[...])",
+      "text": "把一个或多个函数声明打包成工具箱对象，通过 `config` 挂载到本次生成请求里。"
+    },
+    {
+      "target": "读取 function_call 结果",
+      "text": "模型决定调工具时会把函数名和填好的参数放进响应中，由你的 Python 代码实际执行后再把结果喂回下一轮。"
     }
   ],
   "modify": [
     {
-      "change": "多函数",
-      "how": "追加 declaration"
+      "change": "同时注册多个业务函数",
+      "how": "在 `function_declarations` 列表里追加更多函数声明（如查汇率、查日程），模型会自动挑选。"
+    },
+    {
+      "change": "直接传 Python 函数省去手写 Schema",
+      "how": "新版 `google-genai` 也支持把带类型注解和文档字符串的普通 Python 函数直接放进 `tools=[get_weather]`。"
     }
   ],
-  "limits": "真实模型可能直接答。",
+  "limits": "未强制指定工具模式时，真实模型遇到常识性问题可能会跳过工具直接回答；如需强制调用可在配置里开启 `FunctionCallingConfig(mode='ANY')`。",
   "refs": [
     "genai-guide"
   ],

@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "create",
   "level": "basic",
-  "title": "创建含两文件的 zip",
-  "goal": "write 两个文本文件进 zip。",
+  "title": "把多个本地文件打包进 .zip 并用 arcname 控制包内干净路径",
+  "goal": "用 with zipfile.ZipFile(path, 'w') as zf: 把两个磁盘文件写进压缩包，并通过 arcname 去掉冗长的本机绝对路径前缀。",
   "result": {
-    "summary": "namelist 长度 2。",
+    "summary": "成功创建含两个成员的标准 ZIP 包，包内路径整洁无多余父级目录。",
     "sample": "a.txt,b.txt"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/create_zip_from_files.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ZipFile.write",
-      "text": "按路径写入。"
-    }
+    "zf.write(filepath, arcname=filepath.name) 里**第二个参数 arcname 极其重要**！不传 arcname 时，zipfile 会把你的完整硬盘路径（如 Users/alice/Desktop/a.txt）整串带进包里，别人解压出来是一堆丑陋的嵌套空目录。",
+    "传入相对路径作为 arcname（如 'a.txt' 或 'reports/a.txt'），压缩包结构立刻清爽规范。",
+    "用 with 上下文管理器打开能确保退出时自动写入 ZIP 中央目录表（Central Directory），绝不会生成打不开的残废包。"
   ],
   "modify": [
-    {
-      "change": "arcname",
-      "how": "自定义包内路径"
-    }
+    "批量打包整个目录时，用 for p in src_dir.rglob('*'): if p.is_file(): zf.write(p, arcname=p.relative_to(src_dir))，既保留子目录结构又可以轻松按条件 if p.suffix == '.tmp': continue 排除垃圾文件。",
+    "加上 compression=zipfile.ZIP_DEFLATED 让文本、CSV、JSON 真正变小。"
   ],
-  "limits": "注意路径穿越。",
+  "limits": "ZipFile 默认 compression=ZIP_STORED（只打包不压缩），不显式传 ZIP_DEFLATED 时打包出来的文件体积几乎和原文件一样大。",
   "refs": [
     "py-zipfile"
   ],

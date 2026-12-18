@@ -3,10 +3,10 @@
   "domain": "tables",
   "group": "write-table",
   "level": "basic",
-  "title": "创建 2×3 表格并填充表头与数据行",
-  "goal": "add_table 后按 cell(r,c).text 写入，保存后核对。",
+  "title": "在 Word 里创建带网格边框的 2×3 表格并填入表头与数据",
+  "goal": "自动生成报价单、评分表或实验结果汇总时，手动对齐空格极易跑偏。用 `doc.add_table(rows, cols)` 直接画出一个带网格线的真表格，再按行列坐标把数据填进单元格，导出后在 Word 里随时可以继续编辑。",
   "result": {
-    "summary": "表格 2 行 3 列；表头「姓名」、数据「95」可读回。",
+    "summary": "成功写出含 2 行 3 列网格表格的 `fixtures/table_write.docx`，重开校验表头「姓名」与数据「95」完整可读回。",
     "sample": "rows=2 cols=3\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "add_table(rows, cols)",
-      "text": "追加空表格。"
+      "target": "table = doc.add_table(rows=2, cols=3)",
+      "text": "按指定行数和列数创建表格对象；如果数据行数动态变化，也可以先建 1 行表头，后续用 `table.add_row()` 逐行追加。"
     },
     {
-      "target": "cell(r, c).text",
-      "text": "写入会替换单元格内段落文本。"
+      "target": "table.style = 'Table Grid'",
+      "text": "`python-docx` 默认创建的表格是“无边框透明网格”，加上 `'Table Grid'` 样式才会显示清晰的黑色实线边框。"
+    },
+    {
+      "target": "table.cell(r, c).text = val",
+      "text": "用从 0 开始的行号 `r` 和列号 `c` 定位单元格并写入文字，双层循环即可把 Python 二维列表直接灌进表格。"
     }
   ],
   "modify": [
     {
-      "change": "合并单元格",
-      "how": "cell.merge(other_cell)。"
+      "change": "让第一行表头文字自动加粗，区分表头与数据行",
+      "how": "写完单元格后遍历 `for cell in table.rows[0].cells: cell.paragraphs[0].runs[0].bold = True`。"
+    },
+    {
+      "change": "从 Pandas DataFrame 或 CSV 直接生成 Word 表格",
+      "how": "先用 `df.columns` 填第 0 行，再遍历 `df.itertuples(index=False)` 调用 `row_cells = table.add_row().cells` 逐列赋值 `str(val)`。"
     }
   ],
-  "limits": "合并与嵌套表格未覆盖。",
+  "limits": "本案例未覆盖单元格合并（`cell.merge()`）、嵌套表格或自定义单元格底色填充；如需精细列宽，记得同时关闭 `table.autofit = False` 再逐格设置宽度。",
   "refs": [
     "python-docx-table"
   ],

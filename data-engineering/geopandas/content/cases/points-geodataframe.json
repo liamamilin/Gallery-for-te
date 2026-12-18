@@ -3,10 +3,10 @@
   "domain": "construct",
   "group": "build",
   "level": "basic",
-  "title": "用 Point 构造 GeoDataFrame",
-  "goal": "三点生成 GDF 并检查 CRS 可设置。",
+  "title": "用 Shapely Point 构造带经纬度坐标系的 GeoDataFrame",
+  "goal": "将 3 个坐标点和对应的 id 列组装成 GeoDataFrame，并指定标准 WGS84 经纬度坐标系（EPSG:4326）。",
   "result": {
-    "summary": "3 个点几何。",
+    "summary": "成功构造包含 3 个点要素的地理数据表，且 CRS 确认为 EPSG:4326。",
     "sample": "len=3"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/points_geodataframe.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "GeoDataFrame",
-      "text": "带 geometry 列的表格。"
-    }
+    "GeoDataFrame 可以理解为“多了一列专用 geometry 几何列的 pandas DataFrame”：每一行既能存普通业务属性（如 id、店名），又能存点、线、面空间形状。",
+    "geometry=[Point(0, 0), Point(1, 1), Point(2, 0)] 用 Shapely 创建点对象（注意顺序是经度 x 在前、纬度 y 在后），crs='EPSG:4326' 声明这是最通用的 GPS 经纬度坐标系。",
+    "通过 gdf.crs.to_epsg() == 4326 核对坐标系已正确绑定，避免后续面积、距离或叠加运算时出现坐标系缺失。"
   ],
   "modify": [
-    {
-      "change": "属性列",
-      "how": "增加 name。"
-    }
+    "如果原始数据是带 lon、lat 两列的普通 pandas DataFrame，可用 gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df.lon, df.lat), crs='EPSG:4326') 一步批量转点。",
+    "把 Point 换成 LineString（轨迹/道路）或 Polygon（商圈/行政区），同一套 API 全部通用。"
   ],
-  "limits": "需 shapely。",
+  "limits": "依赖 Shapely 和 pyproj；在 EPSG:4326 地理坐标系下坐标单位是“度”而不是“米”，做距离和面积测算前必须先投影到米制坐标系。",
   "refs": [
     "gpd"
   ],

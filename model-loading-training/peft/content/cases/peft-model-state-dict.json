@@ -3,10 +3,10 @@
   "domain": "lora",
   "group": "config",
   "level": "basic",
-  "title": "get_peft_model_state_dict：只导出适配器权重",
-  "goal": "导出 state_dict，键名含 lora。",
+  "title": "用 get_peft_model_state_dict 只导出轻量适配器权重",
+  "goal": "从挂载了 LoRA 的完整模型中单独抽取出适配器权重字典，确认字典非空且只包含 LoRA 相关参数键。",
   "result": {
-    "summary": "非空且含 lora。",
+    "summary": "成功导出仅含 LoRA 权重的精简 state_dict（体积远小于基座模型），键名包含 lora 字样。",
     "sample": "keys>0\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/peft_model_state_dict.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_peft_model_state_dict",
-      "text": "便于自定义保存逻辑。"
-    }
+    "如果直接调用 model.state_dict()，会把冻结的庞大基座权重也一起导出来，既占硬盘又难分发。",
+    "改用 peft.utils.get_peft_model_state_dict(model) 会精准过滤出所有 LoRA 旁路参数，一个 7B 大模型的 LoRA 权重通常只有几十 MB。",
+    "断言 len(sd) > 0 且键名包含 'lora'，确保导出内容有效，可直接配合 safetensors 或网络传输同步。"
   ],
   "modify": [
-    {
-      "change": "set_peft_model_state_dict",
-      "how": "加载回模型。"
-    }
+    "用 safetensors.torch.save_file(sd, 'lora_only.safetensors') 把抽出来的适配器权重单独存成安全文件。",
+    "在多适配器场景下传入 adapter_name='task_a'，只导出指定业务线的那一份 LoRA 参数。"
   ],
-  "limits": "需与配置匹配。",
+  "limits": "单独导出的 state_dict 只有权重张量，不含 LoraConfig 超参数（如 r 和 lora_alpha）；完整交付时应搭配 adapter_config.json 或直接用 save_pretrained。",
   "refs": [
     "peft"
   ],

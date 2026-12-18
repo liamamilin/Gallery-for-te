@@ -3,10 +3,10 @@
   "domain": "table",
   "group": "schema",
   "level": "standard",
-  "title": "cast：把 qty 转为 float64",
-  "goal": "按目标 schema cast 列类型。",
+  "title": "按目标 Schema 把整数字段精确转换为 float64",
+  "goal": "将只含整数列 qty 的 Arrow Table 按新定义的 Schema 强制转换为 64 位浮点列，并验证字段类型已更新。",
   "result": {
-    "summary": "qty 变为 float64。",
+    "summary": "成功把 qty 列从 int64 转换为 float64，Schema 类型断言通过。",
     "sample": "qty: double\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/schema_cast.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "cast",
-      "text": "按 Field 类型转换整列。"
-    }
+    "构造目标结构 pa.schema([('qty', pa.float64())]) 并调用 t.cast(...)：当上游数据某批次把金额导成了整数、另一批次导成了小数时，合并前用 cast 统一 Schema 是必经步骤。",
+    "用 pa.types.is_float64(out.schema.field('qty').type) 程序化校验目标列类型，比人工字符串比对更可靠。",
+    "Arrow 的 cast 默认执行安全检查（safe=True），一旦发生精度截断或整数溢出就会立即报错保护数据。"
   ],
   "modify": [
-    {
-      "change": "字符串化",
-      "how": "cast 到 string。"
-    }
+    "如果只转换其中一列而不是整张表，可调用 pc.cast(t['qty'], pa.float64()) 再用 t.set_column(...) 替换该列。",
+    "遇到明确允许舍入的场景（如 float64 转 int32 截断小数），传 safe=False 显式放行。"
   ],
-  "limits": "溢出/非法值会报错。",
+  "limits": "安全模式下遇到无法解析的字符串（如把 'abc' 转成 int）或数值溢出时会抛出 ArrowInvalid 异常；转换前需先清洗非法值。",
   "refs": [
     "pa-docs"
   ],

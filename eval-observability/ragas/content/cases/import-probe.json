@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "import",
   "level": "basic",
-  "title": "导入 ragas 与 SingleTurnSample",
-  "goal": "确认包可导入。",
+  "title": "环境自检：确认 ragas 版本与 SingleTurnSample 可正常导入",
+  "goal": "RAGAS 从 0.1/0.2 演进到 0.3/0.4 经历了较大的模块路径调整（如引入 `SingleTurnSample` 和 `metrics.collections`）。写评测脚本前先跑一遍导入探针，确认当前装的是哪个版本、核心类能顺利加载。",
   "result": {
-    "summary": "打印版本。",
+    "summary": "成功导入 `ragas` 与 `SingleTurnSample`，打印当前版本号并验证核心数据结构就绪。",
     "sample": "ragas=x.y"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "import ragas",
-      "text": "依赖 extras 可能含 datasets 等。"
+      "target": "ragas.dataset_schema.SingleTurnSample",
+      "text": "这是新版 RAGAS 用来表达“一轮 RAG 问答”的标准 Pydantic 数据模型，替代了早期松散的字典格式。"
+    },
+    {
+      "target": "打印 __version__ 确认 API 世代",
+      "text": "网上的旧教程代码经常因为版本跨代（0.2 vs 0.4）而 `ImportError`；先看清版本号就能立刻对应查对口的文档。"
+    },
+    {
+      "target": "完全离线零密钥即可完成环境体检",
+      "text": "不触发任何模型下载或网络请求，适合放进环境初始化检查脚本。"
     }
   ],
   "modify": [
     {
-      "change": "升级",
-      "how": "pip install -U ragas"
+      "change": "顺便探测本地非 LLM 指标集合是否可用",
+      "how": "追加 `from ragas.metrics.collections import ExactMatch, StringPresence, NonLLMStringSimilarity` 一起校验。"
+    },
+    {
+      "change": "检查是否装了 `rapidfuzz`（字符串相似度指标的底层依赖）",
+      "how": "加一句 `import rapidfuzz; print(rapidfuzz.__version__)` 提前排除缺包问题。"
     }
   ],
-  "limits": "API 在 0.3→0.4 有破坏性变更。",
+  "limits": "RAGAS 在 0.3 → 0.4 之间存在破坏性 API 变更（例如 `metrics.collections` 路径和字段名调整），复制旧版网文代码时请务必对照本机实际版本号。",
   "refs": [
     "ragas-docs"
   ],

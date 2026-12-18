@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "json",
   "level": "basic",
-  "title": "要求模型输出 JSON 文本",
-  "goal": "从回复截取 JSON。",
+  "title": "让 Claude 按指定格式输出 JSON，并自动提取解析为字典",
+  "goal": "当你需要从模型回复里提取结构化字段交给下游程序处理时，纯自然语言很难切分。本案例通过提示词约束 Claude 输出纯 JSON 文本，再用代码从回复中精准截取出 JSON 并解析为 Python 字典。",
   "result": {
-    "summary": "mock 可解析。",
+    "summary": "从助手回复文本中成功截取出合法 JSON，并解析成可直接按键取值的字典对象。",
     "sample": "{\"city\":\"杭州\"}"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "JSON in text",
-      "text": "Anthropic 常用提示约束。"
+      "target": "提示词格式约束",
+      "text": "在问题里明确要求“只返回合法 JSON 且不要加多余说明”，是最轻量的结构化输出方式。"
+    },
+    {
+      "target": "首尾花括号截取",
+      "text": "即使模型偶尔在 JSON 前后加上了“好的，结果如下：”或代码块标记，截取 `{...}` 区间也能稳健解析。"
+    },
+    {
+      "target": "json.loads() 校验",
+      "text": "真正用标准库把文本转成字典，只有解析不报错才算拿到合格的结构化结果。"
     }
   ],
   "modify": [
     {
-      "change": "tool",
-      "how": "也可用 tool 强制结构"
+      "change": "需要更严格的字段类型保证",
+      "how": "在生产环境建议改用 Claude 的 Tool Use（定义一个专门的 `submit_result` 工具），利用 `input_schema` 强制约束结构。"
+    },
+    {
+      "change": "预填助手开头加速 JSON 输出",
+      "how": "在 `messages` 末尾追加一条 `{'role': 'assistant', 'content': '{'}`，引导模型直接续写 JSON 内容。"
     }
   ],
-  "limits": "生产建议用 tool/structured。",
+  "limits": "仅靠提示词约束在复杂嵌套结构下偶有格式偏差；核心生产链路推荐配合 Tool Use 或结构化输出能力。",
   "refs": [
     "anthropic-messages"
   ],

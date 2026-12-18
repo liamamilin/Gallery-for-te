@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "probe",
   "level": "basic",
-  "title": "import librosa",
-  "goal": "打印版本。",
+  "title": "环境自检：确认 librosa 成功导入并查看当前版本号",
+  "goal": "`librosa` 依赖 `scipy`、`numba`、`soundfile` 等一系列科学计算和底层音频解码库。动手写语音或音乐分析脚本前，先跑一遍导入探针，确认版本号且没有底层动态库缺失。",
   "result": {
-    "summary": "可导入。",
+    "summary": "成功导入 `librosa` 并打印当前版本号；若环境未装则优雅打印 `SKIP_EXTERNAL`。",
     "sample": "librosa="
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "import librosa",
-      "text": "音频分析。"
+      "target": "import librosa 版本确认",
+      "text": "`librosa` 0.10.x 起把部分老接口（如 `beat.tempo` → `feature.tempo`）做了迁移，先确认版本号能避免查错文档。"
+    },
+    {
+      "target": "延迟编译（numba JIT）提示",
+      "text": "首次导入或首次调用部分特征提取函数时，`numba` 可能需要额外 1～2 秒做编译预热，后续调用就会飞快。"
+    },
+    {
+      "target": "无外网、无音频文件即可完成环境校验",
+      "text": "适合放在语音 AI 或音视频流水线的启动检查里。"
     }
   ],
   "modify": [
     {
-      "change": "后端",
-      "how": "soundfile"
+      "change": "顺手检查 `soundfile` 和 `ffmpeg` 是否可用（读取 MP3/M4A 常用）",
+      "how": "加一句 `import soundfile; print('sf=', soundfile.__version__, 'ffmpeg=', shutil.which('ffmpeg'))`。"
+    },
+    {
+      "change": "打印 `librosa.show_versions()` 排查复杂依赖冲突",
+      "how": "遇到奇怪报错时调用 `librosa.show_versions()` 一次性列出 `numpy`/`scipy`/`numba`/`soundfile` 全家桶版本。"
     }
   ],
-  "limits": "部分功能需额外编解码。",
+  "limits": "能导入 `librosa` 就能处理内存里的 NumPy 波形与标准 WAV；但要直接解码 MP3、M4A、AAC 等压缩音频文件，本机往往还需要额外安装 `ffmpeg` 或对应 `audioread` 后端。",
   "refs": [
     "librosa"
   ],

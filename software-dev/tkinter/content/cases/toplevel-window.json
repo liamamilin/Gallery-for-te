@@ -3,19 +3,45 @@
   "domain": "layout",
   "group": "window",
   "level": "basic",
-  "title": "Toplevel：子窗口标题",
-  "goal": "创建 Toplevel，title 为详情。",
-  "result": {"summary": "子窗口存在且标题正确。", "sample": "title='详情' toplevels=1\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["# 标准库 tkinter"], "env": [], "files": []},
+  "title": "从主窗口派生独立的 Toplevel 子窗口",
+  "goal": "在不新建第二个 Tk() 实例的前提下，用 Toplevel 打开一个独立的子窗口并设置标题。",
+  "result": {
+    "summary": "成功基于根窗口创建 Toplevel 子窗口，准确设置并读回窗口标题，随后干净销毁。",
+    "sample": "title='详情' toplevels=1\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 标准库 tkinter"
+    ],
+    "env": [],
+    "files": []
+  },
   "packages": [],
   "run": "python examples/toplevel_window.py",
   "input": "无。",
-  "explain": [{"target": "Toplevel(root)", "text": "独立窗口，随主窗口生命周期管理。"}],
-  "modify": [{"change": "模态", "how": "top.grab_set() 限制焦点。"}],
-  "limits": "过多 Toplevel 影响体验。",
-  "refs": ["tkinter-docs"],
-  "tags": ["Toplevel"],
+  "explain": [
+    "一个 tkinter 进程里只能有一个 tk.Tk() 主根窗口；如果需要“设置页”“关于弹窗”等额外窗口，必须用 tk.Toplevel(root) 创建。",
+    "top.title('...') 设置子窗口标题栏文字，调用不带参数的 top.title() 则可以把当前标题读回来做校验。",
+    "子窗口和主窗口共享同一套事件循环与变量上下文，关闭子窗口（top.destroy()）不会把主程序一起关掉。"
+  ],
+  "modify": [
+    "调用 top.transient(root) 和 top.grab_set()，可以把子窗口变成“模态对话框”，强制用户先处理完子窗口再回到主界面。",
+    "用 top.geometry('400x300') 固定子窗口初始大小，配合 resizable(False, False) 防止界面被拉变形。"
+  ],
+  "limits": "切忌在同一个程序里多次调用 tk.Tk() 来开多窗口，那会创建多个隔离的 Tcl 解释器，导致图片引用和 StringVar 绑定神秘失效。",
+  "refs": [
+    "tkinter-docs"
+  ],
+  "tags": [
+    "Toplevel"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["messagebox-info"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "messagebox-info"
+  ]
 }

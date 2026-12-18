@@ -3,10 +3,10 @@
   "domain": "routing",
   "group": "model-string",
   "level": "basic",
-  "title": "使用 ollama/<model> 路由字符串",
-  "goal": "显式 model=ollama/… + api_base 指向本机。",
+  "title": "看懂“厂商/模型名”路由字符串（如 ollama/qwen），一行切换不同大模型",
+  "goal": "为什么 LiteLLM 能用同一个 `completion()` 函数调 OpenAI、Claude、Gemini、Ollama 上百种模型？秘密全在 `model='厂商前缀/模型名'` 这串路由字符串里。本案例演示显式用 `ollama/<模型>` 加上 `api_base` 直连本机 Ollama。",
   "result": {
-    "summary": "路由串与回复。",
+    "summary": "打印生效的路由字符串 `ollama/<model>` 和本机地址，并成功拿到本机模型回复。",
     "sample": "routing_string=ollama/qwen3.5:2b"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "只输出数字 2",
   "explain": [
     {
-      "target": "provider/model",
-      "text": "LiteLLM 用斜线前缀选择 provider。"
+      "target": "provider/model 路由语法",
+      "text": "斜杠前面的 `ollama/` 告诉 LiteLLM“走 Ollama 的协议适配器”，斜杠后面才是真正传给 Ollama 服务的模型名字；同理还有 `anthropic/claude-...`、`gemini/gemini-...`。"
+    },
+    {
+      "target": "api_base=OLLAMA 指定本地地址",
+      "text": "默认指向本机 `http://localhost:11434`，如果 Ollama 跑在局域网另一台带显卡的机器上，改这个 `api_base` 就能远程调用。"
+    },
+    {
+      "target": "零 SDK 绑定（一套代码吃遍百家）",
+      "text": "不用为每家厂商分别装 SDK、学不同的参数名和返回结构，切换模型往往只需要改配置文件里的一行字符串。"
     }
   ],
   "modify": [
     {
-      "change": "换 anthropic",
-      "how": "model=anthropic/claude-… 并设 ANTHROPIC_API_KEY"
+      "change": "一键切到 Google Gemini 或 Anthropic Claude",
+      "how": "配好对应环境变量后，只需把 `model` 改成 `'gemini/gemini-2.5-flash'` 或 `'anthropic/claude-3-5-sonnet-latest'`（同时去掉本地 `api_base`）。"
+    },
+    {
+      "change": "连 Ollama 的 `/api/chat` 对话端点而不是旧补全端点",
+      "how": "把前缀写成 `ollama_chat/<模型名>`，在多轮对话和工具调用场景下表现通常更贴合现代对话模板。"
     }
   ],
-  "limits": "前缀拼错会直接请求失败。",
+  "limits": "厂商前缀必须严格按照 LiteLLM 文档拼写（例如写错成 `local/` 会直接报错不认识）；此外不同厂商对冷门高级参数的支持程度不一，跨厂商切换时可传 `drop_params=True` 自动忽略不支持的参数。",
   "refs": [
     "litellm-ollama",
     "litellm-providers"

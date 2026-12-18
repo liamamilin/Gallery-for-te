@@ -1,65 +1,65 @@
 {
   "generated": true,
   "title": "pyarrow Gallery",
-  "description": "pyarrow：Apache Arrow 内存表、Parquet/Feather/CSV 与 compute 过滤。",
+  "description": "PyArrow：列式内存与 Parquet/Arrow 读写。",
   "taxonomy": [
     {
       "id": "table",
-      "name": "表与 Schema",
-      "description": "构造 Table、查看 schema、类型转换。",
+      "name": "构造列式内存表与精确转换列类型",
+      "description": "用 pa.table 创建高性能 Apache Arrow 列存表、检查严格 Schema，并把整数字段安全转换为浮点类型（cast）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "build",
-          "构造"
+          "构造 Arrow 表"
         ],
         [
           "schema",
-          "Schema"
+          "查看与转换列类型"
         ]
       ]
     },
     {
       "id": "io",
-      "name": "列式文件",
-      "description": "Parquet / Feather / CSV。",
+      "name": "高效读写 Parquet、Feather 与 CSV",
+      "description": "体验大数据生态标配 Parquet 的单文件读写与整目录分片扫描，以及零拷贝 Feather 和高速多线程 Arrow CSV。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "parquet",
-          "Parquet"
+          "Parquet 读写与目录扫描"
         ],
         [
           "other",
-          "其他格式"
+          "Feather 与 Arrow CSV"
         ]
       ]
     },
     {
       "id": "compute",
-      "name": "计算与过滤",
-      "description": "compute 表达式与筛选。",
+      "name": "用向量化计算引擎按条件筛行",
+      "description": "调用 C++ 底层的 pyarrow.compute 表达式对列式表做高速条件过滤。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "filter",
-          "过滤"
+          "向量化条件过滤"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "与 pandas 互转。",
+      "name": "与 pandas DataFrame 无缝互转",
+      "description": "在 Arrow Table 和 pandas DataFrame 之间双向转换，兼顾列式高速 IO 与熟悉的表格分析语法。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "pandas",
-          "pandas 互转"
+          "与 pandas 双向互转"
         ]
       ]
     }
@@ -85,10 +85,10 @@
       "domain": "compute",
       "group": "filter",
       "level": "standard",
-      "title": "compute.filter 按条件筛行",
-      "goal": "保留 qty>=2 的行。",
+      "title": "用 pyarrow.compute 向量化表达式按条件筛行",
+      "goal": "对包含 3 条订单的 Arrow Table 调用 pc.greater_equal(t['qty'], 2) 生成布尔掩码，精准筛出数量 ≥ 2 的 2 条记录。",
       "result": {
-        "summary": "剩 2 行。",
+        "summary": "过滤后保留 2 行（qty 分别为 2 和 5），全程在 C++ 向量化引擎内完成。",
         "sample": "num_rows=2\nPASS"
       },
       "setup": {
@@ -105,18 +105,15 @@
       "run": "python examples/compute_filter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "pc.greater_equal",
-          "text": "列表达式比较。"
-        }
+        "pyarrow.compute（简称 pc）提供了数百个用 C++ SIMD 向量化加速的列算子，不需把数据转成 Python 对象就能直接做比较、聚合、字符串正则和日期运算。",
+        "先用 pc.greater_equal(t['qty'], 2) 算出布尔数组 [True, False, True]，再交给 t.filter(...) 一次性挑出所有为 True 的行。",
+        "验证 out.num_rows == 2 确认过滤准确。"
       ],
       "modify": [
-        {
-          "change": "and",
-          "how": "pc.and_ 组合条件。"
-        }
+        "用 pc.and_(pc.greater_equal(t['qty'], 2), pc.equal(t['sku'], 'A')) 组合多条件复合筛选。",
+        "用 t.group_by('sku').aggregate([('qty', 'sum')]) 直接在 Arrow 里完成分组求和，连 pandas 都不用转。"
       ],
-      "limits": "null 比较语义需注意。",
+      "limits": "注意空值（null）比较语义：任何与 null 的大小比较结果仍是 null，在 filter 时会被视为不保留（类似 SQL WHERE），如需保留空值需显式配合 pc.is_null。",
       "refs": [
         "pa-docs"
       ],
@@ -138,10 +135,10 @@
       "domain": "io",
       "group": "other",
       "level": "standard",
-      "title": "Arrow CSV 写入与读入",
-      "goal": "csv.write_csv / read_csv 往返。",
+      "title": "用 Arrow C++ 多线程引擎高速读写 CSV",
+      "goal": "把 Arrow Table 写成标准 CSV 再用 pyarrow.csv.read_csv 读回，体验比标准库快得多的列式 CSV 解析。",
       "result": {
-        "summary": "读回两行。",
+        "summary": "成功写出并读回 2 行数据，自动推断出整数和字符串列。",
         "sample": "rows=2\nPASS"
       },
       "setup": {
@@ -158,18 +155,15 @@
       "run": "python examples/csv_write_read.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "csv.read_csv",
-          "text": "流式解析为 Table。"
-        }
+        "pyarrow.csv 底层采用多线程 C++ 解析器，读取几百 MB 以上的超大 CSV 时通常比 Python 内置 csv 和传统 pandas.read_csv 快数倍。",
+        "pacsv.write_csv(t, path) 写出标准逗号分隔文本，pacsv.read_csv(path) 自动按块推断各列类型并直接构造成 Arrow Table。",
+        "验证读回行数等于 2 并及时清理临时文件。"
       ],
       "modify": [
-        {
-          "change": "分隔符",
-          "how": "WriteOptions/ParseOptions。"
-        }
+        "通过 pacsv.ConvertOptions(column_types={'id': pa.string()}) 显式锁死列类型（比如保留带前导零的邮编或订单号 '0012' 不被当成整数 12）。",
+        "用 pacsv.ParseOptions(delimiter=';') 指定非逗号分隔符。"
       ],
-      "limits": "类型推断可能偏保守。",
+      "limits": "自动类型推断只看开头数据块，如果前几千行都是整数、后面突然冒出字符串，解析会报错，生产读脏 CSV 时建议配合 ConvertOptions 显式指定列类型。",
       "refs": [
         "pa-docs"
       ],
@@ -190,10 +184,10 @@
       "domain": "io",
       "group": "parquet",
       "level": "advanced",
-      "title": "dataset 扫描目录中的 Parquet",
-      "goal": "写两个 parquet 分片，用 dataset 扫描合计行数。",
+      "title": "用 pyarrow.dataset 一次扫描整个目录下的多个 Parquet 分片",
+      "goal": "在临时目录里写出 a.parquet（2 行）和 b.parquet（1 行）两份分片，用 ds.dataset 自动发现并合并读取出全部 3 行。",
       "result": {
-        "summary": "合计 3 行。",
+        "summary": "一次扫描合并读出合计 3 行数据，无需自己写循环拼接文件。",
         "sample": "rows=3\nPASS"
       },
       "setup": {
@@ -210,18 +204,15 @@
       "run": "python examples/dataset_parquet_scan.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ds.dataset",
-          "text": "统一扫描多文件。"
-        }
+        "真实数据仓库里的表通常按天或按批次切成几十上百个 Parquet 分片文件放在同一个目录树下。",
+        "ds.dataset(str(root), format='parquet').to_table() 会自动递归扫描目录里所有分片文件并并行读入合成一张统一 Table。",
+        "读取后断言 table.num_rows == 3 并清理临时目录。"
       ],
       "modify": [
-        {
-          "change": "过滤",
-          "how": "to_table(filter=...) 。"
-        }
+        "在 to_table(columns=['id'], filter=ds.field('id') > 1) 里直接下推列裁剪和行过滤条件：引擎会利用 Parquet 分片统计信息直接跳过不满足条件的文件，大幅省 IO。",
+        "按 Hive 风格建目录（如 year=2026/month=03/part.parquet）并传 partitioning='hive'，自动把目录名解析成虚拟分区列。"
       ],
-      "limits": "分区发现依赖目录约定。",
+      "limits": "自动分区发现依赖规范的目录命名约定；如果同一目录下各分片文件的列名或类型不一致，合并扫描会报错，需传入统一 schema。",
       "refs": [
         "pa-parquet"
       ],
@@ -242,10 +233,10 @@
       "domain": "io",
       "group": "other",
       "level": "basic",
-      "title": "Feather 往返读写",
-      "goal": "write_feather / read_feather 保持数据。",
+      "title": "用 Feather 格式极速往返读写 Arrow 内存表",
+      "goal": "将两行字符串与整数表通过 pyarrow.feather 写出为 .feather 文件并读回，核对行数与列表内容一致。",
       "result": {
-        "summary": "往返成功。",
+        "summary": "往返读回 2 行，n 列准确恢复为 [1, 2]。",
         "sample": "num_rows=2\nPASS"
       },
       "setup": {
@@ -262,18 +253,15 @@
       "run": "python examples/feather_roundtrip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "feather",
-          "text": "适合快速本地交换的 Arrow IPC 文件。"
-        }
+        "Feather（Arrow IPC 格式）直接把内存里的 Arrow 列布局原样落盘，几乎不做重编码，因此本地磁盘读写速度极快，甚至支持内存映射（memory_map）秒开。",
+        "feather.write_feather(t, path) 与 feather.read_table(path) 非常适合在 Python、R 或同一台机器的不同分析脚本之间高速传递中间临时结果。",
+        "验证 back.num_rows == 2 且 n 列转回 Python 列表等于 [1, 2]。"
       ],
       "modify": [
-        {
-          "change": "压缩",
-          "how": "compression='lz4'。"
-        }
+        "写出时传 compression='lz4'（默认）或 'uncompressed'（配合 memory_map=True 实现超大表零拷贝秒读）。",
+        "如果只需要读回某几列，调用 feather.read_table(path, columns=['n']) 同样支持列裁剪。"
       ],
-      "limits": "跨语言优先 Parquet。",
+      "limits": "Feather 定位偏向短中期本地高速缓存与内存交换，压缩率低于 Parquet；长期归档或跨大数据平台（Spark/Snowflake/BigQuery）共享时应优先选 Parquet。",
       "refs": [
         "pa-docs"
       ],
@@ -294,10 +282,10 @@
       "domain": "io",
       "group": "parquet",
       "level": "basic",
-      "title": "Parquet 写入再读回",
-      "goal": "write_table / read_table 往返相等。",
+      "title": "把 Arrow Table 写成 Parquet 列式文件再无损读回",
+      "goal": "使用 pyarrow.parquet 将两行浮点与整数表落盘为 .parquet，再重新读回并与原表逐列比对确认完全相等。",
       "result": {
-        "summary": "往返 Table 相等。",
+        "summary": "back.equals(t) 为 True，完整保留了数值和精确 Schema。",
         "sample": "equal=True\nPASS"
       },
       "setup": {
@@ -314,18 +302,15 @@
       "run": "python examples/parquet_roundtrip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "pq.write_table",
-          "text": "列式压缩存储。"
-        }
+        "Parquet 是现代数据工程、DuckDB、Spark 和数据湖的事实标准存储格式：按列压缩体积只有 CSV 的几分之一，且文件头自带完整 Schema，读回不会把整数变字符串。",
+        "pq.write_table(t, path) 与 pq.read_table(path) 是最简洁的单文件读写入口。",
+        "调用 back.equals(t) 同时校验列名、类型和每一行的值完全一致。"
       ],
       "modify": [
-        {
-          "change": "压缩",
-          "how": "compression='zstd'。"
-        }
+        "写出时加 compression='zstd' 获得更高压缩比，读入时传 columns=['id'] 只读需要的列（列裁剪），大宽表查询可提速几十倍。",
+        "读入前先用 pq.read_metadata(path) 或 pq.read_schema(path) 秒查超大文件的行数和字段结构，不用加载数据。"
       ],
-      "limits": "嵌套类型需匹配 reader。",
+      "limits": "对于包含深度嵌套 struct/list/map 的复杂类型，不同语言或旧版读取器对 Parquet 版本（version='1.0' vs '2.6'）的兼容性需提前确认。",
       "refs": [
         "pa-parquet"
       ],
@@ -346,10 +331,10 @@
       "domain": "table",
       "group": "schema",
       "level": "standard",
-      "title": "cast：把 qty 转为 float64",
-      "goal": "按目标 schema cast 列类型。",
+      "title": "按目标 Schema 把整数字段精确转换为 float64",
+      "goal": "将只含整数列 qty 的 Arrow Table 按新定义的 Schema 强制转换为 64 位浮点列，并验证字段类型已更新。",
       "result": {
-        "summary": "qty 变为 float64。",
+        "summary": "成功把 qty 列从 int64 转换为 float64，Schema 类型断言通过。",
         "sample": "qty: double\nPASS"
       },
       "setup": {
@@ -366,18 +351,15 @@
       "run": "python examples/schema_cast.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "cast",
-          "text": "按 Field 类型转换整列。"
-        }
+        "构造目标结构 pa.schema([('qty', pa.float64())]) 并调用 t.cast(...)：当上游数据某批次把金额导成了整数、另一批次导成了小数时，合并前用 cast 统一 Schema 是必经步骤。",
+        "用 pa.types.is_float64(out.schema.field('qty').type) 程序化校验目标列类型，比人工字符串比对更可靠。",
+        "Arrow 的 cast 默认执行安全检查（safe=True），一旦发生精度截断或整数溢出就会立即报错保护数据。"
       ],
       "modify": [
-        {
-          "change": "字符串化",
-          "how": "cast 到 string。"
-        }
+        "如果只转换其中一列而不是整张表，可调用 pc.cast(t['qty'], pa.float64()) 再用 t.set_column(...) 替换该列。",
+        "遇到明确允许舍入的场景（如 float64 转 int32 截断小数），传 safe=False 显式放行。"
       ],
-      "limits": "溢出/非法值会报错。",
+      "limits": "安全模式下遇到无法解析的字符串（如把 'abc' 转成 int）或数值溢出时会抛出 ArrowInvalid 异常；转换前需先清洗非法值。",
       "refs": [
         "pa-docs"
       ],
@@ -399,10 +381,10 @@
       "domain": "table",
       "group": "build",
       "level": "basic",
-      "title": "用数组构造 Arrow Table",
-      "goal": "pa.table 构造三列并打印 nrows/schema。",
+      "title": "用字典数组构造 Apache Arrow 列式表（Table）",
+      "goal": "把包含 id、sku、qty 三列的 Python 字典交给 pa.table，构建内存列存表并打印表内容与 Schema 定义。",
       "result": {
-        "summary": "3 行表。",
+        "summary": "成功构造 3 行 3 列的 Arrow Table，自动推断出 int64 和 string 字段类型。",
         "sample": "num_rows=3\nPASS"
       },
       "setup": {
@@ -419,18 +401,15 @@
       "run": "python examples/table_from_arrays.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "pa.table",
-          "text": "列名映射到 Array/list。"
-        }
+        "pa.table({'id': [1, 2, 3], 'sku': ['A', 'B', 'A'], 'qty': [2, 1, 5]}) 按列在连续内存中紧密排列数据（Columnar Format），CPU 缓存命中率极高且支持跨语言零拷贝共享。",
+        "打印 t.schema 可以一目了然地看到每一列的精确底层类型（int64、string），避免像纯 Python 列表那样混入脏类型。",
+        "验证 t.num_rows == 3 确认建表完整。"
       ],
       "modify": [
-        {
-          "change": "加列",
-          "how": "增加 region 列。"
-        }
+        "建表时显式传入 schema=pa.schema([('id', pa.int32()), ('sku', pa.string()), ('qty', pa.int16())])，把默认 64 位整数收窄成 16/32 位以减半内存占用。",
+        "打印 t.nbytes 查看这张列存表在内存中实际占用了多少字节。"
       ],
-      "limits": "列长必须一致。",
+      "limits": "传入字典的每一列长度必须完全一致，否则会直接报错；另外 Arrow Table 是不可变对象（immutable），增删改列都会返回新 Table（但未修改的列会零拷贝复用内存）。",
       "refs": [
         "pa-docs"
       ],
@@ -451,10 +430,10 @@
       "domain": "common",
       "group": "pandas",
       "level": "basic",
-      "title": "Table ↔ pandas DataFrame 往返",
-      "goal": "to_pandas 再从 pandas 建 Table。",
+      "title": "在 Arrow Table 与 pandas DataFrame 之间双向互转",
+      "goal": "把 Arrow Table 转成 pandas DataFrame，再通过 pa.Table.from_pandas(df, preserve_index=False) 转回 Arrow Table 并核对数据一致。",
       "result": {
-        "summary": "往返列值一致。",
+        "summary": "往返转换后 id 列准确保持 [1, 2]，且不会把 pandas 默认行索引多变成一列。",
         "sample": "[1,2]\nPASS"
       },
       "setup": {
@@ -473,18 +452,15 @@
       "run": "python examples/to_pandas_roundtrip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "to_pandas",
-          "text": "零拷贝/转换到 DataFrame。"
-        }
+        "实际项目里常采用“PyArrow 负责高速读 Parquet/大 CSV → 转成 pandas 做灵活探索分析 → 转回 Arrow 写出 Parquet”的黄金组合。",
+        "t.to_pandas() 将列式表转为 DataFrame；反向转换时特意加上 preserve_index=False，避免把 pandas 自动生成的 0, 1 行号多写成一列多余的 __index_level_0__。",
+        "断言 id 列转回 Python 列表等于 [1, 2]，确认往返数据完好。"
       ],
       "modify": [
-        {
-          "change": "类型",
-          "how": "types_mapper=pd.ArrowDtype。"
-        }
+        "在 pandas 2.x 中调用 t.to_pandas(types_mapper=pd.ArrowDtype)，让 DataFrame 底层直接保持 Arrow 内存布局，大幅省内存且支持原生可空整数。",
+        "对超大表做互转时传入 self_destruct=True（to_pandas）在转换过程中逐步释放原 Arrow 内存，避免内存峰值翻倍。"
       ],
-      "limits": "时区/分类类型需额外选项。",
+      "limits": "遇到带时区的时间戳、分类类型（Categorical）或含缺失值的整数列时，默认转传统 NumPy 版 pandas 可能会发生类型提升（如 int 变 float），需按需配置 types_mapper 或额外选项。",
       "refs": [
         "pa-docs"
       ],

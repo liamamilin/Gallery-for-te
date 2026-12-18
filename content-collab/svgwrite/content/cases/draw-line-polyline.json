@@ -3,10 +3,10 @@
   "domain": "basic-shapes",
   "group": "line",
   "level": "basic",
-  "title": "绘制直线与折线",
-  "goal": "line + polyline。",
+  "title": "绘制直线段与多点连续折线（Polyline）",
+  "goal": "分别使用 dwg.line() 画两点直线和 dwg.polyline() 画多点连成的折线，输出成标准 SVG。",
   "result": {
-    "summary": "SVG 含 line 与 polyline。",
+    "summary": "成功生成 lines.svg，准确包含了 <line> 直线和带多点坐标序列的 <polyline> 折线。",
     "sample": "has line polyline\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/draw_line_polyline.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "polyline",
-      "text": "点序列折线。"
-    }
+    "dwg.line(start=(x1, y1), end=(x2, y2), stroke=...) 画一条干净的线段，常用来做网格线、坐标轴或分割线。",
+    "dwg.polyline(points=[(x1, y1), (x2, y2), ...], fill='none', stroke=...) 按顺序把一串坐标点连成折线，非常适合作轻量级迷你趋势图（sparkline）或走势线。",
+    "画折线时**一定要显式写 fill='none'**，因为 SVG 默认会把图形内部涂成黑色，不关填充会把折线和首尾连线围成的区域涂黑。"
   ],
   "modify": [
-    {
-      "change": "改点列",
-      "how": "points 列表。"
-    }
+    "加上 stroke_linecap='round' 和 stroke_linejoin='round'，折线拐角和端点就会变成柔和圆头，视觉质感提升明显。",
+    "如果需要首尾自动闭合形成多边形（如三角形、星形），直接把 polyline 换成 dwg.polygon(points=...)。"
   ],
-  "limits": "polyline 默认不闭合。",
+  "limits": "SVG 折线点集如果直接塞入几万个密集采样点会让文件体积变大且浏览器渲染变慢，大数据轨迹绘图前应先做抽稀简化（如 Douglas-Peucker 算法）。",
   "refs": [
     "svg-shapes"
   ],

@@ -3,10 +3,10 @@
   "domain": "rules",
   "group": "matcher",
   "level": "intermediate",
-  "title": "Matcher 规则匹配 Hello",
-  "goal": "用 ORTH 模式匹配并打印 span。",
+  "title": "用 Matcher 写词法规则精准匹配目标短语",
+  "goal": "在空白英文管线上创建规则匹配器 Matcher，注册精确匹配 'Hello' 的 ORTH 规则并提取命中的文档片段（Span）。",
   "result": {
-    "summary": "规则匹配可本地跑。",
+    "summary": "在 'Hello world' 中命中 1 处匹配，打印出片段文本 'Hello' 和规则名 'HELLO'。",
     "sample": "match Hello"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/matcher_api_structure.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Matcher.add",
-      "text": "模式是字典列表。"
-    }
+    "Matcher(nlp.vocab) 类似于“针对词元结构的正则表达式”：它不是按字符硬匹配，而是按 Token 属性列表逐词匹配，每个字典代表一个词的条件。",
+    "matcher.add('HELLO', [[{'ORTH': 'Hello'}]]) 注册了一条名为 'HELLO' 的规则，要求词元原文严格等于 'Hello'。",
+    "执行 matcher(doc) 返回 (rule_id, start, end) 元组列表：用 doc[s:e] 就能切出对应的 Span 对象，用 nlp.vocab.strings[mid] 把数字 ID 还原成可读规则名。"
   ],
   "modify": [
-    {
-      "change": "模式",
-      "how": "加 LOWER 等属性"
-    }
+    "把 {'ORTH': 'Hello'} 改成 {'LOWER': 'hello'} 实现忽略大小写匹配，或写成 [{'LOWER': 'hello'}, {'IS_PUNCT': True, 'OP': '?'}, {'LOWER': 'world'}] 匹配中间带可选标点的短语。",
+    "当只需匹配成百上千个固定词条（如产品名库）时，改用速度更快的 PhraseMatcher。"
   ],
-  "limits": "仅规则，无统计 NER。",
+  "limits": "Matcher 纯靠手工编写的词法规则运行，召回率完全取决于规则覆盖面，不具备统计模型对未见过表达的泛化识别能力。",
   "refs": [
     "spacy-matcher"
   ],

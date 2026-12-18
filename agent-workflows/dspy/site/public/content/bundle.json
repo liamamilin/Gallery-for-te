@@ -4,91 +4,91 @@
   "taxonomy": [
     {
       "id": "signatures",
-      "name": "Signature 与预测",
-      "description": "用 Signature 声明输入输出，再用 Predict 完成最小问答与多字段抽取。",
+      "name": "用“输入→输出声明”替代手写提示词（Signature）",
+      "description": "不用反复打磨长篇大论的 Prompt 模板，只需声明输入和输出字段，交给 `dspy.Predict` 自动生成并解析结果。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "最小 Predict"
+          "最简声明式问答"
         ],
         [
           "fields",
-          "多字段 Signature"
+          "一次抽取多个结构化字段"
         ]
       ]
     },
     {
       "id": "modules",
-      "name": "Module 组合",
-      "description": "把多个 Predict / 自定义子模块串成可调用的 dspy.Module 程序。",
+      "name": "像搭乐高一样串联多个预测步骤（Module）",
+      "description": "继承 `dspy.Module` 把“先意图分类 → 再草拟回复”组合成一个可复用、可整体自动优化的程序模块。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "compose",
-          "管道与组合"
+          "两段式业务管道"
         ]
       ]
     },
     {
       "id": "reasoning",
-      "name": "推理与工具 Agent",
-      "description": "ChainOfThought 逐步推理、ReAct 调工具，以及 Refine / BestOfN 约束输出。",
+      "name": "让模型逐步推理、调工具与按评分重试",
+      "description": "一行切换成思维链（ChainOfThought）、带工具循环的 ReAct 助手，以及用 `Refine` 按打分规则自动重试达标。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "cot",
-          "思维链"
+          "先写推导再给答案（CoT）"
         ],
         [
           "react",
-          "ReAct 与工具"
+          "边思考边调工具（ReAct）"
         ],
         [
           "refine",
-          "约束与重试"
+          "按评分自动重试（Refine）"
         ]
       ]
     },
     {
       "id": "optimize",
-      "name": "提示优化",
-      "description": "用 BootstrapFewShot 等 teleprompter，从少量标注样本编译出更好的 demos。",
+      "name": "用少量样例自动编译优化提示词（Bootstrap）",
+      "description": "给 4 条带标准答案的小样本和一个评分函数，让 `BootstrapFewShot` 自动挑出最有效的示范样例塞进模块。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "bootstrap",
-          "小样本 Bootstrap"
+          "小样本自动编译示范"
         ]
       ]
     },
     {
       "id": "rag",
-      "name": "检索增强问答",
-      "description": "先检索文档片段，再基于上下文生成可核对答案（可用本地假检索器）。",
+      "name": "先检索资料再据实作答（DSPy 版 RAG）",
+      "description": "先从本地文档里挑出相关片段作为 `context` 输入，再用思维链模块基于上下文给出可核对的答案。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "检索后生成"
+          "检索片段后生成答案"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "跨案例复用的 LM 接入、本地 Ollama OpenAI 兼容配置。",
+      "name": "接本机 Ollama 大模型基础配置",
+      "description": "用 `dspy.LM` 配好本机 Ollama 的 OpenAI 兼容端点，并跑一次最短调用确认通路畅通。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "models",
-          "模型接入"
+          "配置本机 Ollama 模型"
         ]
       ]
     }
@@ -145,10 +145,10 @@
       "domain": "optimize",
       "group": "bootstrap",
       "level": "advanced",
-      "title": "用 BootstrapFewShot 从小样本编译情感分类 demos",
-      "goal": "准备 4 条标注 Example，用 metric 过滤成功轨迹，compile 后再测一条新评论。",
+      "title": "给 4 条标注样例，让 BootstrapFewShot 自动编译挑出最佳示范（免手调 Prompt）",
+      "goal": "传统调 Prompt 靠人工玄学改字眼；DSPy 的核心理念是“写程序 + 给样例 + 定评分标准，让编译器自动优化”。本案例只准备 4 条情感分类标注样例和一个简单的对错判断函数 `metric`，让 `BootstrapFewShot` 自动跑出有效示范（demos）并装进模型。",
       "result": {
-        "summary": "打印测试评论的 sentiment，以及各 Predict 上的 demos 数量。",
+        "summary": "编译完成后对新评论预测情感倾向，并打印编译出的 `demos` 示范条数。",
         "sample": "review: 屏幕清晰…\nsentiment: 正面\npredictor=... demos=2"
       },
       "setup": {
@@ -172,25 +172,29 @@
       "input": "内置 4 条 trainset + 1 条测试评论。",
       "explain": [
         {
-          "target": "BootstrapFewShot.compile",
-          "text": "teacher 跑训练集，metric 为真的轨迹写入 demos；可限制 max_bootstrapped_demos。"
+          "target": "dspy.Example(...).with_inputs('review')",
+          "text": "构造带标准答案的训练样本，并用 `.with_inputs(...)` 标明哪个字段是输入、剩下的就是期望模型答对的标准输出。"
         },
         {
-          "target": "dspy.Example.with_inputs",
-          "text": "必须声明哪些键是输入，否则优化器无法正确喂给程序。"
+          "target": "def metric(example, pred, trace=None) -> bool",
+          "text": "你定下的“阅卷标准”——只有模型在训练样本上跑出符合 `metric` 的结果，这条成功示范才会被 `BootstrapFewShot` 挑中留下来。"
+        },
+        {
+          "target": "optimizer.compile(student, trainset=...) 自动装入 demos",
+          "text": "编译会返回一个强化后的新程序（里面自动填好了筛选出的 few-shot 示范样例），之后正常调用它就行，还能用 `.save()` 保存到文件复用。"
         }
       ],
       "modify": [
         {
-          "change": "换任务",
-          "how": "改 Signature、trainset 标签与 metric；保持 Example.with_inputs 一致。"
+          "change": "把编译好的优化程序存盘，下次直接加载不用重跑编译",
+          "how": "编译完调用 `compiled.save('sentiment_opt.json')`，下次新建模块后 `prog.load('sentiment_opt.json')`。"
         },
         {
-          "change": "更强优化",
-          "how": "尝试 MIPROv2 / SIMBA（更慢、更多 LM 调用）。"
+          "change": "控制最多塞入多少条自动生成的示范样例",
+          "how": "初始化时传 `BootstrapFewShot(metric=metric, max_bootstrapped_demos=3)`。"
         }
       ],
-      "limits": "本地小模型上 bootstrap 可能较慢或不稳定；失败时标 partial，代码仍完整可跑。",
+      "limits": "编译过程会反复调用大模型跑训练集，本地小模型上耗时较长且若样本太难可能筛不出足够通过 `metric` 的轨迹；生产级优化通常需要 20–50 条以上高质量标注集。",
       "refs": [
         "bootstrap-fewshot",
         "optimizers",
@@ -219,10 +223,10 @@
       "domain": "reasoning",
       "group": "cot",
       "level": "basic",
-      "title": "用 ChainOfThought 逐步解算术折扣题",
-      "goal": "在 Predict 之上换成 ChainOfThought，先输出 reasoning 再给出最终数字答案。",
+      "title": "一行代码升级成思维链（ChainOfThought）：先写推导过程再给折扣算术答案",
+      "goal": "直接让大模型一口气报出“48 元打八折再减 5 元等于多少”，小模型经常心算出错。在 DSPy 里你不需要改任何提示词，只需把 `dspy.Predict(MathQA)` 换成 `dspy.ChainOfThought(MathQA)`，它会自动多加一个 `reasoning` 字段逼着模型先一步步算再交卷。",
       "result": {
-        "summary": "打印推理过程与最终应付金额。",
+        "summary": "先打印模型的逐步计算推理过程（`reasoning`），再打印最终应付金额（`answer`）。",
         "sample": "reasoning: 先打八折…再减5…\nanswer: 33.4"
       },
       "setup": {
@@ -246,25 +250,29 @@
       "input": "固定题：「商店原价 48 元，打八折后再减 5 元，应付多少元？」",
       "explain": [
         {
-          "target": "dspy.ChainOfThought",
-          "text": "在 Signature 输出前自动注入 reasoning 字段，引导逐步思考。"
+          "target": "dspy.ChainOfThought(MathQA) 零改写升级",
+          "text": "复用完全一样的 `MathQA` 签名定义，DSPy 自动在输出里注入 `reasoning` 字段，让模型先写出“48 × 0.8 = 38.4，38.4 - 5 = 33.4”再填 `answer`。"
         },
         {
-          "target": "pred.reasoning / pred.answer",
-          "text": "调用后可读中间推理与最终答案；数值格式因模型而异。"
+          "target": "result.reasoning 与 result.answer 分开取用",
+          "text": "推理草稿和最终答案天然分属两个属性——业务代码直接拿干净的 `result.answer`，排错时再翻 `result.reasoning` 看模型哪一步算歪了。"
+        },
+        {
+          "target": "从“调提示词”变成“换推理策略模块”",
+          "text": "同样一个 `Signature`，你可以随意在 `Predict`（快）、`ChainOfThought`（准）、`Refine`（带重试）之间一键切换对比效果。"
         }
       ],
       "modify": [
         {
-          "change": "换题型",
-          "how": "改 MathQA 的 docstring 与 question 字符串，例如单位换算或比例题。"
+          "change": "让最终答案直接解析成 Python `float` 数字类型",
+          "how": "把签名里的 `answer: str` 改成 `answer: float = dspy.OutputField(desc='最终应付金额数字')`。"
         },
         {
-          "change": "要求只输出整数",
-          "how": "收紧 OutputField desc，或外套 Refine/BestOfN 用 reward 约束。"
+          "change": "对比不加思维链时的表现差异",
+          "how": "把 `dspy.ChainOfThought(MathQA)` 临时改回 `dspy.Predict(MathQA)` 跑同一道题对比准确率。"
         }
       ],
-      "limits": "本地小模型偶发算术误差；生产应用应对答案做解析校验。",
+      "limits": "加上思维链会输出更多推理文字，延迟和 Token 消耗比普通 `Predict` 高；对于高精度财务计算，仍建议交给 Python 计算器工具执行而不是纯靠语言模型心算。",
       "refs": [
         "modules",
         "cheatsheet",
@@ -293,10 +301,10 @@
       "domain": "common",
       "group": "models",
       "level": "basic",
-      "title": "配置 Ollama OpenAI 兼容的 dspy.LM",
-      "goal": "展示 api_base/api_key/model 约定，并用一次 Predict 冒烟确认通道可用。",
+      "title": "配置 dspy.LM 接入本机 Ollama 兼容接口并跑一次冒烟验证",
+      "goal": "使用 DSPy 的第一步是告诉它“用哪个大模型”。本案例演示如何通过 `dspy.LM` 配好本机 Ollama 的 OpenAI 兼容地址、密钥占位符和模型名，再用 `dspy.configure(lm=lm)` 设为全局默认，最后跑一次简短预测确认通道畅通。",
       "result": {
-        "summary": "打印实际 model 与冒烟 reply。",
+        "summary": "打印生效的 `api_base`、`model` 名称以及一次冒烟问答的返回结果。",
         "sample": "model: qwen3.5:9b-mlx\nlm_model: openai/qwen3.5:9b-mlx\nreply: 就绪"
       },
       "setup": {
@@ -320,25 +328,29 @@
       "input": "固定 prompt：「只回复两个字：就绪」",
       "explain": [
         {
-          "target": "dspy.LM",
-          "text": "模型名写成 openai/<ollama-tag>，并传 api_base 指向 Ollama /v1。"
+          "target": "dspy.LM('openai/<model>', api_base=..., api_key=...)",
+          "text": "DSPy 底层借助 LiteLLM 路由，给本机 Ollama `/v1` 兼容端点加上 `openai/` 前缀即可按标准 OpenAI 协议通信。"
         },
         {
-          "target": "dspy.configure(lm=...)",
-          "text": "设置全局默认 LM；后续 Predict/Module 自动使用。"
+          "target": "dspy.configure(lm=lm) 一次全局生效",
+          "text": "配置一次之后，后面所有 `Predict`、`ChainOfThought`、`ReAct` 模块都会自动使用这个模型，不用每个模块重复传参。"
+        },
+        {
+          "target": "局部临时切换另一个模型（with dspy.context）",
+          "text": "如果某个难题想临时借用更强的大模型，用 `with dspy.context(lm=strong_lm):` 包住那几行即可，不影响全局默认设置。"
         }
       ],
       "modify": [
         {
-          "change": "回退小模型",
-          "how": "export DSPY_MODEL=qwen3.5:2b 后重跑。"
+          "change": "通过环境变量一键切换另一个本地模型测试",
+          "how": "运行前在终端执行 `export DSPY_MODEL=openai/qwen2.5:7b` 再跑脚本。"
         },
         {
-          "change": "云端 OpenAI",
-          "how": "改 api_base/api_key，模型写 openai/gpt-4o-mini。"
+          "change": "查看刚才发给大模型的底层真实提示词长什么样",
+          "how": "在预测完成后加一句 `dspy.inspect_history(n=1)`，DSPy 会把完整发送给模型的原始 Prompt 和回复打印出来。"
         }
       ],
-      "limits": "需本机 Ollama 监听 11434 且已拉取模型；与 litellm 路由细节以安装版 DSPy 为准。",
+      "limits": "需要本机 Ollama 正在 11434 端口运行且已下载目标模型；不同版本的 DSPy / LiteLLM 对路由前缀和缓存行为略有差异。",
       "refs": [
         "lm",
         "dspy-home"
@@ -366,10 +378,10 @@
       "domain": "signatures",
       "group": "fields",
       "level": "standard",
-      "title": "从工单原文抽出多字段结构化结果",
-      "goal": "一个 Signature 声明 category/urgency/summary 多个 OutputField，一次 Predict 填齐。",
+      "title": "用一个多字段 Signature，一次性从客服工单里抽出类别、紧急度与摘要",
+      "goal": "当你需要从一段文字里同时提取 3 个以上字段时，传统做法要手写很长的格式要求再去拆字符串。在 DSPy 里只需写一个继承 `dspy.Signature` 的类，列出 `category`、`urgency`、`summary` 三个 `OutputField`，一次 `Predict` 调用就能全部填齐并直接点属性取值。",
       "result": {
-        "summary": "打印类别、紧急度与一句话摘要。",
+        "summary": "对一条客服工单原文一次性提取并打印 `category`（类别）、`urgency`（紧急度）和一句话中文 `summary`。",
         "sample": "category: 退款\nurgency: 高\nsummary: 订单延误两周，客户要求退款。"
       },
       "setup": {
@@ -393,25 +405,29 @@
       "input": "固定工单文本（订单延误求退款）。",
       "explain": [
         {
-          "target": "多 OutputField",
-          "text": "每个字段独立 desc，模型按字段名填值；适合轻量信息抽取。"
+          "target": "类 docstring + Field(desc=...) 就是任务说明书",
+          "text": "DSPy 会把类的文档字符串当作整体任务说明，把每个字段的 `desc` 拼成清晰的字段定义，你只需关注“要什么数据”，不用操心怎么写排版格式。"
         },
         {
-          "target": "dspy.Predict(TicketExtract)",
-          "text": "类形式 Signature 比字符串签名更易维护多字段任务。"
+          "target": "一次模型调用填齐多个输出字段",
+          "text": "比拆成 3 次分别问类别、问紧急度、问摘要省了三分之二的延迟和费用，而且字段之间语义一致。"
+        },
+        {
+          "target": "直接通过 result.category / result.urgency 读取",
+          "text": "返回值是结构化的 `Prediction` 对象，不用自己写正则表达式切分回复文本。"
         }
       ],
       "modify": [
         {
-          "change": "增加字段",
-          "how": "在 Signature 中新增如 order_id: str = dspy.OutputField(...)。"
+          "change": "把类别和紧急度收紧成严格封闭枚举",
+          "how": "导入 `from typing import Literal`，把 `category: str` 改成 `category: Literal['退款', '物流', '账号', '其他']`。"
         },
         {
-          "change": "限制枚举",
-          "how": "在 desc 写死允许值，或后处理校验；也可用 Refine 奖励合法枚举。"
+          "change": "把 `Predict` 换成 `ChainOfThought` 提高复杂工单判断准确度",
+          "how": "只需把 `dspy.Predict(TicketExtract)` 改成 `dspy.ChainOfThought(TicketExtract)`，签名类一行不用改。"
         }
       ],
-      "limits": "字段约束靠提示，不是严格 schema 校验；关键路径需自写校验。",
+      "limits": "当字段类型只写成 `str` 时，`desc` 里的取值列表只是软提示，模型偶尔可能写出范围外的词；对格式要求极严的线上入库链路，应改用 `Literal` 类型注解或在调用后加代码校验。",
       "refs": [
         "signatures",
         "cheatsheet"
@@ -439,10 +455,10 @@
       "domain": "signatures",
       "group": "basic",
       "level": "basic",
-      "title": "用 Signature+Predict 完成最短事实问答",
-      "goal": "声明 question→answer 字段，调用 dspy.Predict 得到一句可打印的中文事实答案。",
+      "title": "用最简 Signature + Predict 跑通你的第一个 DSPy 问答程序",
+      "goal": "刚打开 DSPy 容易被“签名（Signature）”、“模块（Module）”、“编译器”这些学术词绕晕。其实最简用法极其直观：把 `Signature` 当成函数签名（输入 `question`，输出 `answer`），丢给 `dspy.Predict` 就能像调普通 Python 函数一样完成问答。",
       "result": {
-        "summary": "终端打印问题与模型给出的答案字段。",
+        "summary": "向 `BasicQA` 提问“巴黎是哪个国家的首都？”，打印结构化的 `result.answer` 中文事实答案。",
         "sample": "question: 巴黎是哪个国家的首都？\nanswer: 巴黎是法国的首都。"
       },
       "setup": {
@@ -466,29 +482,29 @@
       "input": "固定问题：「巴黎是哪个国家的首都？」",
       "explain": [
         {
-          "target": "BasicQA(dspy.Signature)",
-          "text": "用类型注解声明 InputField/OutputField；文档字符串会进入提示指令。"
+          "target": "class BasicQA(dspy.Signature)（声明输入与输出）",
+          "text": "只声明“我要喂给它一个 `question`，希望它吐出一个 `answer`”，不写死任何厂商专属的提示词模板，换模型时迁移极轻松。"
         },
         {
-          "target": "dspy.Predict",
-          "text": "最基础模块：按 Signature 映射输入到输出，不额外插入 reasoning 字段。"
+          "target": "qa = dspy.Predict(BasicQA)（最轻量的执行器）",
+          "text": "`Predict` 是 DSPy 里最基础的积木：把签名翻译成给底层大模型的请求，再把回复精准解析回 `result.answer`。"
         },
         {
-          "target": "configure_lm",
-          "text": "通过 dspy.LM('openai/<model>', api_base=..., api_key='ollama') 接入本地 Ollama。"
+          "target": "也可以用单行简写快速原型",
+          "text": "临时做小实验时，连类都不用建，直接写 `dspy.Predict('question -> answer')` 就能立刻跑。"
         }
       ],
       "modify": [
         {
-          "change": "换成自己的问题模板",
-          "how": "改 Signature 字段名或 docstring，再改 qa(question=...) 的字符串。"
+          "change": "要求回答必须附带一个英文国家名",
+          "how": "在 `BasicQA` 里多加一行 `english_name: str = dspy.OutputField(desc='对应英文名')`。"
         },
         {
-          "change": "换模型",
-          "how": "设置 DSPY_MODEL=qwen3.5:2b 或云端 openai/gpt-4o-mini（需有效 Key）。"
+          "change": "查看 DSPy 在背后自动帮你拼了什么提示词",
+          "how": "在脚本末尾加上 `dspy.inspect_history(n=1)` 即可透明查看完整交互记录。"
         }
       ],
-      "limits": "需要 Ollama 已拉取对应聊天模型；Predict 不做逐步推理，难题可换 ChainOfThought。",
+      "limits": "`Predict` 直接一步出答案、不做中间推导，适合简单事实问答和轻量抽取；遇到多步逻辑或数学题，建议换成 `dspy.ChainOfThought`。",
       "refs": [
         "signatures",
         "predict",
@@ -518,10 +534,10 @@
       "domain": "modules",
       "group": "compose",
       "level": "standard",
-      "title": "自定义 Module 串联意图分类与回复草拟",
-      "goal": "继承 dspy.Module，在 forward 里先 Predict 意图再 Predict 回复，一次调用得到两段结果。",
+      "title": "自定义 dspy.Module 搭两段式客服管道：先判意图，再按意图草拟回复",
+      "goal": "像 PyTorch 用 `nn.Module` 搭神经网络一样，DSPy 用 `dspy.Module` 搭复杂的大模型程序：在 `__init__` 里声明子模块（意图分类器 + 回复起草器），在 `forward` 里把第一步算出的意图喂给第二步。这样整个多步管道既能当一个整体调用，以后还能一键联合优化！",
       "result": {
-        "summary": "打印 intent 与客服 reply。",
+        "summary": "一次调用自定义客服模块，依次产出识别出的 `intent` 意图类别以及贴合该意图的中文客服回复 `reply`。",
         "sample": "intent: shipping\nreply: 您好，我们已帮您登记查物流…"
       },
       "setup": {
@@ -545,25 +561,29 @@
       "input": "固定用户消息（查物流）。",
       "explain": [
         {
-          "target": "SupportPipeline(dspy.Module)",
-          "text": "在 __init__ 注册子模块，forward 里顺序调用并组装 dspy.Prediction。"
+          "target": "继承 dspy.Module（__init__ 装积木，forward 定流程）",
+          "text": "在 `__init__` 里创建 `self.classify = dspy.Predict(ClassifyIntent)` 和 `self.draft = dspy.Predict(DraftReply)`，在 `forward(self, message)` 里串起调用逻辑。"
         },
         {
-          "target": "组合可优化",
-          "text": "整条管道可交给 BootstrapFewShot 等优化器编译，demos 写入各 Predict。"
+          "target": "返回 dspy.Prediction(intent=..., reply=...)",
+          "text": "把中间意图和最终回复打包进同一个 `Prediction` 返回，调用方既能拿最终回复，又能把意图存进统计看板。"
+        },
+        {
+          "target": "为什么要封成 Module 而不是写两个散装函数？",
+          "text": "封成 `dspy.Module` 后，DSPy 优化器（如 `BootstrapFewShot`）能自动发现里面所有子预测器，一次性把两步的示范样例同时优化好。"
         }
       ],
       "modify": [
         {
-          "change": "加第三步",
-          "how": "例如再加语气润色 Predict，在 forward 末尾调用。"
+          "change": "在两步之间加入确定性 Python 业务判断",
+          "how": "在 `forward` 里写普通 `if c.intent == 'refund':` 去查一下本地退款规则字符串，再把规则一并传给 `self.draft`。"
         },
         {
-          "change": "分支",
-          "how": "按 intent 选择不同 Signature/提示，而不是单一 DraftReply。"
+          "change": "把第二步草拟回复换成思维链提升语气质量",
+          "how": "在 `__init__` 里把 `self.draft` 改成 `dspy.ChainOfThought(DraftReply)` 即可。"
         }
       ],
-      "limits": "两段各一次 LM 调用，延迟与费用叠加；错误会沿管道传播。",
+      "limits": "串联两段预测意味着每次请求会发两次大模型调用，延迟和费用累加；且如果第一步意图分类判错了，第二步回复也会跟着走偏。",
       "refs": [
         "modules",
         "dspy-home"
@@ -591,10 +611,10 @@
       "domain": "reasoning",
       "group": "react",
       "level": "standard",
-      "title": "用 ReAct 调用库存工具回答有无货",
-      "goal": "把 lookup_stock 函数交给 dspy.ReAct，让模型在循环中查表后给出中文答案。",
+      "title": "用 dspy.ReAct 让模型“边思考边查库存工具”，查清件数后再回答",
+      "goal": "想让 DSPy 程序也能像 Agent 一样主动调用外部 Python 函数查数据，只需把普通函数列表传给 `dspy.ReAct(Signature, tools=[lookup_stock])`。它会自动循环执行“思考要查啥 → 调库存工具 → 看返回件数 → 给出最终回答”。",
       "result": {
-        "summary": "打印是否有货及件数；工具数据来自进程内字典。",
+        "summary": "模型调用 `lookup_stock` 查出本地库存字典里的具体件数，并回答用户是否有货及剩余数量。",
         "sample": "question: 机械键盘还有货吗？还剩几件？\nanswer: 机械键盘还有货，库存 3 件。"
       },
       "setup": {
@@ -618,25 +638,29 @@
       "input": "固定问：「机械键盘还有货吗？还剩几件？」；库存表内置。",
       "explain": [
         {
-          "target": "dspy.ReAct",
-          "text": "按 Signature 目标在 max_iters 内选择工具；工具用普通 Python 函数即可。"
+          "target": "dspy.ReAct(StockQA, tools=[lookup_stock])",
+          "text": "ReAct 代表“推理（Reasoning）+ 行动（Acting）”。你只需要把带清晰类型注解和 docstring 的 Python 函数放进 `tools`，框架会自动管好整个多轮工具循环。"
         },
         {
-          "target": "lookup_stock",
-          "text": "函数 docstring 会进入工具描述；返回字符串供下一轮推理。"
+          "target": "工具查实时字典，模型负责组织自然回答",
+          "text": "库存数字来自确定性的 `INVENTORY` 字典，杜绝大模型胡编库存；拿到结果后模型再整理成通顺中文回复。"
+        },
+        {
+          "target": "可以通过 trajectory 检查思考和调用轨迹",
+          "text": "返回结果里附带了每一步的思考、工具名、入参和工具返回内容，排错非常直观。"
         }
       ],
       "modify": [
         {
-          "change": "换真实库存 API",
-          "how": "改 lookup_stock 内部为 HTTP/DB 查询，保持签名与返回字符串。"
+          "change": "控制工具最多循环几轮防止小模型死磕",
+          "how": "初始化时传 `dspy.ReAct(..., max_iters=4)` 限制最大行动步数。"
         },
         {
-          "change": "多工具",
-          "how": "把更多函数放进 tools=[...] 列表。"
+          "change": "再挂一个“查商品价格”工具让它同时回答库存和价格",
+          "how": "写一个 `lookup_price(item_name: str) -> str` 函数并放进 `tools=[lookup_stock, lookup_price]`。"
         }
       ],
-      "limits": "依赖模型可靠发出工具调用；小模型可能多轮空转，可调低 max_iters 并加强问题约束。",
+      "limits": "ReAct 依赖底座模型可靠地按格式发出工具调用；参数偏小的本地模型有时会出现多轮空转或传错商品名，可通过调低 `max_iters` 并在工具说明里列出示例商品名来缓解。",
       "refs": [
         "react",
         "cheatsheet",
@@ -665,10 +689,10 @@
       "domain": "reasoning",
       "group": "refine",
       "level": "standard",
-      "title": "用 Refine 约束首都问答为短国家名",
-      "goal": "DSPy 3.x 已移除 Assert/Suggest；用 Refine + reward_fn 最多重试 N 次直到短答案达标。",
+      "title": "用 dspy.Refine + 评分函数自动重试，逼出“简短纯净”的达标答案",
+      "goal": "让模型回答“东京是哪个国家的首都”时，它常常啰嗦写一整句“东京是日本的首都哦！”，而程序只需要干净的两个字“日本”。DSPy 3.x 用全新的 `dspy.Refine` 取代了旧版 `Assert/Suggest`：你写一个打分函数 `reward_fn`，不达标就自动带反馈重试，直到拿满分或达上限。",
       "result": {
-        "summary": "打印短答案及 reward 分数。",
+        "summary": "通过 `Refine` 约束与自动重试，输出符合字数要求的简短国家名并打印对应的评分结果。",
         "sample": "question: 东京是哪个国家的首都？\nanswer: 日本\nreward: 1.0"
       },
       "setup": {
@@ -692,25 +716,29 @@
       "input": "固定问：「东京是哪个国家的首都？」",
       "explain": [
         {
-          "target": "dspy.Refine",
-          "text": "按 reward_fn 与 threshold 评估；未达标则带反馈重试，最多 N 次。"
+          "target": "def short_country_reward(args, pred) -> float",
+          "text": "用纯 Python 代码客观检验模型输出（比如去掉句号后字数够短、不含多余废话就给 `1.0` 分，否则给 `0.0` 分）。"
         },
         {
-          "target": "Assert/Suggest",
-          "text": "自 2.6 起由 Refine/BestOfN 替代；本库实测 3.5.0 无 dspy.Assert。"
+          "target": "dspy.Refine(module=..., N=3, reward_fn=..., threshold=1.0)",
+          "text": "最多尝试 `N=3` 次；一旦某次得分达到 `threshold=1.0` 就立刻提前收工返回，否则把失败反馈喂给模型让它下一轮收敛改进。"
+        },
+        {
+          "target": "比单纯靠 Prompt 喊“千万别啰嗦”可靠得多",
+          "text": "把格式底线从“口头恳求”升级成“代码硬检验 + 自动重考”，特别适合字数限制、JSON 格式或正则匹配约束。"
         }
       ],
       "modify": [
         {
-          "change": "改约束",
-          "how": "重写 reward_fn，例如必须含「市」或以数字结尾。"
+          "change": "改成“一次生成 3 个候选直接挑得分最高的（不看反馈重试）”",
+          "how": "把 `dspy.Refine` 换成 `dspy.BestOfN(module=..., N=3, reward_fn=..., threshold=1.0)`。"
         },
         {
-          "change": "只要选优不要反馈",
-          "how": "改用 dspy.BestOfN，同样传 N/reward_fn/threshold。"
+          "change": "把校验规则换成检查输出必须匹配特定正则表达式（如日期 `YYYY-MM-DD`）",
+          "how": "在 `reward_fn` 里用 `re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', pred.answer.strip())` 返回 `1.0` 或 `0.0`。"
         }
       ],
-      "limits": "最多 N 次 LM 调用；reward 设计不当会导致一直失败或过宽通过。",
+      "limits": "最坏情况下会发起 `N` 次大模型调用，耗时和费用按重试次数放大；如果 `reward_fn` 写得过于严苛，可能跑完 `N` 次仍拿不到满分，最终会返回得分最高的那一次候选。",
       "refs": [
         "refine",
         "cheatsheet"
@@ -739,10 +767,10 @@
       "domain": "rag",
       "group": "basic",
       "level": "standard",
-      "title": "假检索文档后基于上下文回答",
-      "goal": "用关键词假检索器取 top-k 片段，再 ChainOfThought 根据 context 回答 Ollama 接入问题。",
+      "title": "先检索本地文档片段再作答（零外部向量库跑通 DSPy 版 RAG）",
+      "goal": "很多初学者以为做 RAG 必须先搭一整套复杂的向量数据库。其实 RAG 的核心架构只有两步：先用一个检索函数找出最相关的几条资料（`passages`），再把它们作为 `context` 字段连同 `question` 一起喂给 `dspy.ChainOfThought`。本案例用几行关键词检索零依赖跑通完整闭环。",
       "result": {
-        "summary": "打印召回 passages 与最终 answer。",
+        "summary": "打印关键词检索召回的文档片段，以及模型基于这些片段生成的 Ollama 接入方法解答。",
         "sample": "passages: …接 Ollama…\nanswer: 使用 dspy.LM('openai/<model>', api_base=..., api_key='ollama')…"
       },
       "setup": {
@@ -766,25 +794,29 @@
       "input": "固定问：「怎样用 DSPy 接本地 Ollama？」；文档列表内置。",
       "explain": [
         {
-          "target": "fake_retrieve",
-          "text": "演示用重叠打分，不依赖 ColBERT/向量库；生产可换成真实 RM。"
+          "target": "把 context: list[str] 声明为 Signature 的输入字段",
+          "text": "在 `Signature` 里同时放 `context`（检索到的资料列表）和 `question`（用户问题），模型就能清晰区分“参考资料”和“要回答的问题”。"
         },
         {
-          "target": "FakeRAG(dspy.Module)",
-          "text": "forward 先检索再 generate；context 拼进 AnswerFromContext。"
+          "target": "检索与生成彻底解耦",
+          "text": "这里先用简单的关键词匹配检索 `DOCS` 跑通全流程；以后数据变大时，只要把检索函数换成 ChromaDB 或 Qdrant，后面的 DSPy 生成模块一行代码都不用改。"
+        },
+        {
+          "target": "用 ChainOfThought 提升据实作答准确度",
+          "text": "先让模型在 `reasoning` 里对照 `context` 摘出关键依据，再写出最终 `answer`，更不容易脱离资料瞎编。"
         }
       ],
       "modify": [
         {
-          "change": "换语料",
-          "how": "编辑 DOCS 列表或改为读 fixtures/ 下的文本文件。"
+          "change": "把本地关键词假检索替换成真实 ChromaDB 向量检索",
+          "how": "在检索函数里调用 `collection.query(query_texts=[q], n_results=3)['documents'][0]` 返回真实语义召回片段。"
         },
         {
-          "change": "接真实检索",
-          "how": "用嵌入模型 + 向量库替换 fake_retrieve，保持返回 list[str]。"
+          "change": "把“检索 + 生成”封装成一个完整的 `RAGModule(dspy.Module)`",
+          "how": "新建 `dspy.Module` 子类，在 `forward(self, question)` 里先调检索再调 `self.generate(context=..., question=question)`，之后就能用 `BootstrapFewShot` 整体优化。"
         }
       ],
-      "limits": "假检索不是语义检索；无关问题可能召回噪声。生成仍依赖本地 LM。",
+      "limits": "演示用的关键词检索不理解同义词，用户换一种说法提问可能召回无关片段；真实知识库规模超过几百条时建议换向量检索或混合检索。",
       "refs": [
         "modules",
         "cheatsheet",

@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "setup",
   "level": "basic",
-  "title": "解析默认 LiteLLM 后端（Ollama 或 OpenAI）",
-  "goal": "无 LITELLM_MODEL 时：本机 Ollama → ollama/<chat>；否则 OPENAI_MODEL。",
+  "title": "启动前自动探测可用后端：优先连本机 Ollama，否则回退云端配置",
+  "goal": "同一份脚本既想在自己笔记本上零费用连本机 Ollama 跑，又想在没装 Ollama 的云服务器上读环境变量调云端 API。本案例展示如何先探测环境并打印最终选定的模型与参数，避免跑了一半才报连接失败。",
   "result": {
-    "summary": "打印 model 与关键 kwargs。",
+    "summary": "打印本机 Ollama 连通状态、解析出的默认模型路由串及生效参数，确认后端就绪。",
     "sample": "model=ollama/qwen3.5:2b"
   },
   "setup": {
@@ -28,17 +28,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "default_model",
-      "text": "统一入口避免每个案例重复写 provider 分支。"
+      "target": "先探测再发请求（Fail-Fast 原则）",
+      "text": "在真正进入业务逻辑前先跑一遍 `ollama_up()` 和 `default_model()`，把实际命中的模型名和地址打印出来，出问题一眼就能分清是配置错还是接口挂了。"
+    },
+    {
+      "target": "优先读取显式环境变量 LITELLM_MODEL",
+      "text": "用户如果手动指定了模型就听用户的；没指定时自动检测本机 Ollama，再兜底到 OpenAI 配置，兼顾灵活性和开箱即用。"
+    },
+    {
+      "target": "敏感字段脱敏后再打印",
+      "text": "打印生效参数时注意不要把 `api_key` 明文打进终端或日志里，避免无意间泄露密钥。"
     }
   ],
   "modify": [
     {
-      "change": "强制模型",
-      "how": "export LITELLM_MODEL=ollama/qwen3.5:2b"
+      "change": "强制本次运行改走 Claude 或 Gemini 云端模型",
+      "how": "在终端运行前设置环境变量 `export LITELLM_MODEL=anthropic/claude-3-5-haiku-latest`（并配好对应厂商 API Key）。"
+    },
+    {
+      "change": "同时探测多个候选后端并按优先级打分",
+      "how": "在辅助函数里依次检查 `OLLAMA`、`OPENAI_API_KEY`、`ANTHROPIC_API_KEY`，谁可用就返回谁。"
     }
   ],
-  "limits": "两边都不可用时应显式失败。",
+  "limits": "如果本机 Ollama 没启动、云端 API Key 也没配置，探测函数应当直接明确报错并告诉用户缺哪项配置，而不是继续往后执行抛出晦涩的网络超时。",
   "refs": [
     "litellm-providers",
     "litellm-ollama"

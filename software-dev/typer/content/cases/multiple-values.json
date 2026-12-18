@@ -3,10 +3,10 @@
   "domain": "commands",
   "group": "multi",
   "level": "intermediate",
-  "title": "重复 Option 收集列表",
-  "goal": "-n a -n b -n c → 列表。",
+  "title": "允许同一个选项重复出现多次并收集成列表",
+  "goal": "把选项类型标注为 List[str]，让用户能通过多次传 --tag a --tag b 一次输入多个值。",
   "result": {
-    "summary": "命令行为符合预期。",
+    "summary": "重复传入多个同名选项后，命令函数准确收到了包含全部条目的列表。",
     "sample": "a,b,c\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/multiple_values.py",
   "input": "CliRunner 注入 argv。",
   "explain": [
-    {
-      "target": "List[str] Option",
-      "text": "同一选项可重复出现并累积。"
-    }
+    "当选项参数标注为 Optional[List[str]]（或 list[str]）并配合 typer.Option(None) 时，Typer 会自动开启“可重复传参”模式。",
+    "用户在终端里每写一次 --item foo --item bar，Typer 就按顺序把值追加进列表里传给函数，不需要自己用逗号拆分字符串。",
+    "如果用户一次都没传该选项，函数收到的是默认值（如 None 或空列表），处理起来非常直观。"
   ],
   "modify": [
-    {
-      "change": "改选项名",
-      "how": "调整 Option 的长/短选项。"
-    }
+    "给选项同时设短别名 typer.Option(None, '--tag', '-t')，用户就能写成 -t work -t urgent，敲起来更省事。",
+    "如果需要限制必填至少一个值，把默认值改成 ...（Ellipsis），不传该选项时命令行会自动报错提示。"
   ],
-  "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+  "limits": "重复选项写法比逗号分隔更安全（不怕值本身含逗号），但如果要传几百个条目，还是改用读取文件或标准输入更合适。",
   "refs": [
     "typer-docs"
   ],

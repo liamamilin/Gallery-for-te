@@ -4,65 +4,65 @@
   "taxonomy": [
     {
       "id": "basics",
-      "name": "编码解码基础",
-      "description": "loads/dumps 往返、缩进与 ensure_ascii。",
+      "name": "JSON 文本与文件读写基础",
+      "description": "把 Python 字典转成 JSON 字符串/文件再读回来，并学会让中文不乱码、排版更易读。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "roundtrip",
-          "往返"
+          "字典与文件互转"
         ],
         [
           "pretty",
-          "美化输出"
+          "中文直出与美化排版"
         ]
       ]
     },
     {
       "id": "jsonl",
-      "name": "JSONL 数据集",
-      "description": "逐行读写 JSONL，处理坏行。",
+      "name": "逐行 JSON（JSONL）数据集处理",
+      "description": "一行一条记录的 JSONL 读写、自动区分普通 JSON 与 JSONL，以及遇到损坏行时跳过不崩溃。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "rw",
-          "读写"
+          "逐行读写与格式识别"
         ],
         [
           "errors",
-          "坏行"
+          "跳过损坏行并计数"
         ]
       ]
     },
     {
       "id": "custom",
-      "name": "自定义编解码",
-      "description": "default 编码器与 object_hook。",
+      "name": "特殊类型自定义转换",
+      "description": "解决日期时间（datetime）、集合（set）存不进 JSON 的报错，以及读取时自动还原成自定义对象。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "encode",
-          "default"
+          "保存特殊类型（default）"
         ],
         [
           "decode",
-          "object_hook"
+          "读取时自动还原（object_hook）"
         ]
       ]
     },
     {
       "id": "control",
-      "name": "输出控制",
-      "description": "sort_keys、separators 紧凑输出。",
+      "name": "紧凑输出与稳定排序",
+      "description": "去掉多余空格并固定键顺序，生成体积更小、每次内容完全一致的 JSON（适合做缓存键或签名）。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "compact",
-          "紧凑与排序"
+          "去空格与按字母排序"
         ]
       ]
     }
@@ -87,10 +87,10 @@
       "domain": "custom",
       "group": "encode",
       "level": "standard",
-      "title": "default=：编码 datetime 与 set",
-      "goal": "自定义 default 把 datetime→isoformat、set→sorted list。",
+      "title": "把 datetime 日期和 set 集合也能存进 JSON（不报 TypeError）",
+      "goal": "Python 原生 `json.dumps` 只认字典、列表、字符串、数字等基础类型，一旦字典里混了时间对象（`datetime`）或集合（`set`）就会直接报错。本案例教你用 `default=` 回调函数，遇到不认识的类型时自动转换成 JSON 支持的格式。",
       "result": {
-        "summary": "可 loads 回字典。",
+        "summary": "把包含 UTC 时间和标签集合的字典成功转成 JSON 字符串，并能无损读回字典。",
         "sample": "{\"ts\": \"2026-12-14T...\"}\nPASS"
       },
       "setup": {
@@ -106,17 +106,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "default",
-          "text": "dumps 遇到未知类型时回调；仍失败则 TypeError。"
+          "target": "default= 兜底转换函数",
+          "text": "`json.dumps` 只有在遇到自己搞不定的类型时才会调用 `default(o)`，你可以在这里按类型定义转换规则，而不需要改动原始数据结构。"
+        },
+        {
+          "target": "datetime → isoformat()，set → sorted(o)",
+          "text": "时间转成国际标准的 ISO 8601 字符串（如 `2026-12-14T00:00:00+00:00`），集合转成排好序的列表，既合法又保证了输出顺序稳定。"
+        },
+        {
+          "target": "末尾保留 raise TypeError(type(o))",
+          "text": "对真正没预料到的未知类型继续报错，避免静默转换成奇怪的字符串掩盖 Bug。"
         }
       ],
       "modify": [
         {
-          "change": "编码 Path",
-          "how": "isinstance(o, Path): return str(o)。"
+          "change": "同时支持 `pathlib.Path` 路径和 `Decimal` 金额",
+          "how": "在 `default(o)` 里追加 `if isinstance(o, Path): return str(o)` 和 `if isinstance(o, Decimal): return float(o)`（高精度金额建议用 `str(o)`）。"
+        },
+        {
+          "change": "只是临时打印调试，不想写完整转换函数",
+          "how": "可以直接传 `json.dumps(obj, default=str, ensure_ascii=False)`，把所有不认识的对象粗略转成字符串查看。"
         }
       ],
-      "limits": "与 JSONEncoder 子类二选一即可。",
+      "limits": "`default=` 只负责“存进去”，读回来时 `ts` 仍是字符串、`tags` 仍是列表；如果希望读回来自动变回 `datetime` 对象，需要配合读取侧解析或使用 Pydantic。",
       "refs": [
         "py-json"
       ],
@@ -140,10 +152,10 @@
       "domain": "jsonl",
       "group": "rw",
       "level": "standard",
-      "title": "区分单 JSON 与 JSONL 文件",
-      "goal": "先尝试整体 loads，失败再按行 loads。",
+      "title": "自动判断一个文件是普通 JSON 还是逐行 JSONL",
+      "goal": "接手外部数据集或接口导出文件时，后缀有时写得不规范：有的整个文件是一个大 JSON，有的是每行一条独立 JSON 的 JSONL（JSON Lines，大模型微调与日志最常用格式）。本案例先试整体解析，失败再逐行解析，自动识别文件类型。",
       "result": {
-        "summary": "分别判定 json 与 jsonl。",
+        "summary": "准确区分单个 JSON 对象文件与多行 JSONL 文件，分别返回 `'json'` 和 `'jsonl'`。",
         "sample": "json jsonl\nPASS"
       },
       "setup": {
@@ -159,17 +171,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "启发式",
-          "text": "整文件可 loads 则视为单 JSON；否则 JSONL。"
+          "target": "先整体 json.loads(text) 试探",
+          "text": "如果整个文件内容本身就是一个合法的 JSON（哪怕它带缩进跨了很多行），第一次 `loads` 就会直接成功，判定为 `'json'`。"
+        },
+        {
+          "target": "捕获 JSONDecodeError 后转逐行验证",
+          "text": "JSONL 因为有多行并列对象，整体解析必然报 `Extra data` 错误；此时逐行 `json.loads(line)`，只要非空行全部合法且至少有一行，就判定为 `'jsonl'`。"
+        },
+        {
+          "target": "忽略空行（if not line.strip(): continue）",
+          "text": "真实文件末尾常带空行，跳过纯空白行可以防止误判文件损坏。"
         }
       ],
       "modify": [
         {
-          "change": "看扩展名",
-          "how": "优先 .jsonl 后缀。"
+          "change": "对几百 MB 的大文件做快速识别，不把全文读进内存",
+          "how": "只读取前 20 行做探测，或者流式逐行检查，避免 `read_text()` 占满内存。"
+        },
+        {
+          "change": "遇到既不是 JSON 也不是 JSONL 的文件时返回 `'unknown'`",
+          "how": "在逐行解析外层再包一层 `try/except json.JSONDecodeError: return 'unknown'`。"
         }
       ],
-      "limits": "单个 JSON 数组跨多行会被判为 json，不是 jsonl。",
+      "limits": "如果一个 JSONL 文件恰好只有 1 行记录，它本身也是合法的单 JSON，本逻辑会判定为 `'json'`；另外多行格式化的 JSON 数组（`[...]`）也会正确归类为 `'json'` 而非 `'jsonl'`。",
       "refs": [
         "py-json",
         "jsonl"
@@ -194,10 +218,10 @@
       "domain": "jsonl",
       "group": "errors",
       "level": "standard",
-      "title": "JSONL：跳过坏行并计数",
-      "goal": "混入非法行，捕获 JSONDecodeError 后继续。",
+      "title": "读取 JSONL 数据集时跳过损坏行并统计成功/失败数量",
+      "goal": "清洗爬虫日志或大模型批量推理结果时，几万行 JSONL 里偶尔混进一两行截断的残缺文本，如果直接读就会整批崩溃。本案例在循环里捕获 `JSONDecodeError`，记录行号并跳过坏行，让其余好数据顺利入库。",
       "result": {
-        "summary": "good=2 bad=1。",
+        "summary": "跳过第 2 行的非法文本 `not-json`，保留 2 条有效记录并准确统计出 `good=2, bad=1`。",
         "sample": "跳过第 2 行: ...\nPASS"
       },
       "setup": {
@@ -213,17 +237,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "JSONDecodeError",
-          "text": "含 msg/doc/pos；可定位列。"
+          "target": "enumerate(..., 1) 从 1 开始记行号",
+          "text": "文本编辑器的行号是从 1 开始的，带上行号打印报错信息，事后排查原文件能一眼定位到具体哪一行坏了。"
+        },
+        {
+          "target": "单行 try / except json.JSONDecodeError",
+          "text": "把异常捕获收紧在单行解析内部，坏一行只影响这一行，`good` 列表和后续行的读取完全不受干扰。"
+        },
+        {
+          "target": "打印 e.msg 与统计 bad 计数",
+          "text": "既有可读的失败原因，又能汇总坏行总数，方便在任务结束时判断数据质量是否超标。"
         }
       ],
       "modify": [
         {
-          "change": "失败即停",
-          "how": "去掉 try，让异常冒泡。"
+          "change": "把坏行单独保存到“隔离区文件”方便人工复查",
+          "how": "打开一个 `quarantine.txt`，在 `except` 分支里把 `f'L{i}: {line}\n'` 写进去。"
+        },
+        {
+          "change": "当坏行比例超过 5% 时主动中止任务",
+          "how": "读完后检查 `if bad / (len(good) + bad) > 0.05: raise RuntimeError('坏行过多')`。"
         }
       ],
-      "limits": "生产可把坏行写入 quarantine 文件。",
+      "limits": "本示例为了简洁用了 `read_text().splitlines()` 一次性读入；如果文件超过几百 MB，应改成 `with path.open(encoding='utf-8') as f: for i, line in enumerate(f, 1):` 逐行流式读取以节省内存。",
       "refs": [
         "py-json",
         "jsonl"
@@ -247,10 +283,10 @@
       "domain": "jsonl",
       "group": "rw",
       "level": "basic",
-      "title": "JSONL 写入再逐行读回",
-      "goal": "写 3 行样本到 fixtures/samples.jsonl 并读回。",
+      "title": "写入并逐行读取 JSONL 数据集（大模型微调与日志标准格式）",
+      "goal": "相比把几万条数据塞进一个大列表存成普通 JSON，JSONL（每行一条独立 JSON 对象）支持边生成边追加写入、边读边处理，不占内存。本案例演示最规范的 JSONL 写入与流式读回写法。",
       "result": {
-        "summary": "列表相等。",
+        "summary": "把 3 条样本逐行写入 `fixtures/samples.jsonl`，再逐行读回并验证与原列表完全一致。",
         "sample": "[{'id': 0, ...}]\nPASS"
       },
       "setup": {
@@ -266,17 +302,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "JSONL",
-          "text": "每行一个 JSON 值，便于流式与追加。"
+          "target": "每条记录 dumps 后加换行符 '\\n'",
+          "text": "JSONL 的核心约定就是“一条记录严格占一行”，写入时用 `json.dumps(row, ensure_ascii=False) + '\\n'` 确保中文直出且每条独占一行。"
+        },
+        {
+          "target": "with path.open(...) 逐行流式读取",
+          "text": "用 `for line in f:` 一行一行从磁盘读，哪怕文件有 10 GB，内存里同一时刻也只存当前这一行，完全不会撑爆内存。"
+        },
+        {
+          "target": "先 line.strip() 再跳过空行",
+          "text": "去掉行尾换行符并过滤掉末尾可能多出来的空行，再交给 `json.loads(line)` 转回字典。"
         }
       ],
       "modify": [
         {
-          "change": "追加模式",
-          "how": "open(..., 'a')。"
+          "change": "往已有的 JSONL 日志末尾不断追加新记录",
+          "how": "把打开模式从 `'w'` 改成 `'a'`（append），即可在不重写旧数据的情况下持续追加。"
+        },
+        {
+          "change": "按需一边读一边处理（写成生成器函数）",
+          "how": "把 `loaded.append(...)` 改成 `yield json.loads(line)`，调用方就能用 `for row in iter_jsonl(path):` 零内存积压地消费数据。"
         }
       ],
-      "limits": "一行内不要随意换行，除非转义。",
+      "limits": "写 JSONL 时绝不能传 `indent=2`，否则一条记录会被拆成多行破坏格式；字符串字段内部如果有换行符，`json.dumps` 会自动转义成 `\\n`，无需手动处理。",
       "refs": [
         "py-json",
         "jsonl"
@@ -300,10 +348,10 @@
       "domain": "basics",
       "group": "roundtrip",
       "level": "basic",
-      "title": "load/dump：读写配置文件",
-      "goal": "json.dump 写 fixtures/config.json，再 json.load 读回。",
+      "title": "把配置字典直接存成 .json 文件，再完整读回内存",
+      "goal": "项目里的模型参数、用户偏好或状态快照最适合存成一个独立的 `.json` 文件。注意区分 `json.dump`（直接操作文件对象）和 `json.dumps`（转成字符串），本案例演示标准的 UTF-8 文件读写往返。",
       "result": {
-        "summary": "字典相等。",
+        "summary": "把配置字典美化写入 `fixtures/config.json`，重新读回后与原始字典完全相等。",
         "sample": "{'model': 'local', 'temp': 0.0}\nPASS"
       },
       "setup": {
@@ -319,17 +367,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "json.dump/load",
-          "text": "面向文件对象；注意编码用 UTF-8。"
+          "target": "json.dump(data, f, ...) vs json.dumps(data)",
+          "text": "名字少一个 `s` 的 `dump` / `load` 直接对接文件句柄 `f`，适合读写磁盘上的单个 JSON 文件；带 `s`（string）的 `dumps` / `loads` 则用于内存字符串转换。"
+        },
+        {
+          "target": "ensure_ascii=False, indent=2",
+          "text": "保存人类要打开查看或手动编辑的配置文件时，加上这两个参数既能保留中文不变成 `\\uXXXX`，又能有清晰的 2 空格缩进排版。"
+        },
+        {
+          "target": "with path.open(..., encoding='utf-8') as f",
+          "text": "用 `with` 上下文管理器确保写完立刻刷盘并关闭文件，防止数据停留在缓冲区没真正写进去。"
         }
       ],
       "modify": [
         {
-          "change": "原子写",
-          "how": "先写临时文件再 replace。"
+          "change": "防止写入中途断电把原配置文件写坏（原子写入）",
+          "how": "先写到同目录的 `config.json.tmp`，写完关闭后再用 `tmp_path.replace(path)` 一次性替换原文件。"
+        },
+        {
+          "change": "配置文件不存在时自动使用默认配置",
+          "how": "读取前先判断 `if not path.exists(): return DEFAULT_CONFIG`。"
         }
       ],
-      "limits": "超大文件优先 JSONL 流式，而非一次 load。",
+      "limits": "`json.load()` 会把整个文件一次性解析进内存，适合配置文件或中小型数据；如果文件是上百万条记录的数据集，请改用 JSONL 逐行流式读写。",
       "refs": [
         "py-json"
       ],
@@ -353,10 +413,10 @@
       "domain": "basics",
       "group": "roundtrip",
       "level": "basic",
-      "title": "loads/dumps：中文消息往返",
-      "goal": "对含中文的 chat 消息 dumps 再 loads，对象相等。",
+      "title": "把带中文的字典转成 JSON 字符串，再解析回 Python 字典",
+      "goal": "调接口发消息、存数据库字段或做日志打印时，经常需要把 Python 字典序列化（转成文本字符串）再反序列化（还原成字典）。本案例用一条含中文的对话消息演示最基础的 `dumps` / `loads` 往返。",
       "result": {
-        "summary": "往返成功。",
+        "summary": "输出保留中文的 JSON 字符串 `{\"role\": \"user\", \"content\": \"你好\"}`，并无损解析回原字典。",
         "sample": "{\"role\": \"user\", \"content\": \"你好\"}\nPASS"
       },
       "setup": {
@@ -372,17 +432,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "ensure_ascii=False",
-          "text": "保留中文而不是 \\\\uXXXX。"
+          "target": "json.dumps(obj, ensure_ascii=False)",
+          "text": "`dumps`（dump string）把字典变成 JSON 文本；默认 `ensure_ascii=True` 会把“你好”转义成 `\\u4f60\\u597d`，改成 `False` 就能直接输出可读中文。"
+        },
+        {
+          "target": "json.loads(s)",
+          "text": "`loads`（load string）把合法的 JSON 文本还原回 Python 字典/列表/数字/布尔值，且能自动识别双引号、`true`/`false` 和 `null`（对应 Python 的 `True`/`False`/`None`）。"
+        },
+        {
+          "target": "assert back == obj 往返验证",
+          "text": "确认序列化再反序列化后数据结构和值完全没有走样。"
         }
       ],
       "modify": [
         {
-          "change": "数组",
-          "how": "obj 改为消息列表。"
+          "change": "安全解析外部传来的不可信 JSON 字符串",
+          "how": "用 `try: data = json.loads(s) except json.JSONDecodeError:` 兜底，避免脏数据让程序崩掉。"
+        },
+        {
+          "change": "把 JSON 数组字符串解析成 Python 列表",
+          "how": "`json.loads('[1, 2, \"三\"]')` 同样直接返回 Python `list`。"
         }
       ],
-      "limits": "浮点与 NaN 行为受 allow_nan 影响。",
+      "limits": "Python 标准库 `json` 默认允许 `NaN` 和 `Infinity`（这其实不符合严格 JSON 标准，前端 JS 解析会报错）；对外接口建议传 `allow_nan=False` 提前拦截非法浮点值。",
       "refs": [
         "py-json"
       ],
@@ -406,10 +478,10 @@
       "domain": "custom",
       "group": "decode",
       "level": "standard",
-      "title": "object_hook：还原带标签对象",
-      "goal": "遇到 __type__=tool 时变成元组 ('tool', name)。",
+      "title": "用 object_hook 在读取 JSON 时自动把带标记的字典还原成自定义对象",
+      "goal": "JSON 本身没有元组、枚举或自定义类的概念，直接读回来全是一层层普通字典。如果约定好一个类型标记字段（如 `\"__type__\": \"tool\"`），就能借助 `object_hook` 在解析瞬间把它自动组装回你想要的结构。",
       "result": {
-        "summary": "得到 ('tool','search')。",
+        "summary": "读取含 `\"__type__\": \"tool\"` 的 JSON 字符串后，直接得到 Python 元组 `('tool', 'search')`。",
         "sample": "('tool', 'search')\nPASS"
       },
       "setup": {
@@ -425,17 +497,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "object_hook",
-          "text": "每个 JSON object 解码后调用，可换成自定义类型。"
+          "target": "object_hook=hook（解析拦截钩子）",
+          "text": "`json.loads` 每解析出一个 JSON 对象（字典），都会先把它交给 `hook(d)` 过一遍，你返回什么，最终结果里对应的位置就是什么。"
+        },
+        {
+          "target": "按 __type__ 精确匹配，其余原样 return d",
+          "text": "只转换带特定标签的对象，不带标签的普通字典必须原样 `return d`，否则其他字段会全部变成 `None`。"
+        },
+        {
+          "target": "与 default= 成对使用",
+          "text": "保存时用 `default=` 给特殊对象打上 `__type__` 标签，读取时用 `object_hook=` 还原，就能实现完整自定义对象往返。"
         }
       ],
       "modify": [
         {
-          "change": "dataclass",
-          "how": "返回 Tool(name=...)。"
+          "change": "把带 `__type__: 'datetime'` 的字典自动还原成 `datetime` 对象",
+          "how": "在 `hook` 里加上 `if d.get('__type__') == 'datetime': return datetime.fromisoformat(d['value'])`。"
+        },
+        {
+          "change": "还原成 `dataclass` 实例而不是元组",
+          "how": "在 `hook` 里返回 `ToolCall(name=d['name'])`，后续代码就能直接点属性访问。"
         }
       ],
-      "limits": "object_pairs_hook 可保留重复键（罕见）。",
+      "limits": "如果 JSON 嵌套多层，底层子对象会先触发 `object_hook`，外层再触发；千万不要在 `object_hook` 里把用户输入直接丢给 `eval()` 或动态导入任意类，以免引入安全漏洞。",
       "refs": [
         "py-json"
       ],
@@ -458,10 +542,10 @@
       "domain": "basics",
       "group": "pretty",
       "level": "basic",
-      "title": "indent 美化 vs ensure_ascii 转义",
-      "goal": "对比可读中文与 ASCII 转义两种 dumps。",
+      "title": "对比“人类易读的中文美化版”与“纯 ASCII 转义版”两种 JSON 输出",
+      "goal": "为什么别人打印的 JSON 一堆 `\\u5f02\\u6b65` 根本看不懂，还全挤在一行？其实就差两个参数：`indent=2` 控制换行缩进，`ensure_ascii=False` 决定中文是直接显示还是转义成 Unicode 编码。本案例把两种效果直观对比出来。",
       "result": {
-        "summary": "pretty 含中文，escaped 含 \\u 转义。",
+        "summary": "美化版清晰展示带缩进的中文内容，转义版则把中文转成了 `\\u` 开头的纯 ASCII 字符。",
         "sample": "{...indent 2 JSON...}\nPASS"
       },
       "setup": {
@@ -477,17 +561,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "indent",
-          "text": "美化输出；日志可读，缓存键宜紧凑。"
+          "target": "indent=2（两空格缩进换行）",
+          "text": "让每个层级自动换行并缩进 2 个空格，调试日志、写配置文件或给人工核对数据时一眼就能看清嵌套结构。"
+        },
+        {
+          "target": "ensure_ascii=False（保留中文原文）",
+          "text": "只要目标文件或终端支持 UTF-8（现代系统基本都支持），关闭 ASCII 转义能让中文更易读，同时还比 `\\uXXXX` 省下将近一半体积。"
+        },
+        {
+          "target": "何时保留 ensure_ascii=True",
+          "text": "如果下游是极其老旧的只认纯英文字符的传输通道或 HTTP Header，保持默认 `ensure_ascii=True` 可以保证不出现编码乱码。"
         }
       ],
       "modify": [
         {
-          "change": "indent=4",
-          "how": "改缩进宽度。"
+          "change": "用 4 个空格缩进，或者用 Tab 缩进",
+          "how": "分别传 `indent=4` 或 `indent='\\t'`。"
+        },
+        {
+          "change": "在终端调试大模型返回的复杂 JSON 时快速美化打印",
+          "how": "封装一句 `print(json.dumps(resp, ensure_ascii=False, indent=2))`。"
         }
       ],
-      "limits": "美化输出不适合超大 JSONL。",
+      "limits": "加上 `indent` 会引入大量换行和空格，绝对不要用于 JSONL（会破坏每行一条的格式），也不建议在高频网络接口里开启以节省带宽。",
       "refs": [
         "py-json"
       ],
@@ -511,10 +607,10 @@
       "domain": "control",
       "group": "compact",
       "level": "basic",
-      "title": "sort_keys + separators：稳定缓存键",
-      "goal": "生成无空格且键排序的紧凑 JSON。",
+      "title": "固定键排序并去掉多余空格：生成可做缓存键或哈希的“唯一标准 JSON”",
+      "goal": "在 Python 里 `{\"b\": 2, \"a\": 1}` 和 `{\"a\": 1, \"b\": 2}` 逻辑上完全一样，但直接转成字符串却不相等——拿它做缓存键（Cache Key）或算 MD5/SHA256 签名就会命中失败。本案例用 `sort_keys=True` 和 `separators=(',', ':')` 生成紧凑且永远一致的标准串。",
       "result": {
-        "summary": "得到 {\"a\":1,\"b\":2}。",
+        "summary": "无论原字典键顺序如何，都稳定输出无多余空格的 `{\"a\":1,\"b\":2}`。",
         "sample": "{\"a\":1,\"b\":2}\nPASS"
       },
       "setup": {
@@ -530,17 +626,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "separators",
-          "text": "(',', ':') 去掉空白，适合签名/缓存。"
+          "target": "sort_keys=True（按键名字母表排序）",
+          "text": "递归把所有层级的字典键按字母顺序排好，彻底消除键插入顺序不同带来的字符串差异。"
+        },
+        {
+          "target": "separators=(',', ':')（去掉冒号和逗号后的默认空格）",
+          "text": "`json.dumps` 默认会在逗号和冒号后各加一个空格（`(', ', ': ')`）；改成无空格分隔符后体积更小，也和多数语言的标准紧凑格式一致。"
+        },
+        {
+          "target": "适合做缓存键、去重指纹与接口签名",
+          "text": "把这样生成的字符串再做一次 `hashlib.sha256(...)`，就能稳定地给任意复杂请求参数生成唯一指纹。"
         }
       ],
       "modify": [
         {
-          "change": "保留空格",
-          "how": "去掉 separators 参数。"
+          "change": "直接算出这条参数的 SHA-256 缓存键",
+          "how": "引入 `hashlib`，接一句 `key = hashlib.sha256(s.encode('utf-8')).hexdigest()`。"
+        },
+        {
+          "change": "里面包含中文时也保持紧凑可读",
+          "how": "再叠加一个参数 `ensure_ascii=False`。"
         }
       ],
-      "limits": "键类型必须是 str。",
+      "limits": "`sort_keys=True` 要求字典的键全部是可比较的类型（JSON 规范本身也要求键为字符串）；另外注意列表（`list`）里的元素顺序不会被排序，如果列表顺序不影响语义，需在序列化前手动 `sorted()`。",
       "refs": [
         "py-json"
       ],

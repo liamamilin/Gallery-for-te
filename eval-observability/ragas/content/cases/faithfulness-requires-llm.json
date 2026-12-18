@@ -3,10 +3,10 @@
   "domain": "llm-metrics",
   "group": "faith",
   "level": "basic",
-  "title": "Faithfulness 需 LLM（诚实外部）",
-  "goal": "无密钥则打印环境要求并 OK 退出；有密钥则实跑。",
+  "title": "RAG 招牌指标 Faithfulness（忠实度）的密钥门控与诚实跳过示范",
+  "goal": "RAG 系统最怕大模型“放飞自我”——明明参考文档没写，它却靠记忆瞎编了一堆听起来很像真的话。RAGAS 的 `Faithfulness` 专门用大模型逐句核对回答有没有脱离 `retrieved_contexts`；本案例演示如何检查密钥，没配密钥时诚实跳过而不是伪造假分。",
   "result": {
-    "summary": "无密钥：明确 EXTERNAL 说明。",
+    "summary": "检测到未设置 `OPENAI_API_KEY` / `RAGAS_LLM_API_KEY` 时，清晰打印 `EXTERNAL` 环境要求说明并正常退出；配好密钥后可直接实跑。",
     "sample": "SKIP/EXTERNAL 提示"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "Faithfulness",
-      "text": "用 LLM 判断回答是否忠于上下文。"
+      "target": "Faithfulness（忠实度）到底怎么算？",
+      "text": "裁判大模型会先把 `response` 拆成若干独立陈述句，再逐句比对 `retrieved_contexts` 看能不能推出这句话，最后算出“有据可查的句子数 ÷ 总句子数”。"
+    },
+    {
+      "target": "先检查 OPENAI_API_KEY / RAGAS_LLM_API_KEY 再启动",
+      "text": "避免在离线或无密钥环境里直接撞进一堆冗长的网络超时堆栈，而是用一句人话直接告诉开发者需要配置哪个环境变量。"
+    },
+    {
+      "target": "诚实标注 external，绝不编造虚假高分",
+      "text": "评测系统的生命线是诚实：没调到裁判模型就明确标 `EXTERNAL/SKIP`，绝不用随机数凑一个 `0.95` 糊弄报表。"
     }
   ],
   "modify": [
     {
-      "change": "换后端",
-      "how": "llm_factory 指向兼容网关"
+      "change": "配置密钥后把裁判模型换成便宜快速的 `gpt-4o-mini` 或 DeepSeek",
+      "how": "使用 `ragas.llms.llm_factory('gpt-4o-mini', client=OpenAI(...))` 注入自定义 OpenAI 兼容客户端，大幅降低评测账单。"
+    },
+    {
+      "change": "搭配 `ContextPrecision` 和 `AnswerRelevancy` 组成完整 RAG 体检三件套",
+      "how": "在 `ragas.evaluate(dataset, metrics=[Faithfulness(), ResponseRelevancy(), LLMContextPrecisionWithoutReference()])` 里一次跑全。"
     }
   ],
-  "limits": "本仓库验证默认无云端密钥。",
+  "limits": "本仓库本地验证默认不带云端密钥，因此无密钥时会诚实走 `EXTERNAL` 说明分支；真正运行 `Faithfulness` 需要有效 LLM API 密钥与外网访问，且单条样本会触发多次内部裁判调用。",
   "refs": [
     "ragas-docs"
   ],

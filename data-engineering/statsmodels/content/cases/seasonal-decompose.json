@@ -3,10 +3,10 @@
   "domain": "ts",
   "group": "decompose",
   "level": "basic",
-  "title": "seasonal_decompose 分解趋势季节",
-  "goal": "对合成季节序列分解并检查 seasonal 周期长度。",
+  "title": "用 seasonal_decompose 把时间序列拆成趋势、季节和残差",
+  "goal": "对周期为 4 的合成趋势+正弦序列做加法分解，提取周期性季节项并验证其非全零。",
   "result": {
-    "summary": "seasonal 非全零。",
+    "summary": "成功分离出周期为 4 的 seasonal 季节成分，且最大绝对振幅显著大于 0。",
     "sample": "seasonal ok\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/seasonal_decompose.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "seasonal_decompose",
-      "text": "经典加法/乘法分解。"
-    }
+    "seasonal_decompose(y, period=4, model='additive') 把观测序列 y 拆成三部分之和：长期趋势（res.trend）+ 固定周期波动（res.seasonal）+ 随机噪声残差（res.resid）。",
+    "当波动幅度基本恒定时选 model='additive'（加法模型）；当销量越大季节起伏也按比例越大时选 model='multiplicative'（乘法模型）。",
+    "验证 np.nanmax(np.abs(res.seasonal)) > 0 确认算法准确抓出了隐藏的 4 期循环规律。"
   ],
   "modify": [
-    {
-      "change": "period",
-      "how": "改 period=7。"
-    }
+    "处理真实月度销售数据时传 period=12（或日度数据传 period=7 看星期效应），并用 res.plot() 一键画出四行对照拆解图。",
+    "若季节波动幅度随年份缓慢演变，改用更现代稳健的 statsmodels.tsa.seasonal.STL(y, period=12).fit()。"
   ],
-  "limits": "需明确周期。",
+  "limits": "必须事先明确知道并传入准确的 period 周期，且序列长度至少要达到 2 个完整周期；经典移动平均分解会导致 trend 和 resid 首尾各缺半个周期的 NaN。",
   "refs": [
     "sm-docs"
   ],

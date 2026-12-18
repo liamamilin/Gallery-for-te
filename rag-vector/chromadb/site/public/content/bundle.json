@@ -4,56 +4,56 @@
   "taxonomy": [
     {
       "id": "client-collection",
-      "name": "客户端与集合",
-      "description": "PersistentClient、创建/获取/删除集合。",
+      "name": "本地持久化建库与集合管理",
+      "description": "免装独立数据库服务，在本地文件夹建一个能重启保留的 ChromaDB 向量库，并创建、获取或删除集合（相当于数据表）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "persist",
-          "持久化客户端"
+          "本地落盘初始化"
         ],
         [
           "crud",
-          "集合 CRUD"
+          "创建、获取与删除集合"
         ]
       ]
     },
     {
       "id": "add-query",
-      "name": "写入与查询",
-      "description": "add 文档向量、query 相似度检索。",
+      "name": "往库里存文档并按相似度搜索",
+      "description": "把文本、唯一编号和标签写入集合，再传入一句查询词找出语义最相近的 Top-K 文档。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "add",
-          "写入"
+          "写入文档与标签"
         ],
         [
           "query",
-          "查询"
+          "相似度语义检索"
         ]
       ]
     },
     {
       "id": "metadata",
-      "name": "元数据与读取",
-      "description": "metadata 过滤、按 id get、update。",
+      "name": "按标签过滤、按 ID 精查与更新内容",
+      "description": "搜索时叠加 `where` 条件只查特定语言或分类、按 ID 直接取原文，以及原地修改已有文档和标签。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "filter",
-          "元数据过滤"
+          "按元数据条件过滤（where）"
         ],
         [
           "get",
-          "按 id 读取"
+          "按 ID 直接读取原文"
         ],
         [
           "update",
-          "更新"
+          "原地更新文档与标签"
         ]
       ]
     }
@@ -91,10 +91,10 @@
       "domain": "add-query",
       "group": "add",
       "level": "basic",
-      "title": "向集合写入文档与 metadata",
-      "goal": "collection.add",
+      "title": "往 ChromaDB 集合里批量写入文档、唯一 ID 和元数据标签",
+      "goal": "往向量数据库灌数据（做 RAG 知识库建索引）时，每条文档通常带三样东西：正文文本（`documents`）、不重复的唯一编号（`ids`）以及方便后续筛选的附加标签（`metadatas`，如来源文件、语言、分类）。本案例演示最标准的 `collection.add(...)` 批量写入写法。",
       "result": {
-        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "summary": "成功向 `docs` 集合写入多条带标签的文档，集合计数准确增加且全程离线秒跑通。",
         "sample": "PASS"
       },
       "setup": {
@@ -114,21 +114,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "add",
-          "text": "collection.add"
+          "target": "documents / metadatas / ids 三个列表按位置一一对应",
+          "text": "第 0 条正文对应第 0 个标签字典和第 0 个 ID；`ids` 是必填的字符串列表且同一集合内绝不能重复，通常用 `doc-1` 或文件哈希值。"
         },
         {
-          "target": "HashEmbeddingFunction",
-          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+          "target": "embedding_function 自动把文本变向量",
+          "text": "写入时不需要自己提前算好浮点向量——只要创建集合时绑定了 `embedding_function`，`add()` 会自动帮你算向量并一并入库。"
+        },
+        {
+          "target": "关闭匿名遥测（ANONYMIZED_TELEMETRY=False）",
+          "text": "本地离线开发或内网环境里顺手关掉遥测上报，启动更快也不发多余外网请求。"
         }
       ],
       "modify": [
         {
-          "change": "换官方默认 embedding",
-          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+          "change": "避免重复跑脚本时因 ID 已存在而报错",
+          "how": "把 `col.add(...)` 换成 `col.upsert(...)`（存在就覆盖更新、不存在就新增），重复跑脚本天然幂等。"
+        },
+        {
+          "change": "切换成真实中文语义嵌入模型（如 Sentence-Transformers 或 Ollama）",
+          "how": "把演示用的 `HashEmbeddingFunction()` 替换成 `OllamaEmbeddingFunction` 或 `SentenceTransformerEmbeddingFunction`。"
         }
       ],
-      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "limits": "本案例为免下载几百 MB 权重模型，使用了确定性 `HashEmbeddingFunction` 演示 API 流程，不具备真实语义理解能力；真实 RAG 项目务必换用专业嵌入模型。另外 `metadatas` 的值只支持 `str/int/float/bool`，不能直接嵌套字典或列表。",
       "refs": [
         "chroma-docs"
       ],
@@ -149,10 +157,10 @@
       "domain": "client-collection",
       "group": "crud",
       "level": "basic",
-      "title": "创建并获取命名集合",
-      "goal": "create_collection / get_collection",
+      "title": "在本地向量库里新建集合（类似建表），再按名字重新取回来",
+      "goal": "ChromaDB 里的 **Collection（集合）** 就相当于传统关系数据库里的一张“表”（比如一张存产品手册、一张存客服 FAQ）。本案例演示如何新建集合、按名称取回集合，以及最省心的“有就拿、没有就建”写法。",
       "result": {
-        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "summary": "在本地持久化目录中成功创建命名集合并按名称取回，验证集合对象可用。",
         "sample": "PASS"
       },
       "setup": {
@@ -172,21 +180,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "create_collection",
-          "text": "create_collection / get_collection"
+          "target": "create_collection vs get_collection",
+          "text": "`create_collection('name')` 建新集合（同名已存在会直接报错）；`get_collection('name')` 取已有集合（不存在会报错），适合明确区分初始化与读取阶段。"
         },
         {
-          "target": "HashEmbeddingFunction",
-          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+          "target": "日常最推荐：get_or_create_collection('name')",
+          "text": "脚本每次重启都会跑一遍时，用 `get_or_create_collection` 可以做到“第一次自动建，以后直接打开接着用”，最不易报错。"
+        },
+        {
+          "target": "读取集合时要传入同一个 embedding_function",
+          "text": "写入和检索必须用同一套向量算法，否则同一句话算出来的向量空间完全对不上，搜出来的全是乱码结果。"
         }
       ],
       "modify": [
         {
-          "change": "换官方默认 embedding",
-          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+          "change": "把相似度距离算法从默认 L2 欧氏距离改成余弦相似度（cosine）",
+          "how": "建集合时传入 `metadata={'hnsw:space': 'cosine'}`，多数文本嵌入模型在余弦距离下效果更直观。"
+        },
+        {
+          "change": "查看当前数据库里一共建了哪些集合",
+          "how": "调用 `client.list_collections()` 即可列出全部集合。"
         }
       ],
-      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "limits": "集合名称有命名规范（长度 3–63 字符、只允许字母数字下划线和短横线、首尾不能是符号）；本例用确定性哈希嵌入仅演示集合 API。",
       "refs": [
         "chroma-collections"
       ],
@@ -207,10 +223,10 @@
       "domain": "client-collection",
       "group": "crud",
       "level": "basic",
-      "title": "删除集合并确认消失",
-      "goal": "delete_collection",
+      "title": "彻底删除不再需要的集合并确认清理干净（重建索引前常用）",
+      "goal": "当你换了一个新的嵌入模型、或者调整了文档切块大小需要推倒重来时，最干净的做法就是直接删掉旧集合重新建，避免新旧两套向量混在一起污染搜索结果。本案例演示 `client.delete_collection('temp')` 并验证它已彻底消失。",
       "result": {
-        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "summary": "先创建 `temp` 集合再将其删除，确认列表中不再包含该集合。",
         "sample": "PASS"
       },
       "setup": {
@@ -230,21 +246,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "delete_collection",
-          "text": "delete_collection"
+          "target": "client.delete_collection('temp')",
+          "text": "按集合名字一次性删除整个集合以及里面存放的所有文档、向量和元数据，不可撤销。"
         },
         {
-          "target": "HashEmbeddingFunction",
-          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+          "target": "删除后再检查确认（防止残留旧索引）",
+          "text": "调用 `list_collections()` 或尝试 `get_collection` 捕获异常，确保旧集合确实已清掉后再重建新索引。"
+        },
+        {
+          "target": "只删几条文档 vs 删整个集合",
+          "text": "只想删某几篇过期文档时用 `col.delete(ids=['id1'])` 或 `col.delete(where={'source': 'old.md'})`；整库换嵌入模型重建才用 `delete_collection`。"
         }
       ],
       "modify": [
         {
-          "change": "换官方默认 embedding",
-          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+          "change": "只删除集合里 `source='draft.md'` 的几条旧文档而不是删整张表",
+          "how": "调用 `col.delete(where={'source': 'draft.md'})`。"
+        },
+        {
+          "change": "删除一个可能本来就不存在的集合时不让脚本崩溃",
+          "how": "先检查名称是否在 `[c.name for c in client.list_collections()]` 里，存在才调用 `delete_collection`。"
         }
       ],
-      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "limits": "`delete_collection` 会永久删除数据且没有回收站；如果删除不存在的集合名会抛出 `ValueError` / `NotFoundError`，脚本化清理时记得先做存在性判断。",
       "refs": [
         "chroma-collections"
       ],
@@ -265,10 +289,10 @@
       "domain": "metadata",
       "group": "get",
       "level": "basic",
-      "title": "按 id get 文档",
-      "goal": "collection.get",
+      "title": "不用做向量搜索，直接按文档 ID 精确把原文和标签取出来（collection.get）",
+      "goal": "有时候你已经明确知道某篇文档的编号（比如用户点了引用角标 `[doc-2]`，或者你想检查某条记录有没有入库成功），这时候不需要算向量相似度，直接用 `collection.get(ids=[...])` 就能像查主键一样秒速精准取出原文和元数据。",
       "result": {
-        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "summary": "按指定 ID 精确读取回对应的文档正文和 `metadata` 标签，无需触发任何向量检索。",
         "sample": "PASS"
       },
       "setup": {
@@ -288,21 +312,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "get",
-          "text": "collection.get"
+          "target": "collection.get(ids=['...']) 精确主键查询",
+          "text": "直接按唯一 ID 拉取记录，不经过近似向量搜索，100% 确定且速度极快。"
         },
         {
-          "target": "HashEmbeddingFunction",
-          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+          "target": "与 collection.query() 的返回结构差异",
+          "text": "`query()` 因为支持一次查多个问题，返回的是嵌套两层列表（`res['documents'][0]`）；而 `get()` 直接返回扁平一层列表（`res['documents']`），别混用下标！"
+        },
+        {
+          "target": "用 include=[...] 按需只取想要的字段",
+          "text": "默认返回 `documents` 和 `metadatas`；如果调试时想把底层向量数组也一起拉出来看，传 `include=['documents', 'metadatas', 'embeddings']` 即可。"
         }
       ],
       "modify": [
         {
-          "change": "换官方默认 embedding",
-          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+          "change": "不按 ID，而是直接列出集合里所有 `lang='zh'` 的中文文档",
+          "how": "调用 `col.get(where={'lang': 'zh'})` 就能把满足标签条件的全部记录拉出来。"
+        },
+        {
+          "change": "数据多时分页预览前 10 条文档",
+          "how": "调用 `col.get(limit=10, offset=0)` 实现分页浏览。"
         }
       ],
-      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "limits": "如果传入的 `ids` 里包含不存在的编号，`get()` 不会报错，而是静默忽略它只返回存在的那部分；核对入库完整性时记得对比返回列表长度。",
       "refs": [
         "chroma-py"
       ],
@@ -323,10 +355,10 @@
       "domain": "metadata",
       "group": "filter",
       "level": "basic",
-      "title": "query 时 where 过滤 lang",
-      "goal": "where 参数",
+      "title": "做向量搜索时顺带按标签过滤（where 参数）：例如只搜中文文档",
+      "goal": "真实知识库里往往混着中英文文档、不同部门资料或者新旧版本手册。如果直接全库搜向量，很容易把英文版或去年的作废政策搜出来。在 `collection.query(..., where={'lang': 'zh'})` 里加上元数据过滤条件，就能先圈定范围再做语义排序！",
       "result": {
-        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "summary": "在混合语料库里带上 `where` 语言条件检索，返回结果严格只包含指定语言的文档。",
         "sample": "PASS"
       },
       "setup": {
@@ -346,21 +378,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "where",
-          "text": "where 参数"
+          "target": "where={'lang': 'zh'}（精准属性过滤）",
+          "text": "要求返回结果的 `metadata['lang']` 必须严格等于 `'zh'`，先把无关语种/部门/租户的数据一刀切掉，再从剩下的文档里按向量相似度挑最相关的。"
         },
         {
-          "target": "HashEmbeddingFunction",
-          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+          "target": "多租户隔离与权限控制的基石",
+          "text": "给每个用户或项目的文档打上 `tenant_id` 标签，查询时强制带上 `where={'tenant_id': current_user_tenant}`，就能防止不同客户之间互相搜到对方机密文档。"
+        },
+        {
+          "target": "支持丰富的比较与组合运算符",
+          "text": "除了等值匹配，还支持 `$ne`（不等于）、`$gt` / `$lt`（大于/小于年份或版本号）、`$in`（在列表中）以及 `$and` / `$or` 组合条件。"
         }
       ],
       "modify": [
         {
-          "change": "换官方默认 embedding",
-          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+          "change": "同时满足两个条件（例如中文 且 年份 ≥ 2025）",
+          "how": "写成 `where={'$and': [{'lang': 'zh'}, {'year': {'$gte': 2025}}]}`。"
+        },
+        {
+          "change": "额外再要求文档正文必须包含某个精确关键词",
+          "how": "叠加 `where_document={'$contains': '退货'}` 参数，实现元数据 + 正文字面双重过滤。"
         }
       ],
-      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "limits": "过滤条件写得太窄时，库里符合条件的文档数可能少于你请求的 `n_results`，ChromaDB 会只返回实际够数的那几条（甚至空列表）；本例用哈希嵌入演示过滤机制，真实检索需换真实语义嵌入模型。",
       "refs": [
         "chroma-docs"
       ],
@@ -381,10 +421,10 @@
       "domain": "client-collection",
       "group": "persist",
       "level": "basic",
-      "title": "在本地路径创建 PersistentClient",
-      "goal": "PersistentClient(path=...)",
+      "title": "用 PersistentClient 在本地文件夹建一个重启不丢数据的向量库",
+      "goal": "ChromaDB 默认的 `Client()`（内存模式）进程一关数据全没，每次启动都要重新算向量很浪费时间。换成 `chromadb.PersistentClient(path='你的目录')`，它会自动在本地目录生成 SQLite + 向量索引文件，下次运行脚本直接秒开复用。",
       "result": {
-        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "summary": "在指定本地目录成功初始化 `PersistentClient` 并创建/获取 `boot` 集合，验证文件已落盘。",
         "sample": "PASS"
       },
       "setup": {
@@ -404,21 +444,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "PersistentClient",
-          "text": "PersistentClient(path=...)"
+          "target": "chromadb.PersistentClient(path=str(PATH))",
+          "text": "只需指定一个本地文件夹路径，不需要安装 Docker、也不用单独启动任何数据库后台进程，就像 SQLite 一样开箱即用。"
         },
         {
-          "target": "HashEmbeddingFunction",
-          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+          "target": "get_or_create_collection('boot', ...)",
+          "text": "配合持久化客户端使用时，首次运行会建库落盘，第二次运行同一份脚本会直接加载硬盘上已有的数据和向量索引。"
+        },
+        {
+          "target": "重启验证持久化是否生效",
+          "text": "重新实例化指向同一路径的 `PersistentClient`，之前写入的集合和文档条数依然完好无损。"
         }
       ],
       "modify": [
         {
-          "change": "换官方默认 embedding",
-          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+          "change": "把数据存到你项目目录里长期保留（而不是 `/tmp` 临时目录）",
+          "how": "把 `PATH = Path('/tmp/...')` 改成 `Path('./data/chroma_db')`（并把该目录加进 `.gitignore` 避免提交二进制索引到 Git）。"
+        },
+        {
+          "change": "跑单元测试时想要纯内存零磁盘残留",
+          "how": "把 `PersistentClient(path=...)` 换成 `chromadb.EphemeralClient()`。"
         }
       ],
-      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "limits": "`PersistentClient` 适合单进程本地工具、原型和中小规模（几万到几十万条）知识库；如果有多台 Web 服务器需要同时并发写入同一个向量库，应改用独立部署的 Chroma `HttpClient` 服务模式。",
       "refs": [
         "chroma-py"
       ],
@@ -439,10 +487,10 @@
       "domain": "add-query",
       "group": "query",
       "level": "basic",
-      "title": "用 query_texts 做相似度检索",
-      "goal": "collection.query",
+      "title": "用 collection.query(query_texts=...) 按相似度召回最相关的 Top-K 文档",
+      "goal": "把文档存进向量库后，最核心的动作就是“拿用户的问题去搜出最像的几段原文”。本案例演示 `collection.query` 的完整入参（`query_texts`、`n_results`）以及如何正确解包它返回的二维结果字典。",
       "result": {
-        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "summary": "传入查询文本后按相似度排序召回 Top-K 文档、对应 ID、标签与距离分数。",
         "sample": "PASS"
       },
       "setup": {
@@ -462,21 +510,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "query",
-          "text": "collection.query"
+          "target": "query_texts=['你的问题'] 与 n_results=2",
+          "text": "`query_texts` 接收一个列表（支持一次批量搜多个问题），`n_results` 控制每个问题最多返回最相近的几条文档。"
         },
         {
-          "target": "HashEmbeddingFunction",
-          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+          "target": "看懂二维返回结构：res['documents'][0]",
+          "text": "因为允许一次传多个问题，所以返回的 `ids`、`documents`、`metadatas`、`distances` 全都是两层嵌套列表；查单个问题时，记得先取 `[0]` 才是第 1 个问题的命中清单！"
+        },
+        {
+          "target": "distances 越小代表越相似",
+          "text": "ChromaDB 返回的是“距离”而不是“相似度百分比”，默认情况下距离值越接近 0，说明这条文档和你的问题越匹配。"
         }
       ],
       "modify": [
         {
-          "change": "换官方默认 embedding",
-          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+          "change": "优雅地把命中的文档、标签和距离配对遍历打印",
+          "how": "用 `for doc, meta, dist in zip(res['documents'][0], res['metadatas'][0], res['distances'][0]): print(dist, meta, doc)`。"
+        },
+        {
+          "change": "一次批量查询两个不同问题",
+          "how": "传 `query_texts=['退货政策', '运费标准']`，然后分别从 `[0]` 和 `[1]` 取出各自结果。"
         }
       ],
-      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "limits": "如果请求的 `n_results` 大于集合里实际总文档数，ChromaDB 会给出提示并自动截断为实际总数；本例用确定性 `HashEmbeddingFunction` 仅验证接口调用，真实语义召回需换真实嵌入模型。",
       "refs": [
         "chroma-docs"
       ],
@@ -497,10 +553,10 @@
       "domain": "metadata",
       "group": "update",
       "level": "standard",
-      "title": "update 文档内容与 metadata",
-      "goal": "collection.update",
+      "title": "文档内容或标签改了怎么办？用 collection.update 原地更新并自动重算向量",
+      "goal": "公司的售后政策从“7 天退货”改成了“15 天退货”，或者某篇文档换了版本号——不需要删库重建，只需拿着原来的文档 ID 调用 `collection.update(...)`，ChromaDB 会原地更新正文和元数据，并自动用新正文重新算一遍向量覆盖旧向量。",
       "result": {
-        "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+        "summary": "按已有 ID 成功更新文档正文和 `metadata`，随后用 `get()` 读回确认内容与标签已同步变为最新版本。",
         "sample": "PASS"
       },
       "setup": {
@@ -520,21 +576,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "update",
-          "text": "collection.update"
+          "target": "col.update(ids=[...], documents=[...], metadatas=[...])",
+          "text": "按 `ids` 精准定位已有记录：如果传了新的 `documents`，底层会自动重新调用 `embedding_function` 生成新向量；如果只想改标签不改正文，也可以只传 `metadatas`。"
         },
         {
-          "target": "HashEmbeddingFunction",
-          "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+          "target": "update vs upsert 的核心区别",
+          "text": "`update()` 只改**已经存在**的 ID（如果 ID 不存在会被忽略或警告）；如果不确定这条文档以前入过库没有，直接用 `upsert()` 更省心，不存在自动新增、存在自动更新。"
+        },
+        {
+          "target": "增量维护知识库避免全量重跑",
+          "text": "搭配文件修改时间或内容哈希检查，每天只把改过的几篇文档 `upsert` 进库，几万篇文档的知识库也能秒级同步更新。"
         }
       ],
       "modify": [
         {
-          "change": "换官方默认 embedding",
-          "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+          "change": "只更新某条文档的版本标签而不动正文（省去重算向量）",
+          "how": "只传 `col.update(ids=['doc-1'], metadatas=[{'version': 2}])` 即可。"
+        },
+        {
+          "change": "把新增和更新合成同一套同步代码",
+          "how": "把 `col.update(...)` 替换成 `col.upsert(...)`。"
         }
       ],
-      "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+      "limits": "更新 `metadatas` 时是整条字典替换（而不是局部合并单个键），如果原记录有 `{'lang': 'zh', 'v': 1}` 而更新时只传 `{'v': 2}`，原来的 `'lang'` 键会被丢掉，记得把保留的旧字段一起带上。",
       "refs": [
         "chroma-docs"
       ],

@@ -3,10 +3,10 @@
   "domain": "sql",
   "group": "analytics",
   "level": "standard",
-  "title": "窗口函数计算累计销量",
-  "goal": "SUM(qty) OVER (ORDER BY day) 累计。",
+  "title": "用窗口函数一行算出“按天累计销量”，同时保留每天的原始明细",
+  "goal": "普通 `GROUP BY` 会把所有行压缩成一行总数，但看业务增长曲线时，你既想保留每天各自卖了多少，又想在旁边多出一列“截至当天一共累计卖了多少”。SQL 窗口函数（`OVER (ORDER BY day)`）一步就能搞定。",
   "result": {
-    "summary": "末日累计 6。",
+    "summary": "保留每日明细行的同时新增累计销量列，末日累计值准确等于 6。",
     "sample": "6\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "OVER",
-      "text": "窗口不折叠行。"
+      "target": "SUM(qty) OVER (ORDER BY day)",
+      "text": "窗口函数的核心语法：`OVER (...)` 定义了一个“滑动计算窗口”，在不折叠原行数的情况下，把从第一天到当前行的销量逐日累加。"
+    },
+    {
+      "target": "明细与累计同屏对照",
+      "text": "相比先分组再自连接，窗口函数只扫描一次数据，语义直白且执行极快。"
+    },
+    {
+      "target": "还能轻松算排名和环比",
+      "text": "把 `SUM` 换成 `ROW_NUMBER()`（排名）、`LAG()`（取昨天的值算环比）或 `AVG()`（移动平均），语法几乎完全一致。"
     }
   ],
   "modify": [
     {
-      "change": "分区",
-      "how": "PARTITION BY sku。"
+      "change": "按每个商品各自独立算累计销量",
+      "how": "在括号里加上分区：`SUM(qty) OVER (PARTITION BY sku ORDER BY day)`。"
+    },
+    {
+      "change": "改成“最近 7 天滚动合计”而非从头累计",
+      "how": "加上窗口帧范围：`OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)`。"
     }
   ],
-  "limits": "帧子句影响边界。",
+  "limits": "当同一天出现多条相同 `day` 记录时，默认 `RANGE` 帧会把同一天的所有行同时算进累计值；如需严格逐行累加应显式指定 `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`。",
   "refs": [
     "dd-docs"
   ],

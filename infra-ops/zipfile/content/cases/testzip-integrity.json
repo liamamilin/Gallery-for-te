@@ -3,10 +3,10 @@
   "domain": "meta",
   "group": "test",
   "level": "basic",
-  "title": "testzip 完整性",
-  "goal": "正常包 testzip 返回 None。",
+  "title": "用 testzip() 一键做全包 CRC-32 完整性体检，揪出损坏文件",
+  "goal": "调用 zf.testzip() 读取并核对压缩包内所有成员的 CRC 校验和，确认返回 None（表示全部完好无损）。",
   "result": {
-    "summary": "None 表示通过。",
+    "summary": "zf.testzip() 返回 None，确认压缩包内所有成员数据与 CRC 校验和 100% 完整。",
     "sample": "testzip=None"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/testzip_integrity.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "testzip",
-      "text": "CRC 检查。"
-    }
+    "网络下载中断、U 盘坏块或磁盘异常都可能导致 ZIP 文件表面能打开目录、但里面的某个文件实际已经损坏。",
+    "zf.testzip() 会逐个解压并核对每个成员的 CRC-32 校验值：如果全部完好就返回 None；只要发现第一个坏掉的文件，就立刻返回那个坏文件的文件名。",
+    "把 testzip() 放进备份完成后的自动验货步骤里，能确保你存下来的归档真正救得了急。"
   ],
   "modify": [
-    {
-      "change": "损坏包",
-      "how": "截断文件再测"
-    }
+    "在自动备份脚本结尾写：with zipfile.ZipFile(out, 'r') as zf: bad = zf.testzip(); assert bad is None, f'归档损坏: {bad}'。",
+    "如果连 ZIP 文件头本身都被截断破坏了，打开 ZipFile 时会直接抛出 zipfile.BadZipFile，记得外层用 try/except 一起捕获。"
   ],
-  "limits": "不能替代杀毒。",
+  "limits": "testzip() 需要把包里所有成员在内存里完整流式解压一遍算校验和，对几十 GB 的超大压缩包会消耗相应的 CPU 与磁盘读取时间。",
   "refs": [
     "py-zipfile"
   ],

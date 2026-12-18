@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "loader",
   "level": "basic",
-  "title": "Environment + FileSystemLoader：加载磁盘模板",
-  "goal": "从 fixtures/templates 加载 hello.html 并渲染。",
+  "title": "用 Environment + FileSystemLoader 从模板目录加载并渲染文件",
+  "goal": "配置指向 fixtures/templates 目录的 FileSystemLoader，加载 hello.html 并传入 name='Linus' 渲染。",
   "result": {
-    "summary": "FileSystemLoader 找到模板并渲染。",
+    "summary": "成功从磁盘找到 hello.html 并渲染出 'Hello, Linus!'。",
     "sample": "Hello, Linus!\nPASS"
   },
   "setup": {
@@ -25,22 +25,15 @@
   "run": "python examples/environment_filesystem_loader.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "FileSystemLoader",
-      "text": "按目录搜索模板文件名。"
-    },
-    {
-      "target": "get_template",
-      "text": "返回可 render 的 Template 对象。"
-    }
+    "Environment(loader=FileSystemLoader(str(TPL))) 是生产级 Jinja2 的标准入口：集中管理模板目录、转义策略、自定义过滤器和模板编译缓存。",
+    "调用 env.get_template('hello.html') 会自动按 TPL 根目录查找文件并把编译后的字节码缓存在内存里，后续重复渲染极快。",
+    "使用 Path(__file__).resolve().parents[1] 定位模板目录，保证从任意工作目录启动脚本都能准确找到模板。"
   ],
   "modify": [
-    {
-      "change": "多目录",
-      "how": "FileSystemLoader([dir_a, dir_b])。"
-    }
+    "渲染网页时把 autoescape=False 改为 autoescape=select_autoescape(['html', 'xml'])，保护所有 .html 模板免受 XSS 攻击。",
+    "如果模板打包在 Python 发行包内部，改用 PackageLoader('mypkg', 'templates') 替代硬编码磁盘路径。"
   ],
-  "limits": "相对路径相对于 loader 搜索根，不是当前工作目录随意拼接。",
+  "limits": "get_template 里的路径始终相对于 FileSystemLoader 指定的根目录，不能用 '../' 越出根目录之外读取任意系统文件（安全沙箱限制）。",
   "refs": [
     "jinja2-api"
   ],

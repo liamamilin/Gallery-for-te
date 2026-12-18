@@ -3,10 +3,10 @@
   "domain": "signatures",
   "group": "basic",
   "level": "basic",
-  "title": "用 Signature+Predict 完成最短事实问答",
-  "goal": "声明 question→answer 字段，调用 dspy.Predict 得到一句可打印的中文事实答案。",
+  "title": "用最简 Signature + Predict 跑通你的第一个 DSPy 问答程序",
+  "goal": "刚打开 DSPy 容易被“签名（Signature）”、“模块（Module）”、“编译器”这些学术词绕晕。其实最简用法极其直观：把 `Signature` 当成函数签名（输入 `question`，输出 `answer`），丢给 `dspy.Predict` 就能像调普通 Python 函数一样完成问答。",
   "result": {
-    "summary": "终端打印问题与模型给出的答案字段。",
+    "summary": "向 `BasicQA` 提问“巴黎是哪个国家的首都？”，打印结构化的 `result.answer` 中文事实答案。",
     "sample": "question: 巴黎是哪个国家的首都？\nanswer: 巴黎是法国的首都。"
   },
   "setup": {
@@ -30,29 +30,29 @@
   "input": "固定问题：「巴黎是哪个国家的首都？」",
   "explain": [
     {
-      "target": "BasicQA(dspy.Signature)",
-      "text": "用类型注解声明 InputField/OutputField；文档字符串会进入提示指令。"
+      "target": "class BasicQA(dspy.Signature)（声明输入与输出）",
+      "text": "只声明“我要喂给它一个 `question`，希望它吐出一个 `answer`”，不写死任何厂商专属的提示词模板，换模型时迁移极轻松。"
     },
     {
-      "target": "dspy.Predict",
-      "text": "最基础模块：按 Signature 映射输入到输出，不额外插入 reasoning 字段。"
+      "target": "qa = dspy.Predict(BasicQA)（最轻量的执行器）",
+      "text": "`Predict` 是 DSPy 里最基础的积木：把签名翻译成给底层大模型的请求，再把回复精准解析回 `result.answer`。"
     },
     {
-      "target": "configure_lm",
-      "text": "通过 dspy.LM('openai/<model>', api_base=..., api_key='ollama') 接入本地 Ollama。"
+      "target": "也可以用单行简写快速原型",
+      "text": "临时做小实验时，连类都不用建，直接写 `dspy.Predict('question -> answer')` 就能立刻跑。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的问题模板",
-      "how": "改 Signature 字段名或 docstring，再改 qa(question=...) 的字符串。"
+      "change": "要求回答必须附带一个英文国家名",
+      "how": "在 `BasicQA` 里多加一行 `english_name: str = dspy.OutputField(desc='对应英文名')`。"
     },
     {
-      "change": "换模型",
-      "how": "设置 DSPY_MODEL=qwen3.5:2b 或云端 openai/gpt-4o-mini（需有效 Key）。"
+      "change": "查看 DSPy 在背后自动帮你拼了什么提示词",
+      "how": "在脚本末尾加上 `dspy.inspect_history(n=1)` 即可透明查看完整交互记录。"
     }
   ],
-  "limits": "需要 Ollama 已拉取对应聊天模型；Predict 不做逐步推理，难题可换 ChainOfThought。",
+  "limits": "`Predict` 直接一步出答案、不做中间推导，适合简单事实问答和轻量抽取；遇到多步逻辑或数学题，建议换成 `dspy.ChainOfThought`。",
   "refs": [
     "signatures",
     "predict",

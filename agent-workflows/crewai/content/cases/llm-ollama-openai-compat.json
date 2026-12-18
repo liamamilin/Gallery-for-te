@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "models",
   "level": "basic",
-  "title": "经 OpenAI 兼容端点接入本机 Ollama",
-  "goal": "用 LLM(custom_openai=True, base_url=.../v1) 跑通最小 Crew，输出带 [OLLAMA-COMPAT] 标记。",
+  "title": "经 OpenAI 兼容接口（/v1）把 CrewAI 接到本机 Ollama 免费跑",
+  "goal": "很多初学者跑 CrewAI 第一关就卡在“默认要配 `OPENAI_API_KEY` 花钱”。其实只要在初始化 `LLM` 时把 `base_url` 指向本机 Ollama 的 `/v1` 兼容端点，就能零费用在本机离线跑通全部 CrewAI 功能。",
   "result": {
-    "summary": "一句中文确认在线，并以标记结尾；同时打印 model/base_url。",
+    "summary": "成功连上本机 Ollama `/v1` 端点，打印所用模型名、`base_url` 以及带 `[OLLAMA-COMPAT]` 结尾的中文确认句。",
     "sample": "我在线。[OLLAMA-COMPAT]\nllm.model= openai/qwen3.5:9b-mlx"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "固定探测提示",
   "explain": [
     {
-      "target": "custom_openai=True",
-      "text": "强制走 OpenAI Chat Completions 兼容客户端，适合任意 /v1 网关。"
+      "target": "base_url='http://127.0.0.1:11434/v1'",
+      "text": "Ollama 原生提供了和 OpenAI 一模一样的 `/v1` 聊天接口，把 `base_url` 改过去后，CrewAI 就能无缝复用成熟的 OpenAI 协议通路。"
     },
     {
-      "target": "openai_compat_llm",
-      "text": "Gallery 工厂读取 OPENAI_API_BASE/KEY/MODEL 并组装 LLM。"
+      "target": "把 llm 显式传给每个 Agent(..., llm=llm)",
+      "text": "显式绑定后不再依赖全局默认的 OpenAI GPT-4，避免一运行就报错缺 `OPENAI_API_KEY`。"
+    },
+    {
+      "target": "不要乱塞非标准参数（如 think=）",
+      "text": "走 OpenAI 兼容口时，如果把 Ollama 原生独有字段直接硬塞进 `additional_params`，OpenAI SDK 校验可能会直接报错，应保持标准参数。"
     }
   ],
   "modify": [
     {
-      "change": "换成云端兼容网关",
-      "how": "改 OPENAI_API_BASE 与 KEY，模型名改为网关支持的 id。"
+      "change": "切换到 DeepSeek、硅基流动或内网 vLLM 服务",
+      "how": "把 `base_url`、`api_key` 和 `model` 换成对应服务商的 `/v1` 地址、密钥与模型名即可。"
+    },
+    {
+      "change": "让写文案的成员更有创意、审稿成员更严谨",
+      "how": "构造两个不同温度的实例：`llm_creative = openai_compat_llm(temperature=0.8)` 和 `llm_strict = openai_compat_llm(temperature=0.1)` 分别绑给不同 Agent。"
     }
   ],
-  "limits": "Ollama 原生 think 字段与 OpenAI SDK 不完全兼容；勿把 think= 塞进 additional_params。",
+  "limits": "不同版本 CrewAI / LiteLLM 对 Ollama 兼容层的参数透传细节偶有差异；使用本机模型前请确认 `ollama serve` 正在运行且已 `ollama pull` 对应模型。",
   "refs": [
     "llms",
     "llm-connections"

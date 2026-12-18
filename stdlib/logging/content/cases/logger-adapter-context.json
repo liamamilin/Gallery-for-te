@@ -3,10 +3,10 @@
   "domain": "structured",
   "group": "context",
   "level": "standard",
-  "title": "LoggerAdapter：绑定 session_id",
-  "goal": "用 LoggerAdapter 为所有日志注入 session_id。",
+  "title": "用 LoggerAdapter 为整段会话自动绑定 session_id",
+  "goal": "当一整段请求或对话里的几十条日志都要带同一个 session_id 时，用 LoggerAdapter 包装一次，后续每条日志自动带上。",
   "result": {
-    "summary": "输出 sess-42 user_msg received。",
+    "summary": "通过 LoggerAdapter 发出的所有日志均自动携带了绑定的 session_id，无需每行重复手写 extra。",
     "sample": "sess-42 user_msg received\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/logger_adapter_context.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "LoggerAdapter",
-      "text": "在 process() 合并额外字段到 extra。"
-    }
+    "如果每次打日志都要手动写 log.info('...', extra={'session_id': sid})，既啰嗦又容易漏；LoggerAdapter(base_logger, {'session_id': sid}) 帮你自动注入。",
+    "它对外暴露和普通 Logger 一模一样的 info()/warning()/error() 方法，所以可以直接传给下游子函数使用。",
+    "每个新会话或新请求各包一个轻量级的 LoggerAdapter 实例，互不干扰，日志里立刻能按 session_id 串起整条调用链。"
   ],
   "modify": [
-    {
-      "change": "绑定 user",
-      "how": "extra 字典加 user_id。"
-    }
+    "重写 LoggerAdapter.process(self, msg, kwargs) 方法，可以在保留原有 extra 的同时把调用时临时传入的额外字段合并进去（默认实现会直接覆盖）。",
+    "在多协程 asyncio 服务里，如果想不传参就能全局透传请求 ID，可以再结合标准库 contextvars 使用。"
   ],
-  "limits": "Formatter 必须包含对应字段名，否则 KeyError。",
+  "limits": "默认 LoggerAdapter.process 会用初始化时的 extra 替换调用时传入的 extra，如果需要同时叠加单条 extra，记得自定义重写 process() 做字典合并。",
   "refs": [
     "py-logging"
   ],

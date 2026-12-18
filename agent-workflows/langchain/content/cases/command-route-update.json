@@ -3,10 +3,10 @@
   "domain": "workflows",
   "group": "branch",
   "level": "standard",
-  "title": "分类节点用 Command 同时写标签并跳转处理节点",
-  "goal": "在 classify 一次 return Command(update=..., goto=...)，既写入 label 又路由到 urgent/normal 处理节点；不使用 add_conditional_edges。",
+  "title": "在分类节点里用 Command 一步完成“打标签 + 跳转到紧急/普通分支”",
+  "goal": "写工单分流工作流时，往往在“分类”这一步既要把分类标签写进状态表，又要立刻决定下一步跳去“紧急处理”还是“普通处理”。用 `Command(update={'label': ...}, goto=...)` 一次返回搞定两件事，不用在节点外再另写条件边函数。",
   "result": {
-    "summary": "两路输入分别得到带 label 前缀的处理结果。",
+    "summary": "两路测试工单分别被打上 `urgent` 或 `normal` 标签，并自动跳入对应节点输出带标签前缀的处理结果。",
     "sample": "urgent|P0|已加急\\nnormal|P2|已入队"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "两路固定文本：含「紧急」与普通改址；无交互。",
   "explain": [
     {
-      "target": "Command(update, goto)",
-      "text": "节点返回 Command 可在同一步更新 state 通道并指定下一节点；用 Command[Literal[...]] 注解目标集合。"
+      "target": "Command(update={'label': ...}, goto='urgent_node')",
+      "text": "把“修改状态”和“指明下一站去哪”合二为一，代码逻辑全收拢在 `classify` 节点内部，省去拆成节点 + 路由函数两处维护。"
     },
     {
-      "target": "勿混用边",
-      "text": "classify 只靠 Command.goto；同一节点不要再挂静态/条件边，否则可能双路径执行。"
+      "target": "返回注解 Command[Literal['urgent_node', 'normal_node']]",
+      "text": "明确告诉 LangGraph 编译器这个节点所有可能的跳转去向，既能自动画出完整的流程图，也能提前发现拼错节点名的问题。"
+    },
+    {
+      "target": "同一节点不要混用 Command 和 add_conditional_edges",
+      "text": "选一种路由风格保持一致：这里全程用 `Command` 控制分流，清晰不易冲突。"
     }
   ],
   "modify": [
     {
-      "change": "增加第三档优先级",
-      "how": "Literal 扩为 handle_low；classify 再写一条 goto 分支。"
+      "change": "把关键词分类升级为大模型分类器",
+      "how": "在 `classify` 节点内调用结构化分类模型拿到紧急程度，再根据结果返回对应的 `Command(goto=..., update=...)`。"
     },
     {
-      "change": "改回条件边",
-      "how": "若只要路由不要同节点写状态，可用 add_conditional_edges（见 intent-conditional-router）。"
+      "change": "新增一条“垃圾广告直接丢弃结束”的快捷路径",
+      "how": "在判断命中广告时直接返回 `Command(goto=END, update={'label': 'spam', 'result': '已拦截'})`。"
     }
   ],
-  "limits": "演示关键字分流；生产可换分类模型。Command 用于 resume 见 human-approve-action，本例只演示 update+goto。",
+  "limits": "本例采用关键字判断演示 `Command` 的 `update + goto` 用法；`Command(resume=...)` 用于人工审批恢复的用法见 `human-approve-action`。",
   "refs": [
     "langgraph",
     "graph-api",

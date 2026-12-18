@@ -3,10 +3,10 @@
   "domain": "daemon",
   "group": "list",
   "level": "advanced",
-  "title": "containers.list（诚实 SKIP）",
-  "goal": "列出容器；无 daemon 则 SKIP。",
+  "title": "列出本机全部容器（含已停止），无 Docker 服务时诚实跳过",
+  "goal": "尝试调用 client.containers.list(all=True) 获取运行中及已退出的所有容器清单，守护进程未运行时优雅跳过。",
   "result": {
-    "summary": "列表或 SKIP。",
+    "summary": "守护进程在线时准确列出全部容器信息；离线或未启动 Docker 时安全输出 SKIP。",
     "sample": "n=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/list_containers_or_skip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "containers.list",
-      "text": "all=True 含停止。"
-    }
+    "默认 client.containers.list() 只返回正在运行的容器（相当于 docker ps）；传入 all=True 才会连同已停止的容器一起列出来（相当于 docker ps -a）。",
+    "配合 filters={'status': 'exited'} 或 filters={'label': 'app=demo'}，可以精准挑出一批特定项目的容器做批量巡检或一键清理。",
+    "和 ping 一样，用 try/except DockerException 包裹是所有本地 Docker 运维脚本防崩溃的基本功。"
   ],
   "modify": [
-    {
-      "change": "filters",
-      "how": "status=running"
-    }
+    "写自动清理脚本时，筛出所有已退出容器：for c in client.containers.list(all=True, filters={'status': 'exited'}): c.remove()。",
+    "给脚本启动的所有临时容器都打上 labels={'managed_by': 'my_tool'}，以后清理时只动带自己标签的容器，绝不误删用户自己的服务。"
   ],
-  "limits": "需 daemon。",
+  "limits": "需要当前用户具备访问 Docker 守护进程 socket 的权限，且在未启动 Docker Desktop/daemon 时无法读取容器列表。",
   "refs": [
     "docker-py"
   ],

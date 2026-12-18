@@ -3,10 +3,10 @@
   "domain": "workbook",
   "group": "create",
   "level": "basic",
-  "title": "新建工作簿写入单元格并保存",
-  "goal": "Workbook() 写 A1 后 save。",
+  "title": "从零新建一个 Excel 工作簿（.xlsx），写入单元格并保存",
+  "goal": "不需要电脑装 Microsoft Excel，就能用 Python 自动产出标准的 `.xlsx` 表格文件。本案例演示最精简的 4 步骨架：建工作簿 → 取当前表 → 写单元格 → 保存到硬盘。",
   "result": {
-    "summary": "文件存在且 A1 可读。",
+    "summary": "成功生成 `fixtures/created.xlsx`，重新打开读回 `A1` 单元格值为 `'hello'`。",
     "sample": "A1=hello\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "Workbook()",
-      "text": "创建内存工作簿。"
+      "target": "wb = Workbook(); ws = wb.active",
+      "text": "新建的工作簿会自动带一张默认空白工作表，通过 `wb.active` 拿到它就能立刻往里写内容。"
     },
     {
-      "target": "cell.value",
-      "text": "读写单元格值。"
+      "target": "ws['A1'] = 'hello'（按 Excel 坐标写入）",
+      "text": "直接用大家最熟悉的 `A1`、`B2` 坐标就能赋值；如果要按数字行列循环写，也可以用 `ws.cell(row=1, column=1, value='hello')`（注意从 1 开始，不是 0）。"
+    },
+    {
+      "target": "wb.save(OUT) 真正落盘",
+      "text": "所有改动在调用 `wb.save(...)` 之前都只在内存里；保存前先 `OUT.parent.mkdir(...)` 确保目录存在。"
     }
   ],
   "modify": [
     {
-      "change": "写中文",
-      "how": "改 A1 字符串。"
+      "change": "一整行一整行批量追加数据（适合导出列表）",
+      "how": "直接调用 `ws.append(['姓名', '分数'])` 和 `ws.append(['小明', 95])`，会自动顺着往下找空白行写入。"
+    },
+    {
+      "change": "把默认工作表名 `Sheet` 改成有意义的中文名",
+      "how": "加一句 `ws.title = '销售明细'`。"
     }
   ],
-  "limits": "不演示 xls 旧格式。",
+  "limits": "`openpyxl` 只支持现代 `.xlsx` / `.xlsm` 格式，不支持老旧的 Excel 97–2003 `.xls` 格式（读取 `.xls` 需改用 `xlrd` 或先转换格式）。",
   "refs": [
     "ox-docs",
     "ox-tutorial"

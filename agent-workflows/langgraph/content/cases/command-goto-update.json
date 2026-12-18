@@ -3,10 +3,10 @@
   "domain": "routing",
   "group": "command",
   "level": "standard",
-  "title": "在节点内用 Command(goto, update) 跳转高低分路径",
-  "goal": "triage 节点根据 score 返回 Command：同时更新 tag 并 goto high_path 或 low_path。",
+  "title": "在节点内部用 Command 一步完成“更新数据 + 决定跳去哪一步”",
+  "goal": "传统做法是节点函数只负责算数据，还要在外面再写一个路由函数判断下一步去哪。LangGraph 的 `Command(goto=..., update=...)` 允许节点在自己的代码里一口气同时改状态并指明下一站，特别适合“先分类打标、再分流”的场景。",
   "result": {
-    "summary": "高分走 HIGH，低分走 LOW，两行结果。",
+    "summary": "分数 ≥ 80 自动打上 `high` 标签并跳到高分路径，低于 80 打上 `low` 标签并跳到低分路径。",
     "sample": "HIGH|high|92\\nLOW|low|40"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "两次 invoke：score=92 与 score=40。",
   "explain": [
     {
-      "target": "Command(goto=..., update=...)",
-      "text": "节点可不经静态条件边，直接声明下一跳并附带状态增量。"
+      "target": "Command(goto='high_path', update={'tag': 'high'})",
+      "text": "把“修改状态字段”和“跳转到目标节点”合成一个返回值，不用在图外再额外写 `add_conditional_edges`。"
     },
     {
-      "target": "无 triage 出边",
-      "text": "triage 只靠 Command.goto；high_path/low_path 再连到 END。"
+      "target": "返回类型注解 Command[Literal['high_path', 'low_path']]",
+      "text": "这个类型注解不只是给编辑器看的——LangGraph 在画流程图和校验拓扑时，正是靠它知道这个节点可能会跳去哪两个目标。"
+    },
+    {
+      "target": "何时选 Command vs 条件边",
+      "text": "如果路由决策和状态更新紧密绑在一起（或者跨子图跳转），用 `Command` 更利落；如果希望图的连线全集中在 `build_graph()` 一目了然，传统条件边更清晰。"
     }
   ],
   "modify": [
     {
-      "change": "增加中档路径",
-      "how": "score 区间再分 mid_path，扩展 Command Literal。"
+      "change": "增加一档“中等分数（60–79）”分支",
+      "how": "新增 `mid_path` 节点，把 `Literal` 加上 `'mid_path'`，并在 `triage` 里补上对应的 `elif score >= 60:` 返回。"
     },
     {
-      "change": "与 interrupt 组合",
-      "how": "高分路径前先 interrupt 审批，再 Command(resume) 继续。"
+      "change": "某些情况下直接提前结束整条流程",
+      "how": "返回 `Command(goto=END, update={'result': '直接跳过'})` 即可直达终点。"
     }
   ],
-  "limits": "goto 目标必须是已注册节点名；复杂图仍可用条件边与 Command 混用。",
+  "limits": "`goto` 指定的节点名必须是图里已经用 `add_node` 注册过的名字（或 `END`），写错名字会在运行期直接报错。",
   "refs": [
     "langgraph",
     "send-command",

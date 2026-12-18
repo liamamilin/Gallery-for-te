@@ -3,10 +3,10 @@
   "domain": "futures-api",
   "group": "as-completed",
   "level": "basic",
-  "title": "as_completed：打印任务进度",
-  "goal": "对 6 个 Future 用 as_completed 输出 进度 k/n。",
+  "title": "谁先算完先收谁，并实时打印完成进度",
+  "goal": "把一批耗时不同的任务交给线程池，利用 as_completed 按完成先后依次取出结果并输出“已完成/总数”。",
   "result": {
-    "summary": "进度到 6/6。",
+    "summary": "所有任务按实际完成顺序陆续返回，控制台实时打印了从 1/N 到 N/N 的进度。",
     "sample": "进度 1/6 -> ...\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/as_completed_progress.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "as_completed",
-      "text": "按完成顺序产出 Future。"
-    }
+    "as_completed(futures) 会返回一个迭代器，只要池子里有任何一个任务刚跑完，它就立刻把对应的 Future 对象交给你，不用傻等最慢的那个。",
+    "配合 enumerate(..., start=1) 计数，可以在每完成一条任务时马上打印进度或写一条日志，用户体验比黑屏干等好得多。",
+    "因为返回顺序取决于各任务实际耗时，如果还需要知道结果对应哪条输入，通常把 {future: task_id} 存成字典方便反查。"
   ],
   "modify": [
-    {
-      "change": "带超时",
-      "how": "as_completed(fs, timeout=1)。"
-    }
+    "把打印语句换成 tqdm 进度条的 pbar.update(1)，就能给批量下载或批量调大模型接口加上直观的终端进度条。",
+    "如果只需要统计总耗时，可以在 with 块前后记录 time.perf_counter() 做对比。"
   ],
-  "limits": "超时后未完成的 Future 仍在跑，需要自行 cancel。",
+  "limits": "as_completed 返回的结果顺序是不固定的；如果下游需要严格按输入列表顺序对齐结果，应该改用 executor.map() 或按原索引重排。",
   "refs": [
     "py-cf"
   ],

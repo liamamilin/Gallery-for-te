@@ -3,10 +3,10 @@
   "domain": "index-drop",
   "group": "drop",
   "level": "basic",
-  "title": "删除集合",
-  "goal": "drop_collection",
+  "title": "用 drop_collection 彻底删除整张集合并释放空间",
+  "goal": "更换了不同维度的嵌入模型、或者跑完临时实验要清理现场时，调用 `client.drop_collection(NAME)` 就能把整个集合连同里面的所有向量和索引一并删除干净。",
   "result": {
-    "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+    "summary": "创建临时集合 `gallery_drop` 后执行 `drop_collection`，验证集合已彻底移除。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "drop_collection",
-      "text": "drop_collection"
+      "target": "client.drop_collection(NAME)",
+      "text": "相当于 SQL 里的 `DROP TABLE`：整张集合的数据、Schema 和向量索引全部清空，不可恢复。"
     },
     {
-      "target": "uri",
-      "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+      "target": "配合 has_collection 做安全防错",
+      "text": "先判断 `if client.has_collection(NAME):` 再删除，避免删一个不存在的集合时抛异常中断脚本。"
+    },
+    {
+      "target": "换 Embedding 模型时的标准起手式",
+      "text": "向量维度变了没法原地改表，最稳的流程就是 `drop_collection` 旧表再按新维度 `create_collection`。"
     }
   ],
   "modify": [
     {
-      "change": "连远程 Milvus",
-      "how": "MilvusClient(uri='http://host:19530', token=...)。"
+      "change": "批量清理所有以 `tmp_` 开头的临时测试集合",
+      "how": "遍历 `for name in client.list_collections(): if name.startswith('tmp_'): client.drop_collection(name)`。"
+    },
+    {
+      "change": "删完后确认集合列表中已无残留",
+      "how": "补一句 `assert not client.has_collection(NAME)`。"
     }
   ],
-  "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+  "limits": "`drop_collection` 没有回收站和事务回滚，生产环境执行前务必二次确认集合名，切勿误删线上业务集合。",
   "refs": [
     "pymilvus-api"
   ],

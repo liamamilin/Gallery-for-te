@@ -3,10 +3,10 @@
   "domain": "fx",
   "group": "stretch",
   "level": "intermediate",
-  "title": "effects.time_stretch",
-  "goal": "速率 1.5 拉伸。",
+  "title": "不变调变速（time_stretch）：把音频 1.5 倍速加快，声音不变成“花栗鼠”",
+  "goal": "如果直接改采样率把音频加快 1.5 倍，人声会变得尖细像花栗鼠一样搞笑！用 `librosa.effects.time_stretch(y, rate=1.5)` 通过相位声码器在频域里重排时间，加速 1.5 倍后时长缩短为 2/3，而音高保持原样不变。",
   "result": {
-    "summary": "长度变化。",
+    "summary": "以 `rate=1.5` 对合成音频做不变调加速，验证输出波形长度按比例缩短（约为原长的 2/3）。",
     "sample": "len"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "time_stretch",
-      "text": "相位声码器。"
+      "target": "rate > 1.0 加快变短，rate < 1.0 放慢变长",
+      "text": "`rate=1.5` 表示播放速度变为 1.5 倍（总时长缩到原来的 `1/1.5 ≈ 66.7%`）；`rate=0.8` 则放慢到 80%（总时长拉长到 1.25 倍）。"
+    },
+    {
+      "target": "底层原理：相位声码器（Phase Vocoder）",
+      "text": "它先做 STFT 拆成频谱，在时间轴上插值拉伸帧数并保持各频率的相位连续性，再逆变换回波形，从而把“速度”和“音高”解耦。"
+    },
+    {
+      "target": "做语音数据集增强（Data Augmentation）很常用",
+      "text": "训练语音识别或关键词唤醒模型时，把原录音做 0.9x 和 1.1x 轻微变速，能立刻把训练样本量翻倍并增强抗语速变化能力。"
     }
   ],
   "modify": [
     {
-      "change": "rate",
-      "how": "0.8"
+      "change": "反过来：保持时长不变，只把声音升高或降低 2 个半音（变调）",
+      "how": "调用同家族的 `librosa.effects.pitch_shift(y, sr=sr, n_steps=2)`（正数升调、负数降调）。"
+    },
+    {
+      "change": "把加速后的波形保存成新 WAV 文件试听",
+      "how": "调用 `soundfile.write('fast.wav', y_fast, sr)` 即可落盘播放。"
     }
   ],
-  "limits": "音质权衡。",
+  "limits": "相位声码器在大幅变速（比如 `rate > 2.0` 或 `< 0.5`）时容易引入轻微金属回声或瞬态发糊（鼓点变软）；对商业播客/视频配音要求极高音质时，可对比专用引擎如 Rubber Band。",
   "refs": [
     "librosa"
   ],

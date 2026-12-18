@@ -3,10 +3,10 @@
   "domain": "proc",
   "group": "filter",
   "level": "basic",
-  "title": "resize 缩放",
-  "goal": "缩到 64x64。",
+  "title": "用 cv2.resize() 缩放图像尺寸（避开“宽和高顺序写反”的经典坑）",
+  "goal": "把大图缩成缩略图，或者把不同分辨率的图片统一缩成神经网络要求的固定尺寸，全靠 `cv2.resize()`。本案例把 `40×60`（高 40、宽 60）的图缩成 `(30, 20)`，顺便帮你牢记 OpenCV 与 NumPy 长宽顺序相反的铁律。",
   "result": {
-    "summary": "shape 匹配。",
+    "summary": "将 `shape=(40, 60, 3)` 的图像缩放到目标尺寸 `(width=30, height=20)`，验证输出 NumPy 形状精确为 `(20, 30, 3)`。",
     "sample": "(64,64,3)"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "resize",
-      "text": "插值可选。"
+      "target": "最容易踩的坑：NumPy 是 (高, 宽)，cv2.resize 是 (宽, 高)！",
+      "text": "输入图 `img.shape` 是 `(40, 60, 3)` 表示高 40、宽 60；传给 `cv2.resize(img, (30, 20))` 时第一个数是目标宽度 `30`、第二个数是目标高度 `20`，结果 `out.shape` 变成 `(20, 30, 3)`。"
+    },
+    {
+      "target": "按缩放用途选对插值算法（interpolation）",
+      "text": "缩小图片首选 `cv2.INTER_AREA`（最清晰、无锯齿摩尔纹）；放大图片首选 `cv2.INTER_CUBIC` 或 `cv2.INTER_LINEAR`；放大二值掩码图选 `cv2.INTER_NEAREST` 防止边缘变灰。"
+    },
+    {
+      "target": "不想自己算宽高？可以直接按比例缩放",
+      "text": "把目标尺寸传成 `(0, 0)` 并指定 `fx=0.5, fy=0.5`，就能稳稳按 50% 等比缩小，绝不拉扁变形。"
     }
   ],
   "modify": [
     {
-      "change": "fx/fy",
-      "how": "比例缩放"
+      "change": "保持长宽比把任意图片缩到“最长边不超过 1024 像素”",
+      "how": "先算 `h, w = img.shape[:2]; scale = min(1024 / max(h, w), 1.0)`，再调 `cv2.resize(img, (0, 0), fx=scale, fy=scale, interpolation=cv2.INTER_AREA)`。"
+    },
+    {
+      "change": "给图像分类模型缩成正方形且不变形（补黑边 Letterbox）",
+      "how": "先等比缩放让长边贴合目标尺寸，再用 `cv2.copyMakeBorder` 在短边两侧对称补黑边。"
     }
   ],
-  "limits": "放大失真。",
+  "limits": "强行把小图大幅放大只能靠插值猜测像素，不可避免会变模糊失真；若不保持原长宽比直接硬塞目标 `(w, h)`，画面会被拉扁或拉长。",
   "refs": [
     "opencv-imgproc"
   ],

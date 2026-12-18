@@ -5,52 +5,52 @@
   "taxonomy": [
     {
       "id": "symmetric",
-      "name": "对称加密",
-      "description": "Fernet 与 AESGCM。",
+      "name": "用同一把密钥安全加密解密（Fernet 与 AES-GCM）",
+      "description": "首推傻瓜式高安全对称加密 Fernet，以及需要附带明文关联认证（AAD）时的现代工业标准 AES-GCM。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "fernet",
-          "Fernet"
+          "开箱即用对称加密（Fernet）"
         ],
         [
           "aes",
-          "AESGCM"
+          "带认证的 AES-GCM 加密"
         ]
       ]
     },
     {
       "id": "asymmetric",
-      "name": "非对称",
-      "description": "RSA/Ed25519。",
+      "name": "非对称公私钥加密与防篡改数字签名（RSA / Ed25519）",
+      "description": "公钥公开、私钥保密：用 RSA-OAEP 加密短密钥、用 RSA-PSS 或更快的现代 Ed25519 生成和验证数字签名。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "rsa",
-          "RSA"
+          "RSA-OAEP 加密与 RSA-PSS 签名"
         ],
         [
           "ed",
-          "Ed25519"
+          "轻量高速 Ed25519 签名验签"
         ]
       ]
     },
     {
       "id": "primitives",
-      "name": "原语与序列化",
-      "description": "hashes 与 PEM。",
+      "name": "计算 SHA-256 摘要与把密钥保存为标准 PEM 文件",
+      "description": "使用 hazmat 原语计算 SHA-256 哈希，以及将内存里的 RSA 私钥序列化为通用 PEM 文本并重新加载。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "hash",
-          "哈希"
+          "底层 SHA-256 摘要原语"
         ],
         [
           "pem",
-          "PEM"
+          "私钥 PEM 序列化与回读"
         ]
       ]
     }
@@ -78,10 +78,10 @@
       "id": "aesgcm-encrypt-decrypt",
       "domain": "symmetric",
       "group": "aes",
-      "title": "AESGCM 加密带 AAD",
-      "goal": "AESGCM.encrypt/decrypt，带 AAD。",
+      "title": "用 AES-GCM 同时完成高强度加密和防篡改认证（支持 AAD）",
+      "goal": "生成 256 位 AES 密钥和 12 字节随机 Nonce，用 AESGCM 加密明文并绑定明文关联数据（AAD），再验证无损解密。",
       "result": {
-        "summary": "还原 payload。",
+        "summary": "AES-GCM 成功加密并绑定 AAD 关联数据，原样解密还原明文且任何字节篡改均会被拦截。",
         "sample": "<ct>...\nPASS"
       },
       "packages": [
@@ -90,18 +90,15 @@
       "run": "python examples/aesgcm_encrypt_decrypt.py",
       "input": "脚本内。",
       "explain": [
-        {
-          "target": "nonce",
-          "text": "每次必须唯一；常用 12 字节。"
-        }
+        "AES-GCM 属于现代 AEAD（带关联数据的认证加密）算法：它一边加密机密正文，一边给整段密文和 AAD（例如未加密的消息头、用户 ID）算防篡改认证标签。",
+        "只要黑客改动了密文或 AAD 里的哪怕 1 个比特，decrypt() 会立刻抛出 InvalidTag 拒绝解密，防止密文被拼接替换。",
+        "**绝对安全铁律**：同一把 key 下每次加密必须用 os.urandom(12) 生成全新的随机 nonce，绝对不能重复使用同一个 nonce，否则会彻底泄露密钥流。"
       ],
       "modify": [
-        {
-          "change": "256-bit",
-          "how": "generate_key(bit_length=256)。"
-        }
+        "实际落盘或网络传输时，通常把 12 字节 nonce 直接拼在密文前面（blob = nonce + ct），解密时再切出来（nonce, ct = blob[:12], blob[12:]）。",
+        "如果不需要自定义 AAD 且想零操心 nonce 管理，直接换用更高层的 Fernet 更不容易用错。"
       ],
-      "limits": "nonce 重用极危险。",
+      "limits": "AESGCM 位于 hazmat（危险材料）模块下，要求调用方自己保证每条消息的 nonce 绝不复用；且它会把整段明文和密文同时装进内存，不适合单次加密数 GB 的大文件。",
       "refs": [
         "cryptography-hazmat"
       ],
@@ -132,10 +129,10 @@
       "id": "ed25519-sign-verify",
       "domain": "asymmetric",
       "group": "ed",
-      "title": "Ed25519 签名验签",
-      "goal": "Ed25519 密钥对 sign/verify。",
+      "title": "用现代 Ed25519 算法极速生成数字签名并用公钥验签",
+      "goal": "生成 Ed25519 公私钥对，用私钥给消息签名，再用公钥验证签名确实来自私钥持有者且消息未被篡改。",
       "result": {
-        "summary": "签名长度 64。",
+        "summary": "Ed25519 签名与公钥验签全部通过，密钥体积极小且计算毫秒级完成。",
         "sample": "64\nPASS"
       },
       "packages": [
@@ -144,18 +141,15 @@
       "run": "python examples/ed25519_sign_verify.py",
       "input": "脚本内。",
       "explain": [
-        {
-          "target": "Ed25519",
-          "text": "快速定长签名。"
-        }
+        "数字签名用来解决“这份数据确实是官方签发的、且在传输路上没被人改过一个字”的信任问题（常用于软件更新校验、API Webhook 验签和 JWT 令牌）。",
+        "相比动辄 2048 位的传统 RSA，Ed25519 是现代椭圆曲线签名算法：密钥和签名都只有几十字节，速度极快，而且不需要操心挑选填充算法（padding），天生免疫多种传统密码学踩坑。",
+        "verify() 验签成功时安静返回 None，只要消息或签名被改过任意一位就会立刻抛出 InvalidSignature 异常。"
       ],
       "modify": [
-        {
-          "change": "导出公钥",
-          "how": "public_bytes(...)。"
-        }
+        "调用 public_key.public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo) 把公钥公开分发给验证方，私钥严密存放在服务端密钥管理里。",
+        "在单元测试里故意改一个字节再调 verify()，并用 pytest.raises(InvalidSignature) 确认防篡改防线真正生效。"
       ],
-      "limits": "不用于直接加密消息。",
+      "limits": "Ed25519 专门用于数字签名和身份认证，**不能用来直接加密数据**（需要非对称加密/密钥交换请用 X25519 或 RSA-OAEP）。",
       "refs": [
         "cryptography-hazmat"
       ],
@@ -186,10 +180,10 @@
       "id": "fernet-encrypt-decrypt",
       "domain": "symmetric",
       "group": "fernet",
-      "title": "Fernet 加密解密",
-      "goal": "generate_key 后 encrypt/decrypt。",
+      "title": "用 Fernet 三行代码实现带时间戳与防篡改的对称加密",
+      "goal": "用 Fernet.generate_key() 生成密钥，加密一段机密字节串得到 URL 安全密文 token，再解密还原原文。",
       "result": {
-        "summary": "明文还原。",
+        "summary": "明文经 Fernet 加密成可读 Base64 token 后成功无损还原。",
         "sample": "b'gallery-secret'\nPASS"
       },
       "packages": [
@@ -198,18 +192,15 @@
       "run": "python examples/fernet_encrypt_decrypt.py",
       "input": "脚本内明文。",
       "explain": [
-        {
-          "target": "Fernet",
-          "text": "高层对称 API：AES-CBC+HMAC。"
-        }
+        "如果你不是密码学专家、只是想安全地把数据库里的用户 API Key 或本地配置文件加密起来，Fernet 就是 cryptography 官方最推荐的“防呆首选”。",
+        "它把 AES-128-CBC 加密、HMAC-SHA256 完整性认证、自动生成随机 IV 和时间戳全部打包好了，你完全不用担心填错模式或复用随机数。",
+        "密文 token 本身就是 URL 安全的 Base64 字节串，可以直接塞进数据库文本列、环境变量或 HTTP Cookie。"
       ],
       "modify": [
-        {
-          "change": "TTL",
-          "how": "decrypt(token, ttl=60)。"
-        }
+        "需要给密文设有效期（如 10 分钟后自动作废的邮箱验证链接）时，解密时传 f.decrypt(token, ttl=600)，超时会自动抛 InvalidToken。",
+        "线上定期轮换密钥时，把多个密钥放进 MultiFernet([new_f, old_f])，新数据自动用新密钥加密、旧密文仍能无缝解密并可调 rotate() 迁移。"
       ],
-      "limits": "密钥丢失不可恢复。",
+      "limits": "Fernet 会把整个待加密消息一次性读进内存，不适合流式加密几百 MB 的大视频或数据库备份文件；同时务必妥善保管密钥，弄丢密钥数据将永久无法恢复。",
       "refs": [
         "cryptography-fernet"
       ],
@@ -240,10 +231,10 @@
       "id": "fernet-generate-key",
       "domain": "symmetric",
       "group": "fernet",
-      "title": "Fernet.generate_key",
-      "goal": "生成 urlsafe base64 32 字节密钥。",
+      "title": "生成并校验标准 32 字节 URL-Safe Base64 Fernet 密钥",
+      "goal": "调用 Fernet.generate_key() 产出一把密码学随机密钥，并用 base64.urlsafe_b64decode 核对它解码后正好是 32 字节（256 位）。",
       "result": {
-        "summary": "解码长度 32。",
+        "summary": "生成的 Fernet 密钥为合法 URL-safe Base64 编码，解码长度严格等于 32 字节。",
         "sample": "<key>\nPASS"
       },
       "packages": [
@@ -252,18 +243,15 @@
       "run": "python examples/fernet_generate_key.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "generate_key",
-          "text": "返回 bytes，可写入环境变量。"
-        }
+        "千万不要自己随手敲 'my-secret-password-123' 当加密密钥！Fernet.generate_key() 底层调用操作系统密码学安全随机源生成 32 字节真随机密钥（前 16 字节用于签名、后 16 字节用于加密）。",
+        "生成的密钥是 44 个字符的 URL 安全 Base64 字符串，方便直接存进 .env、GitHub Secrets 或云端 KMS 密钥库。",
+        "如果你想从人类记忆的口令派生出 Fernet 密钥，必须经过 PBKDF2HMAC/Scrypt 加盐慢哈希派生出 32 字节后再做 urlsafe_b64encode。"
       ],
       "modify": [
-        {
-          "change": "写文件",
-          "how": "Path('key').write_bytes(key)。"
-        }
+        "在本地开发环境里，把 key.decode() 写进被 .gitignore 忽略的 .env 文件（如 APP_FERNET_KEY=...），代码里用 Fernet(os.environ['APP_FERNET_KEY'].encode()) 读取。",
+        "绝对不要把生成的生产密钥硬编码写死在 Git 源码里。"
       ],
-      "limits": "勿提交密钥。",
+      "limits": "每次调用 Fernet.generate_key() 都会产出一把全新的随机密钥，如果程序每次启动都现生成一把新密钥而不持久化保存，之前加密存库的数据重启后就全解不开了。",
       "refs": [
         "cryptography-fernet"
       ],
@@ -294,10 +282,10 @@
       "id": "hashes-sha256",
       "domain": "primitives",
       "group": "hash",
-      "title": "hazmat hashes.SHA256",
-      "goal": "Hash(SHA256) 分次 update。",
+      "title": "用 hazmat.hashes.Hash(SHA256) 流式计算消息摘要",
+      "goal": "通过 cryptography 的底层哈希原语分步 update() 字节数据并调用 finalize() 得到 32 字节 SHA-256 摘要。",
       "result": {
-        "summary": "32 字节摘要。",
+        "summary": "成功计算出 32 字节（64 位十六进制）的 SHA-256 摘要，与标准库结果一致。",
         "sample": "<hex>\nPASS"
       },
       "packages": [
@@ -306,18 +294,15 @@
       "run": "python examples/hashes_sha256.py",
       "input": "脚本内。",
       "explain": [
-        {
-          "target": "finalize()",
-          "text": "之后不可再 update。"
-        }
+        "cryptography.hazmat.primitives.hashes 提供了与库内签名、密钥派生（HKDF/PBKDF2）无缝衔接的统一哈希算法对象（如 hashes.SHA256()、hashes.SHA512()）。",
+        "调用 digest.update(...) 可以分多次喂入数据块，最后调 digest.finalize() 吐出 32 字节原始摘要（注意 finalize 后对象即关闭不可再 update）。",
+        "如果业务只是单纯算文件校验和，直接用 Python 标准库 hashlib 更轻量；但在配合 RSA-PSS、OAEP 等非对称原语时，必须传入这里的 hashes.SHA256()。"
       ],
       "modify": [
-        {
-          "change": "BLAKE2",
-          "how": "hashes.BLAKE2b(64)。"
-        }
+        "需要计算带密钥的消息认证码（防止伪造摘要）时，改用 cryptography.hazmat.primitives.hmac.HMAC(key, hashes.SHA256())。",
+        "用 .hex() 把 32 字节原始结果转成常见的 64 位小写十六进制字符串方便打印与存库。"
       ],
-      "limits": "也可直接用标准库 hashlib。",
+      "limits": "SHA-256 是无密钥单向哈希，适合做文件完整性校验，**绝不能直接用来直接哈希存储用户登录密码**（密码存储必须用加盐慢哈希如 Argon2/bcrypt/PBKDF2）。",
       "refs": [
         "cryptography-hazmat"
       ],
@@ -348,10 +333,10 @@
       "id": "pem-private-serialize",
       "domain": "primitives",
       "group": "pem",
-      "title": "RSA 私钥 PEM 序列化",
-      "goal": "private_bytes PEM 再 load。",
+      "title": "把内存里的 RSA 私钥导出成标准 PEM 文本并安全回读",
+      "goal": "使用 private_key.private_bytes() 将 RSA 私钥序列化为 PKCS#8 PEM 格式，再用 serialization.load_pem_private_key() 重新加载回来。",
       "result": {
-        "summary": "私钥指数一致。",
+        "summary": "RSA 私钥成功导出为 -----BEGIN PRIVATE KEY----- 格式 PEM 字节并无损回读还原。",
         "sample": "-----BEGIN...\nPASS"
       },
       "packages": [
@@ -360,18 +345,15 @@
       "run": "python examples/pem_private_serialize.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "NoEncryption",
-          "text": "演示用；生产应加密 PEM。"
-        }
+        "内存中生成的密钥对象一旦程序退出就会消失；导出为 PEM（带 -----BEGIN PRIVATE KEY----- 头尾的纯文本 Base64）是跨语言、跨 Nginx/OpenSSL/Java 通用的行业标准格式。",
+        "示例里为了演示用了 NoEncryption()（明文 PEM），而在真正把私钥落盘保存的生产环境里，强烈建议换成 serialization.BestAvailableEncryption(b'strong-passphrase') 给私钥文件再加一道口令锁。",
+        "配套的 public_key.public_bytes() 可以把公钥导出成 -----BEGIN PUBLIC KEY----- 安全分享给合作方。"
       ],
       "modify": [
-        {
-          "change": "加密 PEM",
-          "how": "BestAvailableEncryption(b'pass')。"
-        }
+        "把生成的 PEM 写盘时，在 Linux/macOS 上紧跟一句 os.chmod(key_path, 0o600)，锁死只有当前用户能读该私钥文件。",
+        "加载带口令保护的 PEM 私钥时，把 password=None 换成对应的口令字节串 b'...'。"
       ],
-      "limits": "未加密 PEM=明文私钥。",
+      "limits": "以 NoEncryption() 导出的明文 PEM 私钥一旦泄漏，任何拿到它的人都可以冒充你的身份签名或解密历史密文，落盘务必严格控权或加密保护。",
       "refs": [
         "cryptography-hazmat"
       ],
@@ -402,10 +384,10 @@
       "id": "rsa-oaep-small",
       "domain": "asymmetric",
       "group": "rsa",
-      "title": "RSA-OAEP 加密短消息",
-      "goal": "公钥 OAEP 加密，私钥解密。",
+      "title": "用 RSA-OAEP 公钥加密短消息、私钥安全解密",
+      "goal": "生成 2048 位 RSA 密钥对，使用现代安全的 OAEP + MGF1(SHA-256) 填充方案完成短机密数据的加密与解密。",
       "result": {
-        "summary": "明文还原。",
+        "summary": "短消息经公钥 RSA-OAEP 加密后由私钥完整解密还原，零明文泄露。",
         "sample": "256 b'small-msg'\nPASS"
       },
       "packages": [
@@ -414,18 +396,15 @@
       "run": "python examples/rsa_oaep_small.py",
       "input": "短消息。",
       "explain": [
-        {
-          "target": "OAEP",
-          "text": "RSA 加密推荐填充。"
-        }
+        "非对称加密的妙处在于“加密和解密用两把不同的钥匙”：你可以把公钥放心贴在官网上让任何人加密发消息给你，但全世界只有握着私钥的你才能解开。",
+        "现代 RSA 加密务必使用 padding.OAEP(mgf=MGF1(SHA256), algorithm=SHA256, label=None)，千万不要再选容易被 Bleichenbacher 攻击破解的古老 PKCS1v15 加密填充。",
+        "注意 RSA 数学原理决定了它**只能加密很短的数据**（2048 位 RSA 配 SHA-256 OAEP 最多只能直接加密 190 字节）！"
       ],
       "modify": [
-        {
-          "change": "混合加密",
-          "how": "OAEP 只封对称密钥。"
-        }
+        "要加密任意长度的大文件或长报文时，行业标准是“混合加密”：先随机生成一把一次性 AES-GCM 密钥加密大文件，再用 RSA-OAEP 只加密那把 32 字节的 AES 密钥一起发过去。",
+        "2048 位是目前最低安全基线，长期高敏资产可选 key_size=3072 或 4096（但生成和解密速度会变慢）。"
       ],
-      "limits": "不可直接加密大文件。",
+      "limits": "直接用 RSA-OAEP 加密超过最大负载长度（2048 位约 190 字节）的消息会直接报错 ValueError；大体积数据必须采用混合加密。",
       "refs": [
         "cryptography-hazmat"
       ],
@@ -456,10 +435,10 @@
       "id": "rsa-sign-verify",
       "domain": "asymmetric",
       "group": "rsa",
-      "title": "RSA-PSS 签名验签",
-      "goal": "2048-bit RSA PSS+SHA256。",
+      "title": "用 RSA-PSS 私钥生成防伪数字签名并用公钥验签",
+      "goal": "用 RSA 私钥配合现代推荐的 PSS 填充对消息签名，再由公钥验证签名的真实性与数据完整性。",
       "result": {
-        "summary": "验签成功。",
+        "summary": "RSA-PSS 签名顺利通过公钥验证，证明消息来源可信且未被篡改。",
         "sample": "256\nPASS"
       },
       "packages": [
@@ -468,18 +447,15 @@
       "run": "python examples/rsa_sign_verify.py",
       "input": "脚本内。",
       "explain": [
-        {
-          "target": "PSS",
-          "text": "推荐 RSA 签名填充。"
-        }
+        "和加密正好相反，数字签名是“私钥签字盖章、公钥公开验真”：任何拿到你公钥的客户端都能核实一份配置文件或许可证确实是你亲手签发的。",
+        "RSA-PSS（搭配 MGF1 + SHA-256 与 MAX_LENGTH 盐长）带有随机盐值，安全性高于老式确定性 PKCS1v15 签名，是新系统做 RSA 签名的官方推荐方案。",
+        "与加密不同，签名内部会先对任意长度的消息算 SHA-256 哈希再签名，所以不管消息是 10 字节还是 100 MB 都能直接签。"
       ],
       "modify": [
-        {
-          "change": "更大密钥",
-          "how": "key_size=3072。"
-        }
+        "如果新项目没有必须兼容老旧 RSA 基础设施的历史包袱，更推荐直接选用密钥更短、速度更快的 Ed25519 签名。",
+        "对接遗留系统明确要求 RS256（如部分旧版 JWT/OAuth）时，才把填充从 PSS 换回 padding.PKCS1v15()。"
       ],
-      "limits": "RSA 生成较慢。",
+      "limits": "RSA-PSS 是概率性签名（同一段消息签两次结果字节不同，但公钥都能验证通过），因此不能通过简单比较两个签名字节是否相等来判断是否同一条消息。",
       "refs": [
         "cryptography-hazmat"
       ],

@@ -3,44 +3,68 @@
   "domain": "formats-refs",
   "group": "ref",
   "level": "standard",
-  "title": "本地 $ref：用 $defs 复用 Address，挂到 Person.home/office",
-  "goal": "在 Draft 2020-12 Schema 中定义 $defs.address，经 $ref 引用；演示合法实例与 zip pattern 失败路径。",
+  "title": "用 $defs 和 $ref 复用公共子结构：写一次 Address，同时挂给家庭和公司地址",
+  "goal": "一份人员或订单 Schema 里经常有“家庭地址”、“公司地址”、“收货地址”，结构一模一样，复制粘贴三遍既臃肿又难改。把地址定义在顶层 `$defs` 里，然后用 `{'$ref': '#/$defs/address'}` 引用，改一处处处生效。",
   "result": {
-    "summary": "含 home/office 的 Person 通过；home.zip=ABC 时 absolute_path 为 home.zip，validator=pattern。",
+    "summary": "包含 `home` 和 `office` 两套地址的 `Person` 数据通过校验；当 `home.zip='ABC'` 不符合邮编正则时，精准报错 `absolute_path=home.zip`、`validator=pattern`。",
     "sample": "== 合法 Person ==\n通过: 张三 上海\n== home.zip 不符合 pattern ==\n路径: ['home', 'zip'] | 'ABC' does not match '^[0-9]{5,6}$'\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install jsonschema==4.26.0"],
+    "install": [
+      "pip install jsonschema==4.26.0"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["jsonschema"],
+  "packages": [
+    "jsonschema"
+  ],
   "run": "python examples/ref_local_definitions.py",
   "input": "无；全部为进程内字典。",
   "explain": [
     {
-      "target": "\"$ref\": \"#/$defs/address\"",
-      "text": "Draft 2020-12 用 $defs（旧稿用 definitions）。#/ 开头表示同一份文档内的 JSON Pointer。"
+      "target": "$defs 公共组件库（Draft 2020-12 标准写法）",
+      "text": "在 Schema 顶层建一个 `$defs` 字典（老版本 Draft-07 里叫 `definitions`），把反复出现的子对象（如 `address`、`money`）集中定义在这里。"
     },
     {
-      "target": "错误路径穿过 $ref",
-      "text": "报错的 absolute_path 仍是实例路径 home.zip，不会停在 $ref 关键字上。"
+      "target": "{'$ref': '#/$defs/address'} 本地指针引用",
+      "text": "`#` 代表当前这份 Schema 自身，后面跟路径就能把 `address` 的全部规则原样引用到 `home` 和 `office` 字段上。"
+    },
+    {
+      "target": "报错路径依然精准落到具体字段（home.zip）",
+      "text": "即使规则写在 `$defs` 里，校验失败时 `absolute_path` 依然会准确指向 `home.zip` 而不是 `$defs.address.zip`，排障毫不迷路。"
     }
   ],
   "modify": [
     {
-      "change": "只允许 home，去掉 office",
-      "how": "删除 properties.office；或把 office 也标进 required。"
+      "change": "写出“无限层级递归结构”（比如目录树或评论回复树）",
+      "how": "在 `$defs.node` 的 `children` 数组项里引用自身 `{'$ref': '#/$defs/node'}`，就能校验任意深度的树形 JSON。"
+    },
+    {
+      "change": "在引用 `address` 的同时给公司地址单独加一个描述说明",
+      "how": "在 Draft 2020-12 中允许 `$ref` 与同级关键字并存，可直接写 `{'$ref': '#/$defs/address', 'description': '公司办公地址'}`。"
     }
   ],
-  "limits": "跨文件 / 远程 $ref 需要 retrieval URI 与 referencing 配置；本案例仅覆盖文档内本地引用。",
-  "refs": ["jsonschema-docs", "json-schema-org", "jsonschema-validate"],
-  "tags": ["$ref", "$defs", "definitions", "pattern"],
+  "limits": "本案例仅演示“同一份文档内”的本地 `$ref` 引用；如果需要跨文件或引用远程 HTTP Schema，在 `jsonschema` 4.18+ 中需配合 `referencing.Registry` 显式配置本地检索表，不要让线上服务随意发外网拉 Schema。",
+  "refs": [
+    "jsonschema-docs",
+    "json-schema-org",
+    "jsonschema-validate"
+  ],
+  "tags": [
+    "$ref",
+    "$defs",
+    "definitions",
+    "pattern"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["error-path-details", "check-schema-itself"]
+  "related": [
+    "error-path-details",
+    "check-schema-itself"
+  ]
 }

@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "unet",
   "level": "intermediate",
-  "title": "UNet2DConditionModel 配置结构",
-  "goal": "用小配置实例化（无预训练）。",
+  "title": "用迷你配置搭建核心去噪网络 UNet2DConditionModel（理解文字如何引导画画）",
+  "goal": "扩散模型里干最重体力活、参数量最大的核心大脑就是 `UNet2DConditionModel`：它一边看当前带噪点的潜空间画面，一边听文字提示词（Condition）的指挥，一步步猜出该去掉哪些噪点。本案例用极小配置在纯 CPU 上把这座大脑搭出来看看。",
   "result": {
-    "summary": "模型可建或 SKIP。",
+    "summary": "使用 `sample_size=32`、`in_channels=4`、`block_out_channels=(32, 64)` 成功构建迷你 `UNet2DConditionModel` 实例。",
     "sample": "sample_size"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "UNet2DConditionModel",
-      "text": "去噪网络。"
+      "target": "为什么叫“ConditionModel”（条件去噪网络）？",
+      "text": "它不仅接收 4 通道的带噪潜空间图（`in_channels=4`）和当前步号 `timestep`，还接收文本编码器算出来的文字向量（`encoder_hidden_states`），通过交叉注意力让画面听懂你的文字提示。"
+    },
+    {
+      "target": "编码器下采样 + 解码器上采样的 U 形结构",
+      "text": "`down_block_types` 先把特征图越压越小抓取全局构图，再经上采样块恢复分辨率画清细节，同时用跳跃连接保留空间位置。"
+    },
+    {
+      "target": "迷你配置适合本地开发 LoRA / ControlNet 单元测试",
+      "text": "用 `(32, 64)` 通道建一个几百 KB 的微型 UNet，在普通笔记本上就能几毫秒测试自定义前向传播或 LoRA 注入逻辑。"
     }
   ],
   "modify": [
     {
-      "change": "channels",
-      "how": "改 in_channels"
+      "change": "查看这个迷你 UNet 一共有多少可训练参数",
+      "how": "打印 `sum(p.numel() for p in unet.parameters())`，对比真实 SD 1.5 UNet 的约 8.6 亿参数感受体量差距。"
+    },
+    {
+      "change": "跑一次带随机潜空间与时间步的假前向传播",
+      "how": "传入 `unet(torch.randn(1, 4, 32, 32), timestep=10, encoder_hidden_states=torch.randn(1, 77, unet.config.cross_attention_dim)).sample`。"
     }
   ],
-  "limits": "随机权重，不推理图像。",
+  "limits": "这是随机初始化权重的微型结构示例，不包含预训练参数，无法生成有意义的真实图像。",
   "refs": [
     "diffusers"
   ],

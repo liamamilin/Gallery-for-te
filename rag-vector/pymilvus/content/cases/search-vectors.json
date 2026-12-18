@@ -3,10 +3,10 @@
   "domain": "crud-search",
   "group": "search",
   "level": "basic",
-  "title": "向量 search 取 top-2",
-  "goal": "search",
+  "title": "用 client.search 做向量近邻检索，按相似度找出最匹配的 Top-2",
+  "goal": "这是向量数据库最核心的能力：把用户提问转成向量后交给 `client.search`，毫秒级从海量向量里挑出最相近的 Top-K 条记录，顺带把它们的原始业务字段一起带回来。",
   "result": {
-    "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+    "summary": "向 4 维余弦集合传入查询向量并设置 `limit=2`，按相似度从高到低返回最接近的两条结果。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "search",
-      "text": "search"
+      "target": "data=[[...]] 支持一次批量搜多条查询向量",
+      "text": "注意 `data` 是二维列表（外层是查询条数，内层是每条查询向量），因此返回结果也是两层列表，取第一条查询的命中清单用 `res[0]`。"
     },
     {
-      "target": "uri",
-      "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+      "target": "limit=2 与 output_fields=[...]",
+      "text": "`limit` 指定取前 K 条最相似结果；务必加上 `output_fields` 列出你想拿回来的业务字段（如 `['text', 'source']`），否则默认只返回 `id` 和 `distance`。"
+    },
+    {
+      "target": "看懂 distance 数值方向",
+      "text": "在 `COSINE` 度量下分数越接近 1 越相似；在 `L2` 欧氏距离下数值越接近 0 越相似——根据你建表时的 `metric_type` 判读即可。"
     }
   ],
   "modify": [
     {
-      "change": "连远程 Milvus",
-      "how": "MilvusClient(uri='http://host:19530', token=...)。"
+      "change": "搜索时只查特定分类（带标量过滤的向量搜索）",
+      "how": "在 `client.search(...)` 里加一个参数 `filter=\"category == 'tech'\"`。"
+    },
+    {
+      "change": "把返回结果解包打印每条的 ID、分数和文本",
+      "how": "遍历 `for hit in res[0]: print(hit['id'], hit['distance'], hit['entity'])`。"
     }
   ],
-  "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+  "limits": "查询向量维度必须与集合完全一致；如在未装 `milvus-lite` 的环境下运行，需先通过 Docker 启动独立 Milvus 服务并指向其 `uri`。",
   "refs": [
     "milvus-docs"
   ],

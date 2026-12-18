@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "pandas",
   "level": "standard",
-  "title": "直接 SQL 查询 pandas DataFrame",
-  "goal": "register DataFrame 后聚合。",
+  "title": "不导库！直接用 SQL 查询内存里已有的 pandas DataFrame",
+  "goal": "很多人写复杂多表关联或窗口统计时，觉得写 SQL 比写一长串 pandas 链式方法爽快得多。DuckDB 可以直接把你内存里的 pandas DataFrame 注册成一张虚拟表，零搬运直接跑 SQL 聚合。",
   "result": {
-    "summary": "均价 15。",
+    "summary": "把 DataFrame 注册给 DuckDB 后执行 SQL 汇总，准确算出平均单价 15。",
     "sample": "15.0\nPASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "register",
-      "text": "把 DataFrame 当表名查询。"
+      "target": "con.register('tbl', df)",
+      "text": "把内存里的 pandas 表格挂上一个 SQL 表名，之后就能像查数据库表一样对它写任意复杂 SQL。"
+    },
+    {
+      "target": "pandas 与 SQL 自由混搭",
+      "text": "清洗和画图用 pandas，复杂分组、多表关联和窗口函数用 DuckDB SQL，各取所长无缝衔接。"
+    },
+    {
+      "target": "零拷贝箭头桥接（Arrow）",
+      "text": "DuckDB 与 pandas/PyArrow 共享列式内存布局，读取百万行 DataFrame 也几乎没有导库等待时间。"
     }
   ],
   "modify": [
     {
-      "change": "df.sql",
-      "how": "新版本可用 relational API。"
+      "change": "查完结果直接转回 pandas DataFrame",
+      "how": "在 `con.execute('SELECT ...')` 后面直接接 `.df()` 就能拿回新的 DataFrame。"
+    },
+    {
+      "change": "不显式 register 直接按局部变量名查",
+      "how": "DuckDB 也支持在同作用域下直接 `duckdb.sql('SELECT AVG(price) FROM df')` 扫描当前变量 `df`。"
     }
   ],
-  "limits": "大 DF 注意复制成本。",
+  "limits": "虽然读取很快，但如果把几千万行结果集一次性 `.df()` 拉回 pandas，仍受本机内存与 pandas 对象转换成本限制，建议先在 SQL 里聚合再导出。",
   "refs": [
     "dd-py"
   ],

@@ -3,10 +3,10 @@
   "domain": "models",
   "group": "pull",
   "level": "standard",
-  "title": "拉取模型或对已存在模型执行 show",
-  "goal": "若目标已在本地则 ollama.show，避免重复长时间 pull；缺失时才 pull。",
+  "title": "智能拉取本地模型：已存在就直接看详情，缺失才下载",
+  "goal": "在自动化部署脚本里，如果每次都盲目执行 `pull` 下载模型，不仅白等还浪费带宽。本案例演示稳妥的幂等做法：先检查模型在不在本地，已经装好了就直接用 `ollama.show` 查看模型配置，真没有才触发下载。",
   "result": {
-    "summary": "already_present 或 pull 进度。",
+    "summary": "目标模型已存在时秒速输出 `already_present` 及模型信息；若本机缺失则显示下载进度。",
     "sample": "already_present=qwen3.5:2b"
   },
   "setup": {
@@ -28,21 +28,29 @@
   "input": "默认当前聊天模型",
   "explain": [
     {
-      "target": "ollama.pull",
-      "text": "可 stream=True 观察 status。"
+      "target": "先查后拉的幂等检查",
+      "text": "比对本机模型列表，避免对已经存在的几 GB 模型重复发起无意义下载。"
     },
     {
-      "target": "ollama.show",
-      "text": "查看已存在模型的 Modelfile 等元数据。"
+      "target": "ollama.show(model)",
+      "text": "查看已安装模型的内部说明书（如参数规模、量化精度、默认模板和上下文长度），排查奇怪回复时非常有用。"
+    },
+    {
+      "target": "ollama.pull(..., stream=True)",
+      "text": "真正需要下载时开启流式进度回调，可以实时看到下载百分比，避免终端长时间无响应。"
     }
   ],
   "modify": [
     {
-      "change": "强制拉新模型",
-      "how": "export OLLAMA_PULL_MODEL=llama3.2:1b"
+      "change": "主动拉取一个指定的新轻量模型",
+      "how": "在终端设置 `export OLLAMA_PULL_MODEL=llama3.2:1b` 后运行脚本即可触发真实拉取。"
+    },
+    {
+      "change": "给团队新人写一键初始化脚本",
+      "how": "把项目必需的对话模型和嵌入模型放进一个列表，循环执行“缺失即拉取”。"
     }
   ],
-  "limits": "真实 pull 耗时与磁盘取决于模型大小。",
+  "limits": "真实拉取一个新模型的耗时和所需硬盘空间取决于模型体积（从 1 GB 到几十 GB 不等）与你的网络带宽。",
   "refs": [
     "ollama-python",
     "ollama-modelfile"

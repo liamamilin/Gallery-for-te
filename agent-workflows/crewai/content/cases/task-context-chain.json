@@ -3,10 +3,10 @@
   "domain": "tasks",
   "group": "context",
   "level": "basic",
-  "title": "用 Task.context 把上游事实传给下游总结",
-  "goal": "抽取员先抽事实短语，总结员只依据 context 写一句包含指定词的中文结论。",
+  "title": "用 Task.context 显式把上游抽取的事实清单，精准递给下游做总结",
+  "goal": "在一个包含多个任务的团队里，如果第 3 步需要同时参考第 1 步和第 2 步的产出，或者你希望下游“只准根据上游抽出来的事实写一句话、绝不许自己瞎添料”，就应该用 `Task(..., context=[extract_task])` 把依赖关系明明白白绑死。",
   "result": {
-    "summary": "打印上游 raw 与最终总结。",
+    "summary": "先打印上游抽取员提炼出的事实短语，再打印下游总结员严格依据该 `context` 写出的中文结论。",
     "sample": "UPSTREAM: 小明 / 社区图书馆 / 辅导数学\nFINAL: 小明在图书馆坚持辅导小学生数学。"
   },
   "setup": {
@@ -30,17 +30,29 @@
   "input": "固定源句（小明义务辅导）",
   "explain": [
     {
-      "target": "Task.context",
-      "text": "传入上游 Task 对象列表；框架把其 raw 拼进下游提示的 context 段。"
+      "target": "context=[extract_task] 显式声明数据依赖",
+      "text": "明确告诉 CrewAI：执行总结任务时，把 `extract_task` 的输出打包成参考上下文喂给总结员，即使中间隔了其他任务也不会丢。"
+    },
+    {
+      "target": "上游只抽不扩写，下游只据实总结",
+      "text": "把“抽取事实”和“语言润色”切分成两张任务单，可以有效降低大模型一边总结一边自由编造信息的风险。"
+    },
+    {
+      "target": "支持同时传入多个上游任务",
+      "text": "`context` 是个列表，可以写成 `context=[task_a, task_b]`，让汇总员一次看齐多份前置报告再下结论。"
     }
   ],
   "modify": [
     {
-      "change": "加第三环",
-      "how": "新建 Task，context=[summary_task]，做翻译或润色。"
+      "change": "把多个并行调研任务的结果汇给一个总编",
+      "how": "把两个调研任务都设 `async_execution=True`，再把总编任务的 `context` 设为 `[research_1, research_2]`。"
+    },
+    {
+      "change": "同时把上游原始抽取结果存盘留证",
+      "how": "给 `extract_task` 加上 `output_file='extracted.txt'`，运行完会自动落盘。"
     }
   ],
-  "limits": "context 只注入文本，不保证模型一定引用；需在 description 中明确要求。",
+  "limits": "`Task.context` 本质上是把上游文本拼进下游提示词里，模型依然有一定概率漏掉某个细节；重要约束（如必须包含某关键词）应在下游 `description` 中再次强调。",
   "refs": [
     "tasks",
     "crews"

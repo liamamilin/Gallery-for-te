@@ -3,10 +3,10 @@
   "domain": "code",
   "group": "python",
   "level": "intermediate",
-  "title": "按 Python 语法结构切分源码",
-  "goal": "用 Language.PYTHON 分隔符或 PythonCodeTextSplitter 切开函数级代码。",
+  "title": "按 Python 的 class 和 def 边界切分源码文件",
+  "goal": "使用 from_language(Language.PYTHON, ...)，优先在类定义和函数定义处切分 Python 代码，保持每个代码块语义完整。",
   "result": {
-    "summary": "类/函数边界附近产生多块。",
+    "summary": "Python 源码按 class/def 结构被合理拆分为语义连贯的代码块。",
     "sample": "n_chunks=2\nclass A:\n    def f(self):\n        return 1\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/python_code_split.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "from_language(Language.PYTHON)",
-      "text": "使用面向 Python 的分隔符优先级。"
-    }
+    "Language.PYTHON 预置了 ['\\nclass ', '\\ndef ', '\\n\\tdef ', '\\n\\n', '\\n', ' ', ''] 这样由粗到细的分隔符优先级。",
+    "切分器会先尽量把整个 class 或整个 def 函数留在同一块里，只有当单个类太长装不下 chunk_size 时，才往下一级按方法 def 切分。",
+    "把切分后的代码块建向量索引，能让代码检索助手精准召回完整的函数定义和 docstring。"
   ],
   "modify": [
-    {
-      "change": "Language.JS",
-      "how": "切分 JavaScript。"
-    }
+    "搭配源码文件路径（如 {'file': 'src/auth.py'}）一起存进 metadata，回答代码问题时就能直接告诉开发者函数在哪个文件。",
+    "用 RecursiveCharacterTextSplitter.get_separators_for_language(Language.PYTHON) 可以直接打印查看内置的完整分隔符顺序，按需微调。"
   ],
-  "limits": "不是完整 AST 切片；极端格式可能切坏。",
+  "limits": "同样基于文本分隔符匹配而非 Python ast 模块解析，如果注释字符串里碰巧顶格写了 'def ' 也会被视作候选切分点。",
   "refs": [
     "lts-docs"
   ],

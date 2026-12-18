@@ -3,10 +3,10 @@
   "domain": "kv",
   "group": "string",
   "level": "basic",
-  "title": "StrictRedis：SET / GET 字符串",
-  "goal": "连接本地 Redis，写入并读回字符串键。",
+  "title": "用 StrictRedis.from_url 连接 Redis 读写字符串键",
+  "goal": "从环境变量 REDIS_URL（默认本机 6379）创建自动解码字符串的客户端，写入 'hello' 后读回校验并清理演示键。",
   "result": {
-    "summary": "读回 hello。",
+    "summary": "成功写入并读回字符串 'hello'，最后删除临时键保持干净。",
     "sample": "hello\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/strict_get_set.py",
   "input": "需 Redis Server 监听 6379（或改 URL）。",
   "explain": [
-    {
-      "target": "StrictRedis.from_url",
-      "text": "从 URL 创建客户端（decode_responses=True 返回 str）。"
-    }
+    "redis.StrictRedis.from_url(url, decode_responses=True) 是最简洁的连接方式：设置 decode_responses=True 后，读回的值会自动从原始 bytes 解码成 Python str，省去到处写 .decode('utf-8')。",
+    "键名采用带命名空间前缀的 'gallery:demo:greeting' 约定，既方便按模块归类排查，又避免和业务键冲突。",
+    "验证 r.get(key) == 'hello' 后立即 r.delete(key) 清理，不留脏数据。"
   ],
   "modify": [
-    {
-      "change": "NX",
-      "how": "set(key, val, nx=True) 仅当键不存在。"
-    }
+    "给缓存写入顺带加上过期时间：r.set(key, 'hello', ex=300)（300 秒后自动过期），或用 nx=True 实现简单的分布式互斥锁。",
+    "生产连接建议加上 socket_connect_timeout=2, socket_timeout=2，防止 Redis 网络抖动把接口线程无限卡死。"
   ],
-  "limits": "需 Redis；limits 可提 fakeredis 但不切换目标。形式验证。",
+  "limits": "实际运行需要本机或网络可达的 Redis 服务；本地无服务写单元测试时可参考 fakeredis 替代，但真实网络超时和持久化特性仍需真 Redis 验证。",
   "refs": [
     "redis-py",
     "redis-commands"

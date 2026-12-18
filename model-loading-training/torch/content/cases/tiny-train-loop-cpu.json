@@ -3,10 +3,10 @@
   "domain": "nn",
   "group": "train",
   "level": "basic",
-  "title": "CPU 小训练循环：拟合 y=2x",
-  "goal": "线性层 + MSE + SGD，若干 step 后损失下降。",
+  "title": "15 行完整 CPU 小训练循环：用线性层 + SGD 从零学会 y = 2x",
+  "goal": "把模型、损失函数、优化器和循环拼在一起，亲眼看着损失值（Loss）一步步掉到接近 0、随机初始化的权重自动学成 `2.0`！这个在 CPU 上几十毫秒跑完的“麻雀虽小五脏俱全”循环，就是一切大模型训练脚本的原型。",
   "result": {
-    "summary": "末损失显著小于初损失。",
+    "summary": "在 32 个合成样本上用 `nn.Linear(1, 1)` + `MSELoss` + `SGD(lr=0.1)` 训练多步，验证末轮损失显著低于初始损失且逼近目标规律 $y=2x$。",
     "sample": "loss_start>loss_end\\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "zero_grad/backward/step",
-      "text": "标准优化三步。"
+      "target": "torch.manual_seed(0) 固定随机种子确保可复现",
+      "text": "每次新建 `nn.Linear` 权重都是随机初始化的；固定种子后，每次跑这组实验的初始损失和下降曲线完全一致，方便对照调参。"
+    },
+    {
+      "target": "MSELoss（均方误差）专治连续数值回归任务",
+      "text": "预测房价、温度或这里的 $y = 2x$ 连续值用 `MSELoss`；做多分类选类别才用 `CrossEntropyLoss`。"
+    },
+    {
+      "target": "用 loss.item() 把单值张量转成普通 Python float 再存列表",
+      "text": "千万别把张量 `loss` 直接 `losses.append(loss)`！直接存张量会把整张计算图一直拽在内存里引发严重内存泄漏，必须调 `.item()` 取出纯浮点数。"
     }
   ],
   "modify": [
     {
-      "change": "换 Adam",
-      "how": "torch.optim.Adam(model.parameters(), lr=1e-2)。"
+      "change": "打印模型最终学出来的斜率 `weight` 和截距 `bias`，看看离 2 和 0 有多近",
+      "how": "训练循环结束后加一句 `print(f'w={model.weight.item():.4f}, b={model.bias.item():.4f}')`。"
+    },
+    {
+      "change": "加上学习率衰减调度器（Scheduler）让后期收敛更稳",
+      "how": "配 `sched = torch.optim.lr_scheduler.StepLR(opt, step_size=20, gamma=0.5)`，每轮结束调用 `sched.step()`。"
     }
   ],
-  "limits": "玩具数据；非真实数据集。",
+  "limits": "本案例使用的是无噪声的理想合成直线玩具数据，仅用于完整演示端到端训练闭环；真实业务训练还需划分验证集、加早停（Early Stopping）与定期保存检查点。",
   "refs": [
     "torch-nn"
   ],

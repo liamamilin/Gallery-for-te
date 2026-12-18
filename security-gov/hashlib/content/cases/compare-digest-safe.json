@@ -3,10 +3,10 @@
   "domain": "inventory",
   "group": "cmp",
   "level": "basic",
-  "title": "摘要 + hmac.compare_digest",
-  "goal": "对 hashlib 摘要做常量时间比较。",
+  "title": "用 hmac.compare_digest() 做常量时间比对，杜绝时序攻击",
+  "goal": "比较两个摘要或 API Token 签名时，用 hmac.compare_digest(a, b) 替代普通 == 运算符，确保无论第几个字节不同耗时都一致。",
   "result": {
-    "summary": "相同 True，不同 False。",
+    "summary": "相同摘要返回 True、不同摘要返回 False，且比对过程保持常量时间不泄露位置信息。",
     "sample": "equal True\ndiff False\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/compare_digest_safe.py",
   "input": "脚本内构造。",
   "explain": [
-    {
-      "target": "hmac.compare_digest",
-      "text": "hashlib 本身无此 API；比较摘要用 hmac/secrets。"
-    }
+    "普通的 a == b 比较两个字节串时，一旦发现第 1 个字节不一样就会立刻停下来返回 False——攻击者只要精密测量接口响应时间的微秒差异，就能一个字节一个字节猜出你的密钥签名（这就是时序攻击）。",
+    "hmac.compare_digest(a, b) 无论前面有没有不匹配，都会老老实实把全部字节比完再返回结果，彻底堵死时间侧信道漏洞。",
+    "验证 Webhook 签名（如 Stripe/GitHub）、比对密码派生哈希或校验内部 API Key 时，永远用 compare_digest() 代替 ==。"
   ],
   "modify": [
-    {
-      "change": "比较 hex 字符串",
-      "how": "两端长度须一致。"
-    }
+    "compare_digest 同时支持比对两个 bytes，或者比对两个纯 ASCII 字符串（如两个 hexdigest），但两边类型必须一致。",
+    "在登录验证或 Webhook 鉴权中间件里把所有敏感 Token 比对统一封装进一个 safe_equals() 辅助函数。"
   ],
-  "limits": "不要用 == 比较密钥。",
+  "limits": "如果传入的两个参数长度本身就不同，compare_digest 仍会快速返回 False（只保护内容不泄密，不隐藏长度差异），好在定长哈希摘要的长度天然完全一致。",
   "refs": [
     "py-hashlib"
   ],

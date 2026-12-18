@@ -3,10 +3,10 @@
   "domain": "meta",
   "group": "key",
   "level": "basic",
-  "title": "读取 ZoneInfo.key",
-  "goal": "构造后 key 等于 IANA 名。",
+  "title": "读取 ZoneInfo.key 获取标准 IANA 时区名称",
+  "goal": "构造巴黎时区对象 ZoneInfo('Europe/Paris')，读取其 .key 属性确认与传入的 IANA 标准名完全匹配。",
   "result": {
-    "summary": "key 匹配。",
+    "summary": "成功打印并断言 z.key == 'Europe/Paris'。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/zoneinfo_key.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "key",
-      "text": "IANA 标识。"
-    }
+    "ZoneInfo 对象把构造时使用的 IANA 标识字符串保存在 .key 属性中，方便在序列化、写日志或存入数据库时保留精确的时区名（而不仅仅是临时的 +01:00/+02:00 偏移）。",
+    "存储 IANA key（如 'Europe/Paris'）比存固定小时偏移好得多，因为只有知道地区名，将来才能正确还原不同季节的夏令时规则。",
+    "断言 z.key == 'Europe/Paris' 确认标识保留无误。"
   ],
   "modify": [
-    {
-      "change": "固定偏移",
-      "how": "对比 timezone(timedelta)。"
-    }
+    "当拿到任意 aware datetime 时，先用 getattr(dt.tzinfo, 'key', None) 安全提取 IANA 名称，兼容既可能是 ZoneInfo 也可能是 timezone.utc 的情况。",
+    "把用户的偏好时区以字符串 key 存在用户表里，读取后再用 ZoneInfo(user.tz_key) 复原。"
   ],
-  "limits": "fixed offset 无 key。",
+  "limits": "固定偏移时区（如 datetime.timezone.utc 或 timezone(timedelta(hours=8))）并不是 ZoneInfo 实例，它们没有 .key 属性，直接访问 dt.tzinfo.key 会报 AttributeError。",
   "refs": [
     "zi"
   ],

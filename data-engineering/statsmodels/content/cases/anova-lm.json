@@ -3,10 +3,10 @@
   "domain": "infer",
   "group": "anova",
   "level": "standard",
-  "title": "anova_lm 比较嵌套模型",
-  "goal": "对全模型与缩减模型做 ANOVA。",
+  "title": "用 anova_lm 做方差分析，检验多加一个变量是否真有用",
+  "goal": "比较缩减模型 y ~ x1 和全模型 y ~ x1 + x2（其中 x2 实际与 y 无关），用 F 检验判断加入 x2 是否显著降低残差。",
   "result": {
-    "summary": "输出 F 检验表。",
+    "summary": "成功输出包含 F 值和 Pr(>F) 显著性列的标准 ANOVA 嵌套模型比较表。",
     "sample": "Pr(>F) column\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/anova_lm.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "anova_lm",
-      "text": "比较残差平方和。"
-    }
+    "多加一个无关变量总是会让普通 R² 略微上升；anova_lm(m1, m2) 通过 F 检验正式回答“全模型多出来的解释力到底是真的有效，还是纯粹靠多加参数撞大运”。",
+    "结果表中的 Pr(>F) 即 p 值：如果大于 0.05，说明新增的 x2 没有统计意义上的增量贡献，应保留更简洁的模型 m1。",
+    "断言 'Pr(>F)' in tab.columns 确认完整检验表已产出。"
   ],
   "modify": [
-    {
-      "change": "type",
-      "how": "typ=2。"
-    }
+    "在比较三个逐步递增的嵌套模型时直接传入 anova_lm(m1, m2, m3)，一步看清每一批新特征的边际贡献。",
+    "比较非嵌套模型（变量集合互不包含）时，不要用 anova_lm，而应改比各模型的 res.aic 或 res.bic（越小越好）。"
   ],
-  "limits": "非嵌套解释需谨慎。",
+  "limits": "anova_lm 严格要求两个模型是嵌套关系且拟合在同一份完全相同的样本行上（缺失值剔除后的样本数必须一致），否则 F 检验在统计学上无效。",
   "refs": [
     "sm-docs"
   ],

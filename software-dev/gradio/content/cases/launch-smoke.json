@@ -3,10 +3,10 @@
   "domain": "polish",
   "group": "launch",
   "level": "basic",
-  "title": "launch 冒烟后 close",
-  "goal": "prevent_thread_lock 短暂启动本地服务并关闭。",
+  "title": "非阻塞短暂启动本地 Gradio 服务（prevent_thread_lock）再优雅关闭",
+  "goal": "用 prevent_thread_lock=True 和自动空闲端口启动一个本地加法演示服务，验证拿到 local_url 后调用 demo.close() 释放端口。",
   "result": {
-    "summary": "拿到 local_url。",
+    "summary": "成功拉起本地 HTTP 服务并拿到有效 local_url，随后干净关闭进程不阻塞。",
     "sample": "url http://127.0.0.1:.../\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/launch_smoke.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "prevent_thread_lock",
-      "text": "不阻塞主线程，便于脚本收尾 close。"
-    }
+    "默认 demo.launch() 会永久阻塞当前脚本等待用户访问；加上 prevent_thread_lock=True 后，服务会在后台线程启动并立即把控制权交回主线程，非常适合自动化冒烟测试或在 Notebook 里继续跑后续代码。",
+    "server_port=None 让 Gradio 自动挑一个本机空闲端口，避免默认 7860 端口被占导致启动报错；quiet=True 保持控制台输出清爽。",
+    "短暂等待 1 秒确认 demo.local_url 已就绪，再调 demo.close() 彻底关停服务器释放端口。"
   ],
   "modify": [
-    {
-      "change": "固定端口",
-      "how": "server_port=7860。"
-    }
+    "在冒烟测试里拿到 url 后，顺手用 httpx.get(url) 发出一次真实 HTTP 请求断言 status_code == 200。",
+    "局域网内分享给同事访问时设置 server_name='0.0.0.0'；临时发公网演示链接时可设 share=True（需注意公网访问安全与加 auth=('user', 'pass') 密码）。"
   ],
-  "limits": "依赖本机端口与事件循环。",
+  "limits": "依赖本机允许绑定 127.0.0.1 本地回环端口且无防火墙拦截；在受限沙箱环境里可能无法监听端口。",
   "refs": [
     "gr-docs"
   ],

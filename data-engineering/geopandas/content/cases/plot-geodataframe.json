@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "plot",
   "level": "basic",
-  "title": "GeoDataFrame.plot 导出示意图",
-  "goal": "plot 后保存到 Axes 图。",
+  "title": "用 GeoDataFrame.plot 在无头模式下导出地图示意图",
+  "goal": "设置 Matplotlib 无界面后端 Agg，直接调用 gdf.plot() 绘制两个地理点并保存成 PNG 图片，验证出图流程。",
   "result": {
-    "summary": "生成图形对象。",
+    "summary": "成功生成 Matplotlib Axes 对象并导出 PNG 示意图后清理临时文件。",
     "sample": "Axes"
   },
   "setup": {
@@ -26,18 +26,15 @@
   "run": "python examples/plot_geodataframe.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "plot",
-      "text": "基于 matplotlib 的矢量绘图。"
-    }
+    "在导入 pyplot 前设置 matplotlib.use('Agg')：保证在没有图形桌面的 Linux 服务器或自动化脚本里也能静默出图，不会因找不到显示器而崩溃。",
+    "gdf.plot() 是 GeoPandas 封装的一行出图入口，自动按点、线、面类型绘制地理要素并返回标准 Matplotlib Axes 对象。",
+    "拿到 ax 后直接调 ax.figure.savefig(p) 即可存成 PNG/SVG/PDF，随时复用 Matplotlib 的标题、图例和边距控制。"
   ],
   "modify": [
-    {
-      "change": "着色",
-      "how": "column='id'。"
-    }
+    "传入 column='id', cmap='viridis', legend=True 按属性列自动着色并加图例，做出热力分级填色地图（Choropleth）。",
+    "想要给散点加上真实街道底图，可安装 contextily 后在 plot 后补一句 cx.add_basemap(ax, crs=gdf.crs)。"
   ],
-  "limits": "需 matplotlib。",
+  "limits": "静态出图依赖已安装 matplotlib；如果需要在浏览器里缩放、拖拽和悬停查看每个点的属性，可改用 gdf.explore() 生成交互式网页地图。",
   "refs": [
     "gpd"
   ],

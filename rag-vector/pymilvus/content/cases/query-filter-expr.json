@@ -3,10 +3,10 @@
   "domain": "crud-search",
   "group": "query",
   "level": "standard",
-  "title": "filter 表达式标量 query",
-  "goal": "query + filter",
+  "title": "不用向量相似度，直接用 filter 表达式按条件精准查标量数据（client.query）",
+  "goal": "在 Milvus 里，**`search`** 是“拿一条向量找最相近的”，而 **`query`** 是“像 SQL 的 `WHERE` 一样按精确属性条件捞数据”（比如查出所有 `color == 'red'` 或 `id in [1, 2]` 的记录）。本案例演示 `query` + `filter` 表达式的写法。",
   "result": {
-    "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+    "summary": "通过 `filter` 条件表达式精准查出满足标量条件的记录，并只返回指定输出列。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "query",
-      "text": "query + filter"
+      "target": "client.query(collection_name=NAME, filter=..., output_fields=[...])",
+      "text": "无需传入任何查询向量，直接用类似 Python/SQL 的过滤表达式（如 `color == 'red'`、`price > 50`）精准筛选记录。"
     },
     {
-      "target": "uri",
-      "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+      "target": "output_fields=['id', 'color'] 控制返回列",
+      "text": "只拉取你真正要展示的业务字段，不把庞大的 `vector` 列一起拉回来，既省流量又让结果字典干净清爽。"
+    },
+    {
+      "target": "和 search 配合的常见用法",
+      "text": "同样的 `filter` 表达式语法也可以直接传给 `client.search(..., filter=...)`，实现“先按属性过滤，再按向量相似度排序”的混合检索！"
     }
   ],
   "modify": [
     {
-      "change": "连远程 Milvus",
-      "how": "MilvusClient(uri='http://host:19530', token=...)。"
+      "change": "组合多个条件（比如红色且编号大于 1）",
+      "how": "把 `filter` 写成 `\"color == 'red' and id > 1\"`。"
+    },
+    {
+      "change": "限制最多返回 10 条结果防止一次拉太多",
+      "how": "在 `client.query(...)` 里传 `limit=10`。"
     }
   ],
-  "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+  "limits": "注意 `filter` 表达式里的字符串值必须用引号包起来（如 `\"lang == 'zh'\"`），漏写引号会报表达式语法错误；查询超大量数据时建议配 `limit` 分页。",
   "refs": [
     "pymilvus-api"
   ],

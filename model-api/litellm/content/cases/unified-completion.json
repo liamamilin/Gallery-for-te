@@ -3,10 +3,10 @@
   "domain": "completion",
   "group": "basic",
   "level": "basic",
-  "title": "litellm.completion 统一补全",
-  "goal": "一次 completion 调用拿到助手文本。",
+  "title": "用 litellm.completion 发起最简一次对话并取出助手回复",
+  "goal": "这是使用 LiteLLM 的最小起点：不管底层连的是本机 Ollama 还是云端 OpenAI/Claude/Gemini，只要按标准的 `messages=[{'role': 'user', 'content': '...'}]` 格式传给 `litellm.completion`，就能从统一的 `choices[0].message.content` 里拿到回复文本。",
   "result": {
-    "summary": "非空 reply。",
+    "summary": "打印当前生效模型名，并收到助手对 `1+1=?` 的简短中文回复。",
     "sample": "reply: 二等"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "1+1=?",
   "explain": [
     {
-      "target": "litellm.completion",
-      "text": "按 model 前缀路由到不同 provider。"
+      "target": "messages 列表采用统一 OpenAI 对话格式",
+      "text": "每条消息都是 `{'role': 'system'|'user'|'assistant', 'content': '...'}`；LiteLLM 会在底层自动把它翻译成目标厂商（如 Anthropic 或 Gemini）各自的专属格式。"
+    },
+    {
+      "target": "r.choices[0].message.content or ''",
+      "text": "所有厂商的返回值都会被 LiteLLM 归一化成标准的 OpenAI 响应对象，所以取文本的写法永远不变；加上 `or ''` 防止偶发 `None` 导致后续字符串操作报错。"
+    },
+    {
+      "target": "通过 **kw 传入环境适配参数",
+      "text": "比如连接本地思考模型（如 Qwen3 / DeepSeek-R1）时，可以在额外参数里关掉冗长的思考过程，让简单问答更快更直接。"
     }
   ],
   "modify": [
     {
-      "change": "换模型",
-      "how": "LITELLM_MODEL=openai/gpt-4o-mini + KEY"
+      "change": "加上一条系统提示词设定助手角色",
+      "how": "把 `messages` 改成 `[{'role': 'system', 'content': '你是简洁的技术助教'}, {'role': 'user', 'content': '1+1=?'}]`。"
+    },
+    {
+      "change": "限制最大回复长度并降低随机性",
+      "how": "在 `litellm.completion(...)` 中加上 `max_tokens=64, temperature=0.2`。"
     }
   ],
-  "limits": "思考模型需 extra_body.think=false（Ollama）。",
+  "limits": "带内置深度思考链的本地模型在 Ollama 下如果没传 `extra_body={'think': False}`，哪怕回答 `1+1=?` 也可能先输出一大段思考过程拖慢速度。",
   "refs": [
     "litellm-completion",
     "litellm-docs"

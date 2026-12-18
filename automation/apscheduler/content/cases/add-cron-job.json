@@ -3,10 +3,10 @@
   "domain": "trigger",
   "group": "cron",
   "level": "intermediate",
-  "title": "cron 触发器结构",
-  "goal": "添加 cron job 并打印 next_run_time。",
+  "title": "用 cron 触发器按日历规则（如每天 9 点、工作日）定时调度",
+  "goal": "向 BackgroundScheduler 注册一个 cron 触发任务，核对生成的定时计划与下次执行时间。",
   "result": {
-    "summary": "有 next_run_time。",
+    "summary": "成功注册 cron 定时任务，调度器准确计算出 next_run_time 并安全关闭。",
     "sample": "next=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/add_cron_job.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "cron",
-      "text": "类 crontab 字段。"
-    }
+    "cron 触发器支持熟悉的日历维度（year、month、day、day_of_week、hour、minute、second），比如每天早上 8:30 或每周一到周五整点触发。",
+    "比起自己写 while True + time.sleep() 算距离明早还有多少秒，cron 触发器自动处理大小月、闰年和时区切换。",
+    "添加任务后可以立刻检查 job.next_run_time，确认你的 cron 参数没有写偏（例如把 9 点写成了每小时第 9 分钟）。"
   ],
   "modify": [
-    {
-      "change": "字段",
-      "how": "hour/minute"
-    }
+    "写“每个工作日早上 9:30 执行”时，传 day_of_week='mon-fri', hour=9, minute=30，并显式指定 timezone='Asia/Shanghai'。",
+    "习惯传统 Linux 5 段 crontab 字符串（如 '30 9 * * 1-5'）时，可以直接传 CronTrigger.from_crontab('30 9 * * 1-5')。"
   ],
-  "limits": "不等待触发。",
+  "limits": "如果不显式传 timezone，cron 会使用服务器本地系统时区，部署到默认 UTC 时区的云服务器或 Docker 容器里时容易偏 8 小时。",
   "refs": [
     "aps-triggers"
   ],

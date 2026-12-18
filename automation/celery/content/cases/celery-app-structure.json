@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "app",
   "level": "basic",
-  "title": "Celery App 结构",
-  "goal": "创建 App 并查看 main/conf。",
+  "title": "创建 Celery App 实例并核对应用名、Broker 与 Backend",
+  "goal": "实例化 Celery('gallery', broker=..., backend=...)，查看 app.main 和连接配置，理解分布式队列的三大核心角色。",
   "result": {
-    "summary": "App 可用。",
+    "summary": "成功构造 Celery App 对象，准确打印出应用主名与 broker/backend 地址。",
     "sample": "main=gallery"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/celery_app_structure.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Celery()",
-      "text": "应用入口。"
-    }
+    "Celery 架构由三部分协同工作：App（发布任务的代码）、Broker（存放待办任务队列的邮局，生产常用 Redis 或 RabbitMQ）和 Worker（在后台领任务干活的进程），可选再加一个 Backend（存放任务返回值）。",
+    "示例里传入 memory:// 和 cache+memory:// 是为了让文档演示和纯结构检查不依赖外部 Redis 也能立刻跑通。",
+    "第一个参数 'gallery' 是应用命名空间，用来给未显式命名的任务自动生成完整前缀名。"
   ],
   "modify": [
-    {
-      "change": "broker",
-      "how": "改 URL 仍可不连"
-    }
+    "上线到生产环境时，把连接串换成环境变量读取的真实地址：broker=os.environ['REDIS_URL'], backend=os.environ['REDIS_URL']。",
+    "把 app = Celery(...) 单独放在项目的 celery_app.py 文件里，再通过 app.config_from_object('settings', namespace='CELERY') 集中加载配置。"
   ],
-  "limits": "未连 broker。",
+  "limits": "memory:// 仅存在于当前单进程内存里，无法跨进程被外部 celery worker 消费，绝对不能用于生产分布式部署。",
   "refs": [
     "celery-docs"
   ],

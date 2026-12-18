@@ -3,10 +3,10 @@
   "domain": "geometry",
   "group": "resize",
   "level": "basic",
-  "title": "按目标尺寸缩放图像",
-  "goal": "resize((w,h), LANCZOS)。",
+  "title": "用 resize() 按精确目标像素尺寸重采样缩放图片",
+  "goal": "调用 img.resize((target_w, target_h)) 把图片精准缩放到指定分辨率并保存验证。",
   "result": {
-    "summary": "输出尺寸正确。",
+    "summary": "输出图片 resized.png 的宽高精确等于目标尺寸。",
     "sample": "size=80x45\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/resize_image.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "resize",
-      "text": "重采样缩放。"
-    }
+    "img.resize((w, h), resample=Image.Resampling.LANCZOS) 会返回一张尺寸严格等于 (w, h) 的新图片，不改动原图。",
+    "当你需要把图像喂给要求固定输入分辨率的神经网络模型、或者按固定规格出 Banner 时，resize() 能保证像素尺寸分毫不差。",
+    "缩小照片推荐选 LANCZOS 滤镜（画质最细腻），放大像素艺术/二维码则选 NEAREST 保持边缘锐利不糊。"
   ],
   "modify": [
-    {
-      "change": "只定宽",
-      "how": "按比例算高。"
-    }
+    "如果想按目标宽度等比算高度，先算 new_h = round(img.height * target_w / img.width)，再传给 resize((target_w, new_h))。",
+    "批量处理几百张图时，对画质要求不高且追求速度可选 Image.Resampling.BILINEAR，速度比 LANCZOS 快不少。"
   ],
-  "limits": "LANCZOS 质量高但更慢。",
+  "limits": "如果目标 (w, h) 的宽高比和原图不一致，resize() 会直接把画面拉变形；需要既保比例又满框时应改用 ImageOps.fit()。",
   "refs": [
     "pil-image"
   ],

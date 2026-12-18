@@ -3,10 +3,10 @@
   "domain": "chat",
   "group": "stream",
   "level": "basic",
-  "title": "流式 Chat 拼接增量 content",
-  "goal": "stream=true 读取 NDJSON 行，拼接 message.content。",
+  "title": "本机流式对话：一边生成一边拼接文字，不等整段写完",
+  "goal": "本地电脑推理速度通常比云端慢一些，如果等全部写完再打印，终端会卡住好几秒像死机一样。本案例开启 `stream=true`，逐行读取 Ollama 推送的 NDJSON（每行一条独立 JSON）数据包，实现实时显示与完整拼接。",
   "result": {
-    "summary": "gathered 非空。",
+    "summary": "逐行接收增量片段并汇总得到非空的完整回复文本。",
     "sample": "gathered: 本地大模型可离线推理。"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "关于本地大模型的短句",
   "explain": [
     {
-      "target": "stream",
-      "text": "每行一个 JSON；done=true 结束。"
+      "target": "stream=true 与 NDJSON",
+      "text": "开启流式后，Ollama 不会返回一个大 JSON，而是每生成一个词就发一行小 JSON，逐行解析即可实时显示。"
+    },
+    {
+      "target": "message.content 增量片段",
+      "text": "每一行里只包含新吐出的几个字，边打印边收集到列表里，最后拼成完整句子。"
+    },
+    {
+      "target": "done=true 结束信号",
+      "text": "当某一行出现 `done: true` 时表示回答完毕，这一行通常还附带了生成耗时、每秒生成 token 数等性能指标。"
     }
   ],
   "modify": [
     {
-      "change": "打印 eval 统计",
-      "how": "在 done 事件读取 eval_count 等。"
+      "change": "打印本机推理速度（tokens/秒）",
+      "how": "在 `done=true` 那一行读取 `eval_count` 和 `eval_duration`（纳秒），相除即可算出本机跑模型有多快。"
+    },
+    {
+      "change": "给慢速大模型调大读取超时",
+      "how": "把 HTTP 客户端的 `timeout` 调大到 120 秒以上，避免首次把模型加载进内存时触发超时。"
     }
   ],
-  "limits": "缓冲与超时需按模型调大。",
+  "limits": "首次调用某个尚未常驻内存的大模型时，会有几秒到十几秒的模型加载预热延迟，需合理设置请求超时时间。",
   "refs": [
     "ollama-chat"
   ],

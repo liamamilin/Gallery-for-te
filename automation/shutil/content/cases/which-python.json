@@ -3,10 +3,10 @@
   "domain": "which",
   "group": "exe",
   "level": "basic",
-  "title": "which 查找 python3",
-  "goal": "定位解释器路径。",
+  "title": "用 shutil.which() 跨平台查找系统 PATH 中的外部命令绝对路径",
+  "goal": "调用 shutil.which('python3') 定位当前环境 PATH 里可执行的外部命令位置，无需依赖操作系统专属的 which 或 where 命令。",
   "result": {
-    "summary": "非空或 SKIP。",
+    "summary": "成功在系统 PATH 中定位到了可执行程序绝对路径，并对照了 sys.executable。",
     "sample": "/usr/bin/python3"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/which_python.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "which",
-      "text": "搜 PATH。"
-    }
+    "脚本需要调用 ffmpeg、git、tesseract、docker 等外部命令行工具时，提前用 shutil.which('ffmpeg') 检查它装没装、装在哪，能给出比 FileNotFoundError 友好十倍的提示。",
+    "它在 macOS/Linux 上等价于命令行 which，在 Windows 上还会自动按 PATHEXT 补全 .exe/.bat/.cmd 后缀，一套代码完全跨平台。",
+    "如果找不到该命令，shutil.which() 会干净地返回 None，不会抛异常。"
   ],
   "modify": [
-    {
-      "change": "命令",
-      "how": "which('git')"
-    }
+    "查当前正在跑脚本的 Python 解释器本身时，优先直接用 sys.executable（它 100% 指向当前虚拟环境），而 shutil.which() 用来找其他外部二进制工具。",
+    "可以传自定义 path='/opt/homebrew/bin:/usr/local/bin' 参数，只在指定目录里找命令，避免被系统旧版本抢先匹配。"
   ],
-  "limits": "Windows 看 PATHEXT。",
+  "limits": "shutil.which() 只检查环境变量 PATH 里且具备可执行权限的文件；如果用户把工具装在了未加入 PATH 的自定义目录（如 Windows 常见情况），which 会返回 None。",
   "refs": [
     "py-shutil"
   ],

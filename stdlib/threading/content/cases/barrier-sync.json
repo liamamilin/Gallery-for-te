@@ -3,10 +3,10 @@
   "domain": "sync",
   "group": "barrier",
   "level": "basic",
-  "title": "Barrier：N 个线程到齐后再继续",
-  "goal": "3 个线程 wait Barrier，全部到达后各自记录通过。",
+  "title": "用 Barrier 让 N 个线程全部到齐后再一起迈向下一阶段",
+  "goal": "创建容量为 3 的 Barrier（栅栏），让 3 个并发线程在 barrier.wait() 处互相等待，凑齐 3 个后瞬间同时放行。",
   "result": {
-    "summary": "3 个线程都通过屏障。",
+    "summary": "3 个线程在栅栏处全部会合后同步越过，最终计数准确为 3。",
     "sample": "passed=3\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/barrier_sync.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Barrier",
-      "text": "parties 个 wait 调用齐了才放行；可用于阶段同步。"
-    }
+    "Barrier(3) 就像接力赛或并发压测里的“起跑发令枪”：先跑到的线程调用 barrier.wait() 会原地停住，直到第 3 个线程也调用 wait()，三者才同时被唤醒继续跑。",
+    "这在“先并发各自加载数据，等所有分片都就绪后再统一开测”或“多阶段并行仿真”里非常实用。",
+    "栅栏被冲破后会自动重置，可以直接复用于下一阶段的同步集结。"
   ],
   "modify": [
-    {
-      "change": "超时",
-      "how": "wait(timeout=...) 超时抛 BrokenBarrierError。"
-    }
+    "给 barrier.wait(timeout=5.0) 加上超时保护，防止万一某个线程半路崩溃导致其他线程永远死等在栅栏前。",
+    "在 Barrier(3, action=on_all_ready) 里传一个 action 回调，每当 3 个线程刚好凑齐准备放行前，会由其中一个线程自动执行一次阶段汇总。"
   ],
-  "limits": "一方崩溃可能导致 Barrier 破坏。",
+  "limits": "只要有一个等待线程超时或调用了 barrier.abort()，整个栅栏会进入“损坏（broken）”状态，其余线程都会立刻收到 BrokenBarrierError，需要显式 reset() 才能再用。",
   "refs": [
     "py-th"
   ],

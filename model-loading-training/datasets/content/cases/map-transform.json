@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "map",
   "level": "basic",
-  "title": "map：逐样本或批处理加新列",
-  "goal": "给 text 加前缀列 upper。",
+  "title": "用 map 逐条加工数据并新增衍生列",
+  "goal": "遍历数据集中的每一条样本，将 text 列文本转成全大写，作为新列 upper 追加回数据集。",
   "result": {
-    "summary": "新列存在。",
+    "summary": "第一条样本成功新增 upper 列且值为 'HELLO'，原有 text 列保持不变。",
     "sample": "HELLO\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/map_transform.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Dataset.map",
-      "text": "核心变换 API；batched=True 可加速。"
-    }
+    "调用 ds.map(lambda r: {'upper': r['text'].upper()})：回调函数只需返回想新增或覆写的字段字典，datasets 会自动将其合并到原有列中，不需要手动复制未改动的列。",
+    "map 不会原地修改旧对象 ds，而是返回一个新数据集 ds2，方便按流水线一步步链式调试且保留原始数据快照。",
+    "验证 ds2[0]['upper'] == 'HELLO' 确认转换生效；在真实 NLP 任务里，最常见的用法就是在 map 里批量调用分词器生成 input_ids。"
   ],
   "modify": [
-    {
-      "change": "batched",
-      "how": "map(fn, batched=True)。"
-    }
+    "开启批处理模式 ds.map(fn, batched=True, batch_size=1000) 并配合 num_proc=4 多进程并行，能把文本清洗和分词速度提升数倍。",
+    "如果加工后不再需要原始文本列，可直接传 remove_columns=['text'] 在一次 map 里顺手删掉旧列。"
   ],
-  "limits": "错误处理与缓存目录注意磁盘。",
+  "limits": "datasets 默认会把 map 的中间结果缓存到磁盘（~/.cache/huggingface/datasets）；反复调试大数据集时要注意及时清理缓存或设置 load_from_cache_file=False，以免占满磁盘。",
   "refs": [
     "ds"
   ],

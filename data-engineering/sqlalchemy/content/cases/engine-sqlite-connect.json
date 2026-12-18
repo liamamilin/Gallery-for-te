@@ -3,10 +3,10 @@
   "domain": "engine",
   "group": "connect",
   "level": "basic",
-  "title": "创建 SQLite 引擎并执行 SELECT 1",
-  "goal": "create_engine 后 connection.execute 取标量。",
+  "title": "创建 SQLite 数据库引擎并跑通 `SELECT 1` 连通性探测",
+  "goal": "无论后面用不用 ORM，使用 SQLAlchemy 的第一步都是通过 `create_engine` 建好“数据库总开关（Engine）”。本案例连上本地内存 SQLite，执行一句 `SELECT 1` 验证通道畅通并取回标量结果。",
   "result": {
-    "summary": "返回 1。",
+    "summary": "成功建立连接并执行 `SELECT 1`，取回整数标量 `1`。",
     "sample": "1\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "create_engine",
-      "text": "连接池与方言入口。"
+      "target": "create_engine('sqlite:///:memory:')",
+      "text": "创建数据库引擎入口，内部统一管理连接池和数据库方言；换数据库时通常只需改这一行连接串。"
+    },
+    {
+      "target": "text('SELECT 1')",
+      "text": "SQLAlchemy 2.0 要求所有手写原生 SQL 字符串都必须用 `text()` 包裹，明确区分安全表达式与原生文本。"
+    },
+    {
+      "target": "conn.execute(...).scalar_one()",
+      "text": "当查询只返回一行一列（如计数、版本号、`SELECT 1`）时，用 `.scalar_one()` 直接拿到单个值，不用再去拆元组。"
     }
   ],
   "modify": [
     {
-      "change": "文件库",
-      "how": "sqlite:///demo.db。"
+      "change": "把临时内存库改成持久保存到本地文件的数据库",
+      "how": "把连接串改成 `'sqlite:///demo.db'`（相对路径 3 个斜杠，绝对路径 4 个斜杠）。"
+    },
+    {
+      "change": "打印所有底层执行的 SQL 方便新手调试",
+      "how": "初始化时加上 `create_engine(..., echo=True)`，每条实际跑的 SQL 都会打印到终端。"
     }
   ],
-  "limits": "生产勿用 :memory: 跨连接。",
+  "limits": "内存库 `sqlite:///:memory:` 的数据只活在当前连接里，程序关闭即清空，且多线程/多连接下默认不共享；真实项目请用文件库或独立数据库服务。",
   "refs": [
     "sa-docs"
   ],

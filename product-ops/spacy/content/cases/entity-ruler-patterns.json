@@ -3,10 +3,10 @@
   "domain": "rules",
   "group": "ruler",
   "level": "intermediate",
-  "title": "EntityRuler 注入自定义实体",
-  "goal": "把 Gallery 标为 PRODUCT。",
+  "title": "用 EntityRuler 注入业务专有名词并标成自定义实体",
+  "goal": "向空白管线挂载内置的 entity_ruler 组件，把 'Gallery' 注册为 PRODUCT 类型实体，运行解析后从 doc.ents 中读出结果。",
   "result": {
-    "summary": "ents 含 PRODUCT。",
+    "summary": "成功在 'Operation Gallery rocks' 中抽取出实体 ('Gallery', 'PRODUCT')。",
     "sample": "Gallery PRODUCT"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/entity_ruler_patterns.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "EntityRuler",
-      "text": "pipe 组件，模式 label+pattern。"
-    }
+    "nlp.add_pipe('entity_ruler') 把规则实体识别器接入流水线，它可以直接往标准 doc.ents 字段里写入实体，下游代码无需区分实体是规则找的还是模型找的。",
+    "ruler.add_patterns([{'label': 'PRODUCT', 'pattern': 'Gallery'}]) 用极简的字典列表声明领域词典，特别适合识别内部项目代号、新品牌名等通用模型认不出来的词。",
+    "处理文本后遍历 doc.ents 即可拿到带起止位置和标签的实体对象，并断言存在 PRODUCT 标签。"
   ],
   "modify": [
-    {
-      "change": "label",
-      "how": "改成 ORG 等"
-    }
+    "在加载了统计模型（含 ner 组件）的管线上，用 nlp.add_pipe('entity_ruler', before='ner') 让规则优先命中业务专词，再用统计模型兜底其余通用实体。",
+    "把 pattern 从纯字符串换成词元模式列表（如 [{'LOWER': 'operation'}, {'LOWER': 'gallery'}]）并加上 'id': 'PROD-001' 绑定内部标准编号。"
   ],
-  "limits": "需先 add_pipe。",
+  "limits": "必须先通过 add_pipe 把 entity_ruler 挂进管线再运行 nlp(...)；如果同时存在多个重叠规则，EntityRuler 默认按最长匹配优先处理。",
   "refs": [
     "spacy-matcher"
   ],

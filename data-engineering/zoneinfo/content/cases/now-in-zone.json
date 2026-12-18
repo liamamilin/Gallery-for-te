@@ -3,10 +3,10 @@
   "domain": "clock",
   "group": "now",
   "level": "basic",
-  "title": "取某时区当前时间",
-  "goal": "datetime.now(ZoneInfo(...)) 带 tzinfo。",
+  "title": "直接获取东京等指定时区的当前时刻（datetime.now）",
+  "goal": "把 ZoneInfo('Asia/Tokyo') 传给 datetime.now(...)，一步拿到带时区信息的当前东京时间并核对 tzinfo.key。",
   "result": {
-    "summary": "tzinfo.key 正确。",
+    "summary": "返回带完整时区的当前东京时间，且 now.tzinfo.key 准确等于 'Asia/Tokyo'。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/now_in_zone.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "datetime.now",
-      "text": "传入 tz 得到 aware 时间。"
-    }
+    "不传参数调用 datetime.now() 返回的是不带时区标签的本地“裸时间”（naive），一旦服务器部署在云端 UTC 机器上就会和本地开发表现不一致。",
+    "改用 datetime.now(ZoneInfo('Asia/Tokyo')) 可以无视服务器所在地区，稳定获取目标业务时区的当前时刻，并附带准确的 tzinfo 元信息。",
+    "断言 now.tzinfo is not None and now.tzinfo.key == 'Asia/Tokyo'。"
   ],
   "modify": [
-    {
-      "change": "UTC",
-      "how": "timezone.utc。"
-    }
+    "记录日志和数据库入库时间戳时统一用 datetime.now(timezone.utc)，只在给用户生成日报或提醒时转成用户所在时区。",
+    "把时区名做成环境变量（如 APP_TZ='Asia/Shanghai'），方便同一套服务部署给不同地区客户。"
   ],
-  "limits": "依赖系统时钟。",
+  "limits": "准确性依赖宿主机的系统时钟（NTP 同步状态）；如果容器或本机系统时钟本身漂移，所有时区算出来的时间都会同步偏移。",
   "refs": [
     "zi"
   ],

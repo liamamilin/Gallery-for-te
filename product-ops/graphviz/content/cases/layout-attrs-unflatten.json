@@ -3,10 +3,10 @@
   "domain": "layout",
   "group": "unflatten",
   "level": "intermediate",
-  "title": "用布局属性近似 unflatten",
-  "goal": "LR + newrank + constraint=false 展开长链。",
+  "title": "用布局属性组合展开长链并画不拉歪排版的虚线跨边",
+  "goal": "通过 rankdir=LR、newrank=true、splines=ortho（正交直角折线）和跨边 constraint=false，把 8 个串联节点排整齐并加上跨越 4 步的虚线快捷边。",
   "result": {
-    "summary": "DOT 含 newrank 与跨边 constraint=false。",
+    "summary": "生成的 DOT 源码包含 newrank、ortho 直角折线和 constraint=false 跨边属性。",
     "sample": "rankdir=LR newrank=true"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/layout_attrs_unflatten.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "newrank / constraint",
-      "text": "不调用 unflatten 命令行，用属性控制细长图展开。"
-    }
+    "g.graph_attr.update(rankdir='LR', newrank='true', splines='ortho') 一次配置三大排版利器：横向展开、启用更灵活的新层级算法、把弯曲箭头变成工整的 90 度直角折线。",
+    "主链 n0→n1→…→n7 设 constraint='true' 锁定从左到右的主干顺序；而从 n0 直接跳到 n4 的虚线边特意设 constraint='false'，告诉引擎“画条虚线过去，但别为了迁就这条跨边把主干节点拉歪”。",
+    "这在画状态机回退边、缓存直达旁路或近似展开长流水线时非常实用。"
   ],
   "modify": [
-    {
-      "change": "链长",
-      "how": "调整 range(8)"
-    }
+    "把 splines='ortho' 改成 'polyline' 或 'curved'，对比直角折线与平滑曲线在不同密度流程图上的可读性。",
+    "如果图里真的有极深单链且系统装了 Graphviz 命令行工具，也可以用 g.unflatten(stagger=3) 调用官方 unflatten 预处理程序。"
   ],
-  "limits": "属性近似，非 graphviz unflatten 工具本身。",
+  "limits": "本例是通过图属性近似优化长链排版，并非调用系统自带的 unflatten 独立命令行工具；另外 splines='ortho' 在某些旧版 Graphviz 上与带文字标签的边混用时可能会有轻微错位提示。",
   "refs": [
     "gv-attrs"
   ],

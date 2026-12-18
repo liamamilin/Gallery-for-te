@@ -1,77 +1,77 @@
 {
   "generated": true,
   "title": "hypothesis Gallery",
-  "description": "hypothesis：基于策略的属性测试，@given / assume / settings / composite。",
+  "description": "Hypothesis：基于属性的生成式测试。",
   "taxonomy": [
     {
       "id": "given",
-      "name": "给定策略测试",
-      "description": "@given 配合 integers/text/lists。",
+      "name": "用 @given 自动生成海量随机测试数据",
+      "description": "不再手写死三五个样例，用 integers、text、lists 等策略让 Hypothesis 自动生成边界值、空集合与超大数测试代码不变量。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "scalars",
-          "标量"
+          "数值属性测试"
         ],
         [
           "collections",
-          "集合"
+          "列表与文本策略"
         ]
       ]
     },
     {
       "id": "control",
-      "name": "执行控制",
-      "description": "assume、note、settings、@example。",
+      "name": "过滤前置条件、附带调试信息与回归样例",
+      "description": "用 assume 跳过不合法输入、用 note 在失败时打印现场、用 settings 控制运行次数，并用 @example 锁死必测边界值。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "filter",
-          "前置条件"
+          "前置条件过滤"
         ],
         [
           "debug",
-          "调试"
+          "失败时附调试信息"
         ],
         [
           "config",
-          "配置"
+          "次数控制与固定样例"
         ]
       ]
     },
     {
       "id": "compose",
-      "name": "组合策略",
-      "description": "@composite 与 find API。",
+      "name": "拼装复合数据策略与反向搜索示例",
+      "description": "用 @composite 自由构造互相制约的复合数据（如有序区间），以及用 find 搜索满足条件的最小样例。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "build",
-          "构造"
+          "自定义复合策略"
         ],
         [
           "search",
-          "搜索"
+          "搜索满足条件的例子"
         ]
       ]
     },
     {
       "id": "runner",
-      "name": "运行集成",
-      "description": "unittest 风格 runner 与轻量 stateful。",
+      "name": "脱离 pytest 独立运行与有状态机测试",
+      "description": "展示不依赖 pytest 直接调用 @given 函数，以及用 RuleBasedStateMachine 自动随机编排操作序列测试对象状态不变量。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "unit",
-          "单元"
+          "轻量独立运行器"
         ],
         [
           "state",
-          "状态机"
+          "状态机规则测试"
         ]
       ]
     }
@@ -100,10 +100,10 @@
       "domain": "control",
       "group": "filter",
       "level": "basic",
-      "title": "assume：跳过不满足前置条件的例子",
-      "goal": "只在 b != 0 时检查整除关系。",
+      "title": "用 assume(b != 0) 过滤掉不满足前置条件的随机输入",
+      "goal": "在测试带余除法恒等式 (a // b) * b + (a % b) == a 时，用 assume(b != 0) 跳过除数为 0 的无效样例。",
       "result": {
-        "summary": "assume 过滤后属性通过。",
+        "summary": "成功跳过 b==0 用例，所有非零除数均满足带余除法恒等式。",
         "sample": "assume ok\nPASS"
       },
       "setup": {
@@ -120,18 +120,15 @@
       "run": "python examples/assume_precondition.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "assume",
-          "text": "条件为假时丢弃当前例子并重试。"
-        }
+        "当生成的随机输入里偶尔混进业务前置条件不允许的值（如除数 b == 0），调用 assume(b != 0) 会告诉 Hypothesis 直接丢弃这组数据并重新抽样，不算测试失败。",
+        "断言 (a // b) * b + (a % b) == a 在 Python 中哪怕面对负数也恒成立（向下取整语义），验证了整除与取模的一致性。",
+        "相比写 if b == 0: return，assume 能让 Hypothesis 统计过滤比例，并在过滤太频繁时主动提醒你优化策略。"
       ],
       "modify": [
-        {
-          "change": "更严过滤",
-          "how": "assume(a > b > 0)。"
-        }
+        "更高效的替代写法是直接在策略层排除 0：integers().filter(lambda b: b != 0)，或用 one_of(integers(max_value=-1), integers(min_value=1))，彻底免去无效抽样。",
+        "在测试排序后列表时用 assume(len(xs) >= 2) 快速跳过长度不足的边界。"
       ],
-      "limits": "assume 过严会导致 Unsatisfiable；应改策略而非海量过滤。",
+      "limits": "如果 assume 条件过于苛刻导致绝大部分随机样本都被过滤掉，Hypothesis 会触发 Unsatisfiable 健康检查报错；此时必须改用精确构造策略而不是靠 assume 硬筛。",
       "refs": [
         "hyp-docs"
       ],
@@ -154,10 +151,10 @@
       "domain": "compose",
       "group": "build",
       "level": "intermediate",
-      "title": "@composite：构造有序区间",
-      "goal": "用 composite 生成 low<=high 的配对并断言。",
+      "title": "用 @composite 构造互相制约的复合数据（保证 low <= high）",
+      "goal": "编写自定义策略 ordered_pair，先抽取两个整数再排好大小顺序返回 (low, high)，让所有随机生成的区间天然合法。",
       "result": {
-        "summary": "复合策略生成合法区间。",
+        "summary": "40 组复合策略生成的区间全部满足 low <= high，零无效丢弃。",
         "sample": "composite ok\nPASS"
       },
       "setup": {
@@ -174,18 +171,15 @@
       "run": "python examples/composite_strategy.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "@composite",
-          "text": "在策略内 draw 子值并组装结构。"
-        }
+        "如果直接抽两个独立整数再靠 assume(a <= b) 过滤，一半样本会被白白丢弃；更优雅的做法是用 @composite 定义自定义策略函数。",
+        "在 @composite 函数里通过 draw(...) 按需从其他基础策略抽值，并立刻用普通 Python 代码把它们拼成满足业务约束的结构（如排好序的区间 (low, high)、开始日期早于结束日期的订单）。",
+        "调用时像内置策略一样写 @given(ordered_pair())，既零浪费又支持自动缩减（Shrinking）。"
       ],
       "modify": [
-        {
-          "change": "对象",
-          "how": "返回 dataclass 实例而非 tuple。"
-        }
+        "把第一个 draw 的结果作为第二个 draw 的边界参数：low = draw(integers(-50, 50)); high = draw(integers(min_value=low, max_value=50))。",
+        "用 @composite 生成完整的业务领域对象（如 dataclass/Pydantic 订单），让所有测试共享同一套逼真的造数工厂。"
       ],
-      "limits": "composite 内避免副作用；保持可重复。",
+      "limits": "@composite 策略函数内部必须是纯函数逻辑，切勿读写全局可变状态、依赖当前系统时间或发网络请求，否则会破坏 Hypothesis 的缩减和复现机制。",
       "refs": [
         "hyp-strategies"
       ],
@@ -209,10 +203,10 @@
       "domain": "control",
       "group": "config",
       "level": "basic",
-      "title": "@example：固定回归用例",
-      "goal": "在随机测试外强制跑一组已知输入。",
+      "title": "用 @example 把已知边界值和历史 Bug 锁死成必测回归样例",
+      "goal": "在 @given(integers()) 之外叠加 @example(0) 和 @example(-1)，确保每次测试必定先跑这两个关键边界值再跑随机抽样。",
       "result": {
-        "summary": "@example 与 @given 一并通过。",
+        "summary": "固定的 0、-1 回归用例与 20 组随机整数一并通过断言。",
         "sample": "example ok\nPASS"
       },
       "setup": {
@@ -229,18 +223,15 @@
       "run": "python examples/example_decorator.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "@example",
-          "text": "显式加入回归输入，不依赖随机。"
-        }
+        "属性测试虽然擅长随机探索，但一旦线上修过某个特定输入引发的 Bug，你绝不希望下次运行全靠运气决定测不测它。",
+        "在测试函数上叠挂 @example(0) 和 @example(-1)，Hypothesis 每次运行都会优先、100% 确定性地执行这些固定用例，然后再继续随机生成新数据。",
+        "这样就把“经典手工回归测试”和“随机属性探索测试”优雅地合二为一。"
       ],
       "modify": [
-        {
-          "change": "多例",
-          "how": "叠多个 @example。"
-        }
+        "把历史线上工单里复现过崩溃的真实输入字符串直接贴成 @example(...)，防止未来重构时回归。",
+        "给 @example 加上 .xfail()（新版支持）标记已知尚未修复的边界缺陷。"
       ],
-      "limits": "@example 参数必须匹配函数签名。",
+      "limits": "@example 传入的参数个数与类型必须严格匹配被装饰测试函数的参数签名，否则在收集或执行测试时会立即报错。",
       "refs": [
         "hyp-docs"
       ],
@@ -263,10 +254,10 @@
       "domain": "compose",
       "group": "search",
       "level": "intermediate",
-      "title": "find：搜索满足条件的例子",
-      "goal": "用 hypothesis.find 找到偶数，不依赖 pytest。",
+      "title": "用 hypothesis.find 主动搜索满足条件的最小示例",
+      "goal": "不依赖 pytest，直接调用 hypothesis.find 在 [0, 1000] 整数策略中搜索满足“是偶数”的最简值并验证。",
       "result": {
-        "summary": "find 返回满足谓词的值。",
+        "summary": "成功找到并缩小出满足偶数条件的最小整数（通常为 0）。",
         "sample": "found even\nPASS"
       },
       "setup": {
@@ -283,18 +274,15 @@
       "run": "python examples/find_satisfying.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "find",
-          "text": "在策略空间搜索满足条件的最小/简化例子。"
-        }
+        "hypothesis.find(strategy, condition) 会先寻找任意一个让 condition(x) 返回 True 的值，然后自动不断缩小它，最终返回满足条件的最简样本（如 0）。",
+        "它既是调试自定义复杂策略的利器（看看你的策略到底能不能造出某类极端样本），也能用于求解简单约束满足问题。",
+        "断言返回整数 n % 2 == 0 确认搜索结果满足谓词。"
       ],
       "modify": [
-        {
-          "change": "更难条件",
-          "how": "lambda n: n % 97 == 0。"
-        }
+        "把条件改成 lambda x: x > 100 and x % 7 == 0，观察 Hypothesis 如何精准找到并缩小出最小合法解 105。",
+        "配合自定义 @composite 策略调用 find(..., is_edge_case)，验证你的数据生成器确实有能力覆盖目标角落场景。"
       ],
-      "limits": "条件过稀可能 NoSuchExample；应收紧策略范围。",
+      "limits": "如果满足条件的样本在搜索空间里极其稀疏（比如在 0..10^9 里找唯一一个特定数字），find 会在尝试上限后抛出 NoSuchExample，应先收紧策略范围。",
       "refs": [
         "hyp-docs"
       ],
@@ -317,10 +305,10 @@
       "domain": "given",
       "group": "scalars",
       "level": "basic",
-      "title": "@given(integers)：加法交换律",
-      "goal": "对随机整数断言 a+b == b+a。",
+      "title": "用 @given(integers()) 自动测试整数加法交换律",
+      "goal": "用属性测试（Property-Based Testing）替代手写样例，让 Hypothesis 自动生成 50 组含 0、负数和极大数的整数对验证 a + b == b + a。",
       "result": {
-        "summary": "属性测试通过。",
+        "summary": "50 组自动生成的随机与边界整数对全部通过交换律断言。",
         "sample": "examples_run ok\nPASS"
       },
       "setup": {
@@ -337,18 +325,15 @@
       "run": "python examples/given_integers.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "@given",
-          "text": "为测试函数注入策略生成的参数。"
-        }
+        "传统单元测试只能测你手动想到的几个值（如 1+2）；@given(integers(), integers()) 会自动生成 0、-1、超大整数等各种刁钻组合，专门帮你找漏网的边界 Bug。",
+        "@settings(max_examples=50, deadline=None) 把生成轮数设为 50 并关闭单次超时限制，确保演示脚本秒级跑完。",
+        "如果将来某条属性真的失败了，Hypothesis 会自动把触发失败的复杂输入“缩小（Shrink）”成最简反例（比如把 9834712 缩成 0 或 -1），排错极轻松。"
       ],
       "modify": [
-        {
-          "change": "范围",
-          "how": "integers(min_value=0, max_value=100)。"
-        }
+        "限制整数范围 integers(min_value=0, max_value=1000)，精准贴合业务字段（如年龄、端口号、百分数）的合法区间。",
+        "用来测试成对互逆函数（Round-trip 属性），例如 assert decode(encode(x)) == x，最容易抓出序列化边界 Bug。"
       ],
-      "limits": "失败时 Hypothesis 会缩小用例；需根据报错修正属性或实现。",
+      "limits": "属性测试发现反例后会通过缩减找到最小失败输入，但若属性本身写得不够强（比如只断言结果非空），同样漏掉深层逻辑错误。",
       "refs": [
         "hyp-docs",
         "hyp-strategies"
@@ -374,10 +359,10 @@
       "domain": "given",
       "group": "collections",
       "level": "basic",
-      "title": "@given(text/lists)：列表拼接长度",
-      "goal": "断言 list 拼接后长度等于长度之和；text 非 None。",
+      "title": "用 lists 和 text 策略自动测试集合与字符串属性",
+      "goal": "自动生成随机整数列表和长度不超过 32 的 Unicode 字符串，验证列表拼接长度守恒与字符串非空对象性质。",
       "result": {
-        "summary": "集合策略属性成立。",
+        "summary": "列表拼接长度属性与字符串策略全部通过，覆盖空列表、多语言和特殊符号。",
         "sample": "lists+text ok\nPASS"
       },
       "setup": {
@@ -394,18 +379,15 @@
       "run": "python examples/given_text_lists.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "lists/text",
-          "text": "分别生成列表与 Unicode 字符串。"
-        }
+        "lists(integers()) 会自动构造空列表 []、单元素列表、含重复值和负数的长列表；断言 len(xs + ys) == len(xs) + len(ys) 验证拼接长度守恒。",
+        "text(max_size=32) 会自动测试空串、中文、Emoji、控制字符和换行符，专门暴露手写正则或编码转换里的隐藏漏洞。",
+        "通过 max_size=32 给字符串长度加上合理上限，避免无界随机生成过长文本拖慢测试。"
       ],
       "modify": [
-        {
-          "change": "元素策略",
-          "how": "lists(integers(), max_size=5)。"
-        }
+        "给 text 指定 alphabet=characters(whitelist_categories=('Lu', 'Ll', 'Nd')) 或 from_regex(r'[a-z0-9_-]{1,16}')，只生成符合用户名/邮箱格式的文本。",
+        "给 lists 加上 min_size=1, unique=True，强制生成非空且元素互不重复的列表。"
       ],
-      "limits": "无界 text 可能很慢；用 alphabet / max_size 约束。",
+      "limits": "不加任何约束的无界 text() 或嵌套 lists() 可能生成极大对象导致测试变慢或触及健康检查警告，建议按业务边界合理设置 max_size 和 alphabet。",
       "refs": [
         "hyp-strategies"
       ],
@@ -430,10 +412,10 @@
       "domain": "control",
       "group": "debug",
       "level": "basic",
-      "title": "note：失败时附加调试信息",
-      "goal": "在测试中 note 关键值；正常路径打印 PASS。",
+      "title": "用 note 在测试失败时自动打印关键中间变量",
+      "goal": "在属性测试函数内部调用 hypothesis.note(f'n={n}') 记录现场值，验证成功路径保持终端清爽、仅失败时附带诊断信息。",
       "result": {
-        "summary": "note 可调用且测试通过。",
+        "summary": "note 正常执行且测试通过，成功路径不刷屏。",
         "sample": "note ok\nPASS"
       },
       "setup": {
@@ -450,18 +432,15 @@
       "run": "python examples/note_debug.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "note",
-          "text": "把额外信息写入失败报告。"
-        }
+        "如果在 @given 测试里直接写 print(...)，跑 100 组样例就会在终端刷出 100 行垃圾日志，根本找不到哪一行是最终失败的最小反例。",
+        "改用 hypothesis.note(...) 后，所有通过的样例保持完全静默；只有当测试失败并缩小出最小反例后，Hypothesis 才会只把那个最小反例对应的 note 打印在报错报告里。",
+        "这让你在排查复杂中间状态时一眼锁定出错现场。"
       ],
       "modify": [
-        {
-          "change": "结构化",
-          "how": "note(repr(payload))。"
-        }
+        "把函数中间计算出的临时变量（如归一化后的结果、解析出的 AST）通过 note() 记录下来，失败时直接对照输入与中间值定位 Bug。",
+        "配合 hypothesis.event('negative' if n < 0 else 'non-negative') 统计生成数据的分支分布覆盖率。"
       ],
-      "limits": "成功路径通常看不到 note；主要用于失败诊断。",
+      "limits": "测试通过时默认看不到 note 输出；若想强行查看全部生成过程，需在 settings 中把 verbosity 调高至 Verbosity.verbose。",
       "refs": [
         "hyp-docs"
       ],
@@ -484,10 +463,10 @@
       "domain": "control",
       "group": "config",
       "level": "basic",
-      "title": "settings(max_examples)：限制用例数量",
-      "goal": "用 settings 把示例数降到 20，仍断言恒真属性。",
+      "title": "用 @settings(max_examples=20) 控制属性测试的抽样轮数",
+      "goal": "通过 @settings 装饰器把默认 100 轮随机测试调整为 20 轮并关闭超时截止，平衡测试速度与覆盖度。",
       "result": {
-        "summary": "受限示例数下测试通过。",
+        "summary": "在 20 组随机整数上快速完成恒等属性验证。",
         "sample": "max_examples=20 ok\nPASS"
       },
       "setup": {
@@ -504,18 +483,15 @@
       "run": "python examples/settings_max_examples.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "settings",
-          "text": "控制示例数、截止时间等。"
-        }
+        "Hypothesis 默认每个测试跑 100 组随机样例且单次执行超过 200ms 会报 DeadlineExceeded；在涉及数据库/文件 IO 或本地快速开发时，可以用 @settings(max_examples=20, deadline=None) 灵活调整。",
+        "settings 既可以像这里一样作为装饰器挂在单个测试函数上，也可以通过 settings.register_profile('ci', max_examples=500) 按环境（本地 vs 夜间 CI）全局切换。",
+        "验证恒等属性 n == n 在受限轮数下迅速跑通。"
       ],
       "modify": [
-        {
-          "change": "deadline",
-          "how": "settings(deadline=None) 关闭单例超时。"
-        }
+        "在 conftest.py 中注册 dev（max_examples=20）和 ci（max_examples=500）两套 profile，平时开发秒跑、上线前深度压测。",
+        "固定随机种子 @settings(derandomize=True) 让每次 CI 运行生成完全相同的确定性测试序列。"
       ],
-      "limits": "示例过少会降低发现 bug 的概率。",
+      "limits": "把 max_examples 设得过小会明显降低抓出罕见组合 Bug 的概率，不建议在核心金融或解析逻辑的 CI 门禁中把轮数压得太低。",
       "refs": [
         "hyp-settings"
       ],
@@ -539,10 +515,10 @@
       "domain": "runner",
       "group": "state",
       "level": "intermediate",
-      "title": "stateful（轻量）：计数器 RuleBasedStateMachine",
-      "goal": "用 RuleBasedStateMachine 测 Counter 不变量。",
+      "title": "用 RuleBasedStateMachine 自动编排操作序列测状态机不变量",
+      "goal": "针对有状态的 Counter 计数器类定义初始化、加减规则（@rule）和全局不变量（@invariant），让 Hypothesis 自动随机组合多步操作找状态 Bug。",
       "result": {
-        "summary": "状态机规则测试通过。",
+        "summary": "状态机规则测试自动生成多步随机操作序列并全部通过不变量校验。",
         "sample": "stateful ok\nPASS"
       },
       "setup": {
@@ -559,22 +535,15 @@
       "run": "python examples/stateful_counter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "RuleBasedStateMachine",
-          "text": "声明式规则驱动状态迁移。"
-        },
-        {
-          "target": "run_state_machine_as_test",
-          "text": "把状态机当作一次属性测试运行。"
-        }
+        "很多隐蔽 Bug 不会在单次函数调用里出现，而是要“先登录→加购物车→改数量→取消→再结算”连续几步才触发；RuleBasedStateMachine 专门自动化测试这类有状态系统。",
+        "@initialize() 定义初始状态，@rule(n=integers(-5, 5)) 定义允许执行的动作，@invariant() 定义每执行完一步都必须永远成立的底线约束。",
+        "run_state_machine_as_test(CounterMachine) 会自动随机拼接各种长短操作链；一旦发现崩坏，还会自动剪掉无关步骤，给出最短复现步骤清单。"
       ],
       "modify": [
-        {
-          "change": "新规则",
-          "how": "增加 reset rule。"
-        }
+        "在状态机里维护一个极简的“参考模型”（如用普通 Python 整数 self.model_val 模拟复杂缓存/数据库），每步操作同时作用于真实系统和参考模型，在 @invariant 里断言两者永远相等（差分测试）。",
+        "用 @precondition(lambda self: self.c.value > 0) 限制某些规则（如删除/出队）只在满足前置状态时才触发。"
       ],
-      "limits": "状态机搜索空间大；先写少而强的不变量。",
+      "limits": "状态机组合搜索空间呈指数级增长，建议先从少量清晰规则和强不变量起步，并合理控制 settings(stateful_step_count=...) 避免运行过慢。",
       "refs": [
         "hyp-docs"
       ],
@@ -598,10 +567,10 @@
       "domain": "runner",
       "group": "unit",
       "level": "basic",
-      "title": "unittest 风格：手写 runner 调用 @given",
-      "goal": "在普通函数上挂 @given，由自定义 runner 执行并汇总。",
+      "title": "不装 pytest，用普通 Python 函数直接运行 @given 属性测试",
+      "goal": "在独立函数 test_mul_commutative 上挂 @given，由轻量自定义 run_tests() 直接调用执行并统计通过数。",
       "result": {
-        "summary": "不用 pytest 也能跑 Hypothesis。",
+        "summary": "runner 成功执行 1/1 个属性测试并全部通过，零测试框架耦合。",
         "sample": "runner 1/1\nPASS"
       },
       "setup": {
@@ -618,18 +587,15 @@
       "run": "python examples/unittest_style_runner.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "given(...)(fn)",
-          "text": "装饰后的函数可直接调用以触发搜索。"
-        }
+        "被 @given 装饰后的函数会自动变成一个无参可调用对象：你不需要 pytest，直接调用 test_mul_commutative() 就会自动完成多轮生成、断言和失败缩减。",
+        "脚本用最简的 run_tests() 循环调用并汇总结果，同样也完全兼容标准库 unittest.TestCase 方法。",
+        "这让 Hypothesis 可以轻松嵌入任何受限环境、独立验收脚本或数据质量检查工具里。"
       ],
       "modify": [
-        {
-          "change": "多测试",
-          "how": "runner 收集多个 @given 函数。"
-        }
+        "直接把 @given 挂到继承 unittest.TestCase 的测试方法上，即可无缝融入传统 unittest 项目。",
+        "正式中大型项目仍建议配合 pytest 运行，享受 --hypothesis-show-statistics 统计报告和本地失败反例数据库（.hypothesis/）自动重放。"
       ],
-      "limits": "与 pytest 插件的 fixture/标记集成不同；本案例刻意保持轻量。",
+      "limits": "手写轻量 runner 不具备 pytest 的 fixture 注入、并行执行和失败反例持久化重放命令行选项，适合极简脚本而非大型测试套件。",
       "refs": [
         "hyp-docs"
       ],

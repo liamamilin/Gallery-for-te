@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "runtime",
   "level": "standard",
-  "title": "读重试统计、用 retry_with 临时改策略",
-  "goal": "通过 func.retry.statistics 读取尝试次数等统计；用 func.retry_with(...) 得到改了策略的新包装函数而不影响原函数。",
+  "title": "读取刚刚重试了几次（statistics），以及用 retry_with 临时改策略",
+  "goal": "跑完一个带 `@retry` 的函数后，怎么知道它是一次过还是暗地里重试了 3 次才成功？调 `func.retry.statistics` 就能查到详细账本；另外如果想在测试环境或某个特殊场景下临时把重试次数从 3 次改成 4 次，`func.retry_with(...)` 可以派生一个新包装函数，绝不污染原函数。",
   "result": {
-    "summary": "失败函数统计 attempt_number=3，成功路径为 2；retry_with(stop=stop_after_attempt(4)) 得到的新函数尝试 4 次，原函数仍为 3 次。",
+    "summary": "失败函数查得 `attempt_number=3`，成功路径查得 `attempt_number=2`；通过 `retry_with(stop=stop_after_attempt(4))` 派生的新函数尝试 4 次，原函数仍保持 3 次不变。",
     "sample": "== statistics（最近一次调用） ==\nattempt_number: 3\nkeys: ['attempt_number', 'delay_since_first_attempt', 'idle_for', 'start_time']\n== 成功路径的 statistics ==\nattempt_number: 2\n== retry_with：得到一个改了 stop 的新包装函数 ==\n新包装函数 attempt_number: 4\n== 原函数策略不变 ==\n原函数仍为 3 次\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无。",
   "explain": [
     {
-      "target": "func.retry.statistics",
-      "text": "官方文档的统计入口；9.2.1 中包含 attempt_number、delay_since_first_attempt、idle_for、start_time。"
+      "target": "func.retry.statistics 查看最近一次调用的统计字典",
+      "text": "字典里包含 `attempt_number`（实际执行次数）、`idle_for`（累计等待秒数）、`delay_since_first_attempt`（总耗时）和 `start_time`，非常适合埋点监控和写单元测试断言。"
     },
     {
-      "target": "func.retry_with(stop=...)",
-      "text": "返回覆盖了指定参数的新包装函数，原函数不变。"
+      "target": "func.retry_with(...) 临时覆盖部分策略",
+      "text": "返回一个套了新策略的新可调用对象，只覆写你传入的参数（比如 `stop=` 或 `wait=wait_none()`），其余配置（如异常白名单、日志钩子）自动沿用原函数。"
+    },
+    {
+      "target": "单元测试提速利器",
+      "text": "生产函数配了 `wait=wait_exponential(min=2, max=30)`，写单测时直接 `fast_fn = prod_fn.retry_with(wait=wait_none())`，无需改生产代码就能瞬间跑完测试。"
     }
   ],
   "modify": [
     {
-      "change": "把统计上报到监控",
-      "how": "在调用后读取 statistics['attempt_number'] 发送到指标系统。"
+      "change": "在接口响应头或日志里记录本次请求是否发生过重试",
+      "how": "调用结束后检查 `attempts = fetch.retry.statistics.get('attempt_number', 1)`，若 `attempts > 1` 就打一条告警或上报重试指标。"
+    },
+    {
+      "change": "对高优先级 VIP 请求临时提高重试上限",
+      "how": "直接调用 `fetch.retry_with(stop=stop_after_attempt(6))(req)`，无需复制粘贴一份重复函数。"
     }
   ],
-  "limits": "statistics 是线程局部（thread-local）语义的最近一次调用统计，并发场景下请在同一线程读取。该示例在 tenacity 8.5.0 下 KeyError，版本差异见 VERIFY。",
+  "limits": "`statistics` 是线程局部（thread-local）语义，只记录**当前线程最近一次**调用的数据，并发场景下务必在同一线程内立刻读取；此外该统计键在 Tenacity 8.5.0 等老版本下可能存在字段差异或 `KeyError`，建议在 9.x 环境使用。",
   "refs": [
     "tenacity-docs",
     "tenacity-github"

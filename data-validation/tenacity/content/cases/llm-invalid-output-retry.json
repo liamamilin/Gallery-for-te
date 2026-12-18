@@ -3,10 +3,10 @@
   "domain": "scenarios",
   "group": "llm",
   "level": "advanced",
-  "title": "LLM 输出格式不合格时重试，并把错误反馈给下一次提示",
-  "goal": "FakeLLM 先返回非法 JSON、再返回缺字段 JSON、最后合法；用 Retrying 代码块重试，并把上次错误拼进下一轮 prompt。",
+  "title": "大模型输出格式不合格时自动重试，并把上次报错拼进下一轮提示词",
+  "goal": "让大模型输出 JSON 时，第 1 次可能多写了废话导致解析失败，第 2 次可能漏了必填字段。用 `Retrying` 代码块重试，同时在每次循环里把上一轮的报错原因拼进新的 Prompt，让大模型像改错题一样在下一轮一次写对。",
   "result": {
-    "summary": "前两次分别因『不是合法 JSON』『缺少字段 age』抛 OutputInvalid 并重试，第 3 次得到 {'name':'张三','age':30}；第 3 次提示末行含上次错误。",
+    "summary": "前 2 次分别因「不是合法 JSON」「缺少字段 age」抛出 `OutputInvalid` 并重试，第 3 次输出合法 `{'name': '张三', 'age': 30}`；验证第 3 轮提示词末尾准确附带了上次错误反馈。",
     "sample": "第 1 次失败: 不是合法 JSON: Expecting value\n  第 2 次失败: 缺少字段: ['age']\n最终结果: {'name': '张三', 'age': 30}\n调用次数: 3\n第 3 次提示末行: 上次错误：缺少字段: ['age']\nPASS"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "无；FakeLLM 按固定脚本输出。",
   "explain": [
     {
-      "target": "class OutputInvalid(Exception)",
-      "text": "用专门的异常类型表示『输出不合格』，与网络异常区分，只对它重试。"
+      "target": "为什么必须用 Retrying 代码块而不是普通 @retry？",
+      "text": "普通 `@retry` 每次重跑传给函数的参数一模一样；用 `for attempt in Retrying(...):` 可以在循环外维护一个 `last_error` 变量，让每一轮发出去的 Prompt 都带上最新报错反馈。"
     },
     {
-      "target": "for attempt in Retrying(...) / with attempt",
-      "text": "代码块写法让 feedback 等外层变量可跨尝试共享。"
+      "target": "自定义 OutputInvalid 异常专门驱动“格式纠错重试”",
+      "text": "把“JSON 解析失败”和“缺必填字段”统一转抛为 `OutputInvalid('具体缺什么')`，既精准触发重试，又能把清晰的中文纠错指令喂给下一轮。"
     },
     {
-      "target": "feedback 拼入 prompt",
-      "text": "把错误信息带给模型是常见的修复式重试；这是应用层逻辑，不是 tenacity 功能。"
+      "target": "这就是 Instructor 等结构化抽取库的底层核心原理",
+      "text": "理解了这个不到 20 行的循环，你就彻底看懂了所有“大模型自纠错 Agent”背后的核心机制。"
     }
   ],
   "modify": [
     {
-      "change": "改用 pydantic 校验",
-      "how": "在 parse_person 里 Person.model_validate_json(text)，把 ValidationError 转成 OutputInvalid。"
+      "change": "直接用 Pydantic 做结构校验，省去手写字段检查",
+      "how": "把手动 `if 'age' not in data` 换成 `User.model_validate_json(raw)`，捕获 `ValidationError` 后把 `str(e)` 塞进 `last_error`。"
     },
     {
-      "change": "降低温度",
-      "how": "每次重试在代码块内调低 temperature，提高稳定性。"
+      "change": "把纠错反馈按多轮对话（assistant + user）形式追加，效果通常更好",
+      "how": "相比直接改单条 Prompt 字符串，把模型刚才的错答记为 `assistant` 消息、把报错记为下一条 `user` 消息，很多大模型改错成功率更高。"
     }
   ],
-  "limits": "LLM 为本地模拟；真实模型是否会因反馈而修复取决于模型。",
+  "limits": "本案例使用本地 `FakeLLM` 演示闭环机制；在真实场景中，模型能否根据错误反馈成功修复取决于模型本身的能力和你的报错清晰度，且重试次数务必设好上限（通常 2～3 次）以控成本。",
   "refs": [
     "tenacity-docs",
     "tenacity-api"

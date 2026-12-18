@@ -3,10 +3,10 @@
   "domain": "robust",
   "group": "extra",
   "level": "advanced",
-  "title": "DictReader restkey 收集多余列",
-  "goal": "多余字段进入 restkey 列表。",
+  "title": "用 DictReader 的 restkey 把表头之外的多余列收进兜底列表",
+  "goal": "面对表头只有 a、b 两列但数据行却有 3 个值的 CSV，通过 restkey='_extra' 把多出的 'x' 安全归拢到指定键下。",
   "result": {
-    "summary": "extras=['x']。",
+    "summary": "读出 row['a'] == '1' 且多出的列被完整收入 row['_extra'] == ['x']。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/restkey_extras.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "restkey",
-      "text": "额外列放入指定键。"
-    }
+    "默认情况下，当某行数据比表头多出几列时，DictReader 会把多余的值全塞进键名为 None 的列表里，很容易被忽略或导致 JSON 序列化报错。",
+    "显式传入 restkey='_extra' 后，所有超出表头范围的列都会整齐放进 row['_extra'] 列表里，既不丢失数据，又方便统一检查和告警。",
+    "前两列依然正常按表头映射到 row['a'] 和 row['b']。"
   ],
   "modify": [
-    {
-      "change": "restval",
-      "how": "缺列填充。"
-    }
+    "同时设置 restval=''（或 None），当某行数据比表头少列时，给缺失字段填上统一的默认占位值。",
+    "在入库前检查 if '_extra' in row: 触发数据模式漂移（Schema Drift）告警，及时发现上游偷偷加了新列。"
   ],
-  "limits": "表头仍决定主字段。",
+  "limits": "主字段结构仍严格依赖第一行表头；如果上游把整行中间某一列写漏导致整体左移，restkey 无法自动纠正错位。",
   "refs": [
     "csv-doc"
   ],

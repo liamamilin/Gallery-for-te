@@ -5,64 +5,64 @@
   "taxonomy": [
     {
       "id": "cli-shape",
-      "name": "参数形态",
-      "description": "位置/可选、choices、Path、nargs。",
+      "name": "定义常见命令行参数形态",
+      "description": "掌握必填位置参数与可选短长参数、数值类型转换、枚举 choices、自动转 Path 路径以及收集多个文件（nargs='+'）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础参数"
+          "位置与可选参数"
         ],
         [
           "typed",
-          "类型与选择"
+          "类型转换与枚举校验"
         ],
         [
           "multi",
-          "多值 nargs"
+          "一次接收多个文件"
         ]
       ]
     },
     {
       "id": "structure",
-      "name": "命令结构",
-      "description": "子命令与互斥组。",
+      "name": "组织复杂命令：子命令与互斥开关",
+      "description": "像 git add/remove 一样用 subparsers 拆分子命令，或用互斥组强制 --json 与 --plain 只能二选一。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "sub",
-          "子命令"
+          "子命令分发"
         ],
         [
           "xor",
-          "互斥组"
+          "互斥参数组"
         ]
       ]
     },
     {
       "id": "advanced",
-      "name": "高级解析",
-      "description": "环境默认、自定义 Action、帮助格式、parse_known_args。",
+      "name": "进阶工程技巧：环境变量、自定义解析与透传",
+      "description": "让参数默认回退环境变量、用自定义 Action 解析 -D k=v 字典、在帮助里自动显示默认值，以及用 parse_known_args 透传未知参数。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "env",
-          "环境默认"
+          "从环境变量取默认"
         ],
         [
           "action",
-          "自定义 Action"
+          "自定义 Action 析键值"
         ],
         [
           "help",
-          "帮助格式"
+          "帮助页自动标默认值"
         ],
         [
           "known",
-          "已知参数"
+          "保留未知参数透传"
         ]
       ]
     }
@@ -83,10 +83,10 @@
       "domain": "advanced",
       "group": "help",
       "level": "basic",
-      "title": "ArgumentDefaultsHelpFormatter",
-      "goal": "帮助文本包含 (default: ...)。",
+      "title": "用 ArgumentDefaultsHelpFormatter 在 --help 中自动展示默认值",
+      "goal": "给 ArgumentParser 配置 ArgumentDefaultsHelpFormatter，捕获 print_help() 输出并核对每个选项末尾都自动带上了默认值说明。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "帮助文本自动附带 '(default: 3)' 和 '(default: 127.0.0.1)'，无需在 help 里手写重复。",
         "sample": "has_defaults=True\nPASS"
       },
       "setup": {
@@ -101,18 +101,15 @@
       "run": "python examples/argument_defaults_help.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "ArgumentDefaultsHelpFormatter",
-          "text": "自动在 help 中追加默认值说明。"
-        }
+        "普通 ArgumentParser 的 --help 不会自动显示 default，开发者经常在代码里改了默认值却忘了改 help 说明文字，导致文档过时。",
+        "只需传入 formatter_class=argparse.ArgumentDefaultsHelpFormatter，argparse 就会自动把每个有 help 文本的参数默认值拼到说明末尾。",
+        "测试时用 contextlib.redirect_stdout(io.StringIO()) 静默截获 print_help() 的输出，验证帮助文档包含预期默认值。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "如果还想保留 description 里的手工换行排版，可定义一个小类 class MyFmt(argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter): pass 同时获得两种效果。",
+        "对不希望暴露默认值的个别参数（如密钥），设置 default=argparse.SUPPRESS 即可隐藏。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "只有显式写了 help='...' 的参数才会由该 Formatter 自动追加默认值；没有写 help 的参数不会自动补出默认值说明。",
       "refs": [
         "py-argparse"
       ],
@@ -135,10 +132,10 @@
       "domain": "cli-shape",
       "group": "typed",
       "level": "basic",
-      "title": "choices 与 type=int",
-      "goal": "限制 level 枚举并把 workers 转为 int。",
+      "title": "用 choices 限制合法枚举值并校验非法输入被拒",
+      "goal": "限定 --level 只能取 debug/info/warn 之一、--workers 自动转整数，并测试传入非法值 'trace' 时正确触发 SystemExit(2)。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "合法参数解析为 warn 和 4；非法枚举值 'trace' 被拦截并退出码为 2。",
         "sample": "level=warn workers=4\nPASS"
       },
       "setup": {
@@ -153,22 +150,15 @@
       "run": "python examples/choices_type_int.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "choices",
-          "text": "非法值触发退出码 2。"
-        },
-        {
-          "target": "type=int",
-          "text": "自动把字符串转成整数。"
-        }
+        "choices=['debug', 'info', 'warn'] 让 argparse 自动替你做白名单校验，省去业务代码里手写 if level not in (...) 的样板检查。",
+        "同时帮助文档 --help 会自动把允许的枚举值列出来，提示用户怎么填。",
+        "脚本后半段故意传入非法值 ['--level', 'trace'] 并用 try/except SystemExit 验证 e.code == 2，正反两面都测到位。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "把整数参数限制在合理范围（如 1～16）时，可以传 choices=range(1, 17) 或自定义校验函数传给 type=positive_int。",
+        "对于布尔开关不要用 type=bool（字符串 'false' 转 bool 仍是 True！），而应使用 action='store_true' 或 argparse.BooleanOptionalAction。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "parse_args 遇到非法 choices 默认打印报错并 SystemExit(2)；若枚举列表很长，--help 里的默认展开会显得冗长，可搭配 metavar='LEVEL' 精简展示。",
       "refs": [
         "py-argparse"
       ],
@@ -192,10 +182,10 @@
       "domain": "advanced",
       "group": "action",
       "level": "advanced",
-      "title": "自定义 Action 解析 key=value",
-      "goal": "AppendKV 把 -D a=1 累积到字典。",
+      "title": "编写自定义 Action，把多次 -D k=v 参数自动聚合为字典",
+      "goal": "继承 argparse.Action 实现 AppendKV，把命令行里的 ['-D', 'a=1', '-D', 'b=2'] 校验格式并累加合并成一个 Python 字典。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "成功解析并合并为 ns.defines == {'a': '1', 'b': '2'}。",
         "sample": "defines={'a': '1', 'b': '2'}\nPASS"
       },
       "setup": {
@@ -210,18 +200,15 @@
       "run": "python examples/custom_action_append_kv.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "argparse.Action",
-          "text": "重写 __call__ 自定义写入 namespace 的方式。"
-        }
+        "内置的 action='append' 只能把多次传参收成列表 ['a=1', 'b=2']；继承 argparse.Action 并覆写 __call__ 后，可以在解析瞬间直接校验 '=' 分隔符并拆成键值对塞进字典。",
+        "如果用户忘了写等号，抛出 argparse.ArgumentError(self, ...) 会让 argparse 按统一风格打印报错信息和参数名。",
+        "使用 values.split('=', 1) 只按第一个等号切分，确保值本身包含等号（如 URL 参数或 Base64）时不会被误切坏。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "注意 default={} 如果复用同一个 parser 实例多次 parse_args，可能会共享同一个可变字典对象；更稳妥的做法是 default=None 并在 __call__ 里新建字典。",
+        "扩展支持值类型自动转换（或按逗号拆列表），实现类似 CMake/Docker 的灵活 -D/-e 配置注入。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "自定义 Action 里的异常处理应抛出 argparse.ArgumentError 而不是普通 ValueError，否则报错信息会打印冗长的 traceback 而不是简洁的用法提示。",
       "refs": [
         "py-argparse"
       ],
@@ -244,10 +231,10 @@
       "domain": "advanced",
       "group": "env",
       "level": "intermediate",
-      "title": "从环境变量取默认值",
-      "goal": "DEMO_TOKEN/DEMO_REGION 作为 default。",
+      "title": "让命令行参数自动从环境变量读取默认值，并允许命令行覆盖",
+      "goal": "将 --token 和 --region 的默认值绑定到环境变量 DEMO_TOKEN 和 DEMO_REGION，验证不传参时读环境变量、传参时以命令行为准。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "空参调用准确读出环境变量值；传入 --token override 后成功覆盖环境变量。",
         "sample": "token=secret-1 region=us override=override\nPASS"
       },
       "setup": {
@@ -262,18 +249,15 @@
       "run": "python examples/defaults_from_env.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "default=os.environ.get",
-          "text": "命令行显式传参仍可覆盖环境默认。"
-        }
+        "default=os.environ.get('DEMO_TOKEN', 'unset') 实现了经典的三级配置优先级：命令行显式参数 > 环境变量 > 代码兜底默认值。",
+        "这种设计既方便在 CI/Docker 里通过环境变量安全注入密钥（避免把密码敲进 shell 历史记录），又保留了本地临时传参覆盖的灵活性。",
+        "脚本先后测试了 parse_args([]) 和 parse_args(['--token', 'override'])，验证两种路径都符合预期。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "注意在 build_parser() 被调用时才读取 os.environ（而不是在模块顶层就读死），方便单元测试临时修改环境变量。",
+        "若不希望帮助页把真实的敏感环境变量值印出来，不要配合 ArgumentDefaultsHelpFormatter，或在 help 文案里手动注明“默认读取 DEMO_TOKEN”。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "在命令行里直接传 --token secret 会暴露在系统进程列表（ps aux）和终端历史中，生产环境传敏感密钥应优先走环境变量或配置文件。",
       "refs": [
         "py-argparse"
       ],
@@ -297,10 +281,10 @@
       "domain": "structure",
       "group": "xor",
       "level": "intermediate",
-      "title": "互斥组 --json/--plain",
-      "goal": "required 互斥组只允许其一。",
+      "title": "用互斥组强制 --json 与 --plain 只能二选一",
+      "goal": "创建 required=True 的互斥参数组，保证用户必须且只能传入 --json 或 --plain 中的一个，同时传两个时报错退出。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "单传 --json 解析成功；同时传 --json --plain 被自动拒绝并触发 SystemExit(2)。",
         "sample": "json=True plain=False\nPASS"
       },
       "setup": {
@@ -315,18 +299,15 @@
       "run": "python examples/mutually_exclusive_group.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "add_mutually_exclusive_group",
-          "text": "同时传两个选项会失败。"
-        }
+        "命令行工具经常有互相冲突的输出格式或运行模式（比如 --quiet 与 --verbose、--json 与 --plain）。",
+        "p.add_mutually_exclusive_group(required=True) 让 argparse 自动保证冲突校验：required=True 要求至少选一个，互斥组机制保证最多选一个，合起来就是严格的“二选一”。",
+        "测试用例同时验证了合法单选与非法双选两种边界，确保约束严密生效。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "如果允许两个都不选（走默认表格输出），把 required=True 改成 required=False。",
+        "当输出格式增加到三种以上时，直接改用 --format choices=['json', 'plain', 'table'] 通常比堆很多互斥布尔开关更清爽。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "标准库 argparse 的互斥组目前不支持添加标题和描述文字，且组内每个参数本身不能再单独设 required=True。",
       "refs": [
         "py-argparse"
       ],
@@ -349,10 +330,10 @@
       "domain": "cli-shape",
       "group": "multi",
       "level": "basic",
-      "title": "nargs='+' 收集多文件",
-      "goal": "收集一个或多个 files。",
+      "title": "用 nargs='+' 收集一个或多个输入文件并配合布尔开关",
+      "goal": "定义接受 1 个及以上文件名的位置参数 files 和布尔标志 -v/--verbose，解析 ['a.txt', 'b.txt', '-v']。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "成功把两个文件名收集为列表 ['a.txt', 'b.txt']，verbose 设为 True。",
         "sample": "files=['a.txt', 'b.txt'] verbose=True\nPASS"
       },
       "setup": {
@@ -367,18 +348,15 @@
       "run": "python examples/nargs_plus_files.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "nargs='+'",
-          "text": "至少一个；'*' 允许零个。"
-        }
+        "nargs='+' 表示“至少要传 1 个值，多传不限”，解析结果始终是一个 Python 列表（即便只传 1 个文件也是单元素列表），非常适合批量处理多个输入文件。",
+        "action='store_true' 定义经典布尔开关：不写 -v 时默认 False，写了 -v 就变成 True，后面不需要跟值。",
+        "argparse 能智能识别后面的 '-v' 是选项开关而不是第三个文件名，因此 files 干净拿到 ['a.txt', 'b.txt']。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "如果允许一个文件都不传（例如不传就默认读标准输入 stdin），把 nargs='+' 改成 nargs='*'。",
+        "需要严格接收两个值（例如 --range MIN MAX）时，设为 nargs=2。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "如果某个文件名本身碰巧以短横杠 '-' 开头，命令行用户需要在文件名前加 '--' 分隔符，否则 argparse 会把它误当成未知选项。",
       "refs": [
         "py-argparse"
       ],
@@ -401,10 +379,10 @@
       "domain": "advanced",
       "group": "known",
       "level": "intermediate",
-      "title": "parse_known_args 保留未知参数",
-      "goal": "解析已知 --mode，剩余交给下游。",
+      "title": "用 parse_known_args 只解析自己关心的参数，把其余透传给下游",
+      "goal": "仅声明 --mode 选项，调用 parse_known_args 解析混合参数列表，拿到已知配置与原封不动的未知参数列表。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "成功提取 ns.mode == 'safe'，并完整保留未知参数 ['--extra', '1', 'file.bin']。",
         "sample": "mode=safe unknown=['--extra', '1', 'file.bin']\nPASS"
       },
       "setup": {
@@ -419,18 +397,15 @@
       "run": "python examples/parse_known_args_extra.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "parse_known_args",
-          "text": "返回 (namespace, unknown_list)，不因未知选项报错。"
-        }
+        "写外层包装脚本（比如封装 pytest、ffmpeg 或训练启动器）时，你只想自己拦截一两个开关（如 --mode），剩下的几十个参数全原样转发给底层工具。",
+        "parse_known_args(...) 返回二元组 (namespace, unknown_args)：不会因为遇到不认识的 --extra 而报错退出，而是把未识别片段按原顺序收集到列表里。",
+        "断言 ns.mode == 'safe' 且 unknown == ['--extra', '1', 'file.bin']，拿到 unknown 后直接拼进 subprocess.run 即可透传。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "将 unknown 透传给下游子进程：subprocess.run(['pytest', *unknown])。",
+        "若希望未知参数不能插在已知参数中间打乱顺序，在 Python 3.7+ 可对比使用 parse_intermixed_args。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "因为未知参数不会被报错拦截，用户如果把你自己的参数拼错了（比如把 --mode 敲成 --mde），也会悄悄溜进 unknown 列表而不会立刻提示拼写错误。",
       "refs": [
         "py-argparse"
       ],
@@ -453,10 +428,10 @@
       "domain": "cli-shape",
       "group": "basic",
       "level": "basic",
-      "title": "位置参数与可选参数",
-      "goal": "解析 name 与 --count。",
+      "title": "同时解析必填位置参数（name）和带默认值的可选参数（--count）",
+      "goal": "定义位置参数 name 以及短长别名 -c/--count（整数、默认 1），解析 ['Ada', '--count', '3'] 并验证解析结果。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "准确解析出 ns.name == 'Ada' 且 ns.count == 3（int 类型）。",
         "sample": "name=Ada count=3\nPASS"
       },
       "setup": {
@@ -471,18 +446,15 @@
       "run": "python examples/positional_and_optional.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "add_argument",
-          "text": "位置参数不带 -；可选参数用 -- 前缀。"
-        }
+        "不带横杠的参数名（'name'）是必填位置参数；带短横杠和双横杠的（'-c', '--count'）是可选参数，用户可以按需传短名或长名，不传时取 default=1。",
+        "type=int 会在解析阶段自动把命令行字符串 '3' 转成整数 3，如果用户误传 'abc' 会立刻给出友好报错并退出。",
+        "把命令行列表直接传给 parse_args(['Ada', '--count', '3']) 而不是读 sys.argv，是给命令行工具写自动化单元测试的标准技巧。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "给可选参数加上 required=True 使其变成强制填写的具名参数（如 --config 必填）。",
+        "给 ArgumentParser(prog='demo', description='...') 补充工具说明，用户执行 --help 时会看到整洁的用法文档。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "当参数缺失或类型非法时，parse_args 默认直接打印错误到 stderr 并抛出 SystemExit(2)；在非 CLI 库代码里调用时需注意捕获或使用 exit_on_error=False（Python 3.9+）。",
       "refs": [
         "py-argparse"
       ],
@@ -505,10 +477,10 @@
       "domain": "structure",
       "group": "sub",
       "level": "intermediate",
-      "title": "子命令 add/remove 分发",
-      "goal": "用 add_subparsers 分发子命令。",
+      "title": "用 add_subparsers 实现类似 git 的多子命令结构（add / remove）",
+      "goal": "为主命令 tool 注册 add 和 remove 两个子命令，各自接收 item 参数，验证分别解析后的 cmd 分发标识与参数值。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "成功区分出 add:alpha 与 remove:alpha，缺子命令时自动拦截报错。",
         "sample": "add=add:alpha remove=remove:alpha\nPASS"
       },
       "setup": {
@@ -523,18 +495,15 @@
       "run": "python examples/subcommands_dispatch.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "add_subparsers",
-          "text": "dest 存子命令名；required=True 强制选择。"
-        }
+        "p.add_subparsers(dest='cmd', required=True) 把命令行拆成多套独立子命令：dest='cmd' 把用户选中的子命令名存进 ns.cmd，required=True 防止用户什么子命令都不敲。",
+        "每个 sub.add_parser('add') 返回的都是一个完整的子 ArgumentParser，可以各自拥有互不干扰的参数和独立 --help 帮助页（如 tool add --help）。",
+        "验证 ['add', 'alpha'] 和 ['remove', 'alpha'] 分别精确命中对应子命令。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "给每个子解析器绑定处理函数：add_p.set_defaults(func=handle_add)，解析完直接一行 ns.func(ns) 完成分发，省去一长串 if/elif 判断。",
+        "通过 aliases=['rm'] 给 remove 子命令加上短别名，提升老手敲命令的效率。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "主解析器上的全局参数（如 -v）如果只加在主 parser 上，用户必须把它写在子命令前面（tool -v add）；想让子命令前后都能写，需借助 parents=[common_parser] 共享。",
       "refs": [
         "py-argparse"
       ],
@@ -557,10 +526,10 @@
       "domain": "cli-shape",
       "group": "typed",
       "level": "basic",
-      "title": "type=Path 解析路径",
-      "goal": "把参数转成 pathlib.Path 并确认文件存在。",
+      "title": "用 type=Path 直接把路径参数解析成 pathlib.Path 对象",
+      "goal": "给位置参数 config 和可选参数 --out 指定 type=Path，解析后直接验证其为 Path 实例且指向临时目录中真实存在的文件。",
       "result": {
-        "summary": "解析成功。",
+        "summary": "成功将字符串参数自动转为 pathlib.Path 对象，并验证 config.is_file() 为 True。",
         "sample": "config=app.json out=result.txt\nPASS"
       },
       "setup": {
@@ -575,18 +544,15 @@
       "run": "python examples/type_path_exists.py",
       "input": "脚本内构造 argv。",
       "explain": [
-        {
-          "target": "type=Path",
-          "text": "得到 Path 对象，便于 .name / .read_text。"
-        }
+        "argparse 的 type 参数接受任何单参数可调用对象：直接传 pathlib.Path，解析完拿到的 ns.config 和 ns.out 立刻就是好用的 Path 对象，可以直接调 .read_text()、.parent、.is_file()。",
+        "可选参数 --out 的 default 同样设为 Path('out.txt')，保证无论用户传没传该参数，下游拿到的类型永远统一是 Path。",
+        "在临时目录创建真实 app.json 跑完测试自动清理，避免污染本地文件。"
       ],
       "modify": [
-        {
-          "change": "改默认值",
-          "how": "调整 add_argument 的 default。"
-        }
+        "如果需要解析阶段就拦截“文件不存在”，写一个辅助函数 existing_file(s) 检查 Path(s).is_file()，不存在时抛 argparse.ArgumentTypeError，再传给 type=existing_file。",
+        "配合 ns.out.parent.mkdir(parents=True, exist_ok=True) 在写出结果前自动建好父目录。"
       ],
-      "limits": "parse_args 失败时默认 SystemExit(2)。",
+      "limits": "单纯写 type=Path 只做字符串到路径对象的包装，并不会自动检查文件是否存在或有没有读写权限，需按需在解析后或自定义 type 函数里校验。",
       "refs": [
         "py-argparse"
       ],

@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "parquet",
   "level": "advanced",
-  "title": "dataset 扫描目录中的 Parquet",
-  "goal": "写两个 parquet 分片，用 dataset 扫描合计行数。",
+  "title": "用 pyarrow.dataset 一次扫描整个目录下的多个 Parquet 分片",
+  "goal": "在临时目录里写出 a.parquet（2 行）和 b.parquet（1 行）两份分片，用 ds.dataset 自动发现并合并读取出全部 3 行。",
   "result": {
-    "summary": "合计 3 行。",
+    "summary": "一次扫描合并读出合计 3 行数据，无需自己写循环拼接文件。",
     "sample": "rows=3\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/dataset_parquet_scan.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ds.dataset",
-      "text": "统一扫描多文件。"
-    }
+    "真实数据仓库里的表通常按天或按批次切成几十上百个 Parquet 分片文件放在同一个目录树下。",
+    "ds.dataset(str(root), format='parquet').to_table() 会自动递归扫描目录里所有分片文件并并行读入合成一张统一 Table。",
+    "读取后断言 table.num_rows == 3 并清理临时目录。"
   ],
   "modify": [
-    {
-      "change": "过滤",
-      "how": "to_table(filter=...) 。"
-    }
+    "在 to_table(columns=['id'], filter=ds.field('id') > 1) 里直接下推列裁剪和行过滤条件：引擎会利用 Parquet 分片统计信息直接跳过不满足条件的文件，大幅省 IO。",
+    "按 Hive 风格建目录（如 year=2026/month=03/part.parquet）并传 partitioning='hive'，自动把目录名解析成虚拟分区列。"
   ],
-  "limits": "分区发现依赖目录约定。",
+  "limits": "自动分区发现依赖规范的目录命名约定；如果同一目录下各分片文件的列名或类型不一致，合并扫描会报错，需传入统一 schema。",
   "refs": [
     "pa-parquet"
   ],

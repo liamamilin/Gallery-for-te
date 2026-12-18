@@ -3,10 +3,10 @@
   "domain": "what-to-retry",
   "group": "result",
   "level": "standard",
-  "title": "按返回值重试：轮询直到有效，TryAgain 主动重试，耗尽后返回兜底",
-  "goal": "用 retry_if_result 在『没抛异常但结果无效』时重试；用 raise TryAgain 主动要求再试；用 retry_error_callback 在耗尽后返回最后一次结果。",
+  "title": "没报错但结果不对也能重试：轮询等就绪、主动 TryAgain 与返回兜底值",
+  "goal": "很多接口调通了（HTTP 200 没抛异常），但返回的却是空字符串、`'PENDING'`（任务还没算完）或无效结果。本案例演示三种非异常重试写法：按返回值判断、代码里主动 `raise TryAgain`，以及次数用完后平和返回最后结果而不是抛异常。",
   "result": {
-    "summary": "轮询函数返回 None、''、'  ' 后第 4 次拿到 READY；TryAgain 函数第 3 次返回；never_true 重试 3 次后返回 False 而不是抛 RetryError。",
+    "summary": "轮询函数依次返回 `None`、`''`、`'  '` 后在第 4 次拿到 `'READY'`；`TryAgain` 函数第 3 次返回成功；`never_true` 重试 3 次后返回 `False` 而不抛 `RetryError`。",
     "sample": "== retry_if_result ==\n  轮询 #1 -> None\n  轮询 #2 -> ''\n  轮询 #3 -> '  '\n  轮询 #4 -> 'READY'\n最终值: READY\n== TryAgain ==\n结果: 3 调用次数 3\n== retry_error_callback ==\n耗尽后返回: False\nPASS"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "无；队列 [None, '', '  ', 'READY'] 模拟轮询状态。",
   "explain": [
     {
-      "target": "retry_if_result(is_blank)",
-      "text": "谓词返回 True 时重试。默认的异常重试条件被替换了，所以此时抛异常不会重试。"
+      "target": "retry_if_result(lambda r: not r or not r.strip()) 按返回值触发",
+      "text": "每次函数正常返回后，Tenacity 会把返回值塞给这个判断函数；只要返回 `True`，就当这次结果不合格，乖乖按策略再试一次。"
     },
     {
-      "target": "raise TryAgain",
-      "text": "官方提供的显式重试信号，不会作为错误向外暴露。"
+      "target": "raise TryAgain 在函数内部主动要求“再来一次”",
+      "text": "有时判断逻辑太复杂，写在函数里面比写在装饰器 lambda 里清楚得多；直接 `raise TryAgain` 就能强制触发下一轮重试（且不需要额外配白名单）。"
     },
     {
-      "target": "retry_error_callback=last_value",
-      "text": "耗尽时调用该回调并返回其返回值，不再抛 RetryError；官方文档用同样方式返回最后一次结果。"
+      "target": "retry_error_callback=lambda state: state.outcome.result()",
+      "text": "轮询超时仍没等到理想状态时，不想让程序抛 `RetryError` 崩溃，就用回调直接把最后一次拿到的真实返回值（如 `False`）交回给调用方。"
     }
   ],
   "modify": [
     {
-      "change": "异常与结果都重试",
-      "how": "retry=retry_if_exception_type() | retry_if_result(is_blank)。"
+      "change": "既要重试无效返回值，又要同时重试网络异常",
+      "how": "一定要写成 `retry=retry_if_result(...) | retry_if_exception_type(TimeoutError)`，千万别只写 `retry_if_result`。"
     },
     {
-      "change": "改为失败时返回默认值",
-      "how": "retry_error_callback=lambda rs: DEFAULT。"
+      "change": "轮询异步任务状态（如视频转码、批量推理）直到变成 DONE",
+      "how": "配合 `wait=wait_fixed(2)` 和 `stop=stop_after_delay(60)`，写成 `retry=retry_if_result(lambda s: s in ('QUEUED', 'RUNNING'))`。"
     }
   ],
-  "limits": "只写 retry_if_result 会让异常不再被重试（retry 条件被替换），需要时显式用 | 合并。",
+  "limits": "新手最容易踩的大坑：一旦你传了 `retry=retry_if_result(...)`，它会**替换**掉默认的异常重试规则——也就是说此时如果函数抛了网络异常反而不会重试了！需要两者兼顾时必须显式用 `|` 合并。",
   "refs": [
     "tenacity-docs",
     "tenacity-api"

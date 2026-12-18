@@ -3,10 +3,10 @@
   "domain": "chat-persist",
   "group": "persist",
   "level": "standard",
-  "title": "persist 后 load_index_from_storage",
-  "goal": "storage_context.persist",
+  "title": "把建好的向量索引保存到硬盘（persist），下次启动直接秒加载不用重算向量",
+  "goal": "给几千篇文档算一次向量可能要花好几分钟甚至不少 API 费用；如果每次重启脚本都要重新 `from_documents`，实在太浪费。用 `index.storage_context.persist(persist_dir=...)` 把索引存到文件夹，下次用 `load_index_from_storage` 一秒恢复！",
   "result": {
-    "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+    "summary": "先建索引并持久化写入 `fixtures/storage` 目录，再通过 `StorageContext` + `load_index_from_storage` 完整读回并验证可用。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "persist",
-      "text": "storage_context.persist"
+      "target": "index.storage_context.persist(persist_dir=...)",
+      "text": "把内存里的文档节点、向量数据和索引结构全部序列化成 JSON 文件存进指定文件夹。"
     },
     {
-      "target": "MockEmbedding / MockLLM",
-      "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+      "target": "StorageContext.from_defaults(persist_dir=...) + load_index_from_storage",
+      "text": "程序重启后指向同一个文件夹即可把整套索引原样恢复进内存，零 Embedding 费用、秒级启动。"
+    },
+    {
+      "target": "重加载时必须保持同一个嵌入模型",
+      "text": "恢复索引后做查询时，`Settings.embed_model` 必须和当初建索引时用的是同一个模型（维度和语义空间一致），否则查出来全是错的。"
     }
   ],
   "modify": [
     {
-      "change": "接 Ollama embedding",
-      "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+      "change": "写一段“硬盘有索引就直接加载，没有才新建并保存”的标准启动模板",
+      "how": "判断 `if STORE.exists(): index = load_index_from_storage(...) else: index = VectorStoreIndex.from_documents(docs); index.storage_context.persist(STORE)`。"
+    },
+    {
+      "change": "数据量上万条后换成专业外部向量库持久化",
+      "how": "把默认本地 JSON 存储替换成 `ChromaVectorStore` 或 `QdrantVectorStore`，内存占用更低、检索更快。"
     }
   ],
-  "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+  "limits": "默认的 `persist` 会把所有向量以明文 JSON 存到磁盘，启动时全量加载进内存，适合中小规模（几千段文本以内）；超大规模知识库请接入 Chroma / Qdrant / Milvus。",
   "refs": [
     "li-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "process-cpu",
   "group": "process-map",
   "level": "standard",
-  "title": "进程池 map：CPU 字符统计",
-  "goal": "ProcessPoolExecutor.map 对多段文本做 CPU 计数。",
+  "title": "用进程池绕开 GIL，多核并行做 CPU 密集计算",
+  "goal": "使用 ProcessPoolExecutor.map 把纯计算型字符统计分发给多个独立进程并行执行，真正吃满多核 CPU。",
   "result": {
-    "summary": "4 个正整数计数。",
+    "summary": "多进程并行完成了全部文本的字符统计，结果顺序与输入严格一致。",
     "sample": "counts: [...]\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/process_pool_cpu_map.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ProcessPoolExecutor",
-      "text": "子进程绕开 GIL；函数必须可 pickle。"
-    }
+    "Python 的多线程受限于 GIL（全局解释器锁），同一时刻只能有一个线程跑 Python 字节码，所以纯计算任务用线程池反而可能更慢。",
+    "ProcessPoolExecutor 会拉起多个独立的 Python 子进程，各自拥有独立的解释器和锁，可以同时跑在不同的 CPU 核心上。",
+    "把调用入口包在 if __name__ == '__main__': 里是硬性要求，否则在 macOS/Windows 的 spawn 启动模式下子进程导入脚本时会陷入无限递归创建。"
   ],
   "modify": [
-    {
-      "change": "workers=4",
-      "how": "max_workers=4。"
-    }
+    "数据量有成千上万条且每条计算很轻时，给 map 传 chunksize=50，把任务打包分块派发能大幅减少进程间通信开销。",
+    "通过 max_workers=os.cpu_count() 根据当前机器核数动态决定进程数，避免把机器卡死。"
   ],
-  "limits": "模块级函数 + `if __name__ == '__main__'` 必需（尤其 Windows/macOS spawn）。",
+  "limits": "子进程间传递的参数和返回值必须能被 pickle 序列化（不能传 lambda 或打开的文件句柄），且启动进程比建线程慢，小任务用进程池反而得不偿失。",
   "refs": [
     "py-cf",
     "py-multiprocessing"

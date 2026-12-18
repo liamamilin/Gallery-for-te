@@ -3,10 +3,10 @@
   "domain": "basics",
   "group": "pretty",
   "level": "basic",
-  "title": "indent 美化 vs ensure_ascii 转义",
-  "goal": "对比可读中文与 ASCII 转义两种 dumps。",
+  "title": "对比“人类易读的中文美化版”与“纯 ASCII 转义版”两种 JSON 输出",
+  "goal": "为什么别人打印的 JSON 一堆 `\\u5f02\\u6b65` 根本看不懂，还全挤在一行？其实就差两个参数：`indent=2` 控制换行缩进，`ensure_ascii=False` 决定中文是直接显示还是转义成 Unicode 编码。本案例把两种效果直观对比出来。",
   "result": {
-    "summary": "pretty 含中文，escaped 含 \\u 转义。",
+    "summary": "美化版清晰展示带缩进的中文内容，转义版则把中文转成了 `\\u` 开头的纯 ASCII 字符。",
     "sample": "{...indent 2 JSON...}\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "indent",
-      "text": "美化输出；日志可读，缓存键宜紧凑。"
+      "target": "indent=2（两空格缩进换行）",
+      "text": "让每个层级自动换行并缩进 2 个空格，调试日志、写配置文件或给人工核对数据时一眼就能看清嵌套结构。"
+    },
+    {
+      "target": "ensure_ascii=False（保留中文原文）",
+      "text": "只要目标文件或终端支持 UTF-8（现代系统基本都支持），关闭 ASCII 转义能让中文更易读，同时还比 `\\uXXXX` 省下将近一半体积。"
+    },
+    {
+      "target": "何时保留 ensure_ascii=True",
+      "text": "如果下游是极其老旧的只认纯英文字符的传输通道或 HTTP Header，保持默认 `ensure_ascii=True` 可以保证不出现编码乱码。"
     }
   ],
   "modify": [
     {
-      "change": "indent=4",
-      "how": "改缩进宽度。"
+      "change": "用 4 个空格缩进，或者用 Tab 缩进",
+      "how": "分别传 `indent=4` 或 `indent='\\t'`。"
+    },
+    {
+      "change": "在终端调试大模型返回的复杂 JSON 时快速美化打印",
+      "how": "封装一句 `print(json.dumps(resp, ensure_ascii=False, indent=2))`。"
     }
   ],
-  "limits": "美化输出不适合超大 JSONL。",
+  "limits": "加上 `indent` 会引入大量换行和空格，绝对不要用于 JSONL（会破坏每行一条的格式），也不建议在高频网络接口里开启以节省带宽。",
   "refs": [
     "py-json"
   ],

@@ -4,69 +4,69 @@
   "taxonomy": [
     {
       "id": "start",
-      "name": "编程式启动 ASGI",
-      "description": "在进程内用 Config/Server 拉起应用并处理请求。",
+      "name": "在 Python 代码里启动 ASGI 服务",
+      "description": "不敲命令行，直接在脚本或测试线程里用 `Config` + `Server` 拉起 ASGI 应用，以及用工厂函数延迟创建应用。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "programmatic",
-          "Config + Server"
+          "Config + Server 编程式启动"
         ],
         [
           "factory",
-          "工厂字符串"
+          "工厂模式延迟建 App"
         ]
       ]
     },
     {
       "id": "process",
-      "name": "多进程与开发热重载",
-      "description": "理解 workers / reload 适用边界，避免在库调用里误用。",
+      "name": "避坑指南：多进程（workers）与热重载（reload）",
+      "description": "搞清为什么 `workers` 和 `reload` 在代码里调 `Server.run()` 不生效，学会正确的生产/开发命令行用法。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "workers",
-          "workers"
+          "多进程 workers 边界"
         ],
         [
           "reload",
-          "reload"
+          "开发热重载 reload 边界"
         ]
       ]
     },
     {
       "id": "lifecycle",
-      "name": "生命周期与优雅退出",
-      "description": "挂钩 lifespan，并在短生命周期服务里触发 should_exit。",
+      "name": "应用生命周期（lifespan）与优雅停机",
+      "description": "在服务启动时加载资源、退出时清理连接（`lifespan`），并演示如何等正在处理的请求全跑完再优雅关停（`should_exit`）。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "lifespan",
-          "ASGI lifespan"
+          "启动/关闭钩子（lifespan）"
         ],
         [
           "shutdown",
-          "优雅关闭"
+          "等在途请求跑完再停机"
         ]
       ]
     },
     {
       "id": "ops",
-      "name": "日志与 TLS 配置",
-      "description": "自定义 logging dictConfig；演示自签证书字段（本地短跑）。",
+      "name": "自定义日志格式与本地 HTTPS 自签证书",
+      "description": "把自定义 `dictConfig` 日志配置交给 Uvicorn 统一格式，以及在本地用临时自签证书验证 HTTPS 启动参数。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "logging",
-          "日志配置"
+          "自定义日志配置"
         ],
         [
           "tls",
-          "HTTPS / 自签"
+          "本地 HTTPS / 自签证书"
         ]
       ]
     }
@@ -113,10 +113,10 @@
       "domain": "ops",
       "group": "logging",
       "level": "standard",
-      "title": "把 dictConfig 交给 uvicorn 自定义日志",
-      "goal": "提供 LOGGING_CONFIG，启动后用自定义 logger 打一条。",
+      "title": "把自定义 logging dictConfig 交给 Uvicorn，统一项目和框架的日志格式",
+      "goal": "默认情况下，Uvicorn 自己打的访问日志和你业务代码用 `logging` 打的日志格式各玩各的，排查线上问题时时间戳都对不齐！把标准 Python `dictConfig` 字典传给 `uvicorn.Config(..., log_config=...)`，就能让整个服务的日志长得整齐划一。",
       "result": {
-        "summary": "请求成功；打印 loggers 键。",
+        "summary": "将自定义 `LOGGING_CONFIG` 传入 `uvicorn.Config`，服务正常响应请求并按自定义格式输出 logger 记录。",
         "sample": "response: 200 logged\nlog_config keys: ['gallery', 'uvicorn', 'uvicorn.access', 'uvicorn.error']"
       },
       "setup": {
@@ -136,17 +136,29 @@
       "input": "本机回环。",
       "explain": [
         {
-          "target": "log_config",
-          "text": "传入 dictConfig 结构或 ini 路径。"
+          "target": "uvicorn.Config(..., log_config=LOGGING_CONFIG)",
+          "text": "接收标准 `logging.config.dictConfig` 格式字典，可以一次性定制 `uvicorn`、`uvicorn.error`、`uvicorn.access` 以及你自己业务 logger 的格式与输出目标。"
+        },
+        {
+          "target": "统一时间戳与级别前缀（%(levelname)s %(name)s）",
+          "text": "加上统一的 ISO 时间、模块名和日志级别，方便对接 ELK、Loki 或直接 `grep` 排障。"
+        },
+        {
+          "target": "慎用 disable_existing_loggers: True",
+          "text": "在自定义 `dictConfig` 里务必显式设为 `'disable_existing_loggers': False`，否则你在启动 Uvicorn 之前已经初始化好的第三方库 logger 会被静默静音！"
         }
       ],
       "modify": [
         {
-          "change": "落盘",
-          "how": "handlers 改 FileHandler。"
+          "change": "在现有 Uvicorn 默认日志配置基础上只微调时间戳格式",
+          "how": "复制一份 `cfg = copy.deepcopy(uvicorn.config.LOGGING_CONFIG)`，只改里面的 `formatters['default']['fmt']` 即可，不用从头手写整份字典。"
+        },
+        {
+          "change": "上线生产环境把日志改成一行一条 JSON 方便采集",
+          "how": "配合 `python-json-logger` 把 formatter 类换成 `pythonjsonlogger.jsonlogger.JsonFormatter`。"
         }
       ],
-      "limits": "与根 logger 配置冲突时需 disable_existing_loggers 谨慎使用。",
+      "limits": "如果应用外层（如 pytest 或主框架）已经配置过根 logger，随意覆盖 `log_config` 可能导致日志重复打印两遍或丢失；记得控制 `propagate` 和 `disable_existing_loggers`。",
       "refs": [
         "logging",
         "settings"
@@ -173,10 +185,10 @@
       "domain": "start",
       "group": "factory",
       "level": "standard",
-      "title": "用 factory=True 延迟创建应用",
-      "goal": "Config(create_app, factory=True) 启动并请求成功。",
+      "title": "用 factory=True 工厂模式延迟创建 App，按不同环境变量组装不同实例",
+      "goal": "如果应用一被 `import` 就立刻连接数据库、加载大模型，写单元测试或切换开发/生产配置时会非常痛苦。把建 App 的逻辑包进 `def create_app():` 函数，配 `factory=True` 让 Uvicorn 在真正启动时才调用它创建应用。",
       "result": {
-        "summary": "返回 factory:True。",
+        "summary": "以 `Config(create_app, factory=True)` 启动服务，请求接口成功返回 `{'factory': True}`。",
         "sample": "factory flag: True\napp target  : <function create_app at 0x105b0a7a0>\nresponse    : 200 {'factory': True, 'name': 'create_app'}\nCLI 等价    : uvicorn path.to.module:create_app --factory"
       },
       "setup": {
@@ -196,21 +208,29 @@
       "input": "本机回环。",
       "explain": [
         {
-          "target": "factory=True",
-          "text": "把可调用对象当工厂，启动时再调用。"
+          "target": "什么是应用工厂模式（App Factory）？",
+          "text": "不再在模块顶层直接写 `app = FastAPI()`，而是写一个返回应用实例的函数 `create_app()`；测试时可以轻松传假配置，生产多进程启动时每个 Worker 各自独立初始化连接池。"
         },
         {
-          "target": "CLI --factory",
-          "text": "等价 uvicorn module:create_app --factory。"
+          "target": "Config(create_app, factory=True) 或 CLI --factory",
+          "text": "编程式启动直接传函数对象并设 `factory=True`；命令行启动则写 `uvicorn myapp.main:create_app --factory`。"
+        },
+        {
+          "target": "多进程 workers 下的必杀优势",
+          "text": "开启 `--workers 4` 时，用工厂模式能确保 4 个子进程各自在 fork 之后才新建数据库连接，避免共享父进程套接字导致连接错乱。"
         }
       ],
       "modify": [
         {
-          "change": "读环境再创建",
-          "how": "在 create_app 内根据 ENV 挂中间件。"
+          "change": "用命令行启动模块里的工厂函数",
+          "how": "终端运行 `uvicorn pkg.app:create_app --factory --host 0.0.0.0 --port 8000`。"
+        },
+        {
+          "change": "在工厂函数内部读取环境变量决定是否挂载调试路由",
+          "how": "在 `create_app()` 里判断 `if os.getenv('ENV') == 'dev': routes.append(debug_route)`。"
         }
       ],
-      "limits": "工厂必须返回 ASGI callable。",
+      "limits": "工厂函数必须无参可调用（或所有参数都有默认值），且返回值必须是合法的 ASGI 可调用对象（如 FastAPI/Starlette 实例）。",
       "refs": [
         "settings",
         "deployment"
@@ -237,10 +257,10 @@
       "domain": "lifecycle",
       "group": "shutdown",
       "level": "standard",
-      "title": "请求进行中设置 should_exit 优雅停机",
-      "goal": "在途请求仍完成，再让 Server 线程退出。",
+      "title": "优雅停机实战：收到退出信号时，等正在跑的请求全部答完再关停服务",
+      "goal": "线上发版重启服务时，如果直接 `kill -9` 暴力杀进程，正在处理中的用户请求（比如刚生成到一半的大模型回复或支付回调）会瞬间报错断线！本案例模拟一个耗时请求正在跑的过程中触发 `should_exit`，验证 Uvicorn 会先耐心等它答完再干净退出。",
       "result": {
-        "summary": "finished>=1 且线程结束。",
+        "summary": "在耗时请求处理中途设置 `server.should_exit = True`，验证在途请求完整返回（`finished >= 1`）后服务线程才安全退出。",
         "sample": "signal should_exit while request in flight\nfinished requests: 1\nthread alive    : False\npattern: 生产环境用 SIGTERM；库内短跑用 server.should_exit=True"
       },
       "setup": {
@@ -260,21 +280,29 @@
       "input": "本机回环。",
       "explain": [
         {
-          "target": "should_exit",
-          "text": "通知 Server 在合适点退出循环。"
+          "target": "should_exit = True 相当于收到温和的 SIGTERM / Ctrl+C",
+          "text": "Uvicorn 立刻停止接收新的外部连接，但会放行已经在处理中的在途请求（In-flight Requests）把响应完整发回客户端，再触发 `lifespan` 停机并退出。"
         },
         {
-          "target": "SIGTERM",
-          "text": "生产由进程管理器发信号；库内短跑用标志位。"
+          "target": "STATE['inflight'] 与 STATE['finished'] 追踪在途水位",
+          "text": "案例用计数器精准验证：发出停机指令时确实有请求正在跑，而且退出后该请求确凿完成了而不是被腰斩。"
+        },
+        {
+          "target": "配合 timeout_graceful_shutdown 设最长宽限期",
+          "text": "防止某个死锁长连接拖着服务永远退不出去，Uvicorn 支持设定宽限秒数（如 30 秒），超时再强制关闭。"
         }
       ],
       "modify": [
         {
-          "change": "加超时强杀",
-          "how": "join 超时后记录告警。"
+          "change": "在命令行或 Config 里设置 30 秒优雅停机宽限期",
+          "how": "在 `uvicorn.Config(..., timeout_graceful_shutdown=30)` 或 CLI 加 `--timeout-graceful-shutdown 30`。"
+        },
+        {
+          "change": "对接 Kubernetes 零停机滚动发布",
+          "how": "容器收到 `SIGTERM` 时 Uvicorn 自动进入优雅停机；搭配 K8s 的 `preStop` 钩子稍等 2 秒让负载均衡摘掉流量，即可实现用户零感知发版。"
         }
       ],
-      "limits": "极端情况下仍可能截断长连接；需结合超时与健康检查。",
+      "limits": "极端情况下如果存在无限期不结束的 SSE/WebSocket 长连接且未设置宽限超时，服务可能会卡住退出，或在达到 `timeout_graceful_shutdown` 后被强制截断；长连接接口应主动监听停机标志尽早收尾。",
       "refs": [
         "server-behavior",
         "deployment"
@@ -301,10 +329,10 @@
       "domain": "ops",
       "group": "tls",
       "level": "advanced",
-      "title": "配置自签证书字段并短跑 HTTPS",
-      "goal": "openssl 生成临时证书，Config 填 ssl_*，httpx verify=False 访问。",
+      "title": "用临时自签证书短跑本地 HTTPS，验证 Uvicorn 的 ssl_keyfile / ssl_certfile 配置",
+      "goal": "本地调试浏览器摄像头权限、OAuth 回调或安全 Cookie 时，常常要求必须是 `https://` 协议。本案例用 `openssl` 临时生成自签证书并填进 `uvicorn.Config`，用 `httpx(verify=False)` 跑通一次真实的本地 TLS 加密请求。",
       "result": {
-        "summary": "HTTPS 200；提醒自签不可用于生产。",
+        "summary": "临时生成自签证书并以 HTTPS 启动 Uvicorn，通过 `httpx`（`verify=False`）请求返回 200 OK，并附生产安全提醒。",
         "sample": "ssl_keyfile : key.pem\nssl_certfile: cert.pem\nhttps status: 200 {'tls': True}\nnote: 自签仅适合本地/实验；浏览器与默认 httpx 都会报警。"
       },
       "setup": {
@@ -324,17 +352,29 @@
       "input": "需要本机 openssl；临时目录证书。",
       "explain": [
         {
-          "target": "ssl_keyfile/ssl_certfile",
-          "text": "Config 传入 PEM 路径启用 TLS。"
+          "target": "ssl_keyfile 与 ssl_certfile 两个核心参数",
+          "text": "把私钥文件（`.key`）和证书文件（`.crt`/`.pem`）路径传给 `uvicorn.Config`，Uvicorn 就会自动把监听端口升级为 HTTPS TLS 加密服务。"
+        },
+        {
+          "target": "为什么本地测试客户端要传 verify=False？",
+          "text": "自签证书不是由权威机构（CA）颁发的，客户端默认会拒绝信任；仅在本地临时测试时传 `verify=False`（或把临时证书路径传给 `verify=str(cert_path)` 更安全）。"
+        },
+        {
+          "target": "生产环境的标准 HTTPS 架构",
+          "text": "正式上线通常不在 Uvicorn 里直接挂证书，而是由最外层的 Nginx / Caddy / Cloudflare / 云负载均衡统一终结 HTTPS（TLS Termination），内网再转发给 Uvicorn。"
         }
       ],
       "modify": [
         {
-          "change": "正式证书",
-          "how": "换成 Let's Encrypt 等路径，并保持 verify=True。"
+          "change": "在本地测试里验证自签证书本身，而不是盲目关闭全部校验",
+          "how": "把 `httpx.get(url, verify=False)` 改成 `httpx.get(url, verify=str(cert_path))`，既信任临时证书又保持严格校验。"
+        },
+        {
+          "change": "用 `mkcert` 生成受本机浏览器信任的本地开发证书（浏览器不弹红色警告）",
+          "how": "装好 `mkcert` 运行 `mkcert localhost 127.0.0.1`，把生成的 `.pem` 填进 `uvicorn app:app --ssl-keyfile ... --ssl-certfile ...`。"
         }
       ],
-      "limits": "依赖 openssl CLI；verify=False 仅演示。",
+      "limits": "本案例依赖系统命令行 `openssl` 生成临时证书；自签证书和 `verify=False` 严禁用于任何正式生产环境，以免遭受中间人攻击。",
       "refs": [
         "settings",
         "deployment"
@@ -362,10 +402,10 @@
       "domain": "lifecycle",
       "group": "lifespan",
       "level": "standard",
-      "title": "短生命周期 Server 触发 ASGI lifespan",
-      "goal": "观察 startup/shutdown 事件序列与请求中的 app.state。",
+      "title": "用 ASGI lifespan 在服务启动时加载资源、退出时自动清理连接",
+      "goal": "数据库连接池、HTTP 客户端或本地 AI 模型不能每次来请求都现建现关，也不能写死在模块导入时。用 `@asynccontextmanager async def lifespan(app):` 在 `yield` 前初始化挂载到 `app.state`，在 `yield` 后优雅释放，Uvicorn 会严格按顺序触发！",
       "result": {
-        "summary": "请求时已 startup；退出后 events 含 shutdown。",
+        "summary": "服务启动后请求接口验证 `startup` 已执行且 `app.state` 可用；通过 `should_exit` 退出后验证 `events` 中完整记录了 `shutdown`。",
         "sample": "during : {'marker': 'ready', 'events': ['startup']}\nevents : ['startup', 'shutdown']"
       },
       "setup": {
@@ -385,17 +425,29 @@
       "input": "本机回环。",
       "explain": [
         {
-          "target": "lifespan",
-          "text": "Starlette/FastAPI 的启动关闭钩子，由 ASGI server 驱动。"
+          "target": "yield 之前是 startup，yield 之后是 shutdown",
+          "text": "Uvicorn 在开始接客（接收第一个 HTTP 请求）之前会先跑完 `yield` 前的代码；收到退出信号处理完请求后，会执行 `yield` 后的清理代码。"
+        },
+        {
+          "target": "把共享资源挂在 app.state 上供所有路由读取",
+          "text": "比如 `app.state.db_pool = ...`，各个接口通过 `request.app.state.db_pool` 直接复用同一个连接池，既干净又免去全局变量的测试污染。"
+        },
+        {
+          "target": "用 try ... finally 包住 yield 更稳妥",
+          "text": "即使运行期间出现意外错误，`finally` 里的关闭连接、刷盘日志代码也保证被执行。"
         }
       ],
       "modify": [
         {
-          "change": "初始化连接池",
-          "how": "在 yield 前创建，后关闭。"
+          "change": "在 FastAPI 里接入同样的 lifespan 管理 httpx.AsyncClient",
+          "how": "在 `lifespan` 中 `async with httpx.AsyncClient() as client: app.state.http = client; yield`，连手动 close 都省了。"
+        },
+        {
+          "change": "在测试中使用 `with TestClient(app) as client:` 触发 lifespan",
+          "how": "记住 `TestClient(app)` 必须用 `with` 上下文打开才会触发 `startup` 和 `shutdown`，直接 `client = TestClient(app)` 不会跑 lifespan。"
         }
       ],
-      "limits": "daemon 线程若强杀可能看不到 shutdown；案例用 should_exit。",
+      "limits": "如果把 Uvicorn 塞进 `daemon=True` 守护线程里并且主进程直接硬退出，进程被强杀时可能来不及跑完 `shutdown` 清理代码；正确做法是先设 `should_exit = True` 再 `thread.join()` 等待退出。",
       "refs": [
         "server-behavior",
         "asgi"
@@ -422,10 +474,10 @@
       "domain": "process",
       "group": "reload",
       "level": "basic",
-      "title": "理解 reload 热重载仅用于开发监督进程",
-      "goal": "打印 Config.reload 字段并说明勿在 Server.run 依赖它。",
+      "title": "避坑：热重载（reload=True）只适合本地开发 CLI，生产绝对别开！",
+      "goal": "开发改完一行代码保存、服务自动重启非常爽，但不少人顺手把 `reload=True` 写进了 `Server.run()` 里发现根本不生效，或者不小心带到生产环境拖垮性能。本案例讲清 `reload` 与 `reload_dirs` 的正确边界。",
       "result": {
-        "summary": "展示 reload/reload_dirs 与推荐 CLI。",
+        "summary": "展示 `Config` 的 `reload` / `reload_dirs` 配置字段，说明 `Server.run()` 不含文件监听监督器并给出推荐开发 CLI 命令。",
         "sample": "WARNING:  Current configuration will not reload as not all conditions are met, please refer to documentation.\nreload      : True\nreload_dirs : []\n说明: Config(reload=True) 主要给 CLI/uvicorn.run 的监督进程使用。\n直接 Server(config).run() 时不要依赖 reload（不会监视文件）。\n开发推荐: uvicorn module:app --reload --port 8000"
       },
       "setup": {
@@ -444,17 +496,29 @@
       "input": "不真正监视文件。",
       "explain": [
         {
-          "target": "reload",
-          "text": "由监督进程监视文件并重启 worker。"
+          "target": "与 workers 一样，reload 靠外层监督进程工作",
+          "text": "`Server.run()` 只跑服务本身，不会盯文件改动；热重载必须通过 CLI（`uvicorn app:app --reload`）或 `uvicorn.run('app:app', reload=True)` 启用 `ChangeReload` 监督器。"
+        },
+        {
+          "target": "为什么生产环境严禁开启 reload？",
+          "text": "热重载会额外起一个文件监控父进程持续扫描目录变化，既多占内存和 CPU，又无法与 `--workers` 多进程共存，还可能因为写临时日志触发意外重启！"
+        },
+        {
+          "target": "用 reload_dirs 缩小监控范围，防止无限重启循环",
+          "text": "如果项目里有个 `data/` 或 `logs/` 文件夹会不断写入文件，指定 `--reload-dir src` 只盯源码目录，就不会每次跑接口自己把自己重启了。"
         }
       ],
       "modify": [
         {
-          "change": "限制目录",
-          "how": "reload_dirs=['src']。"
+          "change": "本地开发时只监听 `src/` 目录的 `.py` 改动",
+          "how": "终端运行 `uvicorn src.main:app --reload --reload-dir src`。"
+        },
+        {
+          "change": "排除某些特定目录或文件后缀不触发重载",
+          "how": "加上 `--reload-exclude '*.log' --reload-exclude 'fixtures/*'`。"
         }
       ],
-      "limits": "生产禁用 reload；本案例不拉起监督进程。",
+      "limits": "生产部署务必彻底禁用 `reload`；本案例仅检查 `Config` 字段与规范说明，不实际拉起热重载监督子进程。",
       "refs": [
         "settings",
         "deployment"
@@ -481,10 +545,10 @@
       "domain": "start",
       "group": "programmatic",
       "level": "basic",
-      "title": "用 Config + Server 编程式启动 ASGI",
-      "goal": "线程内短跑 uvicorn，用 httpx 打一枪后 should_exit。",
+      "title": "在 Python 线程里编程式拉起 Uvicorn 服务，测完即关不留僵尸进程",
+      "goal": "写端到端集成测试或桌面小工具内嵌本地 API 时，不想手动去终端敲 `uvicorn app:app` 再按 Ctrl+C。用 `uvicorn.Config` + `uvicorn.Server` 在子线程拉起服务、用 `httpx` 打通请求、再设 `server.should_exit = True` 干净收尾。",
       "result": {
-        "summary": "临时端口返回 ok，线程退出。",
+        "summary": "在临时随机端口启动 Starlette 应用，`httpx` 请求返回 `ok` 后通过 `should_exit` 优雅关闭，服务线程干净退出。",
         "sample": "port   : 54775\nstatus : 200 {'served_by': 'uvicorn', 'ok': True}\nstopped: True"
       },
       "setup": {
@@ -504,21 +568,29 @@
       "input": "本机回环端口；无外网。",
       "explain": [
         {
-          "target": "uvicorn.Config",
-          "text": "描述 host/port/log 等启动参数。"
+          "target": "uvicorn.Config(app, host='127.0.0.1', port=port) + uvicorn.Server(cfg)",
+          "text": "相比高层封装的 `uvicorn.run()`，`Server` 实例把生命周期控制权交给了你：随时可以检查 `server.started` 确认端口已监听，随时通过 `server.should_exit = True` 触发停机。"
         },
         {
-          "target": "Server.run",
-          "text": "阻塞跑事件循环；案例放线程以便随后发请求。"
+          "target": "在子线程里运行记得覆盖 install_signal_handlers",
+          "text": "Python 只允许主线程注册操作系统信号（SIGINT/SIGTERM），把 `Server` 放子线程跑时通常不需要（或覆盖为空）信号监听，避免报线程信号错。"
+        },
+        {
+          "target": "绑定 127.0.0.1 随机空闲端口，CI 并发测试零冲突",
+          "text": "先向系统要一个空闲端口再传给 `Config`，哪怕 10 个测试并行跑也绝不会撞端口。"
         }
       ],
       "modify": [
         {
-          "change": "换 app",
-          "how": "把 Starlette 换成 FastAPI 实例。"
+          "change": "在异步代码（如已有事件循环的测试）里直接 `await server.serve()`",
+          "how": "不用开新线程，直接 `task = asyncio.create_task(server.serve())`，测完后设 `server.should_exit = True; await task`。"
+        },
+        {
+          "change": "调低测试时的日志噪音，不让终端刷满访问日志",
+          "how": "在 `uvicorn.Config(...)` 里加上 `log_level='warning', access_log=False`。"
         }
       ],
-      "limits": "生产通常用进程管理器 + CLI，而不是脚本内嵌线程。",
+      "limits": "脚本内嵌线程启动非常适合自动化集成测试和本地桌面工具；正式生产环境部署应使用命令行 `uvicorn` 配合 `systemd` / Docker / Kubernetes 等进程管理器。",
       "refs": [
         "deployment",
         "settings",
@@ -547,10 +619,10 @@
       "domain": "process",
       "group": "workers",
       "level": "basic",
-      "title": "理解 workers 多进程仅适合 CLI 入口",
-      "goal": "打印 Config.workers，并说明 Server.run 仍是单进程。",
+      "title": "避坑：为什么 Config(workers=2) + Server.run() 其实还是单进程？",
+      "goal": "很多开发者在 Python 脚本里写 `uvicorn.Config(app, workers=4)` 再调 `Server(cfg).run()`，以为已经开了 4 个进程扛并发，结果线上一直只吃 1 颗 CPU 核！本案例把 `Config.workers` 的真相讲透，并给出正确的多进程启动姿势。",
       "result": {
-        "summary": "展示 workers 字段与推荐 CLI。",
+        "summary": "打印 `Config.workers` 配置并对照说明 `Server.run()` 单进程边界与推荐的 CLI 多进程启动命令。",
         "sample": "workers=1 -> 1\nworkers=4 -> 4\n说明: uvicorn.Server(config).run() 始终在当前进程跑 1 个 worker。\n多进程请用 CLI: uvicorn module:app --workers 4\n或: uvicorn.run('module:app', workers=4) 由父进程再拉起子进程。"
       },
       "setup": {
@@ -569,17 +641,29 @@
       "input": "不真正拉起多进程。",
       "explain": [
         {
-          "target": "workers",
-          "text": "父进程监督多个 worker；库内 Server.run 不会 fork。"
+          "target": "Server.run() 只负责跑当前这 1 个进程",
+          "text": "`uvicorn.Server` 本身不包含多进程管理器；多进程（`Multiprocess` 监督器）是由顶层 `uvicorn.run('mod:app', workers=4)` 或命令行 `uvicorn mod:app --workers 4` 拉起的。"
+        },
+        {
+          "target": "多进程必须传“导入字符串”（'module:app'）而不能传内存里的 app 对象",
+          "text": "子进程是全新拉起的 Python 解释器，没法直接接收内存里的函数对象，必须靠 `'myapp:app'` 字符串各自重新导入一遍。"
+        },
+        {
+          "target": "线上常见搭配：Gunicorn + UvicornWorker 或直接 uvicorn --workers",
+          "text": "在 Linux 生产环境，常用 `uvicorn app:app --workers 4`（或容器 K8s 里每 Pod 跑 1 个单进程 Uvicorn 靠多副本水平扩展）。"
         }
       ],
       "modify": [
         {
-          "change": "真多进程",
-          "how": "命令行加 --workers，并由进程管理器托管。"
+          "change": "用命令行正确拉起 4 个并发 Worker 进程",
+          "how": "终端执行 `uvicorn myapp.main:app --host 0.0.0.0 --port 8000 --workers 4`。"
+        },
+        {
+          "change": "在 Python 脚本入口（`if __name__ == '__main__':`）里正确启动多进程",
+          "how": "调用 `uvicorn.run('myapp.main:app', workers=4)`（注意第一个参数必须是字符串而不是变量 `app`）。"
         }
       ],
-      "limits": "Windows 上多进程支持与 Unix 不同；本案例刻意不 fork。",
+      "limits": "Windows 与 Unix（macOS/Linux）上的多进程拉起机制（`spawn` vs `fork`）存在差异，本案例刻意不实际 fork 子进程，只做配置与边界说明。",
       "refs": [
         "deployment",
         "settings"

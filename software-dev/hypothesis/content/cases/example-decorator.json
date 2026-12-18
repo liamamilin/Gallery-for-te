@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "config",
   "level": "basic",
-  "title": "@example：固定回归用例",
-  "goal": "在随机测试外强制跑一组已知输入。",
+  "title": "用 @example 把已知边界值和历史 Bug 锁死成必测回归样例",
+  "goal": "在 @given(integers()) 之外叠加 @example(0) 和 @example(-1)，确保每次测试必定先跑这两个关键边界值再跑随机抽样。",
   "result": {
-    "summary": "@example 与 @given 一并通过。",
+    "summary": "固定的 0、-1 回归用例与 20 组随机整数一并通过断言。",
     "sample": "example ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/example_decorator.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "@example",
-      "text": "显式加入回归输入，不依赖随机。"
-    }
+    "属性测试虽然擅长随机探索，但一旦线上修过某个特定输入引发的 Bug，你绝不希望下次运行全靠运气决定测不测它。",
+    "在测试函数上叠挂 @example(0) 和 @example(-1)，Hypothesis 每次运行都会优先、100% 确定性地执行这些固定用例，然后再继续随机生成新数据。",
+    "这样就把“经典手工回归测试”和“随机属性探索测试”优雅地合二为一。"
   ],
   "modify": [
-    {
-      "change": "多例",
-      "how": "叠多个 @example。"
-    }
+    "把历史线上工单里复现过崩溃的真实输入字符串直接贴成 @example(...)，防止未来重构时回归。",
+    "给 @example 加上 .xfail()（新版支持）标记已知尚未修复的边界缺陷。"
   ],
-  "limits": "@example 参数必须匹配函数签名。",
+  "limits": "@example 传入的参数个数与类型必须严格匹配被装饰测试函数的参数签名，否则在收集或执行测试时会立即报错。",
   "refs": [
     "hyp-docs"
   ],

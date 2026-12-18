@@ -3,10 +3,10 @@
   "domain": "model",
   "group": "clf",
   "level": "standard",
-  "title": "RandomForest 分类预测",
-  "goal": "拟合随机森林并预测类别数正确。",
+  "title": "用随机森林训练非线性分类器：多棵决策树投票，开箱即用表现稳",
+  "goal": "面对表格数据分类问题，随机森林（Random Forest）是最受青睐的“万金油”基线模型——不需要提前做特征缩放，能自动捕捉非线性组合关系，也不容易像单棵决策树那样严重过拟合。",
   "result": {
-    "summary": "预测长度=测试集。",
+    "summary": "成功拟合随机森林模型并输出与测试集等长的类别预测结果。",
     "sample": "len match\nPASS"
   },
   "setup": {
@@ -25,16 +25,28 @@
   "explain": [
     {
       "target": "RandomForestClassifier",
-      "text": "集成树模型。"
+      "text": "同时训练几十到上百棵各有侧重的决策树，预测新样本时让所有树一起投票，少数服从多数，既准又稳。"
+    },
+    {
+      "target": "对特征量纲不敏感",
+      "text": "因为决策树只看大小顺序切分阈值，所以哪怕一列是“年龄（0–100）”一列是“年薪（十万级）”，不标准化也能直接跑。"
+    },
+    {
+      "target": "自带特征重要度（feature_importances_）",
+      "text": "训练完顺手打印 `clf.feature_importances_`，就能看出哪些特征对分类贡献最大。"
     }
   ],
   "modify": [
     {
-      "change": "树数",
-      "how": "n_estimators=50。"
+      "change": "调整树的数量并固定随机种子保证可复现",
+      "how": "传入 `RandomForestClassifier(n_estimators=100, max_depth=8, random_state=42)`。"
+    },
+    {
+      "change": "输出每个类别的预测概率而不只是硬标签",
+      "how": "把 `clf.predict(X_test)` 换成 `clf.predict_proba(X_test)`，方便业务自行调整拦截阈值。"
     }
   ],
-  "limits": "默认参数不一定最优。",
+  "limits": "默认参数虽然开箱不错，但树太深时容易记死训练集噪声且模型文件偏大；大规模表格竞赛或生产排序场景常进一步升级为 LightGBM/XGBoost。",
   "refs": [
     "sk-docs"
   ],

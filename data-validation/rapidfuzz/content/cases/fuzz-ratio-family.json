@@ -3,52 +3,67 @@
   "domain": "score-strings",
   "group": "ratio",
   "level": "basic",
-  "title": "对比 ratio / partial_ratio / token_sort_ratio / token_set_ratio",
-  "goal": "对同一对字符串分别用四种 fuzz scorer 打分，理解词序交换、子串、词袋重合时该选哪个。",
+  "title": "一张表看懂四种核心打分器：ratio / partial / token_sort / token_set",
+  "goal": "同样是比较两句话像不像，为什么有时候明明意思一样、只是前后词换了位置，分数却低得离谱？本案例把 `fuzz` 家族最常用的四个打分器并排跑一遍，帮你按场景一眼选对尺子。",
   "result": {
-    "summary": "词序交换时 token_sort/token_set 明显高于 ratio；查询是长串子串时 partial_ratio 高于 ratio；四种分数并排打印便于对照。",
+    "summary": "词序交换时 `token_sort_ratio` 和 `token_set_ratio` 明显高于普通 `ratio`；短查询匹配长串子串时 `partial_ratio` 远高于 `ratio`；四种分数并排输出直观对照。",
     "sample": "== 'fuzzy wuzzy was a bear' vs 'wuzzy fuzzy was a bear' ==\n  ratio              …\n  token_sort_ratio   …\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install rapidfuzz==3.14.5"],
+    "install": [
+      "pip install rapidfuzz==3.14.5"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["rapidfuzz"],
+  "packages": [
+    "rapidfuzz"
+  ],
   "run": "python examples/fuzz_ratio_family.py",
   "input": "无外部输入；字符串对写死在脚本内。",
   "explain": [
     {
-      "target": "fuzz.ratio",
-      "text": "基于完整序列的归一化编辑相似度（0–100）。词序一换分数就掉。"
+      "target": "ratio（全串逐字比）vs partial_ratio（子串包含比）",
+      "text": "`ratio` 要求两段话长度和内容整体都像；`partial_ratio` 专门解决“短词找长句”——只要短串能完整嵌在长串某个片段里就能拿高分。"
     },
     {
-      "target": "fuzz.partial_ratio",
-      "text": "在较短串与较长串的最佳对齐窗口上打分；适合『查询是目标的一部分』。"
+      "target": "token_sort_ratio（先把词按字母排好序再比）",
+      "text": "把句子按空格拆词排序后再算分，专治“单词都一样只是前后顺序倒了”（如 `'New York Jets'` vs `'Jets New York'`）。"
     },
     {
-      "target": "fuzz.token_sort_ratio / token_set_ratio",
-      "text": "先按空白分词再排序（sort）或取交集/差集（set），对词序不敏感；set 还能容忍一方多出公共词。"
+      "target": "token_set_ratio（按词集合去重后比）",
+      "text": "不仅忽略词序，还忽略重复词和多余修饰词，适合匹配“标题里多了副标题或重复词”的场景。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的中英混合句子",
-      "how": "改 pairs 列表里的元组，重新跑看四种分数差。"
+      "change": "忽略大小写和标点符号干扰",
+      "how": "传入 `processor=utils.default_process`，会自动把两端转小写、去首尾空白并清掉非字母数字标点。"
     },
     {
-      "change": "加大小写归一",
-      "how": "调用时传入 processor=utils.default_process（需 from rapidfuzz import utils）。"
+      "change": "中文整句想用词序无关的 `token_sort_ratio` 怎么办？",
+      "how": "先用 `jieba` 分词再用空格拼起来（`' '.join(jieba.cut(s))`），就能让 `token_*` 系列准确识别中文词语。"
     }
   ],
-  "limits": "token_* 默认按空白分词，对无空格的中文整句帮助有限；中文场景见 chinese-fuzzy-match。",
-  "refs": ["rapidfuzz-fuzz", "rapidfuzz-usage"],
-  "tags": ["fuzz.ratio", "partial_ratio", "token_sort_ratio", "token_set_ratio"],
+  "limits": "`token_sort_ratio` 和 `token_set_ratio` 默认按英文空格分词，对没有空格的中文长句基本等同于普通 `ratio`；中文场景请优先选 `ratio`/`partial_ratio` 或先分词（见中文案例）。",
+  "refs": [
+    "rapidfuzz-fuzz",
+    "rapidfuzz-usage"
+  ],
+  "tags": [
+    "fuzz.ratio",
+    "partial_ratio",
+    "token_sort_ratio",
+    "token_set_ratio"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["wratio-qratio", "chinese-fuzzy-match"]
+  "related": [
+    "wratio-qratio",
+    "chinese-fuzzy-match"
+  ]
 }

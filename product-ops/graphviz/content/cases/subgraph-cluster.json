@@ -3,10 +3,10 @@
   "domain": "layout",
   "group": "cluster",
   "level": "intermediate",
-  "title": "cluster 子图分组",
-  "goal": "cluster_0 包裹两个节点。",
+  "title": "用 cluster 子图把相关节点装进带标题的分组框",
+  "goal": "用 with g.subgraph(name='cluster_0') as c: 把节点 A 和 B 归为一组并加上标题 'group'，再从框内连向外部节点 C。",
   "result": {
-    "summary": "subgraph cluster。",
+    "summary": "生成的 DOT 源码正确包含 subgraph cluster_0 结构，渲染时会自动给 A、B 画出外框和分组标题。",
     "sample": "subgraph cluster_0"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/subgraph_cluster.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "subgraph",
-      "text": "名称以 cluster 开头可画框。"
-    }
+    "Graphviz 有一个关键约定：子图名必须以 'cluster' 开头（如 cluster_0），布局引擎才会为它画出可见的矩形边框并把内部节点聚在一起；如果叫 group_0 就只会当逻辑分组而不画框。",
+    "在 with c: 上下文里设置 c.attr(label='group') 并添加 A、B 及其内部连线，结构清晰直观。",
+    "在上下文外面调用 g.edge('B', 'C') 即可自然画出“从模块内部连向外部节点”的跨边界箭头。"
   ],
   "modify": [
-    {
-      "change": "标签",
-      "how": "subgraph attr label"
-    }
+    "给子图加上 c.attr(style='rounded,filled', color='#3b82f6', fillcolor='#eff6ff')，做出带浅蓝底色和圆角边框的架构分区（如“前端层 / 后端服务 / 数据库”）。",
+    "增加第二个 cluster_1 子图，演示微服务模块之间的跨区调用关系。"
   ],
-  "limits": "嵌套层数过多可读性差。",
+  "limits": "子图支持多层嵌套，但嵌套超过 2～3 层后跨区连线容易交叉打结，视觉可读性会明显下降。",
   "refs": [
     "gv-dot"
   ],

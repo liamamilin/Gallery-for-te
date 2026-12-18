@@ -3,10 +3,10 @@
   "domain": "messages",
   "group": "basic",
   "level": "basic",
-  "title": "messages.create 基础补全",
-  "goal": "用户消息 → 助手文本。",
+  "title": "向 Claude 发送一条消息，获取完整文本回复",
+  "goal": "演示 Anthropic SDK 最核心的单轮对话调用：把用户问题放进 `messages` 列表，指定最多生成的字数上限 `max_tokens`，然后从返回的内容块里取出助手的文字答复。",
   "result": {
-    "summary": "text 非空。",
+    "summary": "成功拿到非空的助手文本回复并打印输出。",
     "sample": "text=mock-ok|真实回复"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "messages.create",
-      "text": "主聊天入口。"
+      "target": "client.messages.create",
+      "text": "Claude 的主力对话接口，接收模型名、最大输出长度 `max_tokens` 以及包含角色的 `messages` 列表。"
+    },
+    {
+      "target": "max_tokens 必填项",
+      "text": "与 OpenAI 不同，Anthropic 要求每次调用都必须显式传入 `max_tokens`，防止单次请求失控超支。"
+    },
+    {
+      "target": "content 内容块列表",
+      "text": "Claude 的回复不是单一字符串，而是由多个内容块（文本块、工具调用块等）组成的列表，纯文字回答通常读取第一个文本块的 `.text`。"
     }
   ],
   "modify": [
     {
-      "change": "模型",
-      "how": "ANTHROPIC_MODEL=..."
+      "change": "切换不同档位的 Claude 模型",
+      "how": "设置环境变量 `ANTHROPIC_MODEL`（如更快的 Haiku 或更强的 Sonnet）。"
+    },
+    {
+      "change": "变成多轮连续对话",
+      "how": "把上一轮的助手回复以 `role='assistant'` 追加到 `messages` 列表，再接着追加新的 `role='user'` 提问。"
     }
   ],
-  "limits": "max_tokens 必填。",
+  "limits": "`max_tokens` 设得太小会导致回复在半句话被截断，可以通过检查 `stop_reason == 'max_tokens'` 来判断是否被截断。",
   "refs": [
     "anthropic-messages"
   ],

@@ -3,10 +3,10 @@
   "domain": "style-format",
   "group": "merge",
   "level": "basic",
-  "title": "合并单元格区域写标题",
-  "goal": "merge_cells('A1:C1') 后写值。",
+  "title": "合并多个单元格做跨列大标题（merge_cells）",
+  "goal": "制作正式报表或财务汇总表时，顶部往往需要一个横跨整张表宽度的居中大标题。本案例用 `merge_cells('A1:C1')` 把三个格子合成一个，并在左上角写入标题文字。",
   "result": {
-    "summary": "merged_cells 含该区域。",
+    "summary": "成功合并 `A1:C1` 区域并写入“跨列标题”，重新打开验证合并区域列表中包含 `A1:C1`。",
     "sample": "merged A1:C1\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "merge_cells",
-      "text": "合并矩形区域。"
+      "target": "ws.merge_cells('A1:C1')",
+      "text": "把从 `A1` 到 `C1` 的连续矩形区域合并成一个大单元格；也支持用数字行列范围调用 `merge_cells(start_row=1, start_column=1, end_row=1, end_column=3)`。"
+    },
+    {
+      "target": "值必须写在合并区域的左上角（A1）",
+      "text": "合并后，区域内除左上角外的其他格子（`B1`、`C1`）都会变成只读的 `MergedCell` 占位符，尝试给 `ws['B1']` 赋值会直接报错。"
+    },
+    {
+      "target": "合并后通常配合居中对齐更好看",
+      "text": "文字默认靠左显示，实际做报表时常再给 `A1` 配上水平居中对齐。"
     }
   ],
   "modify": [
     {
-      "change": "取消合并",
-      "how": "unmerge_cells。"
+      "change": "让跨列标题水平和垂直都居中显示",
+      "how": "导入 `from openpyxl.styles import Alignment`，再加一句 `ws['A1'].alignment = Alignment(horizontal='center', vertical='center')`。"
+    },
+    {
+      "change": "取消已有表格里的单元格合并",
+      "how": "调用 `ws.unmerge_cells('A1:C1')` 即可恢复成 3 个独立格子。"
     }
   ],
-  "limits": "合并后仅左上角保留值。",
+  "limits": "如果合并前 `B1`、`C1` 里原本就有数据，合并后只保留左上角 `A1` 的值，其余格子的旧数据会丢失；此外带合并单元格的表格后续做程序读取或数据透视表会更麻烦，建议仅用于展示型报表标题。",
   "refs": [
     "ox-docs"
   ],

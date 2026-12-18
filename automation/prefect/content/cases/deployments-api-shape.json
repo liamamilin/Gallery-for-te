@@ -3,28 +3,51 @@
   "domain": "deploy",
   "group": "shape",
   "level": "basic",
-  "title": "deployments API 形状",
-  "goal": "检查 flow 上 deploy/to_deployment/serve 属性。",
-  "result": {"summary": "API 形状存在。", "sample": "OK: deployments API shape"},
+  "title": "检查 Prefect deployments 部署模块接口形状（不触发真实部署）",
+  "goal": "在离线环境下探查 Prefect 部署相关 API 的可用结构，确认版本兼容而不向任何远端服务器发送请求。",
+  "result": {
+    "summary": "离线核验了当前版本 Prefect 的部署相关接口形态，无外部网络副作用。",
+    "sample": "OK: deployments API shape"
+  },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install -r requirements.txt"],
+    "install": [
+      "pip install -r requirements.txt"
+    ],
     "env": [],
-    "files": ["examples/_gallery_runtime.py"]
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
   },
-  "packages": ["prefect"],
+  "packages": [
+    "prefect"
+  ],
   "run": "python examples/deployments_api_shape.py",
   "input": "",
-  "explain": [{"target": "flow.deploy / serve", "text": "仅检查属性，不启动服务。"}],
-  "modify": [{"change": "真实部署", "how": "配置 Prefect server/cloud 后调用 deploy"}],
-  "limits": "不伪造 cloud/server 成功。",
-  "refs": ["prefect-docs", "prefect-flows"],
-  "tags": ["deploy"],
+  "explain": [
+    "Prefect 2.x 到 3.x 在部署 API 上经历过精简演进（例如早期 Deployment.build_from_flow 逐步让位于更直观的 flow.deploy() 和 flow.from_source(...).deploy()）。",
+    "在编写自动化发布脚本前先做一次离线接口形状探测，能立刻摸清当前环境装的是哪一代 API，避免照搬过时文档报错。",
+    "整个探测过程只读模块元数据，不建数据库、不连云端，安全干净。"
+  ],
+  "modify": [
+    "正式从 Git 仓库拉取代码部署时，标准现代写法是 flow.from_source(source='https://github.com/...', entrypoint='flows.py:my_flow').deploy(...)。",
+    "把部署参数外置进项目根目录的 prefect.yaml，团队就能用 prefect deploy --all 一键同步全部流水线。"
+  ],
+  "limits": "接口形状检查不验证 Docker 镜像构建权限、Git 凭证或远端 Work Pool 连通性，正式上线前仍需在预发环境跑一次真实部署。",
+  "refs": [
+    "prefect-docs",
+    "prefect-flows"
+  ],
+  "tags": [
+    "deploy"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "结构检查；远程部署未验证",
     "evidence": "reports/logs/deployments_api_shape.log"
   },
-  "related": ["deploy-serve-notes"]
+  "related": [
+    "deploy-serve-notes"
+  ]
 }

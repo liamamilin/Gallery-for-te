@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "cwd-env",
   "level": "standard",
-  "title": "cwd：在数据集目录运行工具",
-  "goal": "在 fixtures/cwd_demo 写入 marker，子进程相对路径读取。",
+  "title": "用 cwd= 指定子进程的工作目录，绝不污染主进程当前路径",
+  "goal": "在调用外部命令时通过 cwd=path 直接把子进程放到指定目录（如数据集或项目根目录）里执行。",
   "result": {
-    "summary": "读到 here。",
+    "summary": "子进程在指定的目标目录内运行并打印出准确路径，主进程自身的工作目录丝毫未变。",
     "sample": "读到: here\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/cwd_workspace.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "cwd",
-      "text": "只影响子进程，不改父进程工作目录。"
-    }
+    "很多命令行工具（如 git、pytest、npm）默认在“当前目录”干活；以前常见坏习惯是先 os.chdir() 再调命令，但那样会污染全局状态且多线程极不安全。",
+    "给 subprocess.run(..., cwd=work_dir) 传目录路径，操作系统只会把新启动的那一个子进程切到该目录，主进程和其他线程完全不受影响。",
+    "Python 3.6+ 起 cwd 直接接受 pathlib.Path 对象，不用手动转 str()。"
   ],
   "modify": [
-    {
-      "change": "换目录",
-      "how": "指向真实 dataset root。"
-    }
+    "批量遍历几十个 Git 仓库执行 git status 时，只要在循环里把 cwd 设成每个仓库路径即可，完全支持放进线程池并发跑。",
+    "在调用前先 work.mkdir(parents=True, exist_ok=True) 确保目录已存在，避免报 FileNotFoundError。"
   ],
-  "limits": "相对路径工具 + cwd 比拼接绝对路径更清晰。",
+  "limits": "如果传入的 cwd 目录不存在，subprocess.run 会直接抛 FileNotFoundError；另外命令可执行文件本身若写的是相对路径，在不同系统上是否相对 cwd 解析存在差异，建议可执行文件用绝对路径或系统 PATH 里的命令名。",
   "refs": [
     "py-subprocess"
   ],

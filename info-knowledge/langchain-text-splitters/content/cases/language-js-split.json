@@ -3,10 +3,10 @@
   "domain": "code",
   "group": "js",
   "level": "intermediate",
-  "title": "按 JavaScript 语言分隔符切分",
-  "goal": "使用 Language.JS 对函数与类声明友好的分隔符切分 JS 源码。",
+  "title": "按 JavaScript 语法边界切分前端源码（优先保留完整函数）",
+  "goal": "调用 RecursiveCharacterTextSplitter.from_language(Language.JS, ...)，优先在 function、class、块语句等 JS 语法边界切分代码。",
   "result": {
-    "summary": "得到多块 JS 片段。",
+    "summary": "JavaScript 源码在函数边界处被整齐切开，避免了函数体被生硬劈成半截。",
     "sample": "n_chunks=2\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/language_js_split.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Language.JS",
-      "text": "内置 JS/TS 风格分隔符列表。"
-    }
+    "写代码问答助手（Code RAG）时，如果按普通文章的方式每 200 字硬砍一刀，常常把一个完整的函数劈成前后两半，模型读哪一半都不明白逻辑。",
+    "from_language(Language.JS) 内部预置了一套按优先级排序的 JS 分隔符清单（function、const/let、if/for/while、空行、换行），优先挑最高层的完整代码块切开。",
+    "只有在单个函数实在超过 chunk_size 时，才会逐级退回到语句和行级别细切。"
   ],
   "modify": [
-    {
-      "change": "Language.TS",
-      "how": "若枚举可用则切换。"
-    }
+    "处理 TypeScript 项目时直接把语言枚举换成 Language.TS；此外还内置支持 GO、RUST、JAVA、CPP、MARKDOWN 等二十余种语言。",
+    "配合 chunk_overlap=50 让相邻代码块保留几行上下文，有助于保留函数签名或导入语句线索。"
   ],
-  "limits": "仍按文本分隔，不做完整语法解析。",
+  "limits": "from_language 本质仍是按语言关键词和缩进启发式切分，并非完整的抽象语法树（AST）解析器，极度压缩的单行混淆代码（minified JS）无法有效按函数切分。",
   "refs": [
     "lts-docs"
   ],

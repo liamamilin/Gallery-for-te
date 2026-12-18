@@ -3,10 +3,10 @@
   "domain": "stdin-pipe",
   "group": "stdin",
   "level": "standard",
-  "title": "input=：向工具 stdin 喂 JSON",
-  "goal": "把 JSON 行写入子进程 stdin，子进程解析后打印大写 q。",
+  "title": "用 input= 参数通过标准输入直接向子进程喂 JSON 数据",
+  "goal": "不落地任何临时文件，直接把序列化好的 JSON 字符串通过 subprocess.run(..., input=...) 灌给子进程的 stdin，并读回处理结果。",
   "result": {
-    "summary": "输出 PING。",
+    "summary": "子进程从 stdin 读入 JSON 并原样加工回传，整个管道交互零临时文件落地。",
     "sample": "输出: PING\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/stdin_pipe_text.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "input=",
-      "text": "run() 的便捷参数；等价于通信一次 stdin。"
-    }
+    "许多数据处理工具（如 jq、pandoc、自研过滤器）支持从标准输入读取数据；传 input=payload 给 subprocess.run() 会自动把数据写进子进程 stdin 并关闭输入流通知对方“发完了”。",
+    "因为内部走的是 communicate() 机制，subprocess 会妥善处理读写交替，避免自己手写 Popen.stdin.write() 时容易发生的管道缓冲区死锁。",
+    "配合 text=True 时 input 传 str，不开启 text 时 input 传 bytes，两边类型保持一致即可。"
   ],
   "modify": [
-    {
-      "change": "多行 JSONL",
-      "how": "拼接多行再 input。"
-    }
+    "把这段模式套在调用本地命令行工具（如用 jq 筛选 JSON、用 graphviz dot 渲染 SVG）上，省去来回建临时文件再删除的麻烦。",
+    "如果要传递多行记录，把多条 JSON 用 '\\n'.join(...) 拼成 JSONL 一次性喂给 input=。"
   ],
-  "limits": "二进制协议用 bytes + text=False。",
+  "limits": "input= 需要先把整份待发送数据装进内存；如果要流式喂入几个 GB 的大文件，应改用 stdin=open(path, 'rb') 直接把文件描述符交给子进程。",
   "refs": [
     "py-subprocess"
   ],

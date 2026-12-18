@@ -3,10 +3,10 @@
   "domain": "proc",
   "group": "contour",
   "level": "intermediate",
-  "title": "findContours",
-  "goal": "二值图找轮廓。",
+  "title": "用 cv2.findContours() 找出黑白图里所有物体的边界轮廓",
+  "goal": "二值化把前景物体抠白之后，怎么数出画面里有几个物体、每个物体多大、坐标框在哪？用 `cv2.findContours` 一行就能把每个独立白色区域的边界点集全抓出来，进而算面积、画外接框。",
   "result": {
-    "summary": "至少 1 个。",
+    "summary": "在 `80×80` 黑底图上画一个实心白色矩形并运行 `cv2.findContours`，验证至少检出 1 个完整轮廓。",
     "sample": "n>=1"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "findContours",
-      "text": "返回轮廓列表。"
+      "target": "contours, hierarchy = cv2.findContours(img, mode, method)",
+      "text": "`contours` 是一个列表，每一项代表一个独立物体的边界坐标点集；`hierarchy` 记录轮廓之间的父子嵌套关系（比如甜甜圈外圈套着内孔）。"
+    },
+    {
+      "target": "RETR_EXTERNAL（只找最外框）与 CHAIN_APPROX_SIMPLE（压缩冗余点）",
+      "text": "`RETR_EXTERNAL` 忽略物体内部孔洞只抓外轮廓；`CHAIN_APPROX_SIMPLE` 把一条直线上中间几十个点压缩成首尾两个端点（矩形只存 4 个角点），既省内存又快。"
+    },
+    {
+      "target": "OpenCV 4 返回 2 个值（旧版 3.x 返回 3 个值）",
+      "text": "现代 OpenCV 4.x 统一返回 `(contours, hierarchy)` 两个元素，不再返回修改后的图像；抄老教程遇到解包报错 `too many values to unpack` 就是这个原因。"
     }
   ],
   "modify": [
     {
-      "change": "RETR_EXTERNAL",
-      "how": "只外轮廓"
+      "change": "给每个检出的物体算面积并画出绿色外接矩形框",
+      "how": "遍历 `for cnt in contours:`，过滤 `if cv2.contourArea(cnt) > 100:`，用 `x, y, w, h = cv2.boundingRect(cnt)` 拿到坐标后 `cv2.rectangle(canvas, (x, y), (x+w, y+h), (0, 255, 0), 2)`。"
+    },
+    {
+      "change": "按面积从大到小排序，直接找出画面里最大的主物体（如扫描文档纸张）",
+      "how": "写 `biggest = max(contours, key=cv2.contourArea)`。"
     }
   ],
-  "limits": "OpenCV 4 返回值顺序。",
+  "limits": "`findContours` 要求输入是单通道二值图（默认白色为前景、黑色为背景），直接传彩色图会报错；另外在极老版本（OpenCV 3.x）中该函数会原地修改输入图且返回 3 元组，跨版本注意区分。",
   "refs": [
     "opencv-imgproc"
   ],

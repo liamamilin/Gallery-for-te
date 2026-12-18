@@ -3,10 +3,10 @@
   "domain": "metadata-structure",
   "group": "meta",
   "level": "standard",
-  "title": "读取 PDF 书签目录 TOC",
-  "goal": "get_toc 返回 [level, title, page] 列表。",
+  "title": "一键读取 PDF 左侧书签大纲目录（TOC），实现按章节精准切分",
+  "goal": "拿到一本几百页的技术手册或财报要做知识库切分时，与其盲目按每 500 字一刀切，不如先看看它自带的“书签目录（Table of Contents）”！用 `doc.get_toc()` 一行就能拿到所有章节的层级、标题和起始页码，按章节切分语义完整得多。",
   "result": {
-    "summary": "脚本退出码 0 并打印 PASS。",
+    "summary": "读取样例 PDF 的书签目录列表，返回 `[层级, 标题, 页码]` 结构并验证首条目录为 `Intro`。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "本地 PDF fixture",
   "explain": [
     {
-      "target": "get_toc",
-      "text": "get_toc 返回 [level, title, page] 列表。"
+      "target": "doc.get_toc() 返回 [level, title, page] 列表",
+      "text": "每一项是一个三元素列表：`level` 是目录层级（1 表示一级章、2 表示二级节），`title` 是章节名，`page` 是对应页码（注意这里是人类习惯的从 1 开始计页！）。"
+    },
+    {
+      "target": "按目录页码范围切分文档（Chapter-aware Chunking）",
+      "text": "相邻两条目录的页码区间就是整章正文所在页，把章节名顺手写进每块文档的 `metadata['section']`，RAG 检索和引用体验直接上一个台阶。"
+    },
+    {
+      "target": "也可以反过来给没目录的 PDF 写入书签",
+      "text": "用 `doc.set_toc([[1, '第一章', 1], [1, '第二章', 5]])` 就能给自建 PDF 加上左侧可点击跳转的目录树。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的 PDF",
-      "how": "把 ensure_sample_pdf() 换成你的路径。"
+      "change": "带缩进把整本书的目录树漂亮地打印出来",
+      "how": "循环 `for level, title, page in toc: print('  ' * (level - 1) + f'{title} ...... P.{page}')`。"
+    },
+    {
+      "change": "当 PDF 本身没嵌书签目录时做好兼容降级",
+      "how": "先判断 `if not toc:`，为空时退回到按字号识别标题（`get_text('dict')`）或按固定页数切分。"
     }
   ],
-  "limits": "复杂表单/数字签名未覆盖。",
+  "limits": "并不是所有 PDF 都包含内嵌书签大纲——很多网页打印版或扫描版 PDF 调用 `get_toc()` 会返回空列表 `[]`，业务代码务必做好空目录兜底。",
   "refs": [
     "pymupdf-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "read",
   "group": "filter",
   "level": "basic",
-  "title": "过滤只保留 response 类型记录",
-  "goal": "在含 warcinfo 与 response 的流中筛出 response。",
+  "title": "遍历混合 WARC 档案时只筛选出 response 网页记录",
+  "goal": "面对同时混有 warcinfo、request、response 和 metadata 的真实 WARC 文件，按 record.rec_type == 'response' 精准过滤出抓取到的网页。",
   "result": {
-    "summary": "过滤后仅 response。",
+    "summary": "成功跳过 warcinfo 等辅助记录，只保留并处理了全部 response 类型记录。",
     "sample": "n_response=1\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/filter_response_only.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "rec.rec_type",
-      "text": "warcinfo/response/request/resource/..."
-    }
+    "标准网页归档（比如 Common Crawl 发布的 .warc.gz 数据集）里除了网页响应（response），还会混杂爬虫请求头（request）、归档说明（warcinfo）和 DNS 解析记录。",
+    "遍历 ArchiveIterator 时第一时间判断 if record.rec_type != 'response': continue，ArchiveIterator 会高效跳过无关记录的负载字节。",
+    "这是清洗大模型预训练语料或抽取网页数据集最标准的第一道筛子。"
   ],
   "modify": [
-    {
-      "change": "按 URI 前缀",
-      "how": "检查 WARC-Target-URI。"
-    }
+    "顺便再加一层 HTTP 状态码和 MIME 类型过滤：只保留 record.http_headers.get_statuscode() == '200' 且 Content-Type 含 'text/html' 的有效网页。",
+    "把过滤后的网页 URL 和正文写进 Parquet 或 JSONL，就是一条标准的离线网页清洗管线。"
   ],
-  "limits": "request/response 配对需额外关联 WARC-Concurrent-To。",
+  "limits": "跳过记录时不要在外面手动操作底层文件指针，必须让 ArchiveIterator 自己推进下一条记录，否则会破坏偏移量对齐。",
   "refs": [
     "warcio-docs"
   ],

@@ -2,10 +2,10 @@
   "id": "entity-span-fields",
   "domain": "custom",
   "group": "span",
-  "title": "EntitySpan 关键字段",
-  "goal": "读取 entity_type/start/end/score。",
+  "title": "读取 RecognizerResult 的起止下标（start/end）、类型与置信分",
+  "goal": "检查分析返回结果里每条 RecognizerResult 的核心四字段：entity_type、start、end 和 score，并用 text[r.start:r.end] 切出原文片段。",
   "result": {
-    "summary": "字段齐全。",
+    "summary": "准确获取了命中实体的 entity_type、start/end 字符切片偏移与置信度 score。",
     "sample": "{...}\nPASS"
   },
   "packages": [
@@ -15,18 +15,15 @@
   "run": "python examples/entity_span_fields.py",
   "input": "脚本内。",
   "explain": [
-    {
-      "target": "start/end",
-      "text": "半开区间，用于脱敏。"
-    }
+    "Presidio 不会直接把你的原文改得面目全非，而是返回一个干净的标注列表：每条结果精确告诉你“从第 start 个字符到第 end 个字符，疑似是 entity_type，把握度是 score（0~1）”。",
+    "拿到 start 和 end 就能直接用 text[r.start:r.end] 核对命中的原词，或者在前端网页里给敏感词标黄高亮让审核员确认。",
+    "如果要自己做脱敏替换，记住务必**按 start 从后往前（倒序）替换切片**，否则先改前面改变了字符串长度，后面的下标全都会错位！"
   ],
   "modify": [
-    {
-      "change": "脱敏",
-      "how": "替换为 <EMAIL>。"
-    }
+    "分析时加上 return_decision_process=True，还能在 r.analysis_explanation 里看到“到底是哪条正则、哪几个上下文词给它加了分”，调试误报超级方便。",
+    "直接把 results 和原文传给 presidio-anonymizer，它已经帮你处理好了重叠区间合并和倒序替换。"
   ],
-  "limits": "重叠命中需策略。",
+  "limits": "当多个识别器同时命中文本中互相重叠的区间时（例如一个长数字串既像电话又像证件号），Presidio 会按分数和长度做合并冲突消解，极少数边界情况仍需按业务优先级自定义过滤。",
   "refs": [
     "presidio-docs",
     "presidio-analyzer"

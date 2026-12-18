@@ -3,10 +3,10 @@
   "domain": "sft",
   "group": "data",
   "level": "basic",
-  "title": "SFT 数据：Dataset 文本列准备",
-  "goal": "构造含 text 列的 Dataset，供 SFTTrainer 使用。",
+  "title": "构造带 text 列的 SFT 训练数据集",
+  "goal": "在内存中用 Dataset.from_dict 创建包含 8 条文本样本、列名为 text 的标准数据集，验证其满足 SFTTrainer 的默认输入要求。",
   "result": {
-    "summary": "列存在。",
+    "summary": "成功构造含 ['text'] 列的数据集，可直接传给 SFTTrainer 而无需额外联网下载。",
     "sample": "cols=['text']\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/sft_dataset_text_field.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "dataset_text_field",
-      "text": "告诉 Trainer 哪一列是原文。"
-    }
+    "SFTTrainer 默认最省心的输入格式，就是一条已经拼好完整提示词与回复的 'text' 字符串列。",
+    "用 Dataset.from_dict({'text': [f'example {i}' for i in range(8)]}) 秒级生成 8 条测试样本，方便在投入正式语料前先验证训练脚本。",
+    "断言 'text' in ds.column_names，确保列名与训练器配置一致，避免训练启动后才报 KeyError。"
   ],
   "modify": [
-    {
-      "change": "formatting_func",
-      "how": "自定义把多列拼成 prompt。"
-    }
+    "若要微调多轮对话模型，改用标准 messages 列格式 [{'role': 'user', 'content': '...'}, {'role': 'assistant', 'content': '...'}]，让 SFTTrainer 自动套用分词器的 chat_template。",
+    "从本地 JSONL 文件读取真实业务微调数据：Dataset.from_json('sft_train.jsonl')。"
   ],
-  "limits": "不在此下载 Hub 数据集。",
+  "limits": "本例只演示内存中构造最简 text 列，不涉及从 Hugging Face Hub 下载大型公开指令数据集，也未做去重与长度过滤。",
   "refs": [
     "trl"
   ],

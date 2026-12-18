@@ -3,10 +3,10 @@
   "domain": "define",
   "group": "kwonly",
   "level": "basic",
-  "title": "kw_only=True：强制关键字参数",
-  "goal": "Positional 传参失败；关键字传参成功。",
+  "title": "用 kw_only=True 强制调用方写明参数名，防止传参顺位搞混",
+  "goal": "给参数较多或容易传反的配置类加上 kw_only=True，调用时必须写成 Cfg(host=..., port=...)，禁止裸按位置传参。",
   "result": {
-    "summary": "关键字构造成功。",
+    "summary": "按关键字构造 Cfg(host='h') 成功，而按位置传参会被 Python 自动拒绝。",
     "sample": "Cfg(host='h', port=80)\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/kw_only_fields.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "kw_only",
-      "text": "3.10+；字段只能用关键字传入，避免参数错位。"
-    }
+    "当一个配置类有七八个字段（尤其是几个连续的 bool 或 int）时，按位置传参非常容易把顺序传串行而且肉眼极难发现。",
+    "@dataclass(kw_only=True)（Python 3.10+）强制调用方必须写出字段名，代码读起来像自解释的表单，日后在类中间增删字段也不会悄悄破坏旧调用。",
+    "如果只想让某几个可选字段强制用关键字、保留前 1～2 个位置参数，也可以在字段之间插一个 _: KW_ONLY 哨兵或给单个字段写 field(kw_only=True)。"
   ],
   "modify": [
-    {
-      "change": "单字段 kw_only",
-      "how": "field(kw_only=True)。"
-    }
+    "在基类有默认值、子类有必填项的继承结构里，给基类或子类开启 kw_only=True 即可优雅绕过参数顺序限制。",
+    "给 API 请求参数和实验超参数类默认都加上 kw_only=True，让调用处永远一眼看清每个数字代表什么。"
   ],
-  "limits": "与继承混用时注意字段排序规则。",
+  "limits": "kw_only 参数从 Python 3.10 才开始原生支持；如果需要兼容更老的 Python 版本，只能退回到手动校验或第三方库（如 attrs）。",
   "refs": [
     "py-dc"
   ],

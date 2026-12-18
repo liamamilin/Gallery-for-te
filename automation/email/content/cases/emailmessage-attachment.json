@@ -3,10 +3,10 @@
   "domain": "msg",
   "group": "attach",
   "level": "intermediate",
-  "title": "添加字节附件",
-  "goal": "add_attachment。",
+  "title": "用 add_attachment() 给邮件轻松挂上任意二进制附件",
+  "goal": "调用 msg.add_attachment(data, maintype=..., subtype=..., filename=...)，把字节数据以指定文件名作为附件装进邮件。",
   "result": {
-    "summary": "有附件部件。",
+    "summary": "成功为邮件添加带文件名的二进制附件，结构自动升级为 multipart/mixed。",
     "sample": "filename=note.txt"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/emailmessage_attachment.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "add_attachment",
-      "text": "maintype/subtype。"
-    }
+    "以前用老式 MIMEBase 加附件要手动 Base64 编码、手动填 Content-Disposition 头，非常繁琐；现代 EmailMessage 只需一行 msg.add_attachment()。",
+    "它会自动把原本的纯文本邮件升级成 multipart/mixed 容器，自动完成 Base64 编码并正确处理包含中文的附件文件名。",
+    "对于常见文件，可以配合标准库 mimetypes.guess_type(path) 自动推断 maintype 和 subtype（猜不到就统一用 application/octet-stream）。"
   ],
   "modify": [
-    {
-      "change": "图片",
-      "how": "image/png"
-    }
+    "发送本地 PDF 报表时写成：msg.add_attachment(Path('report.pdf').read_bytes(), maintype='application', subtype='pdf', filename='月度报告.pdf')。",
+    "反复调用 add_attachment() 即可在一封邮件里同时挂载多份表格和图片附件。"
   ],
-  "limits": "大附件需注意大小。",
+  "limits": "附件数据会完整驻留在邮件对象内存里并按 Base64 编码膨胀约 1/3，超过 20 MB 的大文件不适合塞进邮件附件，应改发网盘或对象存储临时链接。",
   "refs": [
     "py-email"
   ],

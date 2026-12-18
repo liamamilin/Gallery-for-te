@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "errors",
   "level": "standard",
-  "title": "用 ToolError 让工具失败变成 is_error 结果",
-  "goal": "理解工具执行失败时协议行为：raise ToolError 不会让 Client 抛异常，而是返回 is_error=True 供模型阅读。",
+  "title": "用 ToolError 优雅报告工具失败，让大模型看懂报错原因并自己纠错",
+  "goal": "当大模型查一本目录里没有的书时，如果你让服务端直接崩掉或抛出一堆底层堆栈，整个对话就中断了。在 MCP 工具里抛出 `ToolError('目录中没有书名 ...')`，协议会把它包装成 `is_error=True` 的友好消息发回给模型，模型看懂后就能换个词重试或礼貌告知用户。",
   "result": {
-    "summary": "成功查询 Dune；失败查询 Solaris（含错误文案）；未知工具同样 is_error=True。",
+    "summary": "查存在的《Dune》正常返回作者；查不存在的《Solaris》以及调用未知工具时，客户端都不崩，而是拿到 `is_error=True` 与清晰错误说明。",
     "sample": "ok is_error: False\nok structured: {'result': 'Frank Herbert'}\nbad is_error: True\nbad content: Error executing tool get_author: 目录中没有书名 'Solaris'\nmissing is_error: True"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "三种调用：Dune / Solaris / no_such_tool。",
   "explain": [
     {
-      "target": "ToolError",
-      "text": "from mcp.server.mcpserver.exceptions import ToolError；消息会出现在 content，模型可读后重试。"
+      "target": "raise ToolError(...)（面向模型的业务错误）",
+      "text": "专门用于“参数查不到、输入格式不对、余额不足”这类模型可以理解甚至自行修正的失败；错误文案会原封不动传回给模型阅读。"
     },
     {
-      "target": "is_error",
-      "text": "务必先检查再信任 structured_content；失败时 structured_content 通常为 None。"
+      "target": "客户端拿到 is_error=True 而不是抛异常",
+      "text": "调用方的 `await client.call_tool(...)` 依然正常返回结果对象，只是 `result.is_error` 为 `True`、`result.content` 里装着你写的错误提示。"
     },
     {
-      "target": "不要 return 错误字符串",
-      "text": "return 错误文案会使 is_error=False，看起来像成功。"
+      "target": "未知工具名同样返回 is_error=True",
+      "text": "如果模型产生幻觉编造了一个根本不存在的工具名，服务端也会用同样的 `is_error=True` 机制温和拒绝，不会把整个会话弄断。"
     }
   ],
   "modify": [
     {
-      "change": "协议级拒绝",
-      "how": "raise MCPError(code=INVALID_PARAMS, message=...) 让整个 JSON-RPC 请求失败（模型看不到 content）。"
+      "change": "在报错文案里顺便提示模型“有哪些合法书名可选”",
+      "how": "把报错改成 `raise ToolError(f'未找到 {title!r}，当前可选书目：{list(CATALOG)}')`，能大幅提高模型自我纠错成功率。"
     },
     {
-      "change": "未捕获异常",
-      "how": "普通 Exception 也会变成 is_error=True，但模型侧消息被消毒，详情只进 Server 日志。"
+      "change": "区分“参数错”与“系统配置坏了”",
+      "how": "业务/参数问题抛 `ToolError` 让模型处理；数据库连不上或缺少密钥等运维级故障应记日志并按需抛协议错误或中止。"
     }
   ],
-  "limits": "ToolError 面向「模型可修正」的失败；配置缺失等应用级问题宜用 MCPError。",
+  "limits": "不要把敏感的内部数据库密码、完整堆栈路径直接塞进 `ToolError` 文案里，因为这段文字会被送进大模型上下文甚至展示给终端用户。",
   "refs": [
     "handling-errors",
     "client"

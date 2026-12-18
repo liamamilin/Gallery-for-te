@@ -3,10 +3,10 @@
   "domain": "reasoning",
   "group": "react",
   "level": "standard",
-  "title": "用 ReAct 调用库存工具回答有无货",
-  "goal": "把 lookup_stock 函数交给 dspy.ReAct，让模型在循环中查表后给出中文答案。",
+  "title": "用 dspy.ReAct 让模型“边思考边查库存工具”，查清件数后再回答",
+  "goal": "想让 DSPy 程序也能像 Agent 一样主动调用外部 Python 函数查数据，只需把普通函数列表传给 `dspy.ReAct(Signature, tools=[lookup_stock])`。它会自动循环执行“思考要查啥 → 调库存工具 → 看返回件数 → 给出最终回答”。",
   "result": {
-    "summary": "打印是否有货及件数；工具数据来自进程内字典。",
+    "summary": "模型调用 `lookup_stock` 查出本地库存字典里的具体件数，并回答用户是否有货及剩余数量。",
     "sample": "question: 机械键盘还有货吗？还剩几件？\nanswer: 机械键盘还有货，库存 3 件。"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "固定问：「机械键盘还有货吗？还剩几件？」；库存表内置。",
   "explain": [
     {
-      "target": "dspy.ReAct",
-      "text": "按 Signature 目标在 max_iters 内选择工具；工具用普通 Python 函数即可。"
+      "target": "dspy.ReAct(StockQA, tools=[lookup_stock])",
+      "text": "ReAct 代表“推理（Reasoning）+ 行动（Acting）”。你只需要把带清晰类型注解和 docstring 的 Python 函数放进 `tools`，框架会自动管好整个多轮工具循环。"
     },
     {
-      "target": "lookup_stock",
-      "text": "函数 docstring 会进入工具描述；返回字符串供下一轮推理。"
+      "target": "工具查实时字典，模型负责组织自然回答",
+      "text": "库存数字来自确定性的 `INVENTORY` 字典，杜绝大模型胡编库存；拿到结果后模型再整理成通顺中文回复。"
+    },
+    {
+      "target": "可以通过 trajectory 检查思考和调用轨迹",
+      "text": "返回结果里附带了每一步的思考、工具名、入参和工具返回内容，排错非常直观。"
     }
   ],
   "modify": [
     {
-      "change": "换真实库存 API",
-      "how": "改 lookup_stock 内部为 HTTP/DB 查询，保持签名与返回字符串。"
+      "change": "控制工具最多循环几轮防止小模型死磕",
+      "how": "初始化时传 `dspy.ReAct(..., max_iters=4)` 限制最大行动步数。"
     },
     {
-      "change": "多工具",
-      "how": "把更多函数放进 tools=[...] 列表。"
+      "change": "再挂一个“查商品价格”工具让它同时回答库存和价格",
+      "how": "写一个 `lookup_price(item_name: str) -> str` 函数并放进 `tools=[lookup_stock, lookup_price]`。"
     }
   ],
-  "limits": "依赖模型可靠发出工具调用；小模型可能多轮空转，可调低 max_iters 并加强问题约束。",
+  "limits": "ReAct 依赖底座模型可靠地按格式发出工具调用；参数偏小的本地模型有时会出现多轮空转或传错商品名，可通过调低 `max_iters` 并在工具说明里列出示例商品名来缓解。",
   "refs": [
     "react",
     "cheatsheet",

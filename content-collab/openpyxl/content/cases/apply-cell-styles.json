@@ -3,10 +3,10 @@
   "domain": "style-format",
   "group": "style",
   "level": "basic",
-  "title": "设置字体加粗与单元格填充色",
-  "goal": "Font/PatternFill 应用到表头。",
+  "title": "给表头设置加粗大字号和浅蓝背景底色",
+  "goal": "程序默认生成的 Excel 表格全是素白黑字，表头和正文混在一起不好看。用 `Font` 和 `PatternFill` 就能给表头加上加粗字体和柔和底色，一眼区分结构。",
   "result": {
-    "summary": "表头 bold 且有填充。",
+    "summary": "把 `A1` 单元格设成 14 号加粗字体与浅蓝底色（`D9E8FB`），保存并重新读取确认加粗样式生效。",
     "sample": "styled A1 bold\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "Font",
-      "text": "字体样式。"
+      "target": "Font(bold=True, size=14)",
+      "text": "控制字体样式：这里开启加粗并放大到 14 号字，还可以继续传 `name='微软雅黑'` 或 `color='FFFFFF'` 改字体与文字颜色。"
     },
     {
-      "target": "PatternFill",
-      "text": "填充色。"
+      "target": "PatternFill('solid', fgColor='D9E8FB')",
+      "text": "给单元格涂上纯色背景填充；注意在 `openpyxl` 里，纯色填充（`'solid'`）的背景色要传给 `fgColor`（6 位十六进制色值，不带 `#` 号）。"
+    },
+    {
+      "target": "样式对象不可原地改属性",
+      "text": "`openpyxl` 的样式对象是不可变的，修改时要构造新的 `Font(...)` 赋给 `cell.font`，好在同一个 `Font` 对象可以安全复用到整行表头单元格。"
     }
   ],
   "modify": [
     {
-      "change": "改红色字",
-      "how": "Font(color='FF0000')。"
+      "change": "一次性把整行表头（第 1 行全部单元格）都加上统一样式",
+      "how": "写循环 `for cell in ws[1]: cell.font = header_font; cell.fill = header_fill`。"
+    },
+    {
+      "change": "给金额列加上千分位和两位小数格式",
+      "how": "设置单元格的 `cell.number_format = '#,##0.00'`，数值仍是数字（可参与求和），但显示更规范。"
     }
   ],
-  "limits": "主题色依赖 Excel 渲染。",
+  "limits": "尽量使用明确的 6 位十六进制 RGB 色值（如 `D9E8FB`），不要依赖 Excel 主题色索引，因为不同用户的 Office 主题配色方案不同会导致变色。",
   "refs": [
     "ox-styles"
   ],

@@ -3,10 +3,10 @@
   "domain": "ipc",
   "group": "pipe",
   "level": "basic",
-  "title": "Pipe 双端：父子进程来回传消息",
-  "goal": "用 Pipe(duplex=True) 在父子间发送请求并收回响应。",
+  "title": "用 Pipe 在父进程和子进程之间搭起双向对话通道",
+  "goal": "创建一对双工 Pipe 连接端，让父进程发消息给子进程，子进程加工后再沿同一管道发回。",
   "result": {
-    "summary": "父进程收到 echo 响应。",
+    "summary": "父进程发出消息后成功收到子进程回传的 echo 响应，双方随后干净关闭管道。",
     "sample": "resp=echo:ping\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/pipe_bidirectional.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Pipe",
-      "text": "返回一对 Connection；duplex=True 时可双向 send/recv。"
-    }
+    "Pipe() 默认返回 (parent_conn, child_conn) 两个双工端点，两边都可以调用 send() 发任意可 pickle 的对象，用 recv() 阻塞等待对方回信。",
+    "比起通用多对多的 Queue，Pipe 专为一对一（父子或两个固定进程）点对点通信设计，开销更小、延迟更低。",
+    "通信结束时双方都显式调用 conn.close() 并 join() 子进程，防止文件描述符泄漏或管道一直挂着不释放。"
   ],
   "modify": [
-    {
-      "change": "传 dict",
-      "how": "send({'op':'ping'})；recv 后按键处理。"
-    }
+    "在调用 recv() 前先用 conn.poll(timeout=1.0) 检查有没有新消息，可以避免对方异常退出时主进程永久卡死在 recv()。",
+    "如果只需要单向传输，创建时传 Pipe(duplex=False) 得到只读端和只写端，能从接口层面防误写。"
   ],
-  "limits": "同时两端读写需注意协议，避免死锁。",
+  "limits": "Pipe 不是多进程并发安全的：如果有两个进程同时往同一端 send 或从同一端 recv，数据帧可能会损坏；多对多通信必须改用 Queue。",
   "refs": [
     "py-mp"
   ],

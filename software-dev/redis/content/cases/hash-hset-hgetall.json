@@ -3,10 +3,10 @@
   "domain": "structs",
   "group": "hash",
   "level": "basic",
-  "title": "Hash：HSET / HGETALL",
-  "goal": "把用户资料写入 Hash 并整表读回。",
+  "title": "用 Hash（HSET / HGETALL）把用户信息按字段存成结构化字典",
+  "goal": "将 {'name': 'Ada', 'role': 'admin'} 写入 Redis Hash 键并整表读回，验证所有字段与值原样匹配。",
   "result": {
-    "summary": "hgetall 含 name/role。",
+    "summary": "r.hgetall(key) 完整读回 {'name': 'Ada', 'role': 'admin'}。",
     "sample": "{'name': 'Ada', 'role': 'admin'}\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/hash_hset_hgetall.py",
   "input": "需 Redis。",
   "explain": [
-    {
-      "target": "hset mapping=",
-      "text": "一次写入多个 field。"
-    }
+    "相比把整个用户对象转成一大段 JSON 字符串存进 String（每次改一个字段都要整串读出再覆写），Redis Hash 就像服务器里的微型字典，支持单独读写某一个字段（hget/hset/hincrby）。",
+    "r.hset(key, mapping={'name': 'Ada', 'role': 'admin'}) 一次批量写入多个字段，r.hgetall(key) 整表读回 Python dict。",
+    "适合存放用户资料、商品基础属性和计数器集合。"
   ],
   "modify": [
-    {
-      "change": "单字段",
-      "how": "用 hget(key, 'name')。"
-    }
+    "只需要读取个别字段时，用 r.hmget(key, 'name', 'role') 避免把包含几十个大字段的整张 Hash 全拉回来。",
+    "对数值型字段（如余额、登录次数）直接用 r.hincrby(key, 'login_count', 1) 做原子自增，高并发下零竞态。"
   ],
-  "limits": "需 Redis；形式验证。",
+  "limits": "需要运行中的 Redis 服务；Hash 的所有字段值在 Redis 中本质仍是字符串，嵌套多层字典或列表无法直接存入，需展开或存成 JSON；另外传统 Redis 只能对整个 Hash 键设过期（Redis 7.4+ 才支持单字段 HEXPIRE）。",
   "refs": [
     "redis-data-types",
     "redis-py"

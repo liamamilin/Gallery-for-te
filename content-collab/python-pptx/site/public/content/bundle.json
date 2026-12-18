@@ -5,77 +5,77 @@
   "taxonomy": [
     {
       "id": "create-slides",
-      "name": "创建演示与幻灯片",
-      "description": "新建 Presentation、追加版式页。",
+      "name": "新建 PPT 文件与挑选版式追加页面",
+      "description": "用 python-pptx 从零建出一个标准 .pptx 演示文稿，并按版式名称（如空白页）准确追加新幻灯片。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "create",
-          "新建演示"
+          "新建空白演示文稿"
         ],
         [
           "layout",
-          "版式幻灯片"
+          "按版式追加新幻灯片"
         ]
       ]
     },
     {
       "id": "text-shapes",
-      "name": "文本框与形状",
-      "description": "占位符、文本框、矩形。",
+      "name": "填标题占位符、自由摆文本框与画矢量形状",
+      "description": "既能往模板自带的主副标题占位框里填字，也能在空白页按英寸坐标精确放置文本框和填充色矩形。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "placeholder",
-          "占位符"
+          "填写标题与副标题占位符"
         ],
         [
           "textbox",
-          "文本框"
+          "自由添加文本框与字号"
         ],
         [
           "shape",
-          "形状"
+          "添加纯色矢量形状"
         ]
       ]
     },
     {
       "id": "table-chart",
-      "name": "表格与图表",
-      "description": "幻灯片表格与柱状图。",
+      "name": "插入可编辑原生表格与柱状图",
+      "description": "不用截图贴死数据——直接生成 PowerPoint 原生表格和带底层 Excel 数据源的簇状柱形图，打开后随时可二次修改。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "table",
-          "表格"
+          "插入原生表格并填数据"
         ],
         [
           "chart",
-          "图表"
+          "生成原生可编辑柱形图"
         ]
       ]
     },
     {
       "id": "media-notes",
-      "name": "图片备注与打开",
-      "description": "图片、备注、打开已有文件。",
+      "name": "插高清图片、写演讲者备注与读取已有 PPT",
+      "description": "完成汇报 PPT 的最后三块拼图：把 PNG 图嵌进页面、写入讲稿备注，以及打开现有 .pptx 文件统计页数和文本。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "image",
-          "图片"
+          "插入本地图片"
         ],
         [
           "notes",
-          "备注"
+          "写入演讲者备注讲稿"
         ],
         [
           "open",
-          "打开"
+          "打开已有 PPT 并统计内容"
         ]
       ]
     }
@@ -116,10 +116,10 @@
       "domain": "table-chart",
       "group": "chart",
       "level": "standard",
-      "title": "添加簇状柱形图",
-      "goal": "CategoryChartData + COLUMN_CLUSTERED。",
+      "title": "在幻灯片里插入原生可编辑的簇状柱形图",
+      "goal": "用 CategoryChartData 装入分类标签与数值系列，调用 slide.shapes.add_chart() 生成真正的 PowerPoint 原生柱形图。",
       "result": {
-        "summary": "存在 chart 且系列名可读。",
+        "summary": "成功生成包含 1 张原生簇状柱形图的 .pptx 文件，图表类别与数据系列完整写入。",
         "sample": "chart series=销量\nPASS"
       },
       "setup": {
@@ -137,22 +137,15 @@
       "run": "python examples/add_barchart.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "CategoryChartData",
-          "text": "类别与系列数据。"
-        },
-        {
-          "target": "add_chart",
-          "text": "插入图表。"
-        }
+        "相比先用 matplotlib 存图片再贴图，python-pptx 的 add_chart() 生成的是 PowerPoint 原生图表，观众或同事打开后还能直接点“编辑数据”微调数字和配色。",
+        "CategoryChartData 用来准备横轴类别（categories）和一组或多组纵轴数据系列（add_series），再搭配 XL_CHART_TYPE.COLUMN_CLUSTERED 指定图型。",
+        "位置和尺寸全部用 Inches(...) 传入，确保图表规整落在页面安全区域内。"
       ],
       "modify": [
-        {
-          "change": "改折线",
-          "how": "XL_CHART_TYPE.LINE。"
-        }
+        "把图表类型换成 XL_CHART_TYPE.LINE 或 PIE，就能用同一份 CategoryChartData 生成折线图或饼图。",
+        "通过 chart.has_legend = True 和 plot.has_data_labels = True 给柱子顶上自动标出具体数值。"
       ],
-      "limits": "不覆盖组合图。",
+      "limits": "python-pptx 对高阶图表样式（如组合双轴图、瀑布图或精细趋势线公式）的原生 API 支持有限，这类图表通常需改用 matplotlib/Plotly 高清出图再嵌入。",
       "refs": [
         "pptx-charts"
       ],
@@ -175,10 +168,10 @@
       "domain": "create-slides",
       "group": "layout",
       "level": "basic",
-      "title": "按空白版式追加一张幻灯片",
-      "goal": "按名称找 Blank 版式并 add_slide。",
+      "title": "按版式名称精准挑选空白母版，避免硬编码下标翻车",
+      "goal": "遍历母版 slide_layouts 找名字含 Blank 的空白版式（找不到再兜底），追加一张干净无占位框的新幻灯片。",
       "result": {
-        "summary": "slides 数 +1。",
+        "summary": "成功按名称匹配空白版式并追加幻灯片，保存的 .pptx 含 1 张空白页。",
         "sample": "slides=2 layout=Blank\nPASS"
       },
       "setup": {
@@ -196,22 +189,15 @@
       "run": "python examples/add_blank_slide.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "slide_layouts",
-          "text": "主题版式列表。"
-        },
-        {
-          "target": "add_slide",
-          "text": "按版式追加一页。"
-        }
+        "很多教程直接写 prs.slide_layouts[6] 当空白页，但换了公司定制模板后下标 6 可能是两栏对比页，会导致页面凭空多出一堆乱七八糟的占位符。",
+        "示例封装了按 layout.name 匹配 'blank' 的辅助函数，既兼容默认母版也能平滑适配企业自定义模板。",
+        "拿到空白页后，你就可以完全自由地按英寸坐标排版卡片、图表和图片，不受默认模板框限制。"
       ],
       "modify": [
-        {
-          "change": "用标题版式",
-          "how": "按 name 含 Title 选择。"
-        }
+        "在企业模板项目里先写个小脚本打印 [f'{i}: {l.name}' for i, l in enumerate(prs.slide_layouts)]，把母版名做成常量字典复用。",
+        "同时设置 prs.slide_width = Inches(13.333) 和 prs.slide_height = Inches(7.5)，把默认老式 4:3 切换成现代宽屏 16:9。"
       ],
-      "limits": "版式索引随主题变化。",
+      "limits": "部分中文版 PowerPoint 模板里的空白版式名称是中文“空白”而不是英文“Blank”，匹配时建议同时检查 'blank' 与 '空白'。",
       "refs": [
         "pptx-docs",
         "pptx-api"
@@ -235,10 +221,10 @@
       "domain": "text-shapes",
       "group": "shape",
       "level": "basic",
-      "title": "添加填充色矩形",
-      "goal": "MSO_SHAPE.RECTANGLE + solid 填充。",
+      "title": "在页面上画一个纯色填充的矢量矩形色块",
+      "goal": "调用 add_shape(MSO_SHAPE.RECTANGLE, ...) 绘制矩形，并设置 RGB 实心填充色用来做卡片底板或顶部色条。",
       "result": {
-        "summary": "至少 1 个 shape。",
+        "summary": "成功在幻灯片指定坐标绘出带 RGB 实心填充色的矢量矩形并保存。",
         "sample": "shapes_auto>=1\nPASS"
       },
       "setup": {
@@ -256,22 +242,15 @@
       "run": "python examples/add_rectangle_shape.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "add_shape",
-          "text": "自动形状。"
-        },
-        {
-          "target": "fill.solid",
-          "text": "纯色填充。"
-        }
+        "add_shape() 接收形状枚举（如 MSO_SHAPE.RECTANGLE 或 ROUNDED_RECTANGLE）以及 left、top、width、height 四个 Inches 坐标尺寸。",
+        "形状默认带主题蓝填充和边框，调用 shape.fill.solid() 再赋 shape.fill.fore_color.rgb = RGBColor(r, g, b) 就能精准上色。",
+        "矢量色块放大任意倍数都绝对清晰，是做 KPI 指标卡底色、分隔线和标题栏的得力基础组件。"
       ],
       "modify": [
-        {
-          "change": "改椭圆",
-          "how": "MSO_SHAPE.OVAL。"
-        }
+        "想去掉矩形默认自带的细边框时，加一句 shape.line.fill.background() 即可让边框透明隐身。",
+        "在矩形上直接访问 shape.text_frame.text = '核心指标'，就能把矩形直接变成带背景色的文字标签块。"
       ],
-      "limits": "不覆盖组合形状。",
+      "limits": "python-pptx 无法直接调整形状的投影模糊半径或高级渐变光效（需要操作底层 XML 节点），复杂视觉装饰建议在模板母版里预做好。",
       "refs": [
         "pptx-shapes"
       ],
@@ -294,10 +273,10 @@
       "domain": "table-chart",
       "group": "table",
       "level": "basic",
-      "title": "插入 3x2 表格并填单元格",
-      "goal": "add_table 写表头与数据。",
+      "title": "插入原生 3x2 表格并逐格写入表头与数据",
+      "goal": "用 slide.shapes.add_table(rows, cols, ...) 生成规整表格，通过 table.cell(r, c).text 填入表头和业务数据。",
       "result": {
-        "summary": "3x2 且 cell00=项目。",
+        "summary": "成功在幻灯片中插入 3 行 2 列的原生表格，全部单元格文本完整写入。",
         "sample": "table 3x2\nPASS"
       },
       "setup": {
@@ -315,18 +294,15 @@
       "run": "python examples/add_table_slide.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "add_table",
-          "text": "返回含 .table 的图形。"
-        }
+        "add_table(rows, cols, left, top, width, height) 会在指定区域画出一张 PowerPoint 原生表格，返回的 shape 需通过 .table 拿到表格对象。",
+        "行列索引都从 0 开始，table.cell(0, 0).text = '...' 写入表头，遍历二维列表即可批量填满几十行数据。",
+        "生成出的表格在 PowerPoint/Keynote 里打开后可以直接调列宽、改字体或复制粘贴进 Excel。"
       ],
       "modify": [
-        {
-          "change": "加列",
-          "how": "改 cols。"
-        }
+        "通过 table.columns[0].width = Inches(2.5) 单独调整每列宽度，防止长文字把关键数据列挤成竖条。",
+        "给表头行单元格设置 cell.fill.solid() 搭配深色底和白色加粗字（run.font.bold = True），瞬间提升商务质感。"
       ],
-      "limits": "不演示合并单元格。",
+      "limits": "如果表格行数超过一页能容纳的高度，PowerPoint 不会自动把表格拆到下一页，而是会溢出画布底部；长表需要在代码里手动按每页 8～10 行分页。",
       "refs": [
         "pptx-tables"
       ],
@@ -349,10 +325,10 @@
       "domain": "text-shapes",
       "group": "textbox",
       "level": "basic",
-      "title": "在空白页添加文本框",
-      "goal": "Inches 定位 add_textbox 写中文。",
+      "title": "在空白页自由放置文本框并设置字号与段落",
+      "goal": "使用 slide.shapes.add_textbox() 按指定位置和宽高创建文本框，写入段落文字并控制字号。",
       "result": {
-        "summary": "文本框含目标字符串。",
+        "summary": "成功在空白页指定区域添加文本框，写入目标文本并应用了自定义 Pt 字号。",
         "sample": "textbox text ok\nPASS"
       },
       "setup": {
@@ -370,18 +346,15 @@
       "run": "python examples/add_textbox.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "add_textbox",
-          "text": "自由文本框。"
-        }
+        "add_textbox(left, top, width, height) 是自由排版最常用的元素，里面的内容由 text_frame 管理，默认自带一个首段落 paragraphs[0]。",
+        "设置 tf.word_wrap = True 非常关键，否则长句会一直冲出文本框右边界不换行；字号则用 Pt(24) 指定。",
+        "多行内容可以反复调用 tf.add_paragraph() 逐段追加，每段可以有独立的对齐方式和段后间距。"
       ],
       "modify": [
-        {
-          "change": "加大字号",
-          "how": "font.size = Pt(24)。"
-        }
+        "通过 run = p.add_run(); run.font.name = '微软雅黑'; run.font.color.rgb = RGBColor(30, 30, 30) 精确控制中文字体与颜色。",
+        "需要同一句话里高亮某个关键词时，把句子拆成多个 run，只给关键词那个 run 设 bold=True 和主题色。"
       ],
-      "limits": "不演示项目符号。",
+      "limits": "python-pptx 不会在生成时做真实字体渲染测宽，因此无法自动帮你把撑出框外的长文本“自动缩小字号塞进框里”，需提前估算字数与框高。",
       "refs": [
         "pptx-shapes"
       ],
@@ -404,10 +377,10 @@
       "domain": "create-slides",
       "group": "create",
       "level": "basic",
-      "title": "从零创建空白演示并保存 pptx",
-      "goal": "Presentation() 新建并 save。",
+      "title": "从零创建一份空白 .pptx 演示文稿并落盘",
+      "goal": "调用 Presentation() 实例化空演示文稿对象并保存为有效 .pptx 文件，走通最小可运行闭环。",
       "result": {
-        "summary": "写出 fixtures/blank.pptx，slides>=1。",
+        "summary": "成功写出合法的空白演示文稿 blank.pptx，文件非空且可被 PowerPoint 正常打开。",
         "sample": "wrote ... slides=1\nPASS"
       },
       "setup": {
@@ -425,22 +398,15 @@
       "run": "python examples/create_blank_pptx.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "Presentation()",
-          "text": "内存空白演示；1.x 默认 0 张幻灯片，需 add_slide。"
-        },
-        {
-          "target": "save",
-          "text": "写出 OOXML .pptx。"
-        }
+        "无参调用 Presentation() 会基于 python-pptx 内置的极简默认模板在内存里建好整套 OpenXML 结构。",
+        "此时 prs.slides 为空（0 张页），调用 prs.save(OUT) 会把内存结构打包成标准的 ZIP/OOXML 格式 .pptx 文件。",
+        "如果想沿用公司品牌模板（带 Logo、配色和版式），只需把文件路径传进 Presentation('company_template.pptx') 即可。"
       ],
       "modify": [
-        {
-          "change": "改输出路径",
-          "how": "改 OUT 变量。"
-        }
+        "建完 Presentation() 后第一时间把页面尺寸改成 16:9（prs.slide_width = Inches(13.333); prs.slide_height = Inches(7.5)），因为内置默认模板仍是较窄的 4:3。",
+        "配合 io.BytesIO()，调用 prs.save(buf) 可以不落盘直接把生成的 PPT 作为 Web 接口附件流返回给浏览器下载。"
       ],
-      "limits": "不覆盖主题/母版。",
+      "limits": "内置空模板的默认字体为西文字体 Calibri 且为 4:3 画幅，正式中文商务汇报建议先改 16:9 并统一指定中文字体或加载现有模板。",
       "refs": [
         "pptx-docs",
         "pptx-api"
@@ -465,10 +431,10 @@
       "domain": "media-notes",
       "group": "image",
       "level": "basic",
-      "title": "插入 PNG 图片",
-      "goal": "Pillow 生成 PNG 后 add_picture。",
+      "title": "把本地 PNG 图片按指定位置和宽度等比插进幻灯片",
+      "goal": "先用 Pillow 生成（或准备）一张本地 PNG 图片，再通过 slide.shapes.add_picture() 嵌入幻灯片并保存。",
       "result": {
-        "summary": "picture 宽高 > 0。",
+        "summary": "成功将 PNG 图片无损嵌入幻灯片，保存为 .pptx 且页面包含图片形状对象。",
         "sample": "picture ok\nPASS"
       },
       "setup": {
@@ -487,18 +453,15 @@
       "run": "python examples/insert_picture.py",
       "input": "脚本生成 fixtures/demo.png。",
       "explain": [
-        {
-          "target": "add_picture",
-          "text": "按路径插入图片。"
-        }
+        "slide.shapes.add_picture(str(PNG), left, top, width=Inches(...)) 会把图片二进制数据完整打包进 .pptx 文件内部，拷给别人打开不会丢图。",
+        "最实用的小技巧是**只传 width 或只传 height 其中一个**：python-pptx 会自动按原图原始宽高比算出另一条边，绝对不会把图片拉变形。",
+        "示例用 Pillow 动态造出一张测试 PNG，保证脚本在任何机器上不靠外部素材就能独立跑通。"
       ],
       "modify": [
-        {
-          "change": "限制宽度",
-          "how": "width=Inches(2)。"
-        }
+        "把本地路径换成 io.BytesIO() 内存流（例如 matplotlib.savefig(buf, format='png', dpi=200)），就能免临时文件直接把图表塞进 PPT。",
+        "插入后想让图片水平居中，只需计算 left = (prs.slide_width - pic.width) // 2 再赋值给 pic.left。"
       ],
-      "limits": "不演示裁剪。",
+      "limits": "add_picture 不直接支持 SVG 矢量图或 WebP 格式（会报不支持的图像类型），插入前需用 Pillow 或转换工具先转成高分辨率 PNG 或 JPEG。",
       "refs": [
         "pptx-shapes"
       ],
@@ -521,10 +484,10 @@
       "domain": "media-notes",
       "group": "open",
       "level": "basic",
-      "title": "打开已有 pptx 并统计",
-      "goal": "Presentation(path) 加载后统计 slides/shapes。",
+      "title": "打开已有 .pptx 文件并统计幻灯片页数与形状数量",
+      "goal": "把已保存的 .pptx 路径传给 Presentation(path) 重新读入内存，遍历所有页面统计页数、形状和文字。",
       "result": {
-        "summary": "slides>=1。",
+        "summary": "成功重新读取本地 .pptx，准确统计出了幻灯片总数与各页元素信息。",
         "sample": "slides=1 shapes=N\nPASS"
       },
       "setup": {
@@ -542,18 +505,15 @@
       "run": "python examples/open_existing_pptx.py",
       "input": "自建 fixtures/open_me.pptx。",
       "explain": [
-        {
-          "target": "Presentation(path)",
-          "text": "从磁盘加载。"
-        }
+        "Presentation(path) 不仅能写，也能完整解析任意现有 .pptx 文件，把每页幻灯片还原成可遍历的 Python 对象树。",
+        "遍历 for slide in prs.slides: 和 for shape in slide.shapes:，再用 shape.has_text_frame 判断是否有文字，就能写出全自动 PPT 文本抽取器或错别字检查器。",
+        "读进来修改完部分文字（例如把旧季度数字换成新季度）后再调 prs.save('new.pptx')，即可实现“模板批量填空出报告”。"
       ],
       "modify": [
-        {
-          "change": "打印标题",
-          "how": "遍历 shapes.title。"
-        }
+        "批量替换模板里的占位符（如 {{CLIENT_NAME}}）时，务必在 run 级别替换文本而不是直接覆盖 shape.text，这样才能保留原来的字体、字号和颜色样式。",
+        "遇到表格形状时用 if shape.has_table: 遍历行列单元格，可以把整份 PPT 里的所有数据表一键抽成 CSV。"
       ],
-      "limits": "不演示损坏修复。",
+      "limits": "只支持新版 .pptx（Office 2007+ OpenXML 格式），无法打开老旧的二进制 .ppt 文件；另外组合形状（GroupShape）内部的文字需要递归遍历 shape.shapes 才能读全。",
       "refs": [
         "pptx-api",
         "pptx-pypi"
@@ -577,10 +537,10 @@
       "domain": "media-notes",
       "group": "notes",
       "level": "basic",
-      "title": "写入演讲者备注",
-      "goal": "notes_slide.notes_text_frame 写文本。",
+      "title": "给幻灯片自动写入演讲者备注（讲稿提词）",
+      "goal": "访问 slide.notes_slide.notes_text_frame，把配套的口播讲稿或数据来源写进演讲者备注栏。",
       "result": {
-        "summary": "备注含目标句。",
+        "summary": "成功为幻灯片写入演讲者备注文本，保存后重读验证备注内容完整无误。",
         "sample": "notes=请强调进度风险\nPASS"
       },
       "setup": {
@@ -598,18 +558,15 @@
       "run": "python examples/speaker_notes.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "notes_slide",
-          "text": "备注页。"
-        }
+        "好的 PPT 页面本身字少精炼，把详细解释、口播词和参考链接放进“演讲者备注”里，放映时演讲者在副屏看提词、观众只看干净画面。",
+        "首次访问 slide.notes_slide 时，python-pptx 会自动为该页创建备注页结构，直接给 notes_slide.notes_text_frame.text 赋值即可。",
+        "自动化生成周报或 AI 辅助出 PPT 时，可以把每页的解读话术同步写进备注栏，汇报人拿来就能讲。"
       ],
       "modify": [
-        {
-          "change": "追加段落",
-          "how": "add_paragraph。"
-        }
+        "如果备注有多段要点，像操作普通文本框一样用 notes_tf.add_paragraph() 逐条写入，在放映模式下更易扫读。",
+        "结合读取已有 PPT 的流程，把整份演示文稿每一页的 notes_text_frame.text 导出成 Markdown，就能一键生成完整逐字稿。"
       ],
-      "limits": "备注对观众不可见。",
+      "limits": "演讲者备注里虽然支持纯文本和基本段落，但导出为普通 PDF 讲义时不同软件对备注排版差异较大，正式打印讲稿仍建议单独导出文本。",
       "refs": [
         "pptx-api"
       ],
@@ -632,10 +589,10 @@
       "domain": "text-shapes",
       "group": "placeholder",
       "level": "basic",
-      "title": "填写标题与副标题占位符",
-      "goal": "写 shapes.title 与 placeholders[1]。",
+      "title": "利用封面版式自带的标题与副标题占位符快速出封面",
+      "goal": "使用默认的标题页版式（slide_layouts[0]），往 slide.shapes.title 和 placeholders[1] 里填入主标题与副标题。",
       "result": {
-        "summary": "标题文本匹配。",
+        "summary": "成功生成封面幻灯片，主标题与副标题准确填入占位符并完整继承模板样式。",
         "sample": "title=季度汇报\nPASS"
       },
       "setup": {
@@ -653,18 +610,15 @@
       "run": "python examples/title_placeholder_text.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "shapes.title",
-          "text": "标题占位符。"
-        }
+        "占位符（Placeholder）是母版提前画好的带预设字体、位置和对齐方式的坑位；往占位符里填字能自动继承模板的统一视觉风格。",
+        "slide.shapes.title 是主标题占位符的快捷属性，副标题通常位于 slide.placeholders[1]。",
+        "比起在空白页从零算坐标摆文本框，填占位符写出来的封面在套换不同公司主题模板时也能自动保持对齐和配色统一。"
       ],
       "modify": [
-        {
-          "change": "改标题文案",
-          "how": "改赋值字符串。"
-        }
+        "拿到新模板不确定各占位符编号时，先循环打印 [(p.placeholder_format.idx, p.name) for p in slide.placeholders] 摸清索引再填。",
+        "副标题里可以用换行符 \\n 把汇报人姓名和日期分两行排开。"
       ],
-      "limits": "依赖标题版式占位符。",
+      "limits": "placeholders 的索引编号由模板母版决定，换一份第三方模板时 placeholders[1] 未必还是副标题，最好先按占位符类型或名称核对。",
       "refs": [
         "pptx-shapes"
       ],

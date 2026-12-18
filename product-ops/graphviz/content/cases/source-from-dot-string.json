@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "source",
   "level": "basic",
-  "title": "Source 从 DOT 字符串构建",
-  "goal": "graphviz.Source 解析并打印。",
+  "title": "直接从现成的 DOT 语言文本构建 Graphviz 对象",
+  "goal": "把一段原始 DOT 文本 'digraph { hello -> world }' 传给 graphviz.Source，解析封装成可打印、可渲染的图形对象。",
   "result": {
-    "summary": "Source 可用。",
+    "summary": "成功构造 Source 对象并原样保留 DOT 源码，可直接调用 render 或 pipe 出图。",
     "sample": "hello"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/source_from_dot_string.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Source",
-      "text": "已有 DOT 文本时用。"
-    }
+    "当你手里已经有别的工具（比如模型结构导出器、数据库 ER 图生成器或大模型生成的 DOT 代码）产出的现成 DOT 文本时，无需再用 Python 一句句 g.node/g.edge 重写。",
+    "直接传给 graphviz.Source(dot_text) 即可把它包装成标准对象，拥有与 Digraph 相同的 .source、.render() 和 .pipe() 方法。",
+    "断言 'hello' in src.source 确认内容已被完整接收。"
   ],
   "modify": [
-    {
-      "change": "DOT",
-      "how": "改节点名"
-    }
+    "使用 graphviz.Source.from_file('diagram.dot') 直接从硬盘加载已有的 .dot 文件并渲染成 SVG/PNG。",
+    "在构建 Source 时加上 format='svg', engine='neato'（或 'circo'、'fdp'），无需修改原 DOT 文本就能切换不同布局算法。"
   ],
-  "limits": "语法错误会在 render 时暴露。",
+  "limits": "graphviz.Source 构造时不会做完整的 DOT 语法校验；如果原始 DOT 字符串里少了花括号或写错语法，通常要等到调用 render() 或 pipe() 交给系统引擎时才会报错。",
   "refs": [
     "gv-dot"
   ],

@@ -3,10 +3,10 @@
   "domain": "tokens",
   "group": "roundtrip",
   "level": "basic",
-  "title": "encode / decode 往返，并理解 token 切在字符中间的解码行为",
-  "goal": "把英文、中文、emoji、代码编码成 token id 再解码还原；了解单个 token 可能只是 UTF-8 字符的一部分，以及 errors 参数的效果。",
+  "title": "文本与 Token ID 互转，搞懂为什么半个汉字/Emoji 解码会变问号",
+  "goal": "很多初学者以为“一个 Token 就是一个完整的字或词”，结果一做切片解码就蹦出 ``（乱码替换符）。本案例通过英文、中文、Emoji 和代码的编码再解码往返，让你亲眼看到一个字符是如何被拆成多个字节级 Token 的。",
   "result": {
-    "summary": "4 类文本往返一致；👍🏽 被拆成 3 个 token，只解码前 2 个时出现替换符 U+FFFD，strict 模式抛 UnicodeDecodeError。",
+    "summary": "4 类文本完整往返还原 100% 一致；复合 Emoji `👍🏽` 被拆成 3 个 Token，只解前 2 个时默认模式出现替换符 `U+FFFD`，`errors='strict'` 模式抛出 `UnicodeDecodeError`。",
     "sample": "'hello world' -> [24912, 2375] 往返一致 = True\n'👍🏽' -> [82514, 52622, 121]\n只解码前 2 个 token：decode='👍�'，strict 失败 UnicodeDecodeError"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "脚本内置 英文 / 中文 / emoji / 代码 四段文本。",
   "explain": [
     {
-      "target": "enc.decode(enc.encode(text)) == text",
-      "text": "tiktoken 的 BPE 在字节层面无损，完整 token 序列总能还原原文。"
+      "target": "encode() 转整数列表，decode() 完整还原",
+      "text": "完整的一串 Token ID 经过 `enc.decode(ids)` 可以一字不差地还原回原始字符串，包括换行、中文和复合表情。"
     },
     {
-      "target": "enc.decode_single_token_bytes(t)",
-      "text": "返回单个 token 的原始字节；emoji 的后两个 token 各自不是合法 UTF-8。"
+      "target": "单个 Token 可能只代表半个 UTF-8 字符",
+      "text": "BPE 分词器底层操作的是 UTF-8 字节流；像带肤色修饰的 `👍🏽` 或生僻汉字占多个字节，如果强行从中间截断只解前几个 Token，字节拼不成合法字符就会变成 ``（`U+FFFD`）。"
     },
     {
-      "target": "enc.decode(part, errors='replace'|'strict')",
-      "text": "decode 默认 errors='replace'，切断的字符变成 U+FFFD；decode_bytes 总是返回原始字节。"
+      "target": "errors='replace'（默认）vs errors='strict'",
+      "text": "默认遇到残缺字节会悄悄替换成 `` 不报错；设为 `errors='strict'` 会在解码残缺字符时立刻抛出 `UnicodeDecodeError`，适合用来检测截断 Bug。"
     }
   ],
   "modify": [
     {
-      "change": "换成其它模型的编码",
-      "how": "把 get_encoding('o200k_base') 换为 tiktoken.encoding_for_model('你的模型')。"
+      "change": "查看底层原始字节而不强行转成字符串",
+      "how": "调用 `enc.decode_bytes(ids)`，直接拿到 `bytes` 对象，方便在字节层面做安全边界判断。"
     },
     {
-      "change": "流式场景逐 token 解码",
-      "how": "累积字节用 decode_bytes，再对完整字符边界做 utf-8 解码，避免 U+FFFD。"
+      "change": "在做流式输出或截断时避免前端闪现 `` 乱码",
+      "how": "流式场景改用字节缓冲区攒够完整 UTF-8 字符再输出，截断场景参考「不乱码截断到预算」案例。"
     }
   ],
-  "limits": "仅演示 o200k_base 的数值；其它编码下 token 切分与 id 不同。",
+  "limits": "本案例的数值以 `o200k_base` 为准；换到 `cl100k_base` 或其他编码时，同一段文字拆分出的 Token 数量和 ID 都会不同。",
   "refs": [
     "tiktoken-core",
     "tiktoken-readme"

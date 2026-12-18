@@ -3,10 +3,10 @@
   "domain": "extract",
   "group": "single",
   "level": "basic",
-  "title": "从一句自我介绍抽取 UserInfo（姓名/年龄/城市）",
-  "goal": "用 instructor.from_openai + response_model=UserInfo，把一句中文自我介绍变成已校验的 Pydantic 实例，而不是手写 JSON 解析。",
+  "title": "从一句自我介绍里精准抽出姓名、年龄和城市（不再手写 JSON 解析）",
+  "goal": "以前让大模型返回 JSON，总得自己写 `json.loads`、去 Markdown 代码块、再挨个检查字段缺没缺。用 `instructor.from_openai` 包装客户端并传入 `response_model=UserInfo`，大模型会直接返回一个字段齐全、类型已校验好的 Python 对象。",
   "result": {
-    "summary": "返回 UserInfo(name='李雷', age=28, city='杭州')；请求里注入名为 UserInfo 的 tool，必填字段为 age、name。",
+    "summary": "返回校验通过的 `UserInfo(name='李雷', age=28, city='杭州')`；底层请求自动注入名为 `UserInfo` 的工具定义，必填字段为 `age`、`name`。",
     "sample": "[MOCK 模式] 未设置 OPENAI_API_KEY：使用脚本化的离线假服务。\n类型: UserInfo\n{\n  \"name\": \"李雷\",\n  \"age\": 28,\n  \"city\": \"杭州\"\n}\n发给模型的 tool 名: UserInfo | 必填字段: ['age', 'name']\nOK: instructor 把 UserInfo 的 JSON Schema 注入为 tool，并把返回解析成 Pydantic 对象"
   },
   "setup": {
@@ -21,41 +21,59 @@
     ],
     "files": []
   },
-  "packages": ["instructor", "openai", "pydantic"],
+  "packages": [
+    "instructor",
+    "openai",
+    "pydantic"
+  ],
   "run": "python examples/extract_basic_user_info.py",
   "input": "脚本内置文本：「我叫李雷，今年 28 岁，目前住在杭州。」",
   "explain": [
     {
-      "target": "instructor.from_openai(OpenAI(...))",
-      "text": "给 OpenAI 客户端包一层；之后 chat.completions.create 多出 response_model / max_retries 等参数。"
+      "target": "instructor.from_openai(client) 零侵入增强",
+      "text": "它不会替换掉你原来的 OpenAI 客户端，只是在外层包了一层增强，让 `chat.completions.create` 多出一个 `response_model` 参数。"
     },
     {
-      "target": "response_model=UserInfo",
-      "text": "返回值直接是 UserInfo 实例。默认 Mode.TOOLS 会把模型 JSON Schema 写成 function/tool，强制模型按 schema 填参。"
+      "target": "Pydantic 模型自动变成 JSON Schema 喂给模型",
+      "text": "你用 Python 写的 `UserInfo` 类（字段名、类型、是否可选、字段说明）会被自动翻译成工具 Schema 塞进请求里，模型必须按这个图纸交卷。"
     },
     {
-      "target": "Optional[city]",
-      "text": "文本没提到城市时应为 null；Field(description=...) 会进入 schema，帮助模型理解字段语义。"
+      "target": "拿到的是现成的 Python 实例而不是字符串",
+      "text": "返回结果直接支持 `user.name`、`user.age`（已经是整数 `int` 而不是字符串 `'28'`），省掉所有手工拆包和类型转换。"
     }
   ],
   "modify": [
     {
-      "change": "增加邮箱字段",
-      "how": "在 UserInfo 加 email: Optional[str] = None，并改提示词与（Mock 时）MOCK_REPLIES。"
+      "change": "给每个字段加上中文描述，显著提高大模型抽取准确率",
+      "how": "用 `Field(description='用户的中文全名，不含称呼')` 标注每个字段，Instructor 会把这些说明直接写进 Schema 提示模型。"
     },
     {
-      "change": "换成自己的网关",
-      "how": "export OPENAI_API_KEY=... OPENAI_API_BASE=https://your-gateway/v1 OPENAI_MODEL=..."
+      "change": "同时拿到原始 API 响应（例如查看本次消耗了多少 Token）",
+      "how": "把 `create(...)` 换成 `user, completion = client.chat.completions.create_with_completion(...)`，就能同时拿到业务对象和 `completion.usage`。"
     }
   ],
-  "limits": "无 API Key 时只有 Mock：能验证 schema 注入与解析，不能证明真实 LLM 抽取质量。",
-  "refs": ["instructor-quickstart", "instructor-openai", "instructor-home"],
-  "tags": ["from_openai", "response_model", "UserInfo", "基础抽取", "TOOLS"],
+  "limits": "本地无 API Key 时本案例通过 Mock（本地模拟响应）跑通，只能验证 Schema 注入与解析流程本身正确，不能代表真实大模型在复杂噪声文本上的抽取准确率。",
+  "refs": [
+    "instructor-quickstart",
+    "instructor-openai",
+    "instructor-home"
+  ],
+  "tags": [
+    "from_openai",
+    "response_model",
+    "UserInfo",
+    "基础抽取",
+    "TOOLS"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "partial",
     "note": "2026-12-14 无 OPENAI_API_KEY；MockTransport 下 instructor 1.18.0 管线实跑通过（exit 0）。未做真实 LLM 验证。",
     "evidence": "reports/logs/extract_basic_user_info.log：类型 UserInfo，字段 李雷/28/杭州，tool 名 UserInfo"
   },
-  "related": ["extract-nested-invoice", "openai-compatible-env", "validation-retry-feedback"]
+  "related": [
+    "extract-nested-invoice",
+    "openai-compatible-env",
+    "validation-retry-feedback"
+  ]
 }

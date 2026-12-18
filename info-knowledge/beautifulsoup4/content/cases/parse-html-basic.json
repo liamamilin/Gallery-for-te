@@ -3,10 +3,10 @@
   "domain": "parse",
   "group": "html",
   "level": "basic",
-  "title": "用 html.parser 解析 HTML 并取标题",
-  "goal": "把一段 HTML 字符串解析成 BeautifulSoup，读取 title 与正文文本。",
+  "title": "用内置 html.parser 零依赖解析 HTML 网页并取标题",
+  "goal": "使用 Python 标准库自带的 html.parser 解析器构建 BeautifulSoup 对象，读取页面 <title> 与正文段落。",
   "result": {
-    "summary": "成功解析并打印 title 与 p 文本。",
+    "summary": "零第三方解析器依赖成功解析 HTML，准确拿到标题“示例页”和正文文本。",
     "sample": "title=示例页\nbody=你好，世界\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/parse_html_basic.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "BeautifulSoup(markup, 'html.parser')",
-      "text": "内置解析器，无需额外 C 依赖即可解析 HTML。"
-    },
-    {
-      "target": "soup.title.string",
-      "text": "取 <title> 节点的文本内容。"
-    }
+    "BeautifulSoup(HTML, 'html.parser') 使用 Python 内置解析器，不需要额外装任何 C 扩展，在任何环境里都能开箱即用。",
+    "解析完成后，soup.title.string 直接拿页面标题，soup.find('p').get_text() 拿第一个段落，语义非常贴近自然语言。",
+    "如果不传第二个解析器参数，BeautifulSoup 会发出 UserWarning 警告并随机选本机装的解析器，可能导致不同电脑结果不一致，因此务必显式写明解析器名。"
   ],
   "modify": [
-    {
-      "change": "换成 'lxml'",
-      "how": "安装 lxml 后通常更快，容错策略略有不同。"
-    }
+    "处理几百 KB 以上的大网页且追求高吞吐时，安装 lxml 后把解析器参数换成 'lxml'，解析速度通常能快 3～5 倍。",
+    "如果网页 HTML 写得极其破损（大量未闭合标签），换用 'html5lib' 解析器，它的容错行为与现代浏览器最一致。"
   ],
-  "limits": "畸形 HTML 在不同 parser 下树结构可能不同。",
+  "limits": "内置 html.parser 在遇到严重残缺的古老 HTML 时容错不如 html5lib，处理超大型 HTML 文件时速度也不如 C 实现的 lxml。",
   "refs": [
     "bs4-docs"
   ],

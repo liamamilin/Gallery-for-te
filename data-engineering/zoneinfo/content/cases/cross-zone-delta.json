@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "delta",
   "level": "standard",
-  "title": "两时区同一瞬间的墙钟差",
-  "goal": "比较上海与洛杉矶同 UTC 瞬间的 hour 差。",
+  "title": "对比同一 UTC 瞬间在上海与洛杉矶两地的墙钟小时差",
+  "goal": "将同一个 UTC 时刻（2024-06-01 12:00 UTC）分别转换到上海和洛杉矶时区，验证两地显示的本地小时数完全不同。",
   "result": {
-    "summary": "墙钟小时不同。",
+    "summary": "同一物理瞬间上海显示 20:00（+8）、洛杉矶显示 05:00（-7），墙钟小时数不同。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/cross_zone_delta.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "astimezone",
-      "text": "同一瞬间不同墙钟。"
-    }
+    "同一个 UTC 物理时刻分别调用 .astimezone(ZoneInfo('Asia/Shanghai')) 和 .astimezone(ZoneInfo('America/Los_Angeles'))，得到代表完全同一瞬间的两个本地时间对象。",
+    "上海是晚上 20 点，洛杉矶是清晨 5 点，sh.hour != la.hour；但如果直接算 sh - la，结果精确等于 timedelta(0)，因为它们是同一瞬间。",
+    "跨国会议排期、全球电商大促倒计时都应以一个 UTC 基准时刻出发，分别向各地区渲染本地墙钟。"
   ],
   "modify": [
-    {
-      "change": "日期线",
-      "how": "Pacific/Auckland。"
-    }
+    "计算两地当前真实时差（而非简单做小时相减），应用 (sh.utcoffset() - la.utcoffset()).total_seconds() / 3600，自动正确处理跨午夜日期变化。",
+    "在界面上同时展示 UTC 和本地时间，并附上 sh.strftime('%Y-%m-%d %H:%M %Z') 清晰标出时区缩写。"
   ],
-  "limits": "勿把墙钟相减当时长。",
+  "limits": "切勿把两个不同时区的 .hour 直接相减当成“经过了多少小时”（容易跨日变成负数或差 24 小时），计算真实时间间隔应始终直接对两个 aware datetime 做减法。",
   "refs": [
     "zi"
   ],

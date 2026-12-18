@@ -3,10 +3,10 @@
   "domain": "train",
   "group": "accum",
   "level": "basic",
-  "title": "梯度累积：accumulate 上下文",
-  "goal": "accumulate(2) 下两步 forward 再更新一次语义演示。",
+  "title": "用 acc.accumulate 实现梯度累积（小显存模拟大批量）",
+  "goal": "配置每 2 个微批次累积一次梯度，在 with acc.accumulate(model): 上下文里循环跑 2 步，演示无需手写取模判断的自动梯度累积写法。",
   "result": {
-    "summary": "循环可跑通。",
+    "summary": "顺利跑完 2 个微批次累积周期（steps=2），自动完成梯度延迟同步与参数更新。",
     "sample": "steps=2\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/grad_accumulation.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "accumulate",
-      "text": "在同步边界控制优化 step，模拟更大 batch。"
-    }
+    "初始化 Accelerator(gradient_accumulation_steps=2)：当显存塞不下大 batch 时，把大 batch 拆成 2 个小批次连续算梯度再合起来更新一次，等效于把批量翻倍。",
+    "用 with acc.accumulate(model): 包住前向、acc.backward(loss)、opt.step() 和 opt.zero_grad()：Accelerate 会自动帮你把 loss 按步数缩放，并在前几步暂缓跨卡同步与参数更新，直到凑满第 2 步才真正更新并清零梯度。",
+    "相比手写 if (step + 1) % accum == 0 的易错模板，accumulate 上下文把多卡 no_sync 优化和边界条件都封装好了。"
   ],
   "modify": [
-    {
-      "change": "改累积步数",
-      "how": "Accelerator(gradient_accumulation_steps=4)。"
-    }
+    "在循环里打印 acc.sync_gradients，观察第 1 步为 False（只累积不更新）、第 2 步为 True（真正更新参数）的切换节奏。",
+    "调整 gradient_accumulation_steps=4 或 8，在不增加单步显存占用的情况下平滑放大有效训练批量。"
   ],
-  "limits": "单进程 CPU；行为与多卡同步相关。",
+  "limits": "本例在单进程 CPU 上只演示了接口用法；多卡环境下 accumulate 还会自动跳过非同步步的跨卡通信以提速，但注意最后一个不完整 epoch 末尾剩余步数也要正确处理。",
   "refs": [
     "acc"
   ],

@@ -3,10 +3,10 @@
   "domain": "viz",
   "group": "graph",
   "level": "basic",
-  "title": "dcc.Graph：Plotly 折线",
-  "goal": "构造 Scatter figure 挂到 Graph。",
+  "title": "用 dcc.Graph 把 Plotly 折线图嵌入 Dash 仪表板",
+  "goal": "构造一条带数据点标记的 Plotly 折线图 Figure 并挂到 dcc.Graph(id='g', figure=...)，验证图元数量与首页 200 响应。",
   "result": {
-    "summary": "1 trace。",
+    "summary": "生成含 1 条折线 trace（3 个点）的 Plotly Figure，成功嵌入 Dash 页面。",
     "sample": "traces 1 points [3, 5, 4]\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/graph_figure.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "dcc.Graph",
-      "text": "嵌入 Plotly figure。"
-    }
+    "Dash 和 Plotly 出自同一团队，把任意 Plotly Figure（无论是 go.Figure 还是 px.line/px.scatter 产出的）直接传给 dcc.Graph(figure=fig) 就能无缝获得完整的缩放、悬停和框选交互。",
+    "把构图逻辑封装在 make_figure() 函数里，便于单独断言 len(fig.data) == 1 和数据点内容，也便于后面接入回调按筛选条件动态重绘。",
+    "通过 update_layout(margin=...) 收紧四周留白，让图表放进仪表板卡片里更紧凑。"
   ],
   "modify": [
-    {
-      "change": "柱状",
-      "how": "改 go.Bar。"
-    }
+    "写一个回调输出到 Output('g', 'figure')，当下拉框切换指标时动态调用 make_figure(metric) 重绘图表。",
+    "监听 Input('g', 'clickData') 或 Input('g', 'selectedData')，实现“点击图表上的某个点，下方表格联动展示该点明细”的钻取分析。"
   ],
-  "limits": "未打开浏览器看图。",
+  "limits": "本例未打开浏览器目视检查图表渲染效果，仅通过 Python 断言校验了 Figure 数据结构与 Dash 首页 200 响应。",
   "refs": [
     "dash-docs"
   ],

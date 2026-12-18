@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "scipy Gallery",
-  "description": "SciPy：优化、积分、统计检验、稀疏、滤波、插值与空间距离。",
+  "description": "SciPy：科学计算、抽样与统计例程。",
   "taxonomy": [
     {
       "id": "optimize",
-      "name": "优化与积分",
-      "description": "minimize 与 quad。",
+      "name": "数值寻优与定积分计算",
+      "description": "用 minimize 自动寻找目标函数的最小值点，用 quad 高精度求一维函数的定积分面积。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "min",
-          "优化"
+          "函数最小值求解"
         ],
         [
           "int",
-          "积分"
+          "数值定积分"
         ]
       ]
     },
     {
       "id": "stats",
-      "name": "统计与稀疏",
-      "description": "检验与稀疏矩阵。",
+      "name": "假设检验与稀疏矩阵加速",
+      "description": "用独立样本 t 检验判断两组数据均值差异是否显著，用 CSR 压缩稀疏矩阵省内存并加速矩阵乘法。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "test",
-          "检验"
+          "独立样本 t 检验"
         ],
         [
           "sparse",
-          "稀疏"
+          "CSR 稀疏矩阵乘法"
         ]
       ]
     },
     {
       "id": "signal",
-      "name": "信号与插值",
-      "description": "滤波与插值。",
+      "name": "信号去噪滤波与曲线插值",
+      "description": "用 Savitzky-Golay 滤波器平滑带噪声的传感器曲线，用 interp1d 根据离散采样点补算中间值。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "filter",
-          "滤波"
+          "S-G 平滑去噪"
         ],
         [
           "interp",
-          "插值"
+          "一维线性插值"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "距离与图像卷积。",
+      "name": "空间距离矩阵与多维图像平滑",
+      "description": "一次性算出多点两两之间的欧氏距离方阵，以及对二维矩阵做邻域均值平滑滤波。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "spatial",
-          "距离"
+          "两两欧氏距离矩阵"
         ],
         [
           "ndimage",
-          "ndimage"
+          "二维均匀平滑滤波"
         ]
       ]
     }
@@ -89,10 +89,10 @@
       "domain": "optimize",
       "group": "int",
       "level": "basic",
-      "title": "quad 积分 x^2 从 0 到 1",
-      "goal": "数值积分结果≈1/3。",
+      "title": "用 scipy.integrate.quad 高精度计算一维定积分",
+      "goal": "对函数 f(x) = x² 在区间 [0, 1] 上做自适应数值积分，验证结果与理论解析解 1/3 的误差小于 1e-8。",
       "result": {
-        "summary": "≈0.333。",
+        "summary": "算得积分值约 0.33333333，同时给出极小的绝对误差估计。",
         "sample": "0.333...\nPASS"
       },
       "setup": {
@@ -110,18 +110,15 @@
       "run": "python examples/integrate_quad.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "quad",
-          "text": "一维自适应积分。"
-        }
+        "quad(lambda x: x * x, 0, 1) 底层调用经典的 QUADPACK 自适应高斯-克朗罗德求积算法，会在函数变化剧烈的区间自动加密采样点。",
+        "它同时返回两个值：(val 积分估计值, err 绝对误差上界)，让你立刻知道计算结果的可靠精度。",
+        "验证 abs(val - 1/3) < 1e-8，当遇到没有初等原函数（如正态分布概率密度、工程经验曲线）的积分时，quad 是首选工具。"
       ],
       "modify": [
-        {
-          "change": "区间",
-          "how": "改上下限。"
-        }
+        "积分上限可以直接传 np.inf（如 quad(lambda x: np.exp(-x), 0, np.inf)）计算广义无穷积分。",
+        "如果函数在区间内某点有尖角或不连续跳跃，通过 points=[0.5] 提示 quad 在该处分段积分以提高精度。"
       ],
-      "limits": "振荡函数需特殊点。",
+      "limits": "对高频剧烈振荡函数或存在奇点（趋于无穷大）的被积函数，默认 quad 可能精度下降或报积分警告，需要指定 weight='sin'/'cos' 或手工拆分奇点。",
       "refs": [
         "sp-docs"
       ],
@@ -142,10 +139,10 @@
       "domain": "signal",
       "group": "interp",
       "level": "basic",
-      "title": "interp1d 线性插值中点",
-      "goal": "在网格中点插值得到中间值。",
+      "title": "用 interp1d 根据离散采样点线性插值估算中间值",
+      "goal": "根据三个已知节点 (0,0)、(1,1)、(2,2) 构造一维线性插值函数，求取中点 x=1.5 处的估算值并验证等于 1.5。",
       "result": {
-        "summary": "中点≈1.5。",
+        "summary": "插值函数在 x=1.5 处精准返回 1.5。",
         "sample": "1.5\nPASS"
       },
       "setup": {
@@ -163,18 +160,15 @@
       "run": "python examples/interpolate_interp1d.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "interp1d",
-          "text": "一维插值可调用对象。"
-        }
+        "现实采集的传感器曲线或查表数据往往只在离散时刻有记录，interp1d(x, y, kind='linear') 把这些点连成可调用的连续函数 f，随时查询任意中间横坐标的数值。",
+        "kind='linear' 在相邻两点间做直线线性插值，计算极快且绝不会像高阶多项式那样在节点间剧烈过冲振荡。",
+        "把返回值转成 float 并断言 abs(v - 1.5) < 1e-9。"
       ],
       "modify": [
-        {
-          "change": "cubic",
-          "how": "kind='cubic' 需更多点。"
-        }
+        "新项目推荐改用 SciPy 更现代的接口：线性插值直接用 np.interp(1.5, x, y)，平滑样条插值用 scipy.interpolate.make_interp_spline(x, y, k=3) 或 PchipInterpolator（保单调不震荡）。",
+        "如果查询点可能略微超出已知 [0, 2] 区间，给 interp1d 加上 fill_value='extrapolate' 允许外推（否则默认越界报错）。"
       ],
-      "limits": "新代码可优先 make_interp_spline。",
+      "limits": "SciPy 官方已将 interp1d 标记为历史遗留接口（推荐新代码使用 np.interp 或 make_interp_spline）；此外默认不允许区间外插值，越界会抛 ValueError。",
       "refs": [
         "sp-docs"
       ],
@@ -195,10 +189,10 @@
       "domain": "optimize",
       "group": "min",
       "level": "basic",
-      "title": "minimize 求二次函数最小值",
-      "goal": "优化 (x-3)^2 得到 x≈3。",
+      "title": "用 scipy.optimize.minimize 自动求目标函数最小值",
+      "goal": "从初始猜测 x0=[0.0] 出发，数值求解二次函数 (x - 3)² 的极小值点，验证收敛到真实最优解 x ≈ 3。",
       "result": {
-        "summary": "x≈3。",
+        "summary": "优化器稳定收敛到 x ≈ 3.0，误差小于 1e-5。",
         "sample": "3.0\nPASS"
       },
       "setup": {
@@ -216,18 +210,15 @@
       "run": "python examples/minimize_quadratic.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "minimize",
-          "text": "标量目标无约束优化。"
-        }
+        "scipy.optimize.minimize 是通用无约束/有约束数值优化总入口：只需传入目标函数和初始点 x0，无需手推导数，默认采用 BFGS 拟牛顿法自动迭代寻优。",
+        "目标函数 lambda x: (x[0] - 3.0) ** 2 接收一维数组 x，返回标量损失值；结果对象 res.x 保存找到的最优参数向量。",
+        "断言 abs(res.x[0] - 3.0) < 1e-5 确认找到了精确极小值，这类方法广泛用于参数拟合、投资组合权重优化和工程寻优。"
       ],
       "modify": [
-        {
-          "change": "边界",
-          "how": "bounds=[(0,1)]。"
-        }
+        "加上 bounds=[(0, 10)] 限制参数搜索区间（会自动切换为 L-BFGS-B 算法），或传 constraints=... 添加等式/不等式业务约束。",
+        "如果目标函数有解析梯度，传 jac=grad_fn 可大幅减少函数评估次数并提高高维求解精度；始终建议检查 res.success 是否为 True。"
       ],
-      "limits": "非凸可能局部最优。",
+      "limits": "局部优化算法（如 BFGS）只保证对凸函数找到全局最优；遇到多峰非凸函数时容易陷进局部极小值，需要多起点重启或改用 differential_evolution 等全局优化器。",
       "refs": [
         "sp-docs"
       ],
@@ -248,10 +239,10 @@
       "domain": "common",
       "group": "ndimage",
       "level": "standard",
-      "title": "uniform_filter 平滑二维数组",
-      "goal": "对 3×3 脉冲做均匀滤波。",
+      "title": "用 ndimage.uniform_filter 对二维矩阵做邻域均值平滑",
+      "goal": "对中心为 1、周围全为 0 的 3×3 脉冲矩阵做 3×3 均匀均值滤波，验证中心尖峰被摊平到邻域。",
       "result": {
-        "summary": "中心被摊平。",
+        "summary": "滤波后中心点 b[1, 1] 严格小于 1.0，能量均匀扩散到周围像素。",
         "sample": "center<1\nPASS"
       },
       "setup": {
@@ -269,18 +260,15 @@
       "run": "python examples/ndimage_uniform_filter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "uniform_filter",
-          "text": "局部均值滤波。"
-        }
+        "ndimage.uniform_filter(a, size=3) 等价于用一个 3×3 的均值卷积核滑过整张二维图，把每个像素替换成它自身及周围 8 个邻居的算术平均值。",
+        "原本集中在中心 [1, 1] 的孤立亮点（值为 1.0）经过平滑后立刻降为约 1/9，周围原本为 0 的格子则分摊到了一部分亮度，从而实现快速模糊/去椒盐噪声。",
+        "scipy.ndimage 原生支持任意 N 维数组（2D 图像、3D 医学 CT 体数据等），且采用可分离卷积实现，大窗口依然很快。"
       ],
       "modify": [
-        {
-          "change": "size",
-          "how": "size=5。"
-        }
+        "把 uniform_filter 换成 ndimage.gaussian_filter(a, sigma=1.0) 获得更自然的高斯模糊，或换成 ndimage.median_filter(a, size=3) 在去除孤立噪点的同时更好保住图像锐利边缘。",
+        "通过 mode='constant', cval=0.0 控制图像边界外的补零策略（默认 mode='reflect' 为镜像反射填充）。"
       ],
-      "limits": "边界模式影响边缘。",
+      "limits": "边界处理模式（reflect/nearest/constant）会显著影响数组最外圈的平滑结果；在边缘精度敏感的科学计算中务必显式指定 mode。",
       "refs": [
         "sp-docs"
       ],
@@ -301,10 +289,10 @@
       "domain": "signal",
       "group": "filter",
       "level": "standard",
-      "title": "savgol_filter 平滑噪声序列",
-      "goal": "对含噪序列做 Savitzky-Golay 滤波。",
+      "title": "用 Savitzky-Golay 滤波器平滑带噪声的趋势曲线",
+      "goal": "对叠加上高斯噪声的 50 点线性信号套用窗口长度 5、二阶多项式的 savgol_filter，验证滤波后序列方差明显下降。",
       "result": {
-        "summary": "平滑后方差下降。",
+        "summary": "平滑后序列方差 z.var() 严格小于原始含噪序列 y.var()，有效抑制毛刺。",
         "sample": "var_down\nPASS"
       },
       "setup": {
@@ -322,18 +310,15 @@
       "run": "python examples/signal_savgol.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "savgol_filter",
-          "text": "局部多项式平滑。"
-        }
+        "相比简单移动平均容易把曲线的波峰压扁、相位拉偏，Savitzky-Golay 滤波器在每个滑动窗口内做局部多项式最小二乘拟合，既能滤掉高频随机毛刺，又能很好地保住信号峰值形状和趋势。",
+        "savgol_filter(y, window_length=5, polyorder=2) 表示每 5 个相邻点用二次抛物线拟合中心点平滑值。",
+        "对比滤波前后方差 z.var() < y.var()，直观量化去噪效果。"
       ],
       "modify": [
-        {
-          "change": "窗口",
-          "how": "window_length=7。"
-        }
+        "增大 window_length（如 11 或 15，必须保持为奇数且大于 polyorder）获得更强平滑效果，适合噪声很大的传感器读数。",
+        "传入 deriv=1 还能直接算出平滑后的一阶导数（变化速率），避免直接对含噪数据做差分导致噪声被剧烈放大。"
       ],
-      "limits": "窗口须为奇数。",
+      "limits": "window_length 必须是正奇数且严格大于 polyorder，同时不能超过输入数组长度；此外它要求采样点在横轴上是等间距的。",
       "refs": [
         "sp-docs"
       ],
@@ -354,10 +339,10 @@
       "domain": "stats",
       "group": "sparse",
       "level": "standard",
-      "title": "CSR 稀疏矩阵乘向量",
-      "goal": "构造 CSR 并与向量相乘。",
+      "title": "用 CSR 压缩稀疏矩阵省内存并做高速矩阵向量乘法",
+      "goal": "把绝大部分元素为 0 的矩阵构造为行压缩稀疏矩阵（csr_matrix），并用 @ 运算符与向量 [1, 2] 相乘。",
       "result": {
-        "summary": "得到 [1,0]。",
+        "summary": "算得结果向量 [1.0, 0.0]，与稠密矩阵乘法数学完全等价。",
         "sample": "[1 0]\nPASS"
       },
       "setup": {
@@ -375,18 +360,15 @@
       "run": "python examples/sparse_csr_matvec.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "csr_matrix",
-          "text": "压缩稀疏行格式。"
-        }
+        "推荐系统用户-商品评分表、文本 TF-IDF 词袋矩阵和图邻接矩阵通常 99% 以上都是 0；用普通二维 NumPy 数组存会浪费巨量内存。",
+        "sparse.csr_matrix([[1, 0], [0, 0]]) 只存储非零元素的值、列下标和行偏移（Compressed Sparse Row），直接用标准 @ 运算符即可与稠密 NumPy 向量相乘，跳过所有乘 0 的无效计算。",
+        "断言 np.allclose(y, [1.0, 0.0]) 确认计算结果准确无误。"
       ],
       "modify": [
-        {
-          "change": "csc",
-          "how": "换 csc_matrix。"
-        }
+        "在新代码中优先使用 sparse.csr_array 替代旧的 csr_matrix（SciPy 官方正在向统一 array 语义过渡），并用 (data, (rows, cols)) 三元组从坐标直接高效构建稀疏矩阵。",
+        "如果需要频繁按列切片，改用 csc_matrix（列压缩）；如果需要逐元素动态填充，先用 lil_matrix 或 coo_matrix 建好再 .tocsr() 做计算。"
       ],
-      "limits": "稠密小矩阵未必更快。",
+      "limits": "对于很小或非零比例高于 20%～30% 的较稠密矩阵，稀疏格式的索引跳转开销反而会让乘法比普通 NumPy 稠密矩阵更慢。",
       "refs": [
         "sp-docs"
       ],
@@ -407,10 +389,10 @@
       "domain": "common",
       "group": "spatial",
       "level": "basic",
-      "title": "euclidean 距离矩阵",
-      "goal": "计算三点两两欧氏距离。",
+      "title": "用 pdist + squareform 一次算出多点两两欧氏距离矩阵",
+      "goal": "对平面上 3 个坐标点 (0,0)、(1,0)、(0,1) 计算两两欧氏距离并展开成 3×3 对称方阵，核对点 0 与点 1 距离为 1。",
       "result": {
-        "summary": "0-1 距离为 1。",
+        "summary": "成功生成 3×3 对称距离矩阵 D，且 D[0, 1] 精确等于 1.0。",
         "sample": "1.0\nPASS"
       },
       "setup": {
@@ -428,18 +410,15 @@
       "run": "python examples/spatial_distance.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "pdist",
-          "text": "压缩距离向量。"
-        }
+        "pdist(X, metric='euclidean') 用底层 C 代码一次算出所有无序点对之间的距离，返回紧凑的一维上三角压缩向量（省一半内存）。",
+        "套上 squareform(...) 把压缩向量展开成直观的 N×N 对称方阵，直接用 D[i, j] 就能查第 i 个点到第 j 个点的距离。",
+        "断言 D[0, 1] == 1.0，比手写双层 Python for 循环快几十到上百倍。"
       ],
       "modify": [
-        {
-          "change": "cityblock",
-          "how": "metric='cityblock'。"
-        }
+        "把 metric='euclidean' 换成 'cosine'（余弦距离，常用于文本向量相似度）、'cityblock'（曼哈顿距离）或 'chebyshev'。",
+        "若要算两组不同点集 A 和 B 之间的交叉距离矩阵，改用 scipy.spatial.distance.cdist(A, B)。"
       ],
-      "limits": "大数据用 cKDTree。",
+      "limits": "N×N 距离矩阵的内存占用按 O(N²) 增长（10 万个点就需要约 80 GB 内存）；大规模点集查最近邻或半径内邻居务必改用 scipy.spatial.cKDTree。",
       "refs": [
         "sp-docs"
       ],
@@ -460,10 +439,10 @@
       "domain": "stats",
       "group": "test",
       "level": "basic",
-      "title": "ttest_ind 比较两组均值",
-      "goal": "对两组正态样本做独立样本 t 检验并得到 p 值。",
+      "title": "用独立样本 t 检验（ttest_ind）判断两组均值是否显著不同",
+      "goal": "生成两组各 30 个正态随机样本（均值分别为 0 和 0.2），用 stats.ttest_ind 算出 t 统计量和 p 值。",
       "result": {
-        "summary": "返回 statistic 与 pvalue。",
+        "summary": "成功算出 t 统计量与处于 [0, 1] 区间的双尾 p 值，用于 A/B 测试显著性判断。",
         "sample": "pvalue<1\nPASS"
       },
       "setup": {
@@ -481,18 +460,15 @@
       "run": "python examples/stats_ttest.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ttest_ind",
-          "text": "检验两均值是否相同。"
-        }
+        "stats.ttest_ind(a, b) 检验两个独立样本的总体均值是否存在统计意义上的显著差异，是 A/B 实验、对照临床试验最常用的基础假设检验。",
+        "返回结果对象包含 res.statistic（t 值，衡量差异相对于波动的倍数）和 res.pvalue（p 值，若通常小于 0.05 则倾向拒绝“两组无差异”的原假设）。",
+        "用 np.random.default_rng(0) 固定随机种子，确保每次复现看到相同的统计量与 p 值。"
       ],
       "modify": [
-        {
-          "change": "相等方差",
-          "how": "equal_var=False。"
-        }
+        "如果不确定两组方差是否相等，强烈建议加上 equal_var=False 执行 Welch's t-test，比传统等方差假设更稳健。",
+        "如果是“同一批用户改版前后对比”（配对样本），改用 stats.ttest_rel(before, after)；若数据严重偏态非正态，改用非参数检验 stats.mannwhitneyu(a, b)。"
       ],
-      "limits": "小样本功效有限。",
+      "limits": "样本量较小（如每组仅 30 例）且真实效应量微弱（均值差 0.2、标准差 1）时，检验功效（Power）偏低，很容易出现“真实有差异但 p 值不显著”的假阴性。",
       "refs": [
         "sp-docs"
       ],

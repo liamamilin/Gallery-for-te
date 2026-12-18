@@ -3,10 +3,10 @@
   "domain": "immutable",
   "group": "frozen",
   "level": "basic",
-  "title": "frozen=True：创建后禁止改字段",
-  "goal": "frozen 实例赋值抛 FrozenInstanceError。",
+  "title": "用 frozen=True 创建不可变数据类，禁止事后篡改字段",
+  "goal": "把坐标、配置快照等不应被中途修改的对象设为 frozen=True，任何赋值尝试都会立刻抛出 FrozenInstanceError。",
   "result": {
-    "summary": "捕获 FrozenInstanceError。",
+    "summary": "尝试改写 frozen Point 的 x 字段时准确触发 FrozenInstanceError，原值完好无损。",
     "sample": "frozen ok\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/frozen_immutable.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "frozen=True",
-      "text": "生成带 __setattr__ 限制的不可变实例，可作 dict 键（若字段可哈希）。"
-    }
+    "加上 @dataclass(frozen=True) 后，实例一旦创建完毕就变成只读，任何 p.x = 99 都会立刻报错，从根源消灭“不知哪段代码偷偷改了配置”的隐蔽 Bug。",
+    "不可变数据类还会自动生成 __hash__ 方法，因此可以直接拿来当 dict 的键或放进 set 里做去重。",
+    "注意它保护的是“不能重新绑定字段属性”，如果字段里装了一个可变 list，往列表里 append 依然不会被拦截。"
   ],
   "modify": [
-    {
-      "change": "作字典键",
-      "how": "d[Point(1,2)] = 'v'。"
-    }
+    "为了做到真正的深度不可变，把 frozen 数据类里的集合字段类型从 list 换成 tuple、从 dict 换成 MappingProxyType。",
+    "把应用配置或缓存键（CacheKey）一律做成 @dataclass(frozen=True, slots=True)，既安全又省内存。"
   ],
-  "limits": "字段若含 list 仍可能被原地修改。",
+  "limits": "在 frozen 数据类的 __post_init__ 里如果要设置派生字段，不能直接写 self.x = ...，必须改用 object.__setattr__(self, 'x', ...)。",
   "refs": [
     "py-dc"
   ],

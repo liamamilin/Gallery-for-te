@@ -3,10 +3,10 @@
   "domain": "signatures",
   "group": "fields",
   "level": "standard",
-  "title": "从工单原文抽出多字段结构化结果",
-  "goal": "一个 Signature 声明 category/urgency/summary 多个 OutputField，一次 Predict 填齐。",
+  "title": "用一个多字段 Signature，一次性从客服工单里抽出类别、紧急度与摘要",
+  "goal": "当你需要从一段文字里同时提取 3 个以上字段时，传统做法要手写很长的格式要求再去拆字符串。在 DSPy 里只需写一个继承 `dspy.Signature` 的类，列出 `category`、`urgency`、`summary` 三个 `OutputField`，一次 `Predict` 调用就能全部填齐并直接点属性取值。",
   "result": {
-    "summary": "打印类别、紧急度与一句话摘要。",
+    "summary": "对一条客服工单原文一次性提取并打印 `category`（类别）、`urgency`（紧急度）和一句话中文 `summary`。",
     "sample": "category: 退款\nurgency: 高\nsummary: 订单延误两周，客户要求退款。"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "固定工单文本（订单延误求退款）。",
   "explain": [
     {
-      "target": "多 OutputField",
-      "text": "每个字段独立 desc，模型按字段名填值；适合轻量信息抽取。"
+      "target": "类 docstring + Field(desc=...) 就是任务说明书",
+      "text": "DSPy 会把类的文档字符串当作整体任务说明，把每个字段的 `desc` 拼成清晰的字段定义，你只需关注“要什么数据”，不用操心怎么写排版格式。"
     },
     {
-      "target": "dspy.Predict(TicketExtract)",
-      "text": "类形式 Signature 比字符串签名更易维护多字段任务。"
+      "target": "一次模型调用填齐多个输出字段",
+      "text": "比拆成 3 次分别问类别、问紧急度、问摘要省了三分之二的延迟和费用，而且字段之间语义一致。"
+    },
+    {
+      "target": "直接通过 result.category / result.urgency 读取",
+      "text": "返回值是结构化的 `Prediction` 对象，不用自己写正则表达式切分回复文本。"
     }
   ],
   "modify": [
     {
-      "change": "增加字段",
-      "how": "在 Signature 中新增如 order_id: str = dspy.OutputField(...)。"
+      "change": "把类别和紧急度收紧成严格封闭枚举",
+      "how": "导入 `from typing import Literal`，把 `category: str` 改成 `category: Literal['退款', '物流', '账号', '其他']`。"
     },
     {
-      "change": "限制枚举",
-      "how": "在 desc 写死允许值，或后处理校验；也可用 Refine 奖励合法枚举。"
+      "change": "把 `Predict` 换成 `ChainOfThought` 提高复杂工单判断准确度",
+      "how": "只需把 `dspy.Predict(TicketExtract)` 改成 `dspy.ChainOfThought(TicketExtract)`，签名类一行不用改。"
     }
   ],
-  "limits": "字段约束靠提示，不是严格 schema 校验；关键路径需自写校验。",
+  "limits": "当字段类型只写成 `str` 时，`desc` 里的取值列表只是软提示，模型偶尔可能写出范围外的词；对格式要求极严的线上入库链路，应改用 `Literal` 类型注解或在调用后加代码校验。",
   "refs": [
     "signatures",
     "cheatsheet"

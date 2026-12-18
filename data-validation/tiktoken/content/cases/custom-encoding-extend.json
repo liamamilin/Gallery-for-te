@@ -3,10 +3,10 @@
   "domain": "tokens",
   "group": "custom",
   "level": "advanced",
-  "title": "基于 cl100k_base 扩展自定义特殊 token（ChatML 风格）",
-  "goal": "按 tiktoken README 的方式一，构造带 <|im_start|>/<|im_end|> 的新 Encoding，用于自研模型或离线预处理。",
+  "title": "在 cl100k_base 基础上扩展自定义特殊 Token（如 ChatML 对话标记）",
+  "goal": "做自研模型微调、开源模型推理或离线数据预处理时，经常需要往现成词表里塞入自己的特殊控制符（比如 `<|im_start|>` 和 `<|im_end|>`）。用 `tiktoken.Encoding(...)` 可以基于已有词表安全扩展出一套自定义编码器。",
   "result": {
-    "summary": "扩展编码把 ChatML 模板编成 10 个 token（含 2 个 <|im_start|> 与 1 个 <|im_end|>），基础编码则拆成 24 个普通 token。",
+    "summary": "扩展后的编码器把 ChatML 模板编成 10 个 Token（含 2 个 `<|im_start|>` 与 1 个 `<|im_end|>` 特殊 ID），而原生基础编码会把它拆成 24 个普通碎片 Token。",
     "sample": "新增的特殊 token：['<|im_end|>', '<|im_start|>']\ncl100k_base：24 tokens\ncl100k_im ：10 tokens  ids = [100264, 882, 198, 57668, 53901, 100265, 198, 100264, 78191, 198]"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "固定 ChatML 片段「<|im_start|>user\\n你好<|im_end|>\\n<|im_start|>assistant\\n」。",
   "explain": [
     {
-      "target": "tiktoken.Encoding(name=..., pat_str=..., mergeable_ranks=..., special_tokens=...)",
-      "text": "复用 cl100k_base 的正则与合并表，仅扩充特殊 token；README 要求改了特殊 token 集合就必须换名字。"
+      "target": "复用基础编码的 mergeable_ranks 与 pat_str",
+      "text": "不需要从头训练词表：直接继承 `cl100k_base._mergeable_ranks`（普通词表）和 `_pat_str`（预切分正则），只在 `special_tokens` 字典里追加你的新标记与编号。"
     },
     {
-      "target": "base._pat_str / _mergeable_ranks / _special_tokens",
-      "text": "README 示例直接取私有属性；README 同时提示生产中应直接加载参数。"
+      "target": "自定义标记变成单个紧凑 ID",
+      "text": "原本要占 5～6 个普通 Token 的 `<|im_start|>` 现在只占 1 个专属整数 ID，既省长度又能让模型精准识别角色边界。"
     },
     {
-      "target": "enc.encode(prompt, allowed_special={...})",
-      "text": "仍需显式放行，否则默认抛 ValueError。"
+      "target": "n_vocab 的计算细节",
+      "text": "`Encoding.n_vocab` 取的是“最大 Token ID + 1”；如果新加的 ID 小于原本最大的 `100276`（例如填在预留空洞 100264/100265 里），总词表大小 `n_vocab` 依然显示 `100277`。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的特殊 token 与 id",
-      "how": "改 special_tokens 字典；id 必须不与已有 token 冲突。"
+      "change": "新增业务专属的思考标记 `<|think|>` 和 `</|think|>`",
+      "how": "在 `special_tokens` 字典中避开已有 ID（可从 `base.max_token_value + 1` 往上顺延分配），即可注册任意自定义控制符。"
     },
     {
-      "change": "让 get_encoding 能按名字找到",
-      "how": "改用 README 的 tiktoken_ext 插件机制（本案例未实测）。"
+      "change": "用自定义编码器批量预处理微调数据集",
+      "how": "把构造好的 `enc` 传给预处理脚本，调用 `enc.encode(sample, allowed_special='all')` 直接转成训练用的 Token ID 序列。"
     }
   ],
-  "limits": "OpenAI 官方模型并不识别这两个 id，别用它给官方 API 计费或拼请求；n_vocab 仍为 100277，因为 n_vocab 取最大 id+1，而新 id 小于已有的 100276。插件注册方式未实测。",
+  "limits": "OpenAI 官方云端模型并不认识你本地自定义的新 ID，千万别拿它给官方 API 算账单或拼请求；另外通过 `tiktoken_ext` 插件全局注册的方式本案例未实测。",
   "refs": [
     "tiktoken-readme",
     "tiktoken-core"

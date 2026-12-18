@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "index",
   "level": "basic",
-  "title": "set_index / reset_index 切换主键",
-  "goal": "order_id 设索引再还原。",
+  "title": "把订单号设为行主键方便按号查单，用完再还原成普通列",
+  "goal": "默认情况下表格左侧的行号是 0, 1, 2，但业务里你往往想直接按“订单号”或“用户 ID”定位整行数据。本案例演示如何用 `set_index` 把订单号提升为行主键，以及处理完后如何用 `reset_index` 干净地还原回普通列。",
   "result": {
-    "summary": "往返恢复列。",
+    "summary": "订单号成功切换为行索引并可按号定位，随后通过 reset_index 完整还原回普通列（`order_id` 重新出现在 columns 中）。",
     "sample": "order_id in columns\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "set_index",
-      "text": "便于 loc 按主键取行。"
+      "target": "df.set_index('order_id')",
+      "text": "把 `order_id` 这一列挪到表格最左侧当行标签（主键），之后就能直接用 `df.loc[1001]` 秒查 1001 号订单。"
+    },
+    {
+      "target": "df.reset_index()",
+      "text": "把行索引重新变回一张普通数据列，同时恢复默认的 0, 1, 2 行号——在导出 CSV、做 `merge` 或喂给画图库前非常常用。"
+    },
+    {
+      "target": "非破坏性操作习惯",
+      "text": "这两个方法默认都会返回新表而不改动原表，方便链式调用且不怕把原始数据改乱。"
     }
   ],
   "modify": [
     {
-      "change": "多级",
-      "how": "set_index(['region','sku'])。"
+      "change": "设置“地区 + 商品”两层复合主键",
+      "how": "传入列名列表：`df.set_index(['region', 'sku'])`，适合按多层维度精确取切片。"
+    },
+    {
+      "change": "重置行号但丢弃旧的无意义索引",
+      "how": "筛完行后想重新排 0, 1, 2 行号，用 `df.reset_index(drop=True)` 避免多出一列名为 `index` 的旧行号。"
     }
   ],
-  "limits": "重复索引影响 reindex。",
+  "limits": "作为行主键的列最好保持唯一；如果存在重复订单号，`df.loc[id]` 会返回多行而不是单行，且后续使用 `reindex` 时会报错。",
   "refs": [
     "pd-docs"
   ],

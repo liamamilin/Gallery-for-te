@@ -3,10 +3,10 @@
   "domain": "advanced",
   "group": "help",
   "level": "basic",
-  "title": "ArgumentDefaultsHelpFormatter",
-  "goal": "帮助文本包含 (default: ...)。",
+  "title": "用 ArgumentDefaultsHelpFormatter 在 --help 中自动展示默认值",
+  "goal": "给 ArgumentParser 配置 ArgumentDefaultsHelpFormatter，捕获 print_help() 输出并核对每个选项末尾都自动带上了默认值说明。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "帮助文本自动附带 '(default: 3)' 和 '(default: 127.0.0.1)'，无需在 help 里手写重复。",
     "sample": "has_defaults=True\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/argument_defaults_help.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "ArgumentDefaultsHelpFormatter",
-      "text": "自动在 help 中追加默认值说明。"
-    }
+    "普通 ArgumentParser 的 --help 不会自动显示 default，开发者经常在代码里改了默认值却忘了改 help 说明文字，导致文档过时。",
+    "只需传入 formatter_class=argparse.ArgumentDefaultsHelpFormatter，argparse 就会自动把每个有 help 文本的参数默认值拼到说明末尾。",
+    "测试时用 contextlib.redirect_stdout(io.StringIO()) 静默截获 print_help() 的输出，验证帮助文档包含预期默认值。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "如果还想保留 description 里的手工换行排版，可定义一个小类 class MyFmt(argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter): pass 同时获得两种效果。",
+    "对不希望暴露默认值的个别参数（如密钥），设置 default=argparse.SUPPRESS 即可隐藏。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "只有显式写了 help='...' 的参数才会由该 Formatter 自动追加默认值；没有写 help 的参数不会自动补出默认值说明。",
   "refs": [
     "py-argparse"
   ],

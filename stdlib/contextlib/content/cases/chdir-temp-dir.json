@@ -3,10 +3,10 @@
   "domain": "compose",
   "group": "chdir",
   "level": "basic",
-  "title": "临时切换工作目录并自动恢复",
-  "goal": "进入临时目录写文件，退出后 cwd 恢复。",
+  "title": "临时切换当前工作目录，离开后无论是否报错都自动切回",
+  "goal": "用 @contextmanager 写一个兼容 Python 3.10 的 chdir 上下文管理器，保证切进临时目录干完活后必定恢复原工作目录。",
   "result": {
-    "summary": "cwd 恢复；文件曾写入临时目录。",
+    "summary": "进入 with 后 os.getcwd() 切到了临时目录，退出后自动恢复为原来的工作目录。",
     "sample": "restored=True\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/chdir_temp_dir.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "chdir 上下文",
-      "text": "3.11+ 有 contextlib.chdir；此处用兼容实现演示同一语义。"
-    }
+    "先用 Path.cwd() 记下原来的目录，再调用 os.chdir(path) 切换过去，然后把 yield 包在 try/finally 里，确保 finally 一定会把目录切回去。",
+    "如果不加 try/finally 直接 os.chdir，一旦中间代码抛异常，后续所有相对路径读写都会错乱在错误的目录里。",
+    "Python 3.11 起标准库已自带 contextlib.chdir，但手写这几行能无缝兼容 3.10 及更早版本。"
   ],
   "modify": [
-    {
-      "change": "用官方 chdir",
-      "how": "Python>=3.11: from contextlib import chdir。"
-    }
+    "如果在 Python 3.11+ 项目里运行，可以直接 from contextlib import chdir 省去手写。",
+    "在 yield 前把 path.resolve() 交出去，调用方用 with chdir(tmp) as cur: 就能直接拿到切换后的绝对路径。"
   ],
-  "limits": "多线程改 cwd 不安全。",
+  "limits": "进程的工作目录（cwd）是全进程共享的全局状态，多线程并发切换工作目录会互相踩踏；多线程代码应尽量直接传绝对路径而不是切 cwd。",
   "refs": [
     "py-ctx"
   ],

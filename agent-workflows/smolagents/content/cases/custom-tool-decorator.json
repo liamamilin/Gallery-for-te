@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "decorator",
   "level": "basic",
-  "title": "用 @tool 定义 SKU 查询并交给 CodeAgent",
-  "goal": "把业务查询函数变成 Tool，让 CodeAgent 以函数调用形式查询 SKU-2002。",
+  "title": "用 @tool 包装商品 SKU 查询函数，让 CodeAgent 像写普通代码一样调用它",
+  "goal": "在 `smolagents` 里，给 `CodeAgent` 挂工具特别自然：用 `@tool` 装饰好一个商品查询函数后，Agent 在思考时就会直接写出 `info = sku_lookup(sku='SKU-2002')` 这行 Python 代码，拿到价格和库存后再判断能不能下单。",
   "result": {
-    "summary": "输出机械键盘价格与库存，并判断可下单。",
+    "summary": "Agent 调用 `sku_lookup` 查出 `SKU-2002`（机械键盘）的价格和库存，并给出是否可下单的明确结论。",
     "sample": "机械键盘，399 元，库存 12，可下单。"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "固定任务：查询 SKU-2002 并判断库存是否可下单。",
   "explain": [
     {
-      "target": "@tool",
-      "text": "从带类型注解与 Args 文档的函数动态生成 Tool；名称与描述会写入 Agent system prompt。"
+      "target": "@tool 要求写齐 Google 风格 Args 说明与类型注解",
+      "text": "`smolagents` 会强制校验工具函数的参数类型、返回值类型和 docstring 里的 `Args:` 说明——写不全会直接报错提醒，这样能倒逼你给模型提供最清晰的工具说明书。"
     },
     {
-      "target": "CodeAgent(tools=[sku_lookup])",
-      "text": "工具在代码动作中作为可调用函数出现，例如 sku_lookup(sku=\"SKU-2002\")。"
+      "target": "CodeAgent 直接在 Python 代码里调用工具",
+      "text": "相比发 JSON 一次只能调一个工具，`CodeAgent` 可以在一段代码里循环调用 `sku_lookup`、做价格对比再算总价，步数更少、表达力更强。"
+    },
+    {
+      "target": "工具返回可读字符串或结构化信息",
+      "text": "工具返回清晰的价格与库存文本后，Agent 就能直接基于真实目录数据做下单判断，不靠瞎猜。"
     }
   ],
   "modify": [
     {
-      "change": "换成真实库存 API",
-      "how": "改 sku_lookup 内部实现，保持签名。"
+      "change": "让 Agent 一次对比两个 SKU 哪个更便宜",
+      "how": "把提问改成“对比 SKU-1001 和 SKU-2002 的价格和库存，推荐有货且便宜的”，`CodeAgent` 会在同一段代码里连调两次工具对比。"
     },
     {
-      "change": "增加更多工具",
-      "how": "再写一个 @tool 函数并加入 tools 列表。"
+      "change": "需要维护数据库连接等状态时改用 Tool 子类",
+      "how": "继承 `from smolagents import Tool`，定义 `name`、`description`、`inputs`、`output_type` 和 `forward()` 方法。"
     }
   ],
-  "limits": "文档字符串质量直接影响工具选择正确率；目录为内存假数据。",
+  "limits": "工具文档字符串和参数示例写得越清楚，小模型调对的概率越高；本例使用的是内存假商品字典，上线需对接真实商品库或接口。",
   "refs": [
     "guided-tour",
     "tools-ref"

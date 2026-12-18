@@ -3,10 +3,10 @@
   "domain": "train",
   "group": "save",
   "level": "basic",
-  "title": "Tokenizer 保存到 JSON 再加载",
-  "goal": "train 后 save，from_file 加载，编码一致。",
+  "title": "把训练好的分词器保存成单个 JSON 文件再加载",
+  "goal": "将刚训练好的 BPE 分词器通过 tok.save 导出成一个独立 JSON 文件，再用 Tokenizer.from_file 读回，验证两次编码结果分毫不差。",
   "result": {
-    "summary": "两次编码 ids 相同。",
+    "summary": "打印 equal=True，保存前与重新加载后的分词器对同一句子的编码编号完全一致。",
     "sample": "equal=True\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/save_load_tokenizer.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "save/from_file",
-      "text": "序列化完整分词流水线。"
-    }
+    "辅助函数 build() 封装了 BPE 分词器的初始化与训练过程，产出带 [UNK] 和 [PAD] 特殊符号的完整实例。",
+    "调用 tok.save(str(path))：Hugging Face tokenizers 会把归一化器、预分词器、BPE 合并规则、词表和特殊符号配置全部打包进一个 tok.json 文件，分发和版本管理极方便。",
+    "用 Tokenizer.from_file(str(path)) 读回新实例 tok2，分别编码 'alpha beta' 并断言 a == b，确保持久化往返零偏差。"
   ],
   "modify": [
-    {
-      "change": "目录布局",
-      "how": "配合 transformers 的 tokenizer.json。"
-    }
+    "把导出的 tok.json 传给 transformers 里的 PreTrainedTokenizerFast(tokenizer_file='tok.json', pad_token='[PAD]')，无缝接入 Transformers 模型生态。",
+    "在 tok.save(str(path), pretty=True) 加上格式化参数，方便在代码评审时直接肉眼检查 JSON 里的配置项。"
   ],
-  "limits": "需包含 trainer 配置的 special tokens。",
+  "limits": "如果在训练之后又手动调用过 add_special_tokens 或修改了截断/填充设置，必须重新 save 才能把最新配置写进 JSON 文件。",
   "refs": [
     "tok"
   ],

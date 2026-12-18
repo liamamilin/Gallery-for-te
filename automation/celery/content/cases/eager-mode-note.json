@@ -3,23 +3,41 @@
   "domain": "conf",
   "group": "eager",
   "level": "basic",
-  "title": "eager 模式说明",
-  "goal": "task_always_eager 下 delay().get()；注明非真实 worker。",
-  "result": {"summary": "得 9；注明 ≠ broker 验证。", "sample": "OK: eager mode note"},
+  "title": "理解 task_always_eager 本地同步执行模式的能力与局限",
+  "goal": "配置 app.conf.task_always_eager = True 观察任务如何在当前进程立刻同步跑完，同时明确它不能替代真实队列验证。",
+  "result": {
+    "summary": "开启 eager 模式后 .delay() 在本进程同步返回了结果，并清晰标注了其与真实 Worker 的差异边界。",
+    "sample": "OK: eager mode note"
+  },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install -r requirements.txt"],
+    "install": [
+      "pip install -r requirements.txt"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["celery"],
+  "packages": [
+    "celery"
+  ],
   "run": "python examples/eager_mode_note.py",
   "input": "",
-  "explain": [{"target": "task_always_eager", "text": "开发便利，非正式 worker 验证。"}],
-  "modify": [{"change": "关闭 eager", "how": "task_always_eager=False 并配置真实 broker"}],
-  "limits": "eager ≠ 真实 broker/worker。",
-  "refs": ["celery-docs"],
-  "tags": ["eager"],
+  "explain": [
+    "把 task_always_eager 设为 True 后，调用 add.delay(2, 3) 不会去连任何 Broker，而是直接在当前 Python 进程里同步跑完函数并包成一个 EagerResult 返回。",
+    "这在写纯业务逻辑单元测试时非常爽——不用装 Redis 也能把调用 .delay() 的视图代码跑通。",
+    "但务必牢记它的局限：eager 模式默认跳过网络序列化、跳过任务路由和跨进程状态隔离，所以即使 eager 全绿，上线前仍必须在真实 Broker + Worker 环境回归一次。"
+  ],
+  "modify": [
+    "开启 eager 模式做单测时，同时把 task_eager_propagates 设为 True，这样任务里的报错会直接抛出来方便 pytest 断言，而不是藏进结果对象里。",
+    "绝不要把 task_always_eager = True 误提交进生产配置文件，否则异步任务全会堵死 Web 请求线程。"
+  ],
+  "limits": "eager 模式无法测出 JSON 不可序列化参数错误、Worker 内存泄漏、多 Worker 并发竞态或消息丢失问题。",
+  "refs": [
+    "celery-docs"
+  ],
+  "tags": [
+    "eager"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",

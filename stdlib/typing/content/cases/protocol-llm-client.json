@@ -3,10 +3,10 @@
   "domain": "structures",
   "group": "protocol",
   "level": "basic",
-  "title": "Protocol：鸭子类型 LLMClient",
-  "goal": "runtime_checkable Protocol 检查 EchoClient 是否实现 complete。",
+  "title": "用 Protocol 写鸭子类型接口：不用继承基类也能通过类型约束",
+  "goal": "定义带 @runtime_checkable 的 LLMClient(Protocol)，只要任何类实现了 complete(prompt) 方法，哪怕没继承它也能直接当作 LLMClient 使用。",
   "result": {
-    "summary": "isinstance 通过且 echo:hi。",
+    "summary": "未显式继承 LLMClient 的自定义客户端类顺利通过了 isinstance 运行时协议检查并完成调用。",
     "sample": "echo:hi\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/protocol_llm_client.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Protocol",
-      "text": "结构性子类型；@runtime_checkable 仅检查方法是否存在。"
-    }
+    "传统的抽象基类（ABC）要求所有实现类都必须显式继承它，但面对第三方 SDK（如 OpenAI、Anthropic）你根本没法去改人家源码加继承。",
+    "Protocol 体现了 Python 经典的“鸭子类型”（走起来像鸭子就是鸭子）：只要一个类拥有 complete(self, prompt: str) -> str 方法，静态检查器就认它是合格的 LLMClient。",
+    "加上 @runtime_checkable 装饰器后，你甚至可以在运行时用 isinstance(obj, LLMClient) 检查对象有没有实现规定方法。"
   ],
   "modify": [
-    {
-      "change": "加 async",
-      "how": "定义 async def complete 的 AsyncLLM Protocol。"
-    }
+    "写单元测试时，只需随手写一个 3 行代码的 FakeLLM 类实现 complete() 方法，不用任何继承或 mock 库就能直接传进业务函数里测。",
+    "把存储层（Storage）、嵌入模型（Embedder）等可插拔组件都抽象成 Protocol，换底层厂商时业务代码一行不用动。"
   ],
-  "limits": "runtime_checkable 不检查参数/返回类型。",
+  "limits": "@runtime_checkable 的 isinstance() 在运行时只检查方法名和属性名存不存在，并不会检查方法的参数个数或返回类型是否匹配（参数签名仍靠 mypy/pyright 静态把关）。",
   "refs": [
     "py-typing",
     "pep-544"

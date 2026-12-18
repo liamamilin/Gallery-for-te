@@ -2,10 +2,10 @@
   "id": "registry-list-recognizers",
   "domain": "config",
   "group": "registry",
-  "title": "列出 Registry 识别器",
-  "goal": "读取 registry.recognizers 名称。",
+  "title": "列出 RecognizerRegistry 里已挂载的全部隐私识别器清单",
+  "goal": "遍历 analyzer.registry.recognizers 列出当前引擎已激活的所有内置和自定义识别器名称，做到心中有数。",
   "result": {
-    "summary": "数量≥5。",
+    "summary": "成功枚举并排序输出了注册表中所有已启用的隐私识别器名称。",
     "sample": "N\nPASS"
   },
   "packages": [
@@ -15,18 +15,15 @@
   "run": "python examples/registry_list_recognizers.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "registry",
-      "text": "可 add/remove recognizer。"
-    }
+    "Presidio 采用插件化注册表（RecognizerRegistry）架构：默认初始化时会根据语言加载一整套欧美常见隐私识别器（EmailRecognizer、CreditCardRecognizer、PhoneRecognizer、SpacyRecognizer 等）。",
+    "把注册表打印出来核对一遍，能立刻发现有没有你根本不需要的地区专属识别器（比如美国驾照 US_DRIVER_LICENSE、英国医保号 UK_NHS），把它们删掉既提速又少误报。",
+    "同样也能用来验证你刚写的自定义识别器是不是真的成功注册进去了。"
   ],
   "modify": [
-    {
-      "change": "移除",
-      "how": "remove_recognizer(name)。"
-    }
+    "用 analyzer.registry.remove_recognizer('UsBankRecognizer') 精准卸载容易在你业务语料里误报的无关国家识别器。",
+    "或者调用 analyzer.get_supported_entities(language='en') 直接查看当前能识别的全部实体类型标签名。"
   ],
-  "limits": "默认集随版本变。",
+  "limits": "不同语言（language='en' vs 'zh'）下实际参与执行的识别器子集不同，查看时记得结合 r.supported_language 确认它是否支持你的目标语种。",
   "refs": [
     "presidio-docs",
     "presidio-analyzer"

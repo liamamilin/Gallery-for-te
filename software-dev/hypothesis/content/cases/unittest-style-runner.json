@@ -3,10 +3,10 @@
   "domain": "runner",
   "group": "unit",
   "level": "basic",
-  "title": "unittest 风格：手写 runner 调用 @given",
-  "goal": "在普通函数上挂 @given，由自定义 runner 执行并汇总。",
+  "title": "不装 pytest，用普通 Python 函数直接运行 @given 属性测试",
+  "goal": "在独立函数 test_mul_commutative 上挂 @given，由轻量自定义 run_tests() 直接调用执行并统计通过数。",
   "result": {
-    "summary": "不用 pytest 也能跑 Hypothesis。",
+    "summary": "runner 成功执行 1/1 个属性测试并全部通过，零测试框架耦合。",
     "sample": "runner 1/1\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/unittest_style_runner.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "given(...)(fn)",
-      "text": "装饰后的函数可直接调用以触发搜索。"
-    }
+    "被 @given 装饰后的函数会自动变成一个无参可调用对象：你不需要 pytest，直接调用 test_mul_commutative() 就会自动完成多轮生成、断言和失败缩减。",
+    "脚本用最简的 run_tests() 循环调用并汇总结果，同样也完全兼容标准库 unittest.TestCase 方法。",
+    "这让 Hypothesis 可以轻松嵌入任何受限环境、独立验收脚本或数据质量检查工具里。"
   ],
   "modify": [
-    {
-      "change": "多测试",
-      "how": "runner 收集多个 @given 函数。"
-    }
+    "直接把 @given 挂到继承 unittest.TestCase 的测试方法上，即可无缝融入传统 unittest 项目。",
+    "正式中大型项目仍建议配合 pytest 运行，享受 --hypothesis-show-statistics 统计报告和本地失败反例数据库（.hypothesis/）自动重放。"
   ],
-  "limits": "与 pytest 插件的 fixture/标记集成不同；本案例刻意保持轻量。",
+  "limits": "手写轻量 runner 不具备 pytest 的 fixture 注入、并行执行和失败反例持久化重放命令行选项，适合极简脚本而非大型测试套件。",
   "refs": [
     "hyp-docs"
   ],

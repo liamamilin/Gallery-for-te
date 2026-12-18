@@ -3,10 +3,10 @@
   "domain": "observe-errors",
   "group": "logging",
   "level": "basic",
-  "title": "before / after / before_sleep 回调：看清重试发生在什么时刻",
-  "goal": "分别用 before_log、after_log、before_sleep_log 与自定义 before_sleep 回调，打印重试过程。",
+  "title": "给重试过程装上监控眼睛：看清 before / after / before_sleep 各自何时触发",
+  "goal": "线上接口突然变慢了 5 秒，到底是对方慢，还是中间悄悄重试了 3 次？Tenacity 提供了三个内置日志钩子（`before`、`after`、`before_sleep`），本案例把它们放在同一个失败 2 次后成功的函数上对比，让你一眼分清各自打印的时机。",
   "result": {
-    "summary": "同一个失败 2 次后成功的函数，三种钩子各打印不同的日志：before 每次调用前（共 3 条），after 只在失败的尝试后（2 条），before_sleep 只在即将睡眠重试前（2 条）。",
+    "summary": "同一个失败 2 次、第 3 次成功的函数：`before_log` 在每次调用前各打 1 条（共 3 条），`after_log` 只在失败尝试后打（2 条），`before_sleep_log` 只在即将休眠等待重试前打（2 条）。",
     "sample": "== before_log：每次调用之前 ==\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 1st time calling it.\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 2nd time calling it.\nINFO | Starting call to '__main__.make_flaky.<locals>.flaky', this is the 3rd time calling it.\n== after_log：仅在『失败的』尝试之后触发，成功那次不触发 ==\nINFO | Finished call to '__main__.make_flaky.<locals>.flaky' after 3.92e-06(s), this was the 1st time calling it.\nINFO | Finished call to '__main__.make_flaky.<locals>.flaky' after 3.77e-05(s), this was the 2nd time calling it.\n== before_sleep_log：只在即将重试、睡眠之前 ==\nWARNING | Retrying __main__.make_flaky.<locals>.flaky in 0 seconds as it raised ConnectionError: 失败 #1.\nWARNING | Retrying __main__.make_flaky.<locals>.flaky in 0 seconds as it raised ConnectionError: 失败 #2.\n== 自定义回调：读取 retry_state ==\nCUSTOM | 第 1 次失败: ConnectionError('失败 #1')，已耗时 0s，准备重试\nCUSTOM | 第 2 次失败: ConnectionError('失败 #2')，已耗时 0s，准备重试\nPASS\n（after_log 中的耗时数值每次运行会不同）"
   },
   "setup": {
@@ -24,33 +24,29 @@
   "input": "无。",
   "explain": [
     {
-      "target": "before=before_log(logger, level)",
-      "text": "每次调用函数之前触发，包含成功的那次，日志写明这是第几次调用。"
+      "target": "before_sleep_log（线上最推荐的默认日志钩子）",
+      "text": "只有“这次失败了、而且马上要睡一会儿再重试”时才打印一条 `WARNING` 日志，包含具体报错和即将等待几秒；正常一次就成功时完全静默不刷屏。"
     },
     {
-      "target": "after=after_log(...)",
-      "text": "只在失败的尝试之后触发；成功那次不触发。实跑结果与官方描述『after a call that failed』一致。"
+      "target": "before_log 与 after_log 的触发时机",
+      "text": "`before_log` 连第 1 次正常尝试前都会打（适合 `DEBUG` 级别排查）；`after_log` 记录每次失败尝试的耗时和次数。"
     },
     {
-      "target": "before_sleep=before_sleep_log(...)",
-      "text": "只在『确定要重试并即将等待』时触发，最适合生产环境告警；日志里包含异常类型与等待秒数。"
-    },
-    {
-      "target": "retry_state",
-      "text": "自定义回调接收 RetryCallState，可读 attempt_number、outcome.exception()、seconds_since_start 等。"
+      "target": "自定义 before_sleep 回调函数",
+      "text": "除了打日志，你还可以传自己的回调 `def on_sleep(retry_state): ...`，把重试次数、异常名上报给 Prometheus 指标或告警系统。"
     }
   ],
   "modify": [
     {
-      "change": "带上堆栈",
-      "how": "before_sleep_log(logger, logging.WARNING, exc_info=True)。"
+      "change": "在自定义回调里拿到当前是第几次尝试、报了什么错、马上睡几秒",
+      "how": "从 `retry_state` 读取 `retry_state.attempt_number`、`retry_state.outcome.exception()` 和 `retry_state.next_action.sleep`。"
     },
     {
-      "change": "接入指标系统",
-      "how": "在自定义 before_sleep 里调用你的 metrics.inc('retry')。"
+      "change": "把重试日志接入项目已有的 logger 而不是全局 root logger",
+      "how": "传 `before_sleep=before_sleep_log(logging.getLogger(__name__), logging.WARNING)` 即可。"
     }
   ],
-  "limits": "after_log 的耗时数值随机器变化；logging.basicConfig 只在示例中使用，应用里请用自己的日志配置。",
+  "limits": "`after_log` 打印的耗时数字随机器负载变化；示例中为了独立演示调用了 `logging.basicConfig`，在真实应用或库代码里请使用项目自己的日志配置，不要篡改全局日志。",
   "refs": [
     "tenacity-docs",
     "tenacity-api"

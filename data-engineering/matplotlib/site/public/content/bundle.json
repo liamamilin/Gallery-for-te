@@ -1,77 +1,77 @@
 {
   "generated": true,
   "title": "matplotlib Gallery",
-  "description": "Matplotlib：折线/散点/柱/直方、子图、双轴、注释与 imshow，Agg 导出 PNG。",
+  "description": "Matplotlib：统计图表与科学绘图。",
   "taxonomy": [
     {
       "id": "basic",
-      "name": "基础图",
-      "description": "折线、散点、柱、直方。",
+      "name": "最常用的四种基础统计图",
+      "description": "用几行代码画出折线图、散点图、柱状图和分布直方图，并高清导出为图片。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "line",
-          "折线"
+          "趋势折线图"
         ],
         [
           "scatter",
-          "散点"
+          "分类散点图"
         ],
         [
           "bar",
-          "柱状"
+          "类别柱状图"
         ],
         [
           "hist",
-          "直方"
+          "分布直方图"
         ]
       ]
     },
     {
       "id": "layout",
-      "name": "布局与坐标",
-      "description": "子图与双轴。",
+      "name": "多图组合排版与双纵轴对比",
+      "description": "在一张画布上拼出上下对齐的子图，或在同一张图里用左右双纵轴对比不同量纲指标。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "subplot",
-          "子图"
+          "多子图拼版"
         ],
         [
           "twin",
-          "双轴"
+          "左右双 Y 轴"
         ]
       ]
     },
     {
       "id": "annotate",
-      "name": "注释与图像",
-      "description": "标注与 imshow。",
+      "name": "标出关键峰值与绘制矩阵热力图",
+      "description": "给图表里的最高点加上带箭头的文字批注，或把二维数字矩阵可视化成带色阶的热力图。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "text",
-          "注释"
+          "峰值箭头标注"
         ],
         [
           "image",
-          "图像"
+          "矩阵热力图"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "保存文件。",
+      "name": "高清导出与无屏环境保存",
+      "description": "在服务器或脚本里静默渲染并导出 PNG/SVG 图片文件。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "save",
-          "导出"
+          "导出图片文件"
         ]
       ]
     }
@@ -93,10 +93,10 @@
       "domain": "annotate",
       "group": "text",
       "level": "standard",
-      "title": "annotate 标注峰值点",
-      "goal": "在最大点加箭头注释。",
+      "title": "给折线图最高点加上带箭头的文字标注，让读者一眼看到重点",
+      "goal": "光把曲线画出来还不够，汇报图表往往需要用箭头直接指着“最高峰值”或“上线节点”写上说明。本案例找出数据最大值坐标，用 `ax.annotate` 画出指向峰值的箭头与批注并保存为 PNG。",
       "result": {
-        "summary": "含注释 PNG。",
+        "summary": "成功导出带有峰值箭头与文字说明的 PNG 图表文件。",
         "sample": "PASS"
       },
       "setup": {
@@ -114,17 +114,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "annotate",
-          "text": "文本+箭头指向数据点。"
+          "target": "ax.annotate(text, xy=..., xytext=...)",
+          "text": "`xy` 是箭头尖端指着的数据点坐标，`xytext` 是文字标签摆放的位置，两者错开一点文字就不会压住曲线。"
+        },
+        {
+          "target": "arrowprops 箭头样式",
+          "text": "通过字典控制箭头形状、粗细和颜色（例如 `{'arrowstyle': '->'}`），让标注清晰又不抢画面风头。"
+        },
+        {
+          "target": "面向对象写法（fig, ax）",
+          "text": "用 `fig, ax = plt.subplots()` 显式拿到画布和坐标系，比隐式的全局 `plt.xxx` 更适合精细排版与多图管理。"
         }
       ],
       "modify": [
         {
-          "change": "偏移",
-          "how": "xytext。"
+          "change": "把文字挪到箭头左上角防止超出画布",
+          "how": "调整 `xytext` 坐标，或改用相对偏移 `textcoords='offset points', xytext=(-40, 15)`。"
+        },
+        {
+          "change": "给批注文字加上浅色圆角底框",
+          "how": "传入 `bbox={'boxstyle': 'round,pad=0.3', 'facecolor': '#fff7ed', 'edgecolor': '#fb923c'}`。"
         }
       ],
-      "limits": "坐标变换需注意 xycoords。",
+      "limits": "默认坐标系下 `xytext` 写死数据值在换一批数据时容易跑出画框，动态报表建议用 `textcoords='offset points'` 按像素偏移摆放文字。",
       "refs": [
         "mpl"
       ],
@@ -145,10 +157,10 @@
       "domain": "basic",
       "group": "bar",
       "level": "basic",
-      "title": "柱状图比较类别销量",
-      "goal": "三类销量柱状图。",
+      "title": "画一张柱状图直观对比三类商品的销量高低",
+      "goal": "想比较几个离散分类（比如不同门店、不同品类）的数值大小，柱状图是最直观的选择。本案例把三类销量画成柱状图并保存为高清 PNG。",
       "result": {
-        "summary": "PNG 生成。",
+        "summary": "成功生成三类商品销量对比的柱状图 PNG 文件。",
         "sample": "PASS"
       },
       "setup": {
@@ -166,17 +178,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "bar",
-          "text": "类别位置与高度。"
+          "target": "ax.bar(categories, values)",
+          "text": "横轴传入分类名列表，纵轴传入对应高度数值，Matplotlib 会自动等距排布每根柱子。"
+        },
+        {
+          "target": "标题与坐标轴标签",
+          "text": "配合 `ax.set_title()` 和 `ax.set_ylabel()` 写清图表主题和单位，避免读者看不懂柱子代表什么。"
+        },
+        {
+          "target": "fig.savefig(...) 静默导出",
+          "text": "无需弹出桌面窗口就能把图表直接保存成图片，适合放进自动化日报脚本。"
         }
       ],
       "modify": [
         {
-          "change": "横向",
-          "how": "barh。"
+          "change": "分类名字太长时改成横向条形图",
+          "how": "把 `ax.bar(...)` 换成 `ax.barh(...)`，长中文名称横着排更好读。"
+        },
+        {
+          "change": "在每根柱子顶部直接标出具体数字",
+          "how": "接一句 `bars = ax.bar(...); ax.bar_label(bars)`，读者不用对着纵轴猜高度。"
         }
       ],
-      "limits": "类别过多需旋转刻度。",
+      "limits": "当类别超过十几个时，横轴文字容易互相重叠，需要旋转刻度（`tick_params(axis='x', rotation=45)`）或改用横向条形图。",
       "refs": [
         "mpl"
       ],
@@ -197,10 +221,10 @@
       "domain": "basic",
       "group": "hist",
       "level": "basic",
-      "title": "直方图指定 bins",
-      "goal": "对正态样本画直方图。",
+      "title": "画分布直方图（Histogram）：一眼看清数据集中在哪、有没有长尾",
+      "goal": "拿到几百个用户分数、响应耗时或测量值时，光看平均值很容易被极端值骗了。本案例把正态随机样本切分成指定数量的分箱（`bins`）画出直方图，直观呈现数据分布形状。",
       "result": {
-        "summary": "PNG 生成。",
+        "summary": "成功生成正态分布样本的频数直方图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -218,17 +242,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "hist",
-          "text": "频数分布。"
+          "target": "ax.hist(data, bins=...)",
+          "text": "自动把数值范围切成若干等宽区间（箱子），数出落进每个区间的数据个数并画成紧挨着的柱子。"
+        },
+        {
+          "target": "bins 分箱数的选择",
+          "text": "`bins` 太少会掩盖细节（像一坨砖头），太多又会噪点满天飞；日常可先试 `bins='auto'` 或 15–30。"
+        },
+        {
+          "target": "柱状图 vs 直方图",
+          "text": "柱状图比的是“不同类别谁高谁低”，直方图看的是“连续数值的疏密分布”，两者用途完全不同。"
         }
       ],
       "modify": [
         {
-          "change": "密度",
-          "how": "density=True。"
+          "change": "把纵轴从“个数”改成“概率密度”（方便和理论曲线叠加）",
+          "how": "加上参数 `ax.hist(data, bins=20, density=True, alpha=0.7)`。"
+        },
+        {
+          "change": "给柱子加白色描边让分界更清晰",
+          "how": "传入 `edgecolor='white'`，相邻区间一目了然。"
         }
       ],
-      "limits": "bins 影响观感。",
+      "limits": "直方图的视觉形状对 `bins` 数量和区间起点非常敏感，探索重要分布时建议换两组 `bins` 或配合箱线图/核密度图一起看。",
       "refs": [
         "mpl"
       ],
@@ -249,10 +285,10 @@
       "domain": "annotate",
       "group": "image",
       "level": "basic",
-      "title": "imshow 显示矩阵热力",
-      "goal": "显示 2D 数组并加 colorbar。",
+      "title": "把二维数字矩阵画成带色阶条的热力图，一眼找出高低分布",
+      "goal": "相关性矩阵、混淆矩阵或网格温度场直接看一堆数字眼花缭乱。本案例用 `ax.imshow` 把二维数组映射成不同深浅的颜色格子，并配上一根色阶标尺（`colorbar`），高低数值一眼辨明。",
       "result": {
-        "summary": "热力 PNG。",
+        "summary": "成功生成带颜色标尺（`colorbar`）的二维矩阵热力图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -270,17 +306,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "imshow",
-          "text": "把矩阵当图像。"
+          "target": "ax.imshow(matrix)",
+          "text": "把二维数组的每个元素当成一个像素格，按数值大小查配色表上色，瞬间把数字表变成热力图。"
+        },
+        {
+          "target": "fig.colorbar(im, ax=ax)",
+          "text": "在图侧挂一根颜色标尺，告诉读者“亮黄代表多少、深紫代表多少”，没有色阶的热力图是没法读数的。"
+        },
+        {
+          "target": "配色方案（cmap）",
+          "text": "默认或 `viridis` 这类感知均匀配色对色弱友好，且黑白打印后依然能分清深浅。"
         }
       ],
       "modify": [
         {
-          "change": "cmap",
-          "how": "cmap='viridis'。"
+          "change": "切换配色方案（如冷暖双色看正负相关）",
+          "how": "传入 `ax.imshow(matrix, cmap='coolwarm', vmin=-1, vmax=1)`，让 0 落在白色中间。"
+        },
+        {
+          "change": "把每个格子的具体数值也印在格子中央",
+          "how": "用两层小循环调用 `ax.text(j, i, f'{matrix[i,j]:.2f}', ha='center', va='center')`。"
         }
       ],
-      "limits": "origin 默认上下。",
+      "limits": "`imshow` 默认把第 0 行画在最上方（图像坐标习惯）；如果你画的是数学坐标系（y 轴向上增大），需显式传 `origin='lower'`。",
       "refs": [
         "mpl"
       ],
@@ -301,10 +349,10 @@
       "domain": "basic",
       "group": "line",
       "level": "basic",
-      "title": "折线图并保存 PNG",
-      "goal": "绘制 y=x^2 并 savefig。",
+      "title": "画一条最简趋势折线图，并无弹窗高清保存成 PNG 图片",
+      "goal": "这是用 Matplotlib 生成静态报告图表的最小完整闭环：算出 $y = x^2$ 曲线数据，画成折线图并调用 `savefig` 导出成 PNG 文件，全程无需图形界面也能在服务器里稳稳运行。",
       "result": {
-        "summary": "生成 PNG 文件。",
+        "summary": "成功绘制 $y = x^2$ 曲线并导出为本地 PNG 图片文件。",
         "sample": "exists True\nPASS"
       },
       "setup": {
@@ -322,17 +370,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "plot",
-          "text": "二维折线。"
+          "target": "ax.plot(x, y)",
+          "text": "Matplotlib 最基础的二维连线方法，把对应的 `(x, y)` 坐标点按顺序连成折线。"
+        },
+        {
+          "target": "fig.savefig(path, dpi=150)",
+          "text": "把整张画布渲染导出为 PNG（或 PDF/SVG 矢量图）；调高 `dpi` 可让插进 PPT 或论文的图表更清晰。"
+        },
+        {
+          "target": "plt.close(fig) 释放内存",
+          "text": "批量循环生成几十张图时，每保存完一张顺手 `plt.close(fig)`，避免画布对象堆积把内存撑爆。"
         }
       ],
       "modify": [
         {
-          "change": "样式",
-          "how": "linestyle='--'。"
+          "change": "把实线改成虚线并在数据点上加圆点标记",
+          "how": "写成 `ax.plot(x, y, linestyle='--', marker='o', linewidth=2)`。"
+        },
+        {
+          "change": "导出放大绝不模糊的矢量图",
+          "how": "把保存文件名后缀从 `.png` 改成 `.svg` 或 `.pdf`，Matplotlib 会自动按矢量格式输出。"
         }
       ],
-      "limits": "交互后端在无显示环境需 Agg。",
+      "limits": "在无桌面环境的 Linux 服务器或后台定时任务中，导入 `pyplot` 前需设置非交互后端 `matplotlib.use('Agg')`，否则可能因找不到显示器而报错。",
       "refs": [
         "mpl"
       ],
@@ -353,10 +413,10 @@
       "domain": "basic",
       "group": "scatter",
       "level": "basic",
-      "title": "散点图按类别着色",
-      "goal": "两组点不同颜色散点。",
+      "title": "画分类散点图：用不同颜色区分两组数据点的聚集规律",
+      "goal": "想观察两个变量之间有没有相关性，或者两组样本在平面上能不能分开，散点图是首选。本案例把两组数据点涂上不同颜色画在同一坐标系里并导出 PNG。",
       "result": {
-        "summary": "保存散点 PNG。",
+        "summary": "成功保存包含两组不同颜色点群的散点图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -374,17 +434,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "scatter",
-          "text": "x/y 散点，c 控制颜色。"
+          "target": "ax.scatter(x, y, c=...)",
+          "text": "在 `(x, y)` 位置画出独立离散点；参数 `c` 可以传颜色名或数值数组，实现按类别或按大小着色。"
+        },
+        {
+          "target": "label + ax.legend() 图例",
+          "text": "给每组散点加上 `label` 并调用 `ax.legend()`，读者才能知道蓝点和橙点分别代表哪一组。"
+        },
+        {
+          "target": "透明度防重叠（alpha）",
+          "text": "点比较多时加上 `alpha=0.7`，重叠密集区域会自动变深，一眼看出数据扎堆的地方。"
         }
       ],
       "modify": [
         {
-          "change": "大小",
-          "how": "s=50。"
+          "change": "把每个点的大小也绑定到第三个指标（气泡图）",
+          "how": "传入 `s=sizes`（例如 `s=50` 或传入与点数等长的面积数组）。"
+        },
+        {
+          "change": "给不同组换不同点形状（圆点/三角）",
+          "how": "在两组 `scatter` 里分别指定 `marker='o'` 和 `marker='^'`，黑白打印也能分清。"
         }
       ],
-      "limits": "大数据可考虑 rasterized。",
+      "limits": "当散点数量超过几万个时，导出 PDF/SVG 矢量图会变得极大且打开卡顿，可加 `rasterized=True` 把散点层光栅化而保持坐标轴文字清晰。",
       "refs": [
         "mpl"
       ],
@@ -405,10 +477,10 @@
       "domain": "layout",
       "group": "subplot",
       "level": "standard",
-      "title": "2×1 子图共享 x 轴",
-      "goal": "上下两图共享 xlabel。",
+      "title": "用 subplots 拼出上下对齐的双子图，共享同一条横轴方便对照",
+      "goal": "同时看“销售额曲线”和“广告投入曲线”时，如果分成两张独立图片，很难对齐同一天发生了什么。本案例用 `plt.subplots(2, 1, sharex=True)` 画出上下紧贴、横轴完全对齐的双子图。",
       "result": {
-        "summary": "双子图 PNG。",
+        "summary": "成功导出上下排列且共享横轴刻度与标签的双子图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -426,17 +498,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "subplots",
-          "text": "一次创建多 Axes。"
+          "target": "fig, axes = plt.subplots(2, 1, sharex=True)",
+          "text": "一次在画布上划出 2 行 1 列两个子坐标系；`sharex=True` 让上下两图严格对齐横轴并省去上面重复的横轴刻度。"
+        },
+        {
+          "target": "分别操作 axes[0] 和 axes[1]",
+          "text": "每个子图都是独立的 `Axes` 对象，可以各自画不同曲线、设各自纵轴标题，互不干扰。"
+        },
+        {
+          "target": "自动紧凑排版防文字遮挡",
+          "text": "配合 `constrained_layout=True` 或 `fig.tight_layout()`，自动留出合理间距防止标题和刻度撞在一起。"
         }
       ],
       "modify": [
         {
-          "change": "2x2",
-          "how": "nrows=2,ncols=2。"
+          "change": "改成 2×2 四宫格仪表盘",
+          "how": "写成 `fig, axes = plt.subplots(2, 2, figsize=(10, 8))`，然后用 `axes[0, 0]` 到 `axes[1, 1]` 分别作图。"
+        },
+        {
+          "change": "给整张大图加一个居中总标题",
+          "how": "调用 `fig.suptitle('月度核心指标对照', fontsize=14)`。"
         }
       ],
-      "limits": "紧凑布局用 tight_layout/constrained。",
+      "limits": "子图很多时若不调大 `figsize` 或不开启 `constrained_layout=True`，各子图坐标轴文字很容易互相挤压重叠。",
       "refs": [
         "mpl"
       ],
@@ -457,10 +541,10 @@
       "domain": "layout",
       "group": "twin",
       "level": "standard",
-      "title": "twinx 双 y 轴",
-      "goal": "左轴销量右轴价格。",
+      "title": "在同一张图里加左右双 Y 轴，同时对比“销量”和“单价”走势",
+      "goal": "销量是几千件、单价是几十元，如果硬画在同一个纵轴上，单价曲线会被压成贴着地板的一条直线。本案例用 `ax.twinx()` 在右侧挂出第二条纵轴，让两个量纲悬殊的指标在同一时间轴上清晰对照。",
       "result": {
-        "summary": "双轴 PNG。",
+        "summary": "成功生成左轴显示销量、右轴显示价格的双纵轴对比 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -478,17 +562,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "twinx",
-          "text": "共享 x 的第二 y 轴。"
+          "target": "ax2 = ax1.twinx()",
+          "text": "创建一个和 `ax1` 完全共享横轴、但拥有独立右侧纵轴的新坐标系，专门用来叠画第二种量纲的数据。"
+        },
+        {
+          "target": "左右颜色呼应",
+          "text": "把左轴曲线与左轴标题涂成同一种颜色、右轴曲线与右轴标题涂成另一种颜色，读者才不会看串轴。"
+        },
+        {
+          "target": "合并双轴图例",
+          "text": "分别画在 `ax1` 和 `ax2` 上的曲线默认图例是分开的，必要时可把两边的 `handles, labels` 拼在一起统一显示。"
         }
       ],
       "modify": [
         {
-          "change": "颜色",
-          "how": "分别 set_ylabel 颜色。"
+          "change": "让左右轴标题和刻度颜色与对应曲线一致",
+          "how": "调用 `ax1.set_ylabel('销量', color='tab:blue')` 和 `ax2.set_ylabel('价格', color='tab:red')`。"
+        },
+        {
+          "change": "左轴画柱状图、右轴叠增长率折线",
+          "how": "在 `ax1` 上画 `ax1.bar(...)`，在 `ax2` 上画 `ax2.plot(...)`，这是商业汇报里最经典的组合图。"
         }
       ],
-      "limits": "双轴易误导比例。",
+      "limits": "双 Y 轴因为左右刻度比例可以任意拉伸，容易让读者误解两条线的交叉点或涨跌幅度；面向严谨分析时，上下分图（`subplots`）往往比双轴更不易误导。",
       "refs": [
         "mpl"
       ],

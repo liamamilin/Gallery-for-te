@@ -3,10 +3,10 @@
   "domain": "trigger",
   "group": "date",
   "level": "basic",
-  "title": "date 触发一次性任务",
-  "goal": "几乎立即执行的 date job。",
+  "title": "用 date 触发器在未来某个精确时刻只跑一次任务",
+  "goal": "设定几百毫秒后的 datetime 作为 run_date，让后台调度器准点触发一次回调后自动销毁该任务。",
   "result": {
-    "summary": "job 被调度。",
+    "summary": "一次性定时任务在指定时刻准点触发执行，并随后自动从任务列表中清除。",
     "sample": "fired"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/add_date_job.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "DateTrigger",
-      "text": "run_date。"
-    }
+    "date 触发器适合“预约在某个确切时间点只做一次”的动作，比如 30 分钟后自动关闭未支付订单、明天 10 点发出定时邮件。",
+    "run_date 既可以传 Python datetime 对象，也可以传 ISO 格式时间字符串；任务执行完毕后会自动从调度器注销，不会重复触发。",
+    "配合 BackgroundScheduler，主线程无需卡住干等，倒计时在后台线程静默完成。"
   ],
   "modify": [
-    {
-      "change": "时区",
-      "how": "timezone="
-    }
+    "如果用户提前取消了预约，只要记住注册时指定的 id='order-123'，随时调用 sched.remove_job('order-123') 即可撤单。",
+    "如果传入的 run_date 已经是过去的时间点，APScheduler 默认会在启动后立刻补跑一次，业务上不需要补跑时要先判断时间是否已过期。"
   ],
-  "limits": "过去时间可能立即或丢弃。",
+  "limits": "默认内存存储（MemoryJobStore）下如果进程中途重启，还没到点的 date 任务会全部丢失；跨重启保留必须改用 SQLAlchemyJobStore 等持久化存储。",
   "refs": [
     "aps-triggers"
   ],

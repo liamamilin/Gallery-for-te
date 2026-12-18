@@ -3,10 +3,10 @@
   "domain": "metadata",
   "group": "meta",
   "level": "basic",
-  "title": "读取元素 category/metadata",
-  "goal": "element.metadata",
+  "title": "读取每个元素的类别（category）和来源元数据（文件名/页码）",
+  "goal": "做企业知识库问答时，用户不仅要看答案，还要问“这句话出自哪份文档、第几页？”。`unstructured` 在解析时会自动给每个元素挂上 `category`（类别）和 `metadata`（来源信息），本案例演示如何安全地把它们读出来。",
   "result": {
-    "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+    "summary": "解析 `fixtures/sample.html`，打印前 5 个元素的 `category`、类名和来源字段（文件名或页码），断言存在有效类别。",
     "sample": "PASS"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "fixtures",
   "explain": [
     {
-      "target": "metadata",
-      "text": "element.metadata"
+      "target": "e.category 与 type(e).__name__",
+      "text": "`category` 是标准化的元素类别名（如 `'Title'`、`'NarrativeText'`），方便你按类别做过滤——比如只把正文入库，或者把标题抽出来当章节标签。"
+    },
+    {
+      "target": "e.metadata 来源元数据对象",
+      "text": "里面记录了 `filename`（原文件名）、`filetype`（MIME 类型）、`page_number`（页码，PDF/PPT 等分页文档才有）、`languages`（语种）等溯源字段。"
+    },
+    {
+      "target": "用 getattr(..., None) 防御式读取",
+      "text": "不同格式文档拥有的元数据字段不完全一样（比如 HTML 没有页码，纯内存文本没有文件名），用 `getattr` 带默认值可以避免触发 `AttributeError`。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的文件",
-      "how": "改 filename= 路径。"
+      "change": "一次性查看某个元素到底带了哪些非空元数据",
+      "how": "调用 `e.metadata.to_dict()`，它会只返回当前元素实际存在且非空的元数据键值对，排查字段名最直观。"
+    },
+    {
+      "change": "把 `category` 和 `filename` 一起写进向量数据库的过滤字段",
+      "how": "入库前组装 `{'source': e.metadata.filename, 'category': e.category, 'page': e.metadata.page_number or 0}`，问答时就能按文件或页码精准过滤和引用。"
     }
   ],
-  "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+  "limits": "HTML 和纯文本文件天生没有“页码”概念，因此 `page_number` 为 `None`；如果需要获取父级标题归属关系（`parent_id`），需确保上游解析器已正确识别出标题层级。",
   "refs": [
     "un-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "select",
   "level": "basic",
-  "title": "select/filter 筛选列与行",
-  "goal": "保留 id>1 的 sku。",
+  "title": "用 filter 与 select 筛选符合条件的记录并只取目标列",
+  "goal": "从 2 条商品记录中过滤出 id > 1 的行，只保留 sku 列并通过 collect() 拉回 Python 端验证。",
   "result": {
-    "summary": "1 行 B。",
+    "summary": "筛出 1 条记录，其 sku 字段准确为 'B'。",
     "sample": "B"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/select_filter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "filter",
-      "text": "列表达式过滤。"
-    }
+    "df.filter(F.col('id') > 1).select('sku') 使用了 PySpark 的列式表达式：filter 和 select 都是惰性转换（Transformation），此时 Spark 只会拼出优化后的逻辑执行计划，不会立刻算。",
+    "直到调用 .collect()（Action 动作），Catalyst 优化器才会把“先过滤再只读一列”合并下推执行，并把结果行列表返回给 Python 驱动端。",
+    "验证 rows[0]['sku'] == 'B'，确认行列裁剪同时生效。"
   ],
   "modify": [
-    {
-      "change": "where",
-      "how": "等价 where。"
-    }
+    "多条件过滤时用 &（与）、|（或）并用括号括起每个子条件，如 df.filter((F.col('id') > 1) & (F.col('sku') != 'C'))。",
+    "大表查看样例时用 .limit(10).collect() 或 .show(10)，千万别对百万行大表直接 .collect() 以免撑爆 Driver 内存。"
   ],
-  "limits": "惰性求值至 action。",
+  "limits": "转换算子是惰性求值的，写错字段名以外的运行期数据问题可能要到 action 触发时才暴露；collect() 会把所有分区结果全拉回单机内存，仅限小结果集使用。",
   "refs": [
     "spark"
   ],

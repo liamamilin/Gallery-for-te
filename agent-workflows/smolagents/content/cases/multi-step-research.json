@@ -3,10 +3,10 @@
   "domain": "memory",
   "group": "multistep",
   "level": "standard",
-  "title": "多步工具链汇总上海订单金额",
-  "goal": "让 CodeAgent 先 list_orders、再筛上海订单、再 sum_amounts，展示多步 ReAct 与 succinct memory。",
+  "title": "多步自主分析：让 CodeAgent 自己连跑“拉订单 → 筛上海 → 算总金额”",
+  "goal": "真实办公数据往往不能一步到位：需要先查出全量订单，再筛选出上海地区的记录，最后把金额加总。本案例给 `CodeAgent` 挂上查询和汇总工具，看它如何在多轮思考与代码执行中自己拆步骤、记住中间结果并算出精准总和。",
   "result": {
-    "summary": "给出上海订单 id 与总金额（225）。",
+    "summary": "Agent 依次查出订单列表、筛出上海的 `A1/A3/A5` 三笔订单并算出总金额 `225`。",
     "sample": "上海订单 A1,A3,A5，总金额 225。"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "固定多步任务：列订单→筛上海→求和。",
   "explain": [
     {
-      "target": "list_orders / sum_amounts",
-      "text": "两个独立 @tool，强迫模型分步调用而不是一步硬编码。"
+      "target": "多步 ReAct 记忆自动衔接上下文",
+      "text": "第一步拿到订单列表后，`CodeAgent` 会把变量保留在当前执行环境与记忆里，第二步直接拿上一步的变量做筛选和汇总，不用人工干预。"
     },
     {
-      "target": "agent.memory.get_succinct_steps",
-      "text": "跑完后可读精简步骤，确认多步轨迹。"
+      "target": "代码过滤比让模型肉眼数数准 100 倍",
+      "text": "在 Python 里写 `[o for o in orders if o['city'] == 'Shanghai']` 绝不会漏行或算错加法，非常适合表格和报表分析任务。"
+    },
+    {
+      "target": "合理设置 max_steps 留足推理余量",
+      "text": "多步任务通常需要 3–6 轮思考与纠错，`max_steps` 设太小（比如 2）容易还没汇总完就被强制掐断。"
     }
   ],
   "modify": [
     {
-      "change": "换城市或阈值",
-      "how": "改 ORDERS 数据与 task 文案。"
+      "change": "让它改为按城市分组统计所有城市的订单总额",
+      "how": "把提问改成“统计每个城市的订单数量和总金额，按金额从高到低输出”。"
     },
     {
-      "change": "提高步数上限",
-      "how": "增大 max_steps。"
+      "change": "开启规划步（planning_interval）先列计划再干活",
+      "how": "在 `CodeAgent(..., planning_interval=3)` 里设置规划间隔，复杂长任务更不容易跑偏。"
     }
   ],
-  "limits": "小模型可能漏筛或跳过工具；max_steps 过小会提前截断。",
+  "limits": "本地小模型偶尔会偷懒跳过工具或漏掉某一条过滤条件；涉及关键财务统计时建议在最终输出里同时要求列出明细 ID 以便核对。",
   "refs": [
     "agents-ref",
     "guided-tour"

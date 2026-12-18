@@ -3,10 +3,10 @@
   "domain": "data",
   "group": "query",
   "level": "basic",
-  "title": "查出 SQLite 中待发货订单并打印结果",
-  "goal": "在无 LLM 的情况下，用固定参数化 SELECT 从 SQLite 取出待发货订单 id，作为数据域基础入口。",
+  "title": "打好数据地基：零大模型、纯参数化 SQL 查出所有待发货订单",
+  "goal": "在把数据库交给 AI 之前，最靠谱的第一步是先把底层的纯 SQL 查询在无模型环境下跑通、验证数据无误。本案例故意不引任何 LangChain API，用标准库 `sqlite3` 演示最干净的参数化只读查询，作为后续封装工具和 NL→SQL 的基石。",
   "result": {
-    "summary": "stdout 打印待发货订单 id 元组列表。",
+    "summary": "加载种子数据并执行参数化查询，在终端打印出所有待发货（`pending`）订单 ID 列表。",
     "sample": "[('A17',)]"
   },
   "setup": {
@@ -22,21 +22,29 @@
   "input": "seed.sql 含 A17/pending 与 B23/sent；脚本固定查 status=pending。",
   "explain": [
     {
-      "target": "参数化 SELECT",
-      "text": "用 ? 绑定 status，避免把用户输入拼进 SQL；LIMIT 限制返回行数。"
+      "target": "先独立验证 SQL，再包装给 Agent",
+      "text": "排查 AI 查库出错时，如果 SQL 本身有毛病会和模型问题搅成一团；把纯查询独立跑通，就能 100% 确认数据源和条件是对的。"
     },
     {
-      "target": "fixtures/seed.sql",
-      "text": "样例表与插入语句外置，脚本只负责加载并查询。"
+      "target": "WHERE status = ? + ORDER BY id LIMIT 10",
+      "text": "用 `?` 占位符杜绝注入风险，用 `ORDER BY` 固定顺序，用 `LIMIT 10` 防止大表查询一次吐出海量数据。"
+    },
+    {
+      "target": "try / finally 确保关闭连接",
+      "text": "养成良好资源习惯，无论查询是否出错都能正确释放数据库连接。"
     }
   ],
   "modify": [
     {
-      "change": "改查已发货",
-      "how": "把绑定参数从 pending 换成 sent，或抽成命令行参数。"
+      "change": "把筛选条件改成查已发货（`'sent'`）订单",
+      "how": "把参数元组 `('pending',)` 改成 `('sent',)` 即可。"
+    },
+    {
+      "change": "把这条查库逻辑封装成可给 Agent 调用的 `@tool`",
+      "how": "继续参考紧邻的 `sqlite-order-tool` 案例，只需套一层 `@tool` 装饰器即可升级。"
     }
   ],
-  "limits": "本例是固定查询，不含自然语言或 Agent；生产库请用只读账号。 本例故意零 LangChain API，作为后续 SQL 工具/Agent 的地基。",
+  "limits": "本例是纯固定 SQL 查询，不含任何自然语言理解或 Agent 逻辑；对接生产数据库时务必使用只读权限账号。",
   "refs": [
     "sql",
     "sqlite"

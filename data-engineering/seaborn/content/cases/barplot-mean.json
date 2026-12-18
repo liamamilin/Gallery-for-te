@@ -3,10 +3,10 @@
   "domain": "cat",
   "group": "bar",
   "level": "basic",
-  "title": "barplot 显示组均值",
-  "goal": "按组画均值条形。",
+  "title": "用 barplot 按分组画均值条形对比图",
+  "goal": "把包含 A、B 两组多条观测的 DataFrame 交给 sns.barplot，自动计算各组均值并画出柱状对比图。",
   "result": {
-    "summary": "PNG。",
+    "summary": "自动算出 A 组均值 2.0、B 组均值 3.0 并导出条形图 PNG。",
     "sample": "PASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/barplot_mean.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "barplot",
-      "text": "默认聚合均值。"
-    }
+    "Seaborn 的 barplot 不是单纯画原始数字，而是默认先按 x 分组做均值聚合（estimator='mean'）再画柱子，省去了先 groupby().mean() 的步骤。",
+    "示例显式传 errorbar=None 去掉柱顶误差竖线，让基础柱状图更简洁；默认开启时会自动用自助法（bootstrap）画出均值置信区间。",
+    "拿到返回的 Axes 对象后可直接调用 Matplotlib 方法继续加标题、数字标签并保存。"
   ],
   "modify": [
-    {
-      "change": "estimator",
-      "how": "estimator='median'。"
-    }
+    "加上 estimator='median' 改成对比各组中位数，或设 errorbar='se' 显示标准误误差条。",
+    "在画完后用 ax.bar_label(ax.containers[0], fmt='%.1f') 在每根柱子顶端自动标出精确数值。"
   ],
-  "limits": "误差条默认可能开启。",
+  "limits": "默认开启的误差条在样本量极大时 bootstrap 计算会略耗时；此外柱状图只展示单一汇总指标（均值），容易隐藏组内剧烈偏态分布。",
   "refs": [
     "sns"
   ],

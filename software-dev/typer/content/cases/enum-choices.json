@@ -3,10 +3,10 @@
   "domain": "commands",
   "group": "enum",
   "level": "intermediate",
-  "title": "Enum 选项取值",
-  "goal": "Color Enum 限制 --color。",
+  "title": "用 Enum 把命令行选项锁死在固定几个候选值里",
+  "goal": "通过标准库 Enum 定义合法取值范围，让 Typer 自动拦截拼错的参数值并生成清晰报错。",
   "result": {
-    "summary": "命令行为符合预期。",
+    "summary": "传入合法枚举值时命令正常执行，传入不在枚举里的非法值时自动报错并返回非零退出码。",
     "sample": "color=blue\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/enum_choices.py",
   "input": "CliRunner 注入 argv。",
   "explain": [
-    {
-      "target": "Enum",
-      "text": "非法值导致非零退出码。"
-    }
+    "定义一个继承自 str 和 Enum 的类（如 class Color(str, Enum)），然后把它作为函数参数的类型标注传给命令函数。",
+    "Typer 会自动从枚举里提取所有允许的选项写进 --help 帮助页，并在用户输入非法值时拒绝执行并列出可选范围。",
+    "命令内部拿到的参数已经是强类型的枚举成员，省去了手写 if val not in (...) 校验和拼写容错代码。"
   ],
   "modify": [
-    {
-      "change": "改选项名",
-      "how": "调整 Option 的长/短选项。"
-    }
+    "在 typer.Option(..., case_sensitive=False) 里关闭大小写敏感，用户敲 json 或 JSON 都能顺利通过。",
+    "把日志级别（debug/info/warning/error）或导出格式（csv/json/xlsx）都改成 Enum，既规范接口又自文档化。"
   ],
-  "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+  "limits": "枚举类必须同时继承 str（或使用 Python 3.11+ 的 StrEnum），否则直接把枚举成员当字符串拼接时容易输出带类名的值。",
   "refs": [
     "typer-docs"
   ],

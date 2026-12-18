@@ -3,10 +3,10 @@
   "domain": "chat",
   "group": "generate",
   "level": "basic",
-  "title": "Generate 单提示补全",
-  "goal": "POST /api/generate，读取 response 字段。",
+  "title": "单次文本补全：发一段指令直接拿翻译或改写结果",
+  "goal": "如果你只是做“翻译一句话”“润色一段文字”这种一问一答的一次性任务，不需要维护多轮聊天历史，Ollama 的 `/api/generate` 接口比 `/api/chat` 更轻便直接。",
   "result": {
-    "summary": "英文翻译片段。",
+    "summary": "成功从 `response` 字段拿到英文翻译结果并打印输出。",
     "sample": "response: machine learning"
   },
   "setup": {
@@ -28,17 +28,29 @@
   "input": "翻译「机器学习」",
   "explain": [
     {
-      "target": "/api/generate",
-      "text": "适合单提示补全；对话场景更推荐 /api/chat。"
+      "target": "POST /api/generate",
+      "text": "面向单次提示词补全的轻量接口：只传一个 `prompt` 字符串，省去组装 `messages` 角色列表的步骤。"
+    },
+    {
+      "target": "response 字段",
+      "text": "生成结果直接放在顶层 `response` 字符串里，取值比 chat 接口更短。"
+    },
+    {
+      "target": "何时改用 /api/chat",
+      "text": "一旦需要多轮追问、区分系统提示与历史对话，或者需要工具调用，就应该切回 `/api/chat`。"
     }
   ],
   "modify": [
     {
-      "change": "加 system",
-      "how": "使用 system 字段或改用 chat。"
+      "change": "附加一段全局任务指令",
+      "how": "在请求体里加上 `system='你是专业技术翻译，只输出译文不解释'`。"
+    },
+    {
+      "change": "要求直接返回 JSON 格式",
+      "how": "在请求体里加上 `format='json'`，强制模型输出可解析的 JSON 字符串。"
     }
   ],
-  "limits": "与 chat 的消息角色语义不同。",
+  "limits": "`/api/generate` 与 `/api/chat` 的消息模板封装方式不同，多轮对话场景强行拼长 `prompt` 容易丢失角色边界。",
   "refs": [
     "ollama-generate"
   ],

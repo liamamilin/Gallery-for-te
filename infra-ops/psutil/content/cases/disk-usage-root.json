@@ -3,10 +3,10 @@
   "domain": "disk",
   "group": "usage",
   "level": "basic",
-  "title": "disk_usage 根路径",
-  "goal": "统计 / 或当前盘用量。",
+  "title": "用 disk_usage() 跨平台监控根目录磁盘总空间与使用率",
+  "goal": "根据操作系统自动选择 '/' 或 'C:\\\\' 路径，调用 psutil.disk_usage() 拿到总容量、已用、可用字节及直观的 percent 占用率。",
   "result": {
-    "summary": "total>0。",
+    "summary": "成功获取根分区总容量、已用/剩余字节及使用率百分比。",
     "sample": "disk_usage=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/disk_usage_root.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "disk_usage",
-      "text": "路径所在挂载点。"
-    }
+    "相比标准库 shutil.disk_usage()，psutil.disk_usage() 额外帮你算好了直观的 .percent 百分比字段，写告警阈值（如 if u.percent > 85）极其顺手。",
+    "示例按 os.name != 'nt' 自动切换 '/' 与 'C:\\\\'，一套监控脚本无缝通吃 macOS、Linux 和 Windows。",
+    "可以搭配 psutil.disk_partitions() 自动枚举机器上挂载的所有磁盘分区，逐个做容量巡检。"
   ],
   "modify": [
-    {
-      "change": "路径",
-      "how": "换家目录"
-    }
+    "把巡检扩展到全部挂载盘：for p in psutil.disk_partitions(): u = psutil.disk_usage(p.mountpoint)，顺便用 try/except PermissionError 跳过光驱或无权访问的特殊卷。",
+    "将 total/used/free 除以 1024**3 格式化为 f'{u.free / 1024**3:.1f} GB' 展示给运维人员。"
   ],
-  "limits": "无权限挂载点会报错。",
+  "limits": "对已断开的网络挂载盘（NFS/SMB）调用 disk_usage() 可能会短暂卡住或抛出 OSError，巡检全部挂载点时建议只检查 disk_partitions(all=False) 里的本地物理盘。",
   "refs": [
     "psutil-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "header",
   "group": "encode",
   "level": "basic",
-  "title": "中文 Subject 编码",
-  "goal": "Subject 含中文，as_bytes 可生成。",
+  "title": "验证 EmailMessage 自动对中文 Subject 做合规 UTF-8 编码",
+  "goal": "给邮件赋中文主题“主题测试”和中文正文，观察 as_bytes() 自动将其按 RFC 2047 编码为兼容全球邮件服务器的 ASCII 安全格式。",
   "result": {
-    "summary": "可序列化。",
+    "summary": "中文主题在序列化字节流中被自动安全编码，避免了收件箱标题乱码问题。",
     "sample": "主题"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/header_utf8_encode.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "政策 utf8",
-      "text": "Header 自动编码。"
-    }
+    "古老的互联网邮件协议规定邮件头只能传输纯英文 ASCII 字符；如果直接把裸 UTF-8 中文塞进 Subject 头，很多老邮件服务器会直接变成一串问号或乱码。",
+    "现代 EmailMessage 会自动把中文主题转成 RFC 2047 格式（形如 =?utf-8?b?...?=），收件客户端收到后会自动无损还原出清晰中文。",
+    "你完全不需要再像十年前的教程那样手动调用 Header(..., 'utf-8').encode() 了。"
   ],
   "modify": [
-    {
-      "change": "From 显示名",
-      "how": "张三 <a@x.com>"
-    }
+    "发件人显示名含中文时，用 Address('产品日报助手', 'bot', 'example.com')（来自 email.headerregistry）赋值，同样会自动合规编码。",
+    "把序列化后的字节喂给 message_from_bytes(..., policy=policy.default) 读回 msg['Subject']，就能立刻得到自动解码好的中文原字符串。"
   ],
-  "limits": "老客户端兼容。",
+  "limits": "如果用的是老旧的 MIMEText/MIMEMultipart 搭配旧版 policy.compat32，解析回来的中文头不会自动解码，仍需配合 decode_header() 处理。",
   "refs": [
     "py-email"
   ],

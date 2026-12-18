@@ -3,10 +3,10 @@
   "domain": "table-chart",
   "group": "chart",
   "level": "standard",
-  "title": "添加簇状柱形图",
-  "goal": "CategoryChartData + COLUMN_CLUSTERED。",
+  "title": "在幻灯片里插入原生可编辑的簇状柱形图",
+  "goal": "用 CategoryChartData 装入分类标签与数值系列，调用 slide.shapes.add_chart() 生成真正的 PowerPoint 原生柱形图。",
   "result": {
-    "summary": "存在 chart 且系列名可读。",
+    "summary": "成功生成包含 1 张原生簇状柱形图的 .pptx 文件，图表类别与数据系列完整写入。",
     "sample": "chart series=销量\nPASS"
   },
   "setup": {
@@ -24,22 +24,15 @@
   "run": "python examples/add_barchart.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "CategoryChartData",
-      "text": "类别与系列数据。"
-    },
-    {
-      "target": "add_chart",
-      "text": "插入图表。"
-    }
+    "相比先用 matplotlib 存图片再贴图，python-pptx 的 add_chart() 生成的是 PowerPoint 原生图表，观众或同事打开后还能直接点“编辑数据”微调数字和配色。",
+    "CategoryChartData 用来准备横轴类别（categories）和一组或多组纵轴数据系列（add_series），再搭配 XL_CHART_TYPE.COLUMN_CLUSTERED 指定图型。",
+    "位置和尺寸全部用 Inches(...) 传入，确保图表规整落在页面安全区域内。"
   ],
   "modify": [
-    {
-      "change": "改折线",
-      "how": "XL_CHART_TYPE.LINE。"
-    }
+    "把图表类型换成 XL_CHART_TYPE.LINE 或 PIE，就能用同一份 CategoryChartData 生成折线图或饼图。",
+    "通过 chart.has_legend = True 和 plot.has_data_labels = True 给柱子顶上自动标出具体数值。"
   ],
-  "limits": "不覆盖组合图。",
+  "limits": "python-pptx 对高阶图表样式（如组合双轴图、瀑布图或精细趋势线公式）的原生 API 支持有限，这类图表通常需改用 matplotlib/Plotly 高清出图再嵌入。",
   "refs": [
     "pptx-charts"
   ],

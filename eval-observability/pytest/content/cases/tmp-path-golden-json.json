@@ -3,10 +3,10 @@
   "domain": "isolation",
   "group": "tmp",
   "level": "basic",
-  "title": "tmp_path 写出并比对黄金 JSON",
-  "goal": "用内置 tmp_path fixture 写评测黄金文件，再 json 读回断言。",
+  "title": "用内置 tmp_path 临时目录读写评测黄金文件，测完不留任何垃圾文件",
+  "goal": "测试文件导出、缓存写入或比对黄金快照（Golden File）时，直接往项目目录里写测试文件很容易把仓库弄脏、误提交进 Git。本案例用 pytest 内置的 `tmp_path` 夹具拿到专属临时目录，写完读回核对，测完由系统自动清理。",
   "result": {
-    "summary": "1 passed；临时目录由 pytest 管理，不污染仓库。",
+    "summary": "1 项测试通过：在隔离临时目录完成黄金 JSON 写入与读回校验，项目仓库零污染。",
     "sample": "1 passed\n摘要：用例内用 tmp_path 写黄金文件并 roundtrip；隔离、可复现、无污染仓库。\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "tmp_path",
-      "text": "每个测试一个 pathlib.Path 临时目录；用例结束自动清理。"
+      "target": "tmp_path 内置夹具",
+      "text": "pytest 为每条测试自动分配一个独立的 `pathlib.Path` 临时文件夹，直接用 `tmp_path / 'golden.json'` 就能拼路径。"
+    },
+    {
+      "target": "天然支持并行且互不冲突",
+      "text": "每条测试拿到的目录名字都唯一，哪怕开多进程同时跑测试也不会互相覆盖同名文件。"
+    },
+    {
+      "target": "黄金文件（Golden File）比对思路",
+      "text": "把期望的标准输出存成 JSON 快照，每次代码改动后重新生成并与快照比对，能迅速发现细微的格式退化。"
     }
   ],
   "modify": [
     {
-      "change": "与仓库内固定黄金文件比对",
-      "how": "用 pytest 的 datadir 插件或手动 Path(__file__).parent / 'golden.json'。"
+      "change": "和仓库里提前提交好的真实黄金快照比对",
+      "how": "用 `Path(__file__).parent / 'fixtures/golden.json'` 读取标准答案，与本次写入 `tmp_path` 的新文件逐字段对比。"
+    },
+    {
+      "change": "保留临时文件方便排查失败原因",
+      "how": "pytest 默认会短暂保留最近几次运行的临时目录，可以在系统 `/tmp/pytest-of-...` 里打开检查实际写出的内容。"
     }
   ],
-  "limits": "本案例只做 roundtrip；真实黄金测试通常对比「生成结果 vs 已提交快照」。",
+  "limits": "本案例演示的是临时目录的写入-读回闭环；真正的黄金快照回归测试需要把标准基准文件纳入版本控制并定期审阅更新。",
   "refs": [
     "pytest-tmp-path"
   ],

@@ -3,10 +3,10 @@
   "domain": "sft",
   "group": "trainer",
   "level": "basic",
-  "title": "SFTTrainer：微型 GPT2 上跑 1 个 step",
-  "goal": "本地小 GPT2 + 小 Dataset，SFTTrainer.train 至少 1 step。",
+  "title": "用离线微型 GPT-2 跑通 1 步 SFTTrainer 微调",
+  "goal": "不联网下载任何预训练模型，在临时目录自建迷你词表和随机小 GPT-2，交给 SFTTrainer 在本地完成至少 1 个训练步。",
   "result": {
-    "summary": "train 完成无崩。",
+    "summary": "完成端到端 1 步监督微调且无崩溃（若底层快速分词器构造受环境限制则诚实输出 SKIP_EXTERNAL）。",
     "sample": "train done\\nPASS"
   },
   "setup": {
@@ -26,18 +26,15 @@
   "run": "python examples/sft_trainer_tiny.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "SFTTrainer",
-      "text": "监督微调高层封装。"
-    }
+    "先在临时目录写出只有 51 个词的 vocab.json 和空 merges.txt，构造离线 GPT2TokenizerFast 并设置 tok.pad_token = tok.eos_token（GPT-2 默认无补齐符，不设会在批处理时报错）。",
+    "配合极小的 GPT2Config 实例化随机权重小模型和几条样例文本，传给 SFTTrainer(model=..., args=SFTConfig(max_steps=1, ...), ...) 跑完真实的前向、算损失、反向与参数更新。",
+    "这套全离线冒烟测试能在几秒内验证整套 TRL + Transformers + PyTorch 环境链路是否打通，无需等几十 GB 模型下载。"
   ],
   "modify": [
-    {
-      "change": "改数据集列名",
-      "how": "确保 formatting_func 或 dataset_text_field 匹配。"
-    }
+    "在 SFTTrainer 里加上 peft_config=LoraConfig(r=8, lora_alpha=16, target_modules=['c_attn'])，一步开启 LoRA 轻量微调。",
+    "将 max_steps=1 改成 num_train_epochs=3，并在真实业务数据集上开启 eval_dataset 监控验证集损失。"
   ],
-  "limits": "API 随 trl 版本变化；失败时看 VERIFY。",
+  "limits": "TRL 不同大版本中 SFTTrainer 的构造参数名（例如 tokenizer vs processing_class）存在变动；自建玩具词表与随机小模型只用于验证流程，不具备实际生成质量。",
   "refs": [
     "trl"
   ],

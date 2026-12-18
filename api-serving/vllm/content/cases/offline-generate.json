@@ -3,10 +3,10 @@
   "domain": "offline",
   "group": "generate",
   "level": "intermediate",
-  "title": "LLM.generate 离线补全",
-  "goal": "加载小模型生成短文本。",
+  "title": "用 LLM.generate() 跑通离线文本补全（无 GPU 时诚实跳过）",
+  "goal": "离线批量处理几万条文本（比如给全库文章生成摘要或打标）时，不需要先起一个 HTTP 服务器再发网络请求——直接用 `vllm.LLM(model=...).generate(prompts, params)` 在进程内高速直跑，吞吐拉满！",
   "result": {
-    "summary": "有 GPU 时非空 text；否则诚实 exit 0。",
+    "summary": "在具备 vLLM 与 GPU 环境时加载模型并生成非空文本；无 GPU/未安装时诚实打印环境要求并正常退出。",
     "sample": "text=..."
   },
   "setup": {
@@ -28,17 +28,29 @@
   "input": "",
   "explain": [
     {
-      "target": "LLM.generate",
-      "text": "批处理引擎入口。"
+      "target": "LLM(model=..., trust_remote_code=True)",
+      "text": "初始化 vLLM 离线推理引擎，自动把模型权重加载到显存并预分配 PagedAttention KV Cache 显存池。"
+    },
+    {
+      "target": "outputs = llm.generate([prompt], sampling_params)",
+      "text": "返回 `RequestOutput` 列表，每条生成结果通过 `outputs[0].outputs[0].text` 取出补全文本。"
+    },
+    {
+      "target": "require_vllm() 诚实门控机制",
+      "text": "在无 GPU 的开发机上运行时自动打印缺失的运行前提并干净退出，绝不伪造一段假生成文字。"
     }
   ],
   "modify": [
     {
-      "change": "模型",
-      "how": "VLLM_MODEL"
+      "change": "控制 vLLM 显存占用比例，避免和其他进程抢显存 OOM",
+      "how": "初始化时传 `LLM(model=..., gpu_memory_utilization=0.75, max_model_len=4096)`（默认会预占 90% 显存）。"
+    },
+    {
+      "change": "在多卡服务器上开启张量并行（Tensor Parallelism）跑 70B 大模型",
+      "how": "加上参数 `tensor_parallel_size=4`，自动把模型权重切分到 4 张 GPU 卡上协同推理。"
     }
   ],
-  "limits": "需 CUDA 与显存。",
+  "limits": "实际运行需要支持 CUDA 的 GPU 与足够显存；且首次加载新模型时会从 Hugging Face 或本地目录读取数 GB 权重。",
   "refs": [
     "vllm-offline"
   ],

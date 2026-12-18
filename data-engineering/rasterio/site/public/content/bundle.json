@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "rasterio Gallery",
-  "description": "rasterio：GeoTIFF 读写、窗口、CRS、重投影、掩膜与坐标变换（HEAVY formal）。",
+  "description": "rasterio：地理栅格数据读写（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "io",
-      "name": "打开与写出",
-      "description": "dataset profile 与 GeoTIFF。",
+      "name": "创建、打开与查看 GeoTIFF 元信息",
+      "description": "用带地理参考的 profile 写出 GeoTIFF 遥感影像，并打开读取宽、高和波段数等基础配置。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "open",
-          "打开"
+          "打开查看影像配置"
         ],
         [
           "write",
-          "写出"
+          "写出 GeoTIFF 影像"
         ]
       ]
     },
     {
       "id": "read",
-      "name": "读取窗口",
-      "description": "波段与窗口读。",
+      "name": "整波段读取与按窗口局部抽块",
+      "description": "把单个波段读成 NumPy 二维数组，或用 Window 只截取超大遥感图中的一小块区域，避免撑爆内存。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "band",
-          "波段"
+          "读取整个波段"
         ],
         [
           "window",
-          "窗口"
+          "按窗口局部读取"
         ]
       ]
     },
     {
       "id": "geo",
-      "name": "地理参考",
-      "description": "CRS、变换、重投影。",
+      "name": "坐标系、重采样投影与多边形掩膜裁剪",
+      "description": "检查影像坐标系与地理边界框、把像素阵列重采样到新分辨率/投影，以及按矢量多边形裁出感兴趣区域。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "crs",
-          "CRS"
+          "读取坐标系与范围"
         ],
         [
           "reproject",
-          "重投影"
+          "重投影与重采样"
         ],
         [
           "mask",
-          "掩膜"
+          "按多边形掩膜裁剪"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "仿射变换。",
+      "name": "像素行列与地理坐标互转",
+      "description": "借助仿射变换（Affine Transform）在图像行列号与地图经纬度/米制坐标之间双向换算。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "transform",
-          "变换"
+          "像素与地理坐标互转"
         ]
       ]
     }
@@ -92,10 +92,10 @@
       "domain": "geo",
       "group": "crs",
       "level": "basic",
-      "title": "读取 CRS 与 bounds",
-      "goal": "打开后检查 CRS EPSG 与 bounds。",
+      "title": "读取栅格的坐标系（CRS）与地理覆盖边界（bounds）",
+      "goal": "打开带 EPSG:4326 坐标系的 8×8 栅格，核对 EPSG 编号为 4326 且最左侧边界 left 等于起点经度 10。",
       "result": {
-        "summary": "EPSG:4326。",
+        "summary": "准确读出 ds.crs.to_epsg() == 4326 且 ds.bounds.left == 10。",
         "sample": "4326"
       },
       "setup": {
@@ -113,18 +113,15 @@
       "run": "python examples/crs_and_bounds.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ds.crs / bounds",
-          "text": "地理参考范围。"
-        }
+        "from_origin(10, 20, 1, 1) 把影像左上角定在 (10, 20)，宽 8 高 8、像元大小 1×1，因此覆盖的地理范围正好是西界 10、东界 18、南界 12、北界 20。",
+        "打开后直接访问 ds.crs.to_epsg() 校验坐标系编号，访问 ds.bounds 拿到命名元组 BoundingBox(left, bottom, right, top)。",
+        "把两幅遥感图拼图或与矢量多边形叠加前，先核对 CRS 和 bounds 是否有交集是最关键的防呆检查。"
       ],
       "modify": [
-        {
-          "change": "lc",
-          "how": "看 lc。"
-        }
+        "把 ds.bounds 传给 shapely.geometry.box(*ds.bounds) 转成 Shapely 矩形多边形，直接拿去和 GeoPandas 行政区做空间相交判断。",
+        "打印 ds.res 查看影像在 X/Y 两个方向上的像元分辨率。"
       ],
-      "limits": "无 CRS 时为 None。",
+      "limits": "如果普通图片（或未配准的扫描地图）没有写入地理参考，ds.crs 会返回 None，调用 .to_epsg() 前必须先判空。",
       "refs": [
         "rio"
       ],
@@ -145,10 +142,10 @@
       "domain": "geo",
       "group": "mask",
       "level": "advanced",
-      "title": "mask 用几何裁剪栅格",
-      "goal": "多边形 mask 后得到裁剪数组。",
+      "title": "用矢量多边形（mask）从栅格中精准裁出目标区域",
+      "goal": "用 Shapely 构造 [1,3]×[1,3] 的矩形多边形，调用 rasterio.mask.mask(..., crop=True) 从 8×8 影像中裁出对应子块。",
       "result": {
-        "summary": "裁剪数组非空。",
+        "summary": "成功按多边形范围裁出非空栅格数组，范围外的像元全部剔除。",
         "sample": "masked"
       },
       "setup": {
@@ -168,18 +165,15 @@
       "run": "python examples/mask_raster.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "mask.mask",
-          "text": "几何裁剪/掩膜。"
-        }
+        "rasterio.mask.mask(ds, [mapping(box(1, 1, 3, 3))], crop=True) 实现了“按行政区划/农田边界切遥感图”的标准流程。",
+        "shapely.geometry.mapping(...) 把 Shapely 几何对象转换成 GeoJSON 字典格式供 Rasterio 识别；crop=True 会把裁完后多余的外围空白行列一并切紧，并返回更新后的新 transform。",
+        "断言裁剪结果数组 out.size > 0，确认几何与栅格有重叠且成功提取了区域像素。"
       ],
       "modify": [
-        {
-          "change": "crop",
-          "how": "crop=True。"
-        }
+        "把 crop=True 后的第二个返回值 out_transform 填回新 profile（同时更新 height=out.shape[1], width=out.shape[2]），即可把裁剪结果保存成新的小 GeoTIFF。",
+        "传入 all_touched=True，只要像素格哪怕只擦到多边形边缘就纳入保留（默认只保留像素中心点落入多边形内的像元）。"
       ],
-      "limits": "几何须同 CRS。",
+      "limits": "传入的矢量多边形必须与栅格处于完全相同的坐标系（CRS），若不一致会报“输入几何与栅格不相交”的 ValueError；此外多边形完全落在影像外也会报错。",
       "refs": [
         "rio"
       ],
@@ -200,10 +194,10 @@
       "domain": "io",
       "group": "open",
       "level": "basic",
-      "title": "打开栅格读取 profile",
-      "goal": "写后打开检查 width/crs。",
+      "title": "打开 GeoTIFF 影像并核对宽高与波段数",
+      "goal": "以只读模式打开 GeoTIFF 数据集，读取 ds.width 和 ds.count 等元数据，无需把全部像素载入内存。",
       "result": {
-        "summary": "width=8。",
+        "summary": "成功读出影像宽度 width=8、波段数 count=1，验证文件头元信息完整。",
         "sample": "8"
       },
       "setup": {
@@ -221,18 +215,15 @@
       "run": "python examples/open_profile.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "profile",
-          "text": "驱动元数据字典。"
-        }
+        "with rasterio.open(p) as ds: 打开文件时只解析文件头元数据，哪怕影像有几十 GB 也能毫秒级打开。",
+        "通过 ds.width、ds.height、ds.count、ds.dtypes 等属性即可快速摸清影像规格，也可直接访问 ds.profile 拿到完整配置字典用于写出派生影像。",
+        "使用 with 上下文管理器确保离开代码块后立刻释放底层 GDAL 文件句柄。"
       ],
       "modify": [
-        {
-          "change": "tags",
-          "how": "读 tags。"
-        }
+        "基于原图 profile 派生新影像时，先做 profile = ds.profile.copy() 再调用 profile.update(dtype='float32', count=1)，能原封不动继承坐标系与变换矩阵。",
+        "打印 ds.nodata 查看无效值（如 -9999）约定，避免统计均值时把空白背景算进去。"
       ],
-      "limits": "损坏文件会报错。",
+      "limits": "遇到损坏的 TIFF 文件或不支持的私有压缩格式时会抛出 RasterioIOError；只读打开的对象不能直接调用 ds.write。",
       "refs": [
         "rio"
       ],
@@ -253,10 +244,10 @@
       "domain": "read",
       "group": "band",
       "level": "basic",
-      "title": "read(1) 读取第一波段数组",
-      "goal": "读回数组 shape 匹配。",
+      "title": "用 read(1) 把第一波段像素读成 NumPy 二维数组",
+      "goal": "打开单波段 GeoTIFF，调用 ds.read(1) 提取全部像元数值并验证返回数组形状为 (8, 8)。",
       "result": {
-        "summary": "(8,8)。",
+        "summary": "成功读出形状为 (8, 8) 的 NumPy 数组，可直接做波段运算与滤波。",
         "sample": "(8, 8)"
       },
       "setup": {
@@ -274,18 +265,15 @@
       "run": "python examples/read_band.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "read",
-          "text": "波段号从 1 开始。"
-        }
+        "ds.read(1) 按 1-based 编号读取第 1 波段，返回标准的二维 NumPy 数组（高×宽），与 NumPy、SciPy 和 PyTorch 生态无缝衔接。",
+        "如果不传参数调用 ds.read()，则会一次读出全部波段，返回三维数组 (count, height, width)。",
+        "验证 data.shape == (8, 8) 确认像素维度与写入时一致。"
       ],
       "modify": [
-        {
-          "change": "多波段",
-          "how": "read([1,2])。"
-        }
+        "传入 masked=True（ds.read(1, masked=True)），自动把等于 nodata 的空白像元包装成 NumPy MaskedArray，做均值统计时自动忽略无效区。",
+        "在卫星遥感里常分别读近红外和红光波段（如 nir = ds.read(4).astype('float32')），套公式计算 NDVI 植被指数。"
       ],
-      "limits": "大图勿一次全读。",
+      "limits": "对于上万×上万像素的高分卫星大图，直接 ds.read(1) 全量载入可能瞬间吃光几十 GB 内存，大图务必改用分块窗口读取。",
       "refs": [
         "rio"
       ],
@@ -306,10 +294,10 @@
       "domain": "geo",
       "group": "reproject",
       "level": "advanced",
-      "title": "reproject 数组到新变换",
-      "goal": "把源数组重投影到目标 transform。",
+      "title": "用 reproject 把栅格数组重采样并投影到新分辨率网格",
+      "goal": "将 8×8（分辨率 1）的全 1 源数组，通过最近邻重采样（Resampling.nearest）重投影到 4×4（分辨率 2）的目标网格。",
       "result": {
-        "summary": "目标数组写满。",
+        "summary": "目标 4×4 数组全部成功写入有效数值（dst.sum() > 0）。",
         "sample": "dst ok"
       },
       "setup": {
@@ -327,18 +315,15 @@
       "run": "python examples/reproject_array.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "reproject",
-          "text": "按变换重采样。"
-        }
+        "rasterio.warp.reproject 是遥感影像对齐的核心函数：只要给出源和目标各自的数组、仿射变换（transform）和坐标系（CRS），它就能一次性完成投影变换和分辨率缩放。",
+        "这里源像元大小是 1×1（8×8 网格），目标像元大小是 2×2（4×4 网格），覆盖完全相同的 [0,8]×[0,8] 地理范围，因此实现了 2 倍降采样。",
+        "resampling=Resampling.nearest 使用最近邻插值，不产生新数值，适合土地利用分类图；连续高程/温度图通常改用双线性插值。"
       ],
       "modify": [
-        {
-          "change": "重采样",
-          "how": "Resampling.bilinear。"
-        }
+        "对连续数值（如高程 DEM、温度或卫星反射率）把 Resampling.nearest 改成 Resampling.bilinear 或 Resampling.cubic，过渡更平滑。",
+        "把 dst_crs 改成 'EPSG:3857'，并先用 rasterio.warp.calculate_default_transform(...) 自动算出目标网格的最佳宽高和 transform。"
       ],
-      "limits": "CRS 不一致需 dest CRS。",
+      "limits": "跨不同坐标系重投影时必须同时提供准确的 src_crs 和 dst_crs；大范围跨投影变换会产生黑边（nodata 区域），需指定 src_nodata / dst_nodata。",
       "refs": [
         "rio"
       ],
@@ -359,10 +344,10 @@
       "domain": "read",
       "group": "window",
       "level": "standard",
-      "title": "Window 窗口读取子块",
-      "goal": "读取左上 2×2 窗口。",
+      "title": "用 Window 只读取大影像左上角 2×2 局部切片",
+      "goal": "通过 rasterio.windows.Window(0, 0, 2, 2) 精准限定读取范围，只把左上角 4 个像素加载进内存并核对形状。",
       "result": {
-        "summary": "shape (2,2)。",
+        "summary": "成功读出形状为 (2, 2) 的局部子块，未触发整张影像的全量读取。",
         "sample": "(2, 2)"
       },
       "setup": {
@@ -380,18 +365,15 @@
       "run": "python examples/windowed_read.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Window",
-          "text": "行列偏移与大小。"
-        }
+        "Window(col_off=0, row_off=0, width=2, height=2) 指定从第 0 列第 0 行开始，截取宽 2、高 2 的矩形像素窗口。",
+        "ds.read(1, window=Window(0, 0, 2, 2)) 会直接让 GDAL 跳过无关字节，只解码目标区域，处理云端 COG（Cloud Optimized GeoTIFF）甚至只下载所需的几个 HTTP 字节区间。",
+        "验证 block.shape == (2, 2)，非常适合把巨幅遥感图切成 512×512 小瓦片送进深度学习模型推理。"
       ],
       "modify": [
-        {
-          "change": "boundless",
-          "how": "boundless=True。"
-        }
+        "遍历 for ji, window in ds.block_windows(1): 按影像内部原生瓦片分块顺序流式处理全图，IO 效率最高。",
+        "如果窗口可能越出影像边界，传入 boundless=True, fill_value=0 自动用 0 补齐越界边缘，保证输出切片尺寸恒定。"
       ],
-      "limits": "窗口越界需处理。",
+      "limits": "默认 boundless=False 时窗口越界会被截断导致返回尺寸小于预期；写出局部窗口时还需用 ds.window_transform(window) 重新计算子块对应的仿射变换。",
       "refs": [
         "rio"
       ],
@@ -412,10 +394,10 @@
       "domain": "io",
       "group": "write",
       "level": "basic",
-      "title": "写出单波段 GeoTIFF",
-      "goal": "用 profile 写 8×8 uint8 栅格。",
+      "title": "把 NumPy 二维数组写出为带地理坐标的 GeoTIFF 影像",
+      "goal": "构造包含尺寸、数据类型、坐标系和仿射变换的 profile，把 8×8 的 uint8 数组写成标准单波段 GeoTIFF 并校验落盘。",
       "result": {
-        "summary": "文件生成。",
+        "summary": "成功生成带 EPSG:4326 地理参考的 GeoTIFF 文件并清理临时文件。",
         "sample": "exists"
       },
       "setup": {
@@ -433,18 +415,15 @@
       "run": "python examples/write_geotiff.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "rasterio.open(w)",
-          "text": "按 profile 创建栅格。"
-        }
+        "GeoTIFF 可以理解为“带地理定位说明书的 TIFF 图像”：profile 字典里必须声明 driver='GTiff'、宽高、波段数 count=1、像素类型 dtype='uint8'、坐标系 crs 以及描述左上角起点与像元大小的 transform。",
+        "from_origin(0, 8, 1, 1) 定义左上角坐标为 (0, 8)，每个像素宽 1 单位、高 1 单位（沿纬度向下递减）。",
+        "用 with rasterio.open(p, 'w', **profile) as ds: ds.write(data, 1) 写入第 1 波段（注意 Rasterio 波段号从 1 开始，不是 0）。"
       ],
       "modify": [
-        {
-          "change": "压缩",
-          "how": "compress='lzw'。"
-        }
+        "给 profile 加上 compress='deflate', tiled=True，大幅压缩真实遥感影像体积并提升局部读取速度。",
+        "写三波段 RGB 真彩色影像时，把 count 改成 3，传入形状为 (3, H, W) 的数组并调用 ds.write(rgb_array)。"
       ],
-      "limits": "需 GDAL。",
+      "limits": "Rasterio 底层强依赖 GDAL C++ 库；写出多波段数组时维度顺序必须是 (波段, 高, 宽) 而非普通图像库的 (高, 宽, 通道)。",
       "refs": [
         "rio"
       ],
@@ -465,10 +444,10 @@
       "domain": "common",
       "group": "transform",
       "level": "standard",
-      "title": "xy / index 像素与坐标互转",
-      "goal": "用 transform 把行列转到坐标再转回。",
+      "title": "用 xy 和 rowcol 在像素行列号与地理坐标间双向互转",
+      "goal": "给定左上角 (100, 200)、像元步长 10×10 的仿射变换，把第 (0, 0) 像素转成地理坐标 (x, y) 后再反算回行列号，验证完全一致。",
       "result": {
-        "summary": "往返行列一致。",
+        "summary": "正反换算后准确还原回行列号 (0, 0)，确认像素定位公式无偏差。",
         "sample": "PASS"
       },
       "setup": {
@@ -486,18 +465,15 @@
       "run": "python examples/xy_transform.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "xy / index",
-          "text": "仿射变换互转。"
-        }
+        "rasterio.transform.xy(transform, 0, 0, offset='ul') 计算第 0 行第 0 列像素的左上角（upper-left）对应的真实地理坐标 (100, 200)。",
+        "紧接着 rasterio.transform.rowcol(transform, x, y) 把地理坐标反查回对应的数组行号 r 和列号 c，方便你拿着 GPS 经纬度直接去 NumPy 数组里取值 data[r, c]。",
+        "断言 (r, c) == (0, 0) 验证正反映射严丝合缝。"
       ],
       "modify": [
-        {
-          "change": "中心",
-          "how": "offset='center'。"
-        }
+        "把 offset='ul' 改成默认的 offset='center'，获取每个像素格的几何中心坐标（通常用于把栅格像元转成散点）。",
+        "xy 和 rowcol 都支持直接传入行列数组或坐标数组做批量向量化转换，一次换算上万个监测点坐标。"
       ],
-      "limits": "旋转栅格更复杂。",
+      "limits": "带旋转或斜切分量的非正北遥感影像仿射矩阵更复杂，不能简单用线性加减替代；此外反算出的行列号若超出影像范围（负数或 ≥ 宽高），在索引 NumPy 数组前必须做越界检查。",
       "refs": [
         "rio"
       ],

@@ -3,10 +3,10 @@
   "domain": "behavior",
   "group": "config",
   "level": "standard",
-  "title": "用 ConfigDict 禁止多余字段、启用严格与冻结",
-  "goal": "用 extra=forbid、strict、validate_assignment、frozen 与 str_strip_whitespace 收紧模型行为。",
+  "title": "给数据模型上“安全锁”：禁止多余字段、禁止隐式转型并锁定只读",
+  "goal": "默认情况下，如果调用方拼错了字段名（把 `age` 写成 `agge`），Pydantic 会悄悄忽略它，埋下难查的 bug。本案例用 `ConfigDict` 一键收紧五道防线：拒收多余字段、关闭自动类型转换、赋值时重检、对象只读不可改、自动去掉文字首尾空格。",
   "result": {
-    "summary": "多余字段、隐式类型转换、非法赋值与修改冻结对象都会被拒绝；字符串自动 strip。",
+    "summary": "拼写错误的多余字段、字符串冒充数字、非法修改属性和改动只读对象都会被立刻拦截，字符串两端空白被自动清理。",
     "sample": "strip : 'Ada'\n多余字段: extra_forbidden\nstrict 拒绝 '30': int_type\n赋值校验: int_type\nfrozen : frozen_instance\n可哈希 : True"
   },
   "setup": {
@@ -25,32 +25,28 @@
   "explain": [
     {
       "target": "extra='forbid'",
-      "text": "默认 ignore；forbid 可捕获拼写错误字段。"
+      "text": "默认会默默丢掉未声明的字段；改成 `'forbid'` 后，只要多传一个未知字段就立刻报错，专门抓拼写笔误。"
     },
     {
       "target": "strict=True",
-      "text": "禁止 '30'→30 这类转换。"
+      "text": "关闭宽松转型，禁止 `'30'` 混充整数 `30`，确保进来的数据类型 100% 严丝合缝。"
     },
     {
-      "target": "validate_assignment",
-      "text": "赋值时重新校验。"
-    },
-    {
-      "target": "frozen=True",
-      "text": "实例不可变且可哈希。"
+      "target": "frozen=True 与 validate_assignment",
+      "text": "`frozen=True` 把对象锁成只读（防误改且可当字典键）；非冻结模型开启 `validate_assignment=True` 则在后续改属性时也会重新校验。"
     }
   ],
   "modify": [
     {
-      "change": "只对单字段严格",
-      "how": "使用 Field(strict=True) 或 StrictInt。"
+      "change": "只对个别关键字段开启严格模式",
+      "how": "去掉全局 `strict=True`，只在目标字段上写 `Field(strict=True)` 或使用 `StrictInt`。"
     },
     {
-      "change": "允许额外字段",
-      "how": "extra='allow'。"
+      "change": "放行并保留未知扩展字段",
+      "how": "把 `extra='forbid'` 改成 `extra='allow'`，适合兼容第三方不断新增字段的回调数据。"
     }
   ],
-  "limits": "strict 模式对 JSON 输入下的某些类型（如日期字符串）行为与 Python 输入不同，需分别测试。",
+  "limits": "`strict=True` 在解析 JSON 文本时对日期字符串等类型的处理与解析 Python 字典略有差异，两种输入方式建议分别写测试。",
   "refs": [
     "config",
     "strict-mode"

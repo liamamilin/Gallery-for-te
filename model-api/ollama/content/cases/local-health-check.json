@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "health",
   "level": "basic",
-  "title": "检查本机 Ollama 健康并统计模型数",
-  "goal": "请求 /api/tags，确认服务可达且至少有一个本地模型。",
+  "title": "一键检查本机 Ollama 服务有没有启动，并统计可用模型数",
+  "goal": "跑本地 AI 脚本最常见的报错就是“忘了打开 Ollama 软件”或“还没下载任何模型”。本案例发一个极轻量的 `/api/tags` 探针请求，几毫秒内确认服务在线且至少有一个模型待命。",
   "result": {
-    "summary": "打印 host 与 models 数量。",
+    "summary": "打印当前连接的 Ollama 服务地址（host）和本机可用模型总数。",
     "sample": "host=http://127.0.0.1:11434\nmodels=6"
   },
   "setup": {
@@ -28,17 +28,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "/api/tags",
-      "text": "列出本地模型；也是最简单的健康探针。"
+      "target": "GET /api/tags 探针",
+      "text": "不需要真正触发模型推理就能立刻返回，是最快、零算力消耗的服务存活检测方式。"
+    },
+    {
+      "target": "检查模型数 > 0",
+      "text": "光服务活着还不够，确认至少存在一个已下载模型，才能保证后续对话接口不会报 `model not found`。"
+    },
+    {
+      "target": "失败明确返回非零退出码",
+      "text": "如果服务没启动或连不上，脚本会立刻以非零状态退出，方便 CI 或启动脚本及时拦截，绝不伪装成功。"
     }
   ],
   "modify": [
     {
-      "change": "远程 Ollama",
-      "how": "export OLLAMA_HOST=http://host:11434"
+      "change": "检测局域网内另一台 GPU 服务器上的 Ollama",
+      "how": "把环境变量 `OLLAMA_HOST` 设为目标机器的 IP 和 11434 端口后再运行。"
+    },
+    {
+      "change": "写进项目启动前检查脚本",
+      "how": "在启动主程序前先跑这个健康检查，不通就直接友好提示用户去打开 Ollama。"
     }
   ],
-  "limits": "服务未启动时脚本以非零退出，不得假称成功。",
+  "limits": "服务未启动或防火墙拦截时会直接报错退出；本检查仅验证服务在线与模型存在，不代表显存一定足够同时加载该模型。",
   "refs": [
     "ollama-api",
     "ollama-home"

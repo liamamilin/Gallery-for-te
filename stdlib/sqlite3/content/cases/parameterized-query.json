@@ -3,10 +3,10 @@
   "domain": "crud",
   "group": "param",
   "level": "basic",
-  "title": "参数化查询：防止字符串拼接注入",
-  "goal": "用 ? 占位符按名字查询。",
+  "title": "用 ? 占位符做参数化查询，彻底杜绝 SQL 注入风险",
+  "goal": "绝对不要用 `f\"SELECT * FROM users WHERE name = '{user_input}'\"` 这种字符串拼接来写 SQL——用户只要名字里带个单引号甚至恶意语句（如 `' OR '1'='1`），轻则程序报错，重则被拖库删表。用 `?` 占位符把值和 SQL 语句分开传，是最基本也最关键的安全习惯。",
   "result": {
-    "summary": "按参数命中正确行。",
+    "summary": "通过占位符安全传入 `'bob'`，精准命中并返回 `('bob',)`。",
     "sample": "('bob',)\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "占位符 ?",
-      "text": "传 tuple/dict 参数，由驱动转义。"
+      "target": "WHERE name = ? 与第二参数 ('bob',)",
+      "text": "把 SQL 骨架里的动态值写成 `?`，真实数据作为第二个参数（元组）单独交给数据库驱动去安全绑定，任何特殊字符都会被老老实实当成普通文本，绝不会被当成 SQL 指令执行。"
+    },
+    {
+      "target": "单参数别漏写逗号 ('bob',)",
+      "text": "`execute` 要求参数必须是元组或列表；如果只写 `('bob')`，Python 会把它当成一个普通字符串拆成 3 个字符 `'b','o','b'` 而报错。"
+    },
+    {
+      "target": "既防注入又防单引号语法错误",
+      "text": "哪怕你要查的名字叫 `O'Brien`（自带单引号），参数化查询也能直接正常命中，不用自己操心转义。"
     }
   ],
   "modify": [
     {
-      "change": "命名参数",
-      "how": "WHERE name=:name，传 {'name':'bob'}。"
+      "change": "用命名占位符（:name）代替问号，参数多时更不易错位",
+      "how": "写成 `con.execute('SELECT name FROM users WHERE name = :n', {'n': 'bob'})`。"
+    },
+    {
+      "change": "同时按多个条件筛选",
+      "how": "写成 `WHERE name = ? AND active = ?`，第二参数传 `('bob', 1)`。"
     }
   ],
-  "limits": "表名/列名不能参数化。",
+  "limits": "`?` 占位符只能用来代替“数据值”，不能用来动态替换表名、列名或 `ORDER BY` 的排序字段；若必须动态选表名/列名，必须先用白名单集合严格校验再拼接。",
   "refs": [
     "py-sqlite"
   ],

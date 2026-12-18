@@ -3,10 +3,10 @@
   "domain": "feat",
   "group": "tempo",
   "level": "intermediate",
-  "title": "tempo 估计",
-  "goal": "beat.tempo 或 feature.tempo。",
+  "title": "自动估算音乐节拍速度（BPM / Tempo），给剪辑卡点或曲库打标",
+  "goal": "做视频自动卡点剪辑、健身歌单分类或音乐推荐时，第一步往往是算出这首歌每分钟多少拍（BPM）。用 `librosa.feature.tempo`（兼容旧版 `beat.tempo`）就能直接从音频波形里估出主节拍速度。",
   "result": {
-    "summary": "有 tempo 值。",
+    "summary": "对测试音频运行节拍估算，成功返回正数 BPM 数值（兼容新老版本接口）。",
     "sample": "bpm"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "tempo",
-      "text": "节拍估计。"
+      "target": "librosa.feature.tempo（0.10+）与 beat.tempo（旧版）",
+      "text": "内部先算出声音能量突变的“起音包络（Onset Strength）”，再通过自相关分析找出周期性最强的节奏间隔，折算成每分钟拍数（BPM）。"
+    },
+    {
+      "target": "同时拿节拍点时间（卡点剪辑必备）",
+      "text": "如果不仅想要速度数字，还想知道每一拍具体落在第几秒，可以直接用 `tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)`。"
+    },
+    {
+      "target": "纯正弦波没有鼓点，但算法仍会给出数学估计值",
+      "text": "在合成纯音上测试只为验证 API 可跑通；真实带鼓点节奏的音乐上估算结果才具有听觉意义。"
     }
   ],
   "modify": [
     {
-      "change": "start_bpm",
-      "how": "先验"
+      "change": "拿到真实音乐每一拍的精确秒数列表，用来给视频做自动卡点",
+      "how": "调用 `tempo, beats = librosa.beat.beat_track(y=y, sr=sr)`，再 `beat_times = librosa.frames_to_time(beats, sr=sr)`。"
+    },
+    {
+      "change": "避免把 120 BPM 误估成一半（60）或两倍（240）",
+      "how": "传入合理的先验起始速度 `start_bpm=120.0`（或针对电子/慢歌分别设定区间），能显著减少倍频/半频误判。"
     }
   ],
-  "limits": "合成正弦不准仍返回数。",
+  "limits": "在缺乏明显鼓点/起音变化的合成正弦波或自由节奏纯人声上，算法依然会返回一个数字，但并无真实节拍意义；即使在真实音乐上也偶尔会出现“倍速/半速”（如 70 vs 140 BPM）偏差。",
   "refs": [
     "librosa"
   ],

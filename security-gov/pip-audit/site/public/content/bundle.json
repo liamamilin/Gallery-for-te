@@ -5,52 +5,52 @@
   "taxonomy": [
     {
       "id": "cli-audit",
-      "name": "CLI 审计",
-      "description": "requirements / 本地路径。",
+      "name": "扫描 requirements.txt 与本地项目目录中的已知依赖漏洞",
+      "description": "通过 pip-audit 命令行对依赖清单或本地 pyproject.toml 项目执行安全体检，第一时间揪出含 CVE 漏洞的第三方库。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "req",
-          "requirements"
+          "审计 requirements.txt 依赖清单"
         ],
         [
           "path",
-          "本地路径"
+          "审计本地项目目录"
         ]
       ]
     },
     {
       "id": "output",
-      "name": "输出与忽略",
-      "description": "JSON、描述、忽略。",
+      "name": "导出机器可读 JSON 报告、附漏洞详情与临时豁免指定 CVE",
+      "description": "把扫描结果输出为 JSON 方便接入看板、开启 --desc on 查看漏洞成因，并用 --ignore-vuln 临时豁免已评估无影响的告警。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "fmt",
-          "格式"
+          "JSON 格式与漏洞详情描述"
         ],
         [
           "ignore",
-          "忽略"
+          "按漏洞 ID 精准豁免告警"
         ]
       ]
     },
     {
       "id": "exit-api",
-      "name": "退出码与 API",
-      "description": "退出码与 Auditor。",
+      "name": "把退出码接入 CI 门禁，以及用 Python API 编程式审计",
+      "description": "利用“无漏洞返回 0、有漏洞返回 1”卡死 CI 流水线合并门禁，并了解如何从 Python 代码内部直接调用 Auditor。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "exit",
-          "退出码"
+          "基于退出码的 CI 安全门禁"
         ],
         [
           "api",
-          "Python API"
+          "Python 编程式审计 API"
         ]
       ]
     }
@@ -74,10 +74,10 @@
       "id": "audit-local-path",
       "domain": "cli-audit",
       "group": "path",
-      "title": "审计本地项目路径",
-      "goal": "审计 fixtures/local_proj（失败回退 -r）。",
+      "title": "直接审计本地项目目录（pyproject.toml）的依赖安全风险",
+      "goal": "对包含项目元数据的本地目录运行 pip-audit，自动解析项目声明的依赖并查验是否存在已知漏洞（必要时回退 -r）。",
       "result": {
-        "summary": "输出含 jinja2。",
+        "summary": "成功对本地项目夹具完成依赖解析与漏洞扫描并输出报告。",
         "sample": "...\nPASS"
       },
       "packages": [
@@ -86,18 +86,15 @@
       "run": "python examples/audit_local_path.py",
       "input": "fixtures；需外网。",
       "explain": [
-        {
-          "target": "路径参数",
-          "text": "不同版本对 pyproject 支持有差异。"
-        }
+        "现代 Python 项目通常把依赖写在 pyproject.toml 而不是手维护 requirements.txt；pip-audit 可以直接指向项目路径完成依赖解析与漏洞比对。",
+        "它背后默认查询官方 PyPI 漏洞库（同步自 PyPA Advisory Database / OSV），能给出精确的漏洞编号（如 GHSA / CVE）以及已修复的安全版本号。",
+        "示例在离线或受限解析时还演示了平滑回退到 -r 清单文件的稳健策略。"
       ],
       "modify": [
-        {
-          "change": "当前 venv",
-          "how": "省略 -r 审计已装包。"
-        }
+        "在自己项目根目录跑 python -m pip_audit --strict，可以把无法解析的本地包也当成硬错误拦截，适合正式发布前体检。",
+        "加上 --fix 参数可以让 pip-audit 尝试自动把有漏洞的依赖升级到安全版本（修改前建议先确保 Git 工作区干净）。"
       ],
-      "limits": "版本差异。",
+      "limits": "默认需要联网查询 PyPI/OSV 漏洞数据库；完全断网的内网环境需要自建内部 OSV 镜像并通过 --vulnerability-service 或缓存目录离线比对。",
       "refs": [
         "pip-audit-gh",
         "pip-audit-pypi"
@@ -131,10 +128,10 @@
       "id": "audit-requirements-fixture",
       "domain": "cli-audit",
       "group": "req",
-      "title": "审计 requirements 夹具",
-      "goal": "对 requirements_vuln.txt 运行 pip-audit。",
+      "title": "扫描 requirements.txt 依赖清单，揪出带已知漏洞的旧版包",
+      "goal": "调用 python -m pip_audit -r requirements.txt 扫描固定版本的依赖文件，列出所有命中的安全漏洞与推荐修复版本。",
       "result": {
-        "summary": "发现 jinja2 漏洞。",
+        "summary": "成功扫描测试用 requirements 夹具，准确检出其中已知漏洞依赖与建议升级版本。",
         "sample": "returncode 1\nPASS"
       },
       "packages": [
@@ -143,18 +140,15 @@
       "run": "python examples/audit_requirements_fixture.py",
       "input": "fixtures；需外网。",
       "explain": [
-        {
-          "target": "-r",
-          "text": "指定 requirements 依赖源。"
-        }
+        "用 -r requirements.txt 扫描的好处是**不需要真的把这些旧版高危包安装到本机环境里**——pip-audit 直接拿着“包名 + 版本号”清单就能查漏。",
+        "报告表格会清晰列出包名、当前版本、漏洞 ID（如 PYSEC/GHSA）以及“升到哪个版本就安全了（Fix Versions）”。",
+        "把这条命令加进 GitHub Actions，每周定时扫一次生产项目的 requirements.txt，新爆出高危 CVE 时当天就能收到预警。"
       ],
       "modify": [
-        {
-          "change": "多文件",
-          "how": "多次 -r。"
-        }
+        "如果清单里的依赖已经全部锁死精确版本号（如 pkg==1.2.3）且不想触发缓慢的传递依赖解析，加上 --no-deps --disable-pip 速度会快十倍。",
+        "把漏洞数据源切换成 --vulnerability-service osv 可同时覆盖更广泛的开源漏洞库记录。"
       ],
-      "limits": "需外网。",
+      "limits": "如果 requirements.txt 里只写了包名没锁版本（如只写 requests），未解析或版本浮动可能导致扫描结果与线上实际安装版本不一致；生产务必扫锁定文件。",
       "refs": [
         "pip-audit-gh",
         "pip-audit-pypi"
@@ -188,10 +182,10 @@
       "id": "desc-on-report",
       "domain": "output",
       "group": "fmt",
-      "title": "--desc on 含描述",
-      "goal": "打开描述输出。",
+      "title": "开启 --desc on 在审计报告里直接附带漏洞风险详情说明",
+      "goal": "在命令行加上 --desc on 参数，让 pip-audit 不仅给一串冷冰冰的 CVE 编号，还直接打印出漏洞具体影响说明。",
       "result": {
-        "summary": "非零且输出更长。",
+        "summary": "启用 --desc on 后报告完整附带了每条漏洞的文字说明，无需再逐个去浏览器查编号。",
         "sample": "...\nPASS"
       },
       "packages": [
@@ -200,18 +194,15 @@
       "run": "python examples/desc_on_report.py",
       "input": "fixtures；需外网。",
       "explain": [
-        {
-          "target": "--desc",
-          "text": "on/off；人类可读。"
-        }
+        "默认表格输出只给一串像 GHSA-xxxx-xxxx 的编号，开发和运维拿到后还得一个个复制去搜“这漏洞到底影不影响我们”。",
+        "加上 --desc on 后，每条漏洞旁边都会附上简要成因和受影响场景说明，让你一眼判断是不是只影响没用到的某个冷门模块。",
+        "在每周安全周报或 PR 自动评论里开启 --desc on，能大幅减少团队沟通成本。"
       ],
       "modify": [
-        {
-          "change": "markdown",
-          "how": "--format markdown。"
-        }
+        "配合 --format markdown --desc on，可以直接产出一段漂亮的 Markdown 漏洞汇总表贴进 GitHub Issue 或飞书/Slack 告警群。",
+        "如果终端窄怕文字折行太乱，则改用 --format json --desc on 再用脚本挑自己关心的字段排版。"
       ],
-      "limits": "描述可能很长。",
+      "limits": "当依赖树里一次性检出几十条历史漏洞时，--desc on 会让终端输出变得很长，此时配合 --format json 更方便汇总统计。",
       "refs": [
         "pip-audit-gh",
         "pip-audit-pypi"
@@ -245,10 +236,10 @@
       "id": "exit-code-clean",
       "domain": "exit-api",
       "group": "exit",
-      "title": "清洁夹具退出码 0",
-      "goal": "空 requirements 期望 0。",
+      "title": "验证无漏洞依赖清单返回标准退出码 0（CI 放行信号）",
+      "goal": "对一份干净无漏洞的 requirements 清单运行 pip-audit，验证进程以退出码 0 正常通过。",
       "result": {
-        "summary": "exit 0。",
+        "summary": "干净依赖清单扫描完成，返回标准退出码 0（No known vulnerabilities found）。",
         "sample": "exit 0\nPASS"
       },
       "packages": [
@@ -257,18 +248,15 @@
       "run": "python examples/exit_code_clean.py",
       "input": "fixtures。",
       "explain": [
-        {
-          "target": "空文件",
-          "text": "无包可审计视为通过。"
-        }
+        "所有自动化 CI/CD 门禁（GitHub Actions、GitLab CI、Jenkins）都靠命令的退出码决定构建绿灯还是红灯：0 代表通过，非 0 代表拦下。",
+        "对空清单或全部处于安全版本的清单，pip-audit 会输出未发现漏洞并以 0 退出，确保安全检查不会误伤正常合入的代码。",
+        "在测试自己的安全扫描流水线时，同时测通“干净 -> 0”和“有洞 -> 1”两条路径才能确认门禁逻辑没写反。"
       ],
       "modify": [
-        {
-          "change": "钉安全版",
-          "how": "写入已修复版本。"
-        }
+        "把 python -m pip_audit -r requirements.lock 加为 CI 里的必选检查步骤，每次依赖升级 PR 必须绿灯通过才能合并。",
+        "配合缓存目录 --cache-dir ~/.cache/pip-audit 减少 CI 重复下载漏洞数据的耗时。"
       ],
-      "limits": "空文件≠真实安全。",
+      "limits": "退出码 0 只代表“当前公开漏洞库里没记录已知漏洞”，不代表代码绝对没有尚未公开的 0-day 漏洞或恶意投毒包。",
       "refs": [
         "pip-audit-gh",
         "pip-audit-pypi"
@@ -302,10 +290,10 @@
       "id": "exit-code-with-vulns",
       "domain": "exit-api",
       "group": "exit",
-      "title": "有漏洞时退出码 1",
-      "goal": "断言漏洞夹具返回 1。",
+      "title": "验证检出已知漏洞时返回退出码 1（自动阻断高危发布）",
+      "goal": "对故意包含已知漏洞旧版本包的夹具运行 pip-audit，确认进程返回非零退出码 1 触发 CI 阻断。",
       "result": {
-        "summary": "exit 1。",
+        "summary": "成功检出已知安全漏洞并以退出码 1 退出，可靠触发自动化安全拦截。",
         "sample": "exit 1\nPASS"
       },
       "packages": [
@@ -314,18 +302,15 @@
       "run": "python examples/exit_code_with_vulns.py",
       "input": "fixtures；需外网。",
       "explain": [
-        {
-          "target": "退出码",
-          "text": "CI 门禁用非零失败。"
-        }
+        "安全扫描工具如果只是在几千行构建日志里悄悄打印一行警告但依然返回 0，几乎没人会去看；必须靠非零退出码把流水线硬拦下来。",
+        "当 pip-audit 发现至少一条未豁免的漏洞时，会自动返回退出码 1，直接让 CI 步骤标红并阻止带洞镜像上线。",
+        "示例通过 subprocess.run 检查 proc.returncode == 1，清晰验证了这条安全门禁防线。"
       ],
       "modify": [
-        {
-          "change": "--strict",
-          "how": "跳过项也失败。"
-        }
+        "如果在老项目刚接入阶段漏洞太多、暂时不想一下子卡死所有发布，可以先在 CI 里设 continue-on-error: true 跑两周观察期，清完存量漏洞再切回硬阻断。",
+        "结合 --ignore-vuln 只豁免少数确认不受影响且上游暂无修复版的漏洞，保证门禁长期可用而不是被大家一刀切关掉。"
       ],
-      "limits": "网络失败可能其它码。",
+      "limits": "注意区分“查出漏洞返回 1”和“断网/参数写错导致的异常退出”，在自动化告警脚本里最好同时解析 --format json 输出做精准分流。",
       "refs": [
         "pip-audit-gh",
         "pip-audit-pypi"
@@ -359,10 +344,10 @@
       "id": "format-json-report",
       "domain": "output",
       "group": "fmt",
-      "title": "--format json 报告",
-      "goal": "JSON 解析审计结果。",
+      "title": "用 --format json 导出结构化漏洞报告，方便脚本二次统计与告警",
+      "goal": "运行 pip-audit --format json 并用 json.loads() 解析输出，读取 dependencies 列表下每个包的 vulns 详情。",
       "result": {
-        "summary": "JSON 含 jinja2。",
+        "summary": "成功拿到标准 JSON 审计结果，准确解析出依赖包清单与嵌套漏洞字段。",
         "sample": "list|dict\nPASS"
       },
       "packages": [
@@ -371,18 +356,15 @@
       "run": "python examples/format_json_report.py",
       "input": "fixtures；需外网。",
       "explain": [
-        {
-          "target": "--format json",
-          "text": "便于 CI；有漏洞仍非零退出。"
-        }
+        "肉眼看终端表格很舒服，但如果要把扫描结果存进数据库、按严重程度分类发告警、或者计算全公司 50 个仓库的漏洞趋势，就必须用 --format json。",
+        "返回的 JSON 包含清晰的 dependencies 数组，每项带有 name、version 和 vulns 列表（含 id、fix_versions、aliases 如 CVE 编号）。",
+        "此外 pip-audit 还支持 --format cyclonedx-json，一键导出满足合规审计要求的 SBOM（软件物料清单）。"
       ],
       "modify": [
-        {
-          "change": "写文件",
-          "how": "重定向 stdout。"
-        }
+        "用 --output audit_report.json 直接把 JSON 报告落盘保存为 CI 构建归档文件，省去从 stdout 截获时混进提示杂音。",
+        "解析 JSON 后按 fix_versions 是否为空自动分组：“有现成升级版本的立刻提自动修复 PR，暂无修复版的转人工评估”。"
       ],
-      "limits": "schema 可能变。",
+      "limits": "pip-audit 的 JSON 输出本身不直接包含 CVSS 风险分值（高危/中危/低危分级），需要按漏洞 ID 关联 OSV/NVD 数据源补充严重级别。",
       "refs": [
         "pip-audit-gh",
         "pip-audit-pypi"
@@ -416,10 +398,10 @@
       "id": "ignore-vuln-id",
       "domain": "output",
       "group": "ignore",
-      "title": "--ignore-vuln 忽略漏洞",
-      "goal": "忽略全部找到的漏洞 ID 后退出 0。",
+      "title": "用 --ignore-vuln 临时豁免经评估无风险的指定漏洞编号",
+      "goal": "先从 JSON 报告收集检出的漏洞 ID，再通过重复传 --ignore-vuln <ID> 重新审计，验证豁免后退出码恢复为 0。",
       "result": {
-        "summary": "ignored returncode 0。",
+        "summary": "对指定漏洞 ID 配置 --ignore-vuln 后，复扫将其正确忽略并返回退出码 0。",
         "sample": "...\nPASS"
       },
       "packages": [
@@ -428,18 +410,15 @@
       "run": "python examples/ignore_vuln_id.py",
       "input": "fixtures；需外网。",
       "explain": [
-        {
-          "target": "--ignore-vuln",
-          "text": "按 CVE/GHSA 忽略，可重复。"
-        }
+        "现实工程里经常遇到“某个底层库爆了漏洞，但只影响我们根本没调用的某个功能，而且上游官方还没发新版修复”——这时不能把整个安全扫描都关掉。",
+        "pip-audit 支持用 --ignore-vuln GHSA-xxxx（可多次重复传入多个 ID）只豁免你明确审核过的个别条目，同时继续严防其他所有新漏洞。",
+        "所有被忽略的漏洞都会在输出里明确提示，做到“有记录、可追溯、不静默埋雷”。"
       ],
       "modify": [
-        {
-          "change": "只忽略一条",
-          "how": "保留其余使失败。"
-        }
+        "把需要豁免的漏洞 ID 写进仓库里的注释清单（写明豁免原因、审批人和到期复审日期），再由 CI 脚本拼成 --ignore-vuln 参数传入。",
+        "每隔一个月定期清理一次豁免名单，一旦上游出了安全版本就立刻删掉豁免并升级。"
       ],
-      "limits": "忽略需书面理由。",
+      "limits": "过度滥用 --ignore-vuln 会让安全审计形同虚设，每次新增豁免都应经过明确的风险评估并设定复查期限。",
       "refs": [
         "pip-audit-gh",
         "pip-audit-pypi"
@@ -473,10 +452,10 @@
       "id": "python-api-auditor",
       "domain": "exit-api",
       "group": "api",
-      "title": "Python Auditor API",
-      "goal": "RequirementSource + Auditor.audit。",
+      "title": "通过 Python API（RequirementSource + Auditor）在代码内直接执行审计",
+      "goal": "在 Python 脚本内部组装 PyPIService、RequirementSource 和 Auditor，编程式发起依赖审计并迭代拿到每一条 (spec, vulns) 结果。",
       "result": {
-        "summary": "vulns>0。",
+        "summary": "成功通过 Python 内部 API 完成依赖审计并直接拿到了结构化依赖与漏洞对象。",
         "sample": "vulns N\nPASS"
       },
       "packages": [
@@ -485,18 +464,15 @@
       "run": "python examples/python_api_auditor.py",
       "input": "fixtures；需外网。",
       "explain": [
-        {
-          "target": "Auditor.audit",
-          "text": "返回 (dep, vulns)；内部 API 可能变。"
-        }
+        "除了起子进程跑命令行，当你在写内部安全扫描平台或把审计能力嵌进自研 CLI 时，可以直接用 Python 里的 Auditor(service).audit(source) 完成扫描。",
+        "这种方式直接产出强类型的 Python 对象（Dependency 和 VulnerabilityResult），不用来回拼命令行参数或解析 stdout 文本。",
+        "注意这些类位于带下划线的内部模块（pip_audit._audit / _service / _dependency_source），意味着它们属于内部实现接口，升级大版本时可能调整。"
       ],
       "modify": [
-        {
-          "change": "OSV",
-          "how": "换 OsvService。"
-        }
+        "把 PyPIService() 换成 OsvService() 即可在代码里一键切换漏洞查询后端。",
+        "如果希望尽量减少随 pip-audit 升级带来的破坏性风险，生产集成最稳的路线依然是调用 subprocess 跑 pip-audit --format json。"
       ],
-      "limits": "_audit 非稳定公开 API。",
+      "limits": "pip-audit 官方目前主要把命令行（CLI）作为稳定公开接口，下划线开头的 Python 内部 API（_audit / _service）在未来版本中不保证严格向后兼容。",
       "refs": [
         "pip-audit-gh",
         "pip-audit-pypi"

@@ -3,34 +3,48 @@
   "domain": "http-user",
   "group": "catch",
   "level": "basic",
-  "title": "catch_response：业务失败计 failure",
-  "goal": "HTTP 200 但 JSON ok=false 时手动 resp.failure。",
+  "title": "用 catch_response 把“HTTP 200 但业务报错”标记为压测失败",
+  "goal": "面对返回 HTTP 200 但 JSON 体里写着 ok=false 的接口，通过 with self.client.get(..., catch_response=True) as resp: 手动调用 resp.failure(...) 计入失败统计。",
   "result": {
-    "summary": "failures>=1。",
+    "summary": "成功捕捉到业务层 quota 错误，Locust 统计面板准确记入 failures >= 1。",
     "sample": "requests=N failures=M\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install locust"],
+    "install": [
+      "pip install locust"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["locust"],
+  "packages": [
+    "locust"
+  ],
   "run": "python examples/catch_response_mark_fail.py",
   "input": "无。",
   "explain": [
-    {"target": "catch_response=True", "text": "进入 with 块后可 success()/failure() 覆盖默认按状态码判定。"}
+    "很多业务 API 哪怕触发了限流、余额不足或参数错误，HTTP 状态码依然返回 200 OK，只在 JSON 里写 {'ok': false, 'err': 'quota'}；默认情况下 Locust 会把它们全误算成“成功”。",
+    "加上 catch_response=True 并放进 with 上下文后，你可以在拿到响应体后解析 JSON，一旦发现 not data.get('ok') 就主动调 resp.failure('quota')，把隐藏的业务失败如实算进压测错误率。",
+    "反之，如果某个预期内的 404 不该算错，也可以在块内调用 resp.success() 豁免。"
   ],
   "modify": [
-    {"change": "成功条件", "how": "改为检查特定字段或耗时阈值。"}
+    "在 catch_response 里额外加上延迟 SLA 校验，例如 if resp.elapsed.total_seconds() > 0.5: resp.failure('slow > 500ms')。",
+    "解析 JSON 时包一层 try/except ValueError，防止网关超时返回 HTML 502 页面时抛异常漏报。"
   ],
-  "limits": "未进入 with 或未调用 failure 时，仍按 HTTP 状态码统计。",
-  "refs": ["locust-writing"],
-  "tags": ["catch_response", "failure"],
+  "limits": "必须严格配合 with ... as resp: 使用才会触发自定义判定；如果离开 with 块时既没调 failure() 也没调 success()，Locust 仍会退回按默认 HTTP 状态码统计。",
+  "refs": [
+    "locust-writing"
+  ],
+  "tags": [
+    "catch_response",
+    "failure"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
   },
-  "related": ["httpuser-get-ok"]
+  "related": [
+    "httpuser-get-ok"
+  ]
 }

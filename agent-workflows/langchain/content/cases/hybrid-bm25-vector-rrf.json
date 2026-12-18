@@ -3,10 +3,10 @@
   "domain": "rag",
   "group": "advanced",
   "level": "advanced",
-  "title": "对同一语料跑 BM25 与向量检索并用 RRF 融合",
-  "goal": "同一批 chunk 分别做 BM25 与向量 similarity_search，用 Reciprocal Rank Fusion 合并排名并打印 top-k id。",
+  "title": "混合检索（BM25 + 向量）并用 RRF 倒数排名融合，兼顾精准词与语义理解",
+  "goal": "纯向量检索容易漏掉精确型号/术语，纯 BM25 又听不懂同义词改写——生产级知识库最常用的解法是**两条腿走路（混合检索）**：同一批文档块同时跑 BM25 和向量检索，再用 **RRF（倒数排名融合）** 算法把两份榜单合并成一份更准的最终排名。",
   "result": {
-    "summary": "打印 bm25 / vector 两路原始 id 列表，以及 RRF 融合后的有序 top-k。",
+    "summary": "分别打印 BM25 和向量检索各自召回的文档 ID 榜单，以及经 RRF 算法融合后的最终 Top-K 排序。",
     "sample": "=== bm25 ===\n['err-4021', ...]\n=== vector ===\n[...]\n=== rrf_top ===\n- err-4021: ..."
   },
   "setup": {
@@ -34,25 +34,29 @@
   "input": "固定查询：ERR-4021 payment declined；语料为 fixtures/hybrid-bm25-vector-rrf/corpus.md。",
   "explain": [
     {
-      "target": "bm25_search + RRF",
-      "text": "本地 rank_bm25 召回与向量召回各自产出 id 列表，再 reciprocal rank fusion 融合。"
+      "target": "为什么需要两路检索互补",
+      "text": "BM25 抓字面精确匹配（错误码、专名、缩写），向量检索抓意思相近（换种问法也能搜到），两路各自返回一份候选列表。"
     },
     {
-      "target": "reciprocal_rank_fusion",
-      "text": "按 1/(c+rank) 累加分数，c 默认 60；输出去重后的有序 doc id。"
+      "target": "RRF（Reciprocal Rank Fusion）怎么算融合分",
+      "text": "不需要去对齐两套完全不同量纲的相似度分数——只看每篇文档在两份榜单里的“名次”，按 `1 / (k + 名次)` 累加（通常 `k=60`）；两路都排靠前的文档综合分最高，单路拔尖的也能留下来。"
+    },
+    {
+      "target": "不依赖已淘汰的 langchain-community 旧包",
+      "text": "直接用轻量本地 BM25 实现加上 `InMemoryVectorStore` 与纯 Python RRF 公式，零弃用警告、逻辑完全透明可调。"
     }
   ],
   "modify": [
     {
-      "change": "调整融合常数或权重",
-      "how": "改 rank_constant，或在累加前给某路乘权重。"
+      "change": "给向量检索和 BM25 分配不同权重（比如更偏重语义 0.7 : 0.3）",
+      "how": "在累加 RRF 分数时给向量路乘 `0.7`、BM25 路乘 `0.3` 即可实现加权 RRF。"
     },
     {
-      "change": "融合后再生成答案",
-      "how": "取 rrf_top 对应 Document 拼 context，接 ChatOpenAI 作答。"
+      "change": "在融合后的 Top-K 基础上直接接大模型生成回答",
+      "how": "把融合后排前 3 的 `Document.page_content` 拼成上下文喂给 `ChatOpenAI`，就升级成完整混合 RAG。"
     }
   ],
-  "limits": "本例只演示检索融合，不含生成；向量段依赖本地 embedding；BM25 对中文分词仍弱。 BM25 路径不依赖 langchain-community。",
+  "limits": "本案例专注演示检索与融合排序，不包含最终生成环节；向量路依赖本地 Embedding 模型，BM25 路在中文场景下建议换用 `jieba` 分词以提升效果。",
   "refs": [
     "retrieval-optimization",
     "retrievers",

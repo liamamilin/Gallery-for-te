@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "numpy Gallery",
-  "description": "NumPy：数组创建、广播、索引、线性代数、随机与 npy 存取。",
+  "description": "NumPy：多维数组与数值计算基础。",
   "taxonomy": [
     {
       "id": "array",
-      "name": "数组构造与变形",
-      "description": "创建、reshape、堆叠。",
+      "name": "创建数组、调整形状与拼接",
+      "description": "把普通 Python 列表变成高性能数值数组，指定精度，并像积木一样改变行列形状或拼接矩阵。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "create",
-          "创建"
+          "创建与指定精度"
         ],
         [
           "shape",
-          "形状"
+          "变形与拼接"
         ]
       ]
     },
     {
       "id": "ops",
-      "name": "运算与索引",
-      "description": "广播、切片、通用函数。",
+      "name": "整表批量运算、条件筛选与限幅",
+      "description": "不用写慢吞吞的 for 循环，一次性对整张矩阵做加减、按条件挑数和上下限截断。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "broadcast",
-          "广播"
+          "自动对齐运算（广播）"
         ],
         [
           "index",
-          "索引"
+          "按条件筛选元素"
         ],
         [
           "ufunc",
-          "ufunc"
+          "限幅与条件替换"
         ]
       ]
     },
     {
       "id": "linalg",
-      "name": "线性代数与随机",
-      "description": "求解与随机数。",
+      "name": "解线性方程组与可复现随机数",
+      "description": "直接求解联立方程组，并用新版随机数生成器产出每次重跑都一模一样的抽样结果。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "solve",
-          "求解"
+          "解方程组"
         ],
         [
           "random",
-          "随机"
+          "可复现随机抽样"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "保存加载。",
+      "name": "数组高速存盘与读回",
+      "description": "把算好的大数组直接存成 `.npy` 二进制文件，下次毫秒级原样读回。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "io",
-          "存取"
+          "二进制存取（.npy）"
         ]
       ]
     }
@@ -88,10 +88,10 @@
       "domain": "array",
       "group": "create",
       "level": "basic",
-      "title": "array 指定 dtype 创建向量",
-      "goal": "创建 float64 向量并检查 dtype。",
+      "title": "把列表建成指定精度的 NumPy 数值数组，省内存又能高速计算",
+      "goal": "Python 原生列表里可以混装各种类型，算几百万个数字时又慢又占内存。本案例用 `np.array(..., dtype=np.float64)` 创建统一精度的数值向量，并核对底层存储类型，为所有科学计算打好地基。",
       "result": {
-        "summary": "dtype=float64。",
+        "summary": "成功创建双精度浮点数组，核对 `dtype` 为 `float64`。",
         "sample": "float64\nPASS"
       },
       "setup": {
@@ -109,17 +109,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "dtype",
-          "text": "控制元素存储类型。"
+          "target": "np.array([...], dtype=np.float64)",
+          "text": "把普通列表转成一块连续内存里的同类型数组，所有元素整齐排列，底层由 C 语言加速运算。"
+        },
+        {
+          "target": "dtype 数据精度控制",
+          "text": "决定每个数字占多少字节：`float64`（双精度小数）计算最稳，`float32` 省一半内存常用于深度学习，`int32` 适合纯整数计数。"
+        },
+        {
+          "target": "arr.dtype 核对习惯",
+          "text": "建完数组后检查 `dtype`，能避免整数列不小心变成小数，或低精度整数发生意外截断。"
         }
       ],
       "modify": [
         {
-          "change": "int32",
-          "how": "dtype=np.int32。"
+          "change": "改成只存整数以节省一半内存",
+          "how": "把 `dtype=np.float64` 换成 `dtype=np.int32` 或 `dtype=np.int64`。"
+        },
+        {
+          "change": "把已有数组安全转换到新精度",
+          "how": "调用 `arr.astype(np.float32)` 生成一份新类型的副本，适合喂给 GPU 模型。"
         }
       ],
-      "limits": "溢出静默截断需当心。",
+      "limits": "整数类型（如 `int8`、`uint8`）超出范围时会静默回绕溢出而不会报错，做大数累加前需先升级到 `int64` 或 `float64`。",
       "refs": [
         "np-docs"
       ],
@@ -140,10 +152,10 @@
       "domain": "ops",
       "group": "broadcast",
       "level": "basic",
-      "title": "广播：矩阵加行向量",
-      "goal": "(3,3)+(3,) 按列对齐相加。",
+      "title": "矩阵每一行同时加上一个偏移向量：用“广播”省掉嵌套循环",
+      "goal": "给一张 3×3 表格的每一行都加上同一组基准偏移量 `[1, 2, 3]`，传统写法要套两层 `for` 循环。NumPy 的“广播（Broadcasting）”机制能自动把短向量沿行对齐补全，一行加法瞬间算完。",
       "result": {
-        "summary": "第一行变为 1,2,3。",
+        "summary": "形状为 `(3, 3)` 的矩阵与 `(3,)` 行向量自动按列对齐相加，第一行变为 `[1, 2, 3]`。",
         "sample": "[[1 2 3]...]\nPASS"
       },
       "setup": {
@@ -161,17 +173,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "broadcasting",
-          "text": "扩展较低维数组以匹配形状。"
+          "target": "广播机制（Broadcasting）",
+          "text": "当两个数组维度不一样但尾端长度匹配（如 `(3, 3)` 和 `(3,)`）时，NumPy 会在逻辑上自动把行向量“铺满每一行”再逐元素相加。"
+        },
+        {
+          "target": "零拷贝高效执行",
+          "text": "广播并不会真的在内存里把小向量复制 3 份，而是用步长技巧直接计算，既快又省内存。"
+        },
+        {
+          "target": "特征归一化与偏置相加的基础",
+          "text": "机器学习里“每列减去该列均值”或神经网络里“矩阵加上偏置项 `bias`”，全靠广播一行搞定。"
         }
       ],
       "modify": [
         {
-          "change": "列向量",
-          "how": "加 shape (3,1)。"
+          "change": "改成给每一列加上不同的列偏移",
+          "how": "把一维向量变形为列向量 `col = np.array([10, 20, 30]).reshape(3, 1)`，再执行 `mat + col`。"
+        },
+        {
+          "change": "把加法换成整行缩放（乘法）",
+          "how": "直接写 `mat * weights`，每一列就会按对应权重等比缩放。"
         }
       ],
-      "limits": "不兼容形状会 ValueError。",
+      "limits": "如果两个数组从右往左对齐时出现既不相等也不为 1 的维度（例如 `(3, 3)` 加 `(2,)`），NumPy 会立刻抛出 `ValueError` 拒绝计算。",
       "refs": [
         "np-docs"
       ],
@@ -192,10 +216,10 @@
       "domain": "ops",
       "group": "index",
       "level": "standard",
-      "title": "布尔掩码筛选正数",
-      "goal": "取出数组中 >0 的元素。",
+      "title": "用布尔条件一次筛出数组里所有正数，告别手写循环过滤",
+      "goal": "从一长串温度、收益或误差数字里挑出“大于 0”的元素，用 NumPy 的布尔掩码（Boolean Mask）只需一行 `a[a > 0]`，既清晰又比 Python 列表推导快几十倍。",
       "result": {
-        "summary": "[1 3]。",
+        "summary": "精准筛出所有大于 0 的元素，得到新数组 `[1, 3]`。",
         "sample": "[1 3]\nPASS"
       },
       "setup": {
@@ -213,17 +237,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "boolean index",
-          "text": "True 位置被选出。"
+          "target": "a > 0 生成布尔掩码",
+          "text": "对整个数组做比较不会得到单个 True/False，而是得到一条等长的真假清单（如 `[False, True, False, True]`）。"
+        },
+        {
+          "target": "a[mask] 按真假清单提取",
+          "text": "把布尔数组放进方括号里索引，NumPy 只挑出对应位置为 `True` 的元素组成结果数组。"
+        },
+        {
+          "target": "支持多条件组合",
+          "text": "用 `&`（且）、`|`（或）、`~`（非）搭配括号，可以轻松写出 `(a > 0) & (a < 10)` 这类复合筛选。"
         }
       ],
       "modify": [
         {
-          "change": "赋值",
-          "how": "a[a<0]=0。"
+          "change": "把数组里所有负数直接归零（就地替换）",
+          "how": "写成 `a[a < 0] = 0`，不用新建变量就能原地把负数全改掉。"
+        },
+        {
+          "change": "统计大于 0 的元素一共有几个",
+          "how": "直接算 `int((a > 0).sum())`（在 Python 里 `True` 当 1、`False` 当 0）。"
         }
       ],
-      "limits": "高级索引常返回拷贝。",
+      "limits": "布尔掩码索引返回的是数据的新拷贝（copy）而非视图，修改返回的新数组不会影响原数组；写多条件时必须用 `&`/`|` 并给每个条件加括号，不能用 `and`/`or`。",
       "refs": [
         "np-docs"
       ],
@@ -244,10 +280,10 @@
       "domain": "linalg",
       "group": "solve",
       "level": "basic",
-      "title": "linalg.solve 解线性方程组",
-      "goal": "解 Ax=b 得到精确解。",
+      "title": "一行代码求解线性方程组 Ax = b，比手算求逆更快更准",
+      "goal": "配比优化、电路电流计算、回归拟合里经常遇到形如 $Ax = b$ 的联立线性方程组。本案例用 `np.linalg.solve(A, b)` 直接求出精确未知数向量 `x`，避免先求矩阵逆再相乘带来的数值误差。",
       "result": {
-        "summary": "x=[1,2]。",
+        "summary": "成功解出方程组精确解 `x = [1., 2.]`。",
         "sample": "[1. 2.]\nPASS"
       },
       "setup": {
@@ -265,17 +301,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "solve",
-          "text": "比 inv@b 更稳定。"
+          "target": "np.linalg.solve(A, b)",
+          "text": "底层调用成熟的高性能线性代数库（LAPACK LU 分解）直接解方程，比自己算 `inv(A) @ b` 速度快得多、精度也高得多。"
+        },
+        {
+          "target": "矩阵乘法验证 A @ x",
+          "text": "算完解之后顺手验证 `np.allclose(A @ x, b)`，能立刻确认方程确实解对了。"
+        },
+        {
+          "target": "要求系数矩阵 A 为可逆方阵",
+          "text": "未知数个数和独立方程个数必须一致（即 `A` 是 `n×n` 非奇异方阵）。"
         }
       ],
       "modify": [
         {
-          "change": "最小二乘",
-          "how": "lstsq。"
+          "change": "方程个数多于未知数（超定拟合）时求最优近似解",
+          "how": "改用最小二乘求解：`x, *_ = np.linalg.lstsq(A, b, rcond=None)`。"
+        },
+        {
+          "change": "一次同时解多组不同右端项的方程",
+          "how": "把 `b` 换成二维矩阵（每列是一组右端项），`solve(A, B)` 会一次性算出所有解。"
         }
       ],
-      "limits": "奇异矩阵会报错。",
+      "limits": "如果系数矩阵 `A` 是奇异矩阵（存在矛盾方程或重复方程，行列式为 0），`linalg.solve` 会抛出 `LinAlgError`，此时应改用 `lstsq` 或检查数据共线性。",
       "refs": [
         "np-docs"
       ],
@@ -296,10 +344,10 @@
       "domain": "linalg",
       "group": "random",
       "level": "basic",
-      "title": "Generator 可复现采样",
-      "goal": "用 SeedSequence 固定正态样本均值符号。",
+      "title": "用新版随机数生成器做可复现抽样，每次重跑结果一模一样",
+      "goal": "做蒙特卡洛模拟、划分训练集或写测试时，如果每次跑出来的随机数都不一样，出了 bug 根本没法复现。本案例用 NumPy 推荐的新版 `default_rng` 搭配固定随机种子，产出完全可复现的正态分布样本。",
       "result": {
-        "summary": "可复现序列。",
+        "summary": "多次运行均稳定产出完全一致的正态分布随机序列。",
         "sample": "same=True\nPASS"
       },
       "setup": {
@@ -317,17 +365,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "default_rng",
-          "text": "新式 Generator API。"
+          "target": "np.random.default_rng(seed)",
+          "text": "NumPy 新一代随机数生成器（`Generator`），统计质量更高、速度更快，官方已明确推荐用它取代老旧的全局 `np.random.seed()`。"
+        },
+        {
+          "target": "独立状态不互相干扰",
+          "text": "每个 `rng` 对象自己管自己的随机流，不会像全局随机种子那样因为某个第三方库悄悄抽了几个随机数就把你的序列全打乱。"
+        },
+        {
+          "target": "SeedSequence 固定种子",
+          "text": "只要传入相同的种子编号，在不同时间、不同机器上重跑都能复现同一批实验数据。"
         }
       ],
       "modify": [
         {
-          "change": "均匀",
-          "how": "rng.random。"
+          "change": "改成生成 0 到 1 之间的均匀分布随机数",
+          "how": "把 `rng.normal(...)` 换成 `rng.random(size=5)`。"
+        },
+        {
+          "change": "从列表里随机不放回抽样或打乱顺序",
+          "how": "用 `rng.choice(items, size=3, replace=False)` 抽样，或 `rng.shuffle(arr)` 原地洗牌。"
         }
       ],
-      "limits": "旧 RandomState 不推荐。",
+      "limits": "老式 `np.random.RandomState` 已处于维护状态不再推荐用于新代码；此外 NumPy 随机数仅适合科学计算，绝不要用于生成密码或安全令牌（安全场景请用标准库 `secrets`）。",
       "refs": [
         "np-docs"
       ],
@@ -348,10 +408,10 @@
       "domain": "array",
       "group": "shape",
       "level": "basic",
-      "title": "reshape 与 vstack 拼矩阵",
-      "goal": "把长度 6 向量变成 2×3 再纵向堆叠。",
+      "title": "把一维长条重排成 2×3 表格，再纵向拼成 4×3 大矩阵",
+      "goal": "传感器数据或模型特征经常以一条长长的一维数组进来，你需要把它按“每 3 个数一行”折成二维表格，再把两批表格上下拼在一起。本案例演示 `reshape` 变形和 `vstack` 纵向堆叠。",
       "result": {
-        "summary": "得到 4×3。",
+        "summary": "把长度 6 的向量重排为 2×3 矩阵，与另一块 2×3 矩阵纵向堆叠后得到 `4×3` 矩阵。",
         "sample": "shape=(4, 3)\nPASS"
       },
       "setup": {
@@ -369,17 +429,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "reshape",
-          "text": "不改数据顺序改视图形状。"
+          "target": "arr.reshape(2, 3)",
+          "text": "在不改变底层元素顺序的前提下，重新解释数组的“行数和列数”；通常返回零拷贝视图，速度极快。"
+        },
+        {
+          "target": "np.vstack([a, b])",
+          "text": "垂直（Vertical）堆叠：像在表格下面追加新行一样，把列数相同的两块矩阵上下摞起来。"
+        },
+        {
+          "target": "巧用 -1 自动推算维度",
+          "text": "写 `arr.reshape(-1, 3)` 表示“每行固定 3 列，行数你帮我自动算”，处理不确定长度的数据非常好用。"
         }
       ],
       "modify": [
         {
-          "change": "hstack",
-          "how": "横向拼接。"
+          "change": "把两张行数相同的表左右并排拼在一起",
+          "how": "把 `np.vstack([a, b])` 换成 `np.hstack([a, b])`（水平堆叠）。"
+        },
+        {
+          "change": "把任意多维矩阵拉平成一维长条",
+          "how": "调用 `mat.ravel()`（优先返回视图）或 `mat.flatten()`（返回独立拷贝）。"
         }
       ],
-      "limits": "元素总数必须匹配。",
+      "limits": "`reshape` 前后元素总数必须严格相等（例如 6 个数不能变成 2×4）；`vstack` 要求参与堆叠的所有数组列数完全一致，否则报 `ValueError`。",
       "refs": [
         "np-docs"
       ],
@@ -400,10 +472,10 @@
       "domain": "common",
       "group": "io",
       "level": "basic",
-      "title": "save/load .npy 往返",
-      "goal": "保存数组再加载相等。",
+      "title": "把大数组原样存成 .npy 二进制文件，下次毫秒级无损读回",
+      "goal": "把几百万个浮点数存成 CSV 不仅体积庞大、读写巨慢，还会损失小数精度和数组形状信息。本案例演示用 NumPy 原生 `.npy` 格式把数组连同形状和精度一起存盘并无损读回校验。",
       "result": {
-        "summary": "往返成功。",
+        "summary": "数组成功写入 `.npy` 文件并重新加载，数值、形状与 `dtype` 与原数组完全一致。",
         "sample": "True\nPASS"
       },
       "setup": {
@@ -421,17 +493,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "np.save",
-          "text": "二进制数组格式。"
+          "target": "np.save(path, arr)",
+          "text": "把数组的形状（shape）、数据类型（dtype）和原始内存字节直接写进 `.npy` 文件，没有文本转换损耗，读写速度极快。"
+        },
+        {
+          "target": "np.load(path)",
+          "text": "直接把 `.npy` 还原成一模一样的 NumPy 数组，不需要重新指定列类型或解析分隔符。"
+        },
+        {
+          "target": "np.array_equal 往返核对",
+          "text": "存完再读回来核对一遍完全相等，是验证中间计算缓存无损的稳妥做法。"
         }
       ],
       "modify": [
         {
-          "change": "npz",
-          "how": "savez 多数组。"
+          "change": "把多个数组打包存进同一个压缩文件",
+          "how": "改用 `np.savez_compressed('bundle.npz', x=x, y=y)`，读取时用 `data = np.load('bundle.npz'); data['x']`。"
+        },
+        {
+          "change": "只加载超大数组的一小部分不撑爆内存",
+          "how": "读盘时传 `np.load('huge.npy', mmap_mode='r')` 开启内存映射，按需切片读取。"
         }
       ],
-      "limits": "跨版本协议通常兼容。",
+      "limits": "`.npy` 是 NumPy 专属二进制格式，Excel 或普通文本编辑器打不开；若加载来源不明的 `.npy` 文件，务必保持默认 `allow_pickle=False` 防止执行恶意代码。",
       "refs": [
         "np-docs"
       ],
@@ -452,10 +536,10 @@
       "domain": "ops",
       "group": "ufunc",
       "level": "standard",
-      "title": "clip 与 where 限幅替换",
-      "goal": "把数组限制在 [0,1] 并用 where 标记。",
+      "title": "批量把离群数值限制在 [0, 1] 区间，并用 where 做向量化条件替换",
+      "goal": "清洗数据时，经常要把超界的异常分数强行压回 `[0, 1]` 合法区间，或者把超过阈值的数字打上标记。本案例用 `np.clip` 一步限幅，再配合 `np.where` 实现整列“如果…就…否则…”的向量化替换。",
       "result": {
-        "summary": "限幅后最大值 1。",
+        "summary": "所有超界数值被精准截断在 `[0, 1]` 内（最大值变为 1），并按条件完成批量标记替换。",
         "sample": "max=1\nPASS"
       },
       "setup": {
@@ -473,17 +557,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "np.clip",
-          "text": "按上下界截断。"
+          "target": "np.clip(arr, 0, 1)",
+          "text": "相当于给整组数字装上地板和天花板：小于 0 的全抬到 0，大于 1 的全压到 1，中间的保持不动。"
+        },
+        {
+          "target": "np.where(cond, a, b)",
+          "text": "向量化版本的 `if/else`：对数组里每个位置逐一判断，满足 `cond` 就取 `a`，不满足就取 `b`，一行处理百万数据。"
+        },
+        {
+          "target": "通用函数（ufunc）加速",
+          "text": "这类按元素并行计算的内置函数全部在底层 C 循环里跑完，比 Python 手写 `if` 循环快上百倍。"
         }
       ],
       "modify": [
         {
-          "change": "out=",
-          "how": "就地写入。"
+          "change": "直接原地修改原数组不额外占内存",
+          "how": "在 `np.clip(arr, 0, 1, out=arr)` 里传入 `out=arr` 就地写入。"
+        },
+        {
+          "change": "只找满足条件的下标位置",
+          "how": "只传一个参数 `np.where(arr > 0.5)`，会返回所有达标元素的坐标索引。"
         }
       ],
-      "limits": "where 与 if 不同，是向量化。",
+      "limits": "`np.where(cond, a, b)` 会把 `a` 和 `b` 两个分支都先算出来再按条件挑选；如果某个分支含除零等危险运算（如 `1 / x`），应先做好保护避免警告或产生 `inf`。",
       "refs": [
         "np-docs"
       ],

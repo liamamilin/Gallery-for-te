@@ -3,10 +3,10 @@
   "domain": "eval",
   "group": "search",
   "level": "standard",
-  "title": "GridSearchCV 搜索 C",
-  "goal": "在网格中选最优 LogisticRegression C。",
+  "title": "用 GridSearchCV 自动试遍候选超参数，挑出交叉验证得分最高的那组",
+  "goal": "像逻辑回归里的正则强度 `C` 该设 0.1、1 还是 10，靠人手动改一次跑一次太慢且容易看花眼。本案例用网格搜索（`GridSearchCV`）把所有候选值配对交叉验证，一键自动挑出最优参数并可直接预测。",
   "result": {
-    "summary": "best_params_ 含 C。",
+    "summary": "网格搜索完成，`best_params_` 成功选出最优正则参数 `C` 及对应最佳交叉验证得分。",
     "sample": "C in params\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "GridSearchCV",
-      "text": "穷举参数并交叉验证。"
+      "target": "GridSearchCV(estimator, param_grid, cv=...)",
+      "text": "穷举 `param_grid` 字典里的每一种参数组合，对每种组合跑一遍交叉验证，最后选出平均分最高的冠军。"
+    },
+    {
+      "target": "best_params_ 与 best_estimator_",
+      "text": "跑完后 `best_params_` 告诉你哪组参数最强，`best_estimator_` 默认已经用这组最优参数在全部训练数据上重训好了，可直接拿来 `.predict()`。"
+    },
+    {
+      "target": "与 Pipeline 联动调参",
+      "text": "把 `Pipeline` 放进网格搜索时，参数名用双下划线连接步骤名（如 `'clf__C': [0.1, 1, 10]`），零泄露同时调优全流程。"
     }
   ],
   "modify": [
     {
-      "change": "更多参数",
-      "how": "加入 penalty。"
+      "change": "同时搜索多个超参数组合",
+      "how": "在 `param_grid` 里追加其他参数（如 `{'C': [0.1, 1, 10], 'solver': ['lbfgs', 'liblinear']}`）。"
+    },
+    {
+      "change": "参数组合多到上百种时改用随机搜索省时间",
+      "how": "换成 `RandomizedSearchCV(..., n_iter=20)`，随机抽 20 组高效摸索，往往能达到接近穷举的效果。"
     }
   ],
-  "limits": "网格爆炸需 RandomizedSearchCV。",
+  "limits": "网格搜索的计算量是“所有参数候选数的乘积 × 折数”，参数一多会指数级变慢；且网格搜索应在训练集上跑，最终仍需在留出的独立测试集上做终考。",
   "refs": [
     "sk-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "autograd",
   "group": "grad",
   "level": "basic",
-  "title": "autograd：标量损失 backward 得梯度",
-  "goal": "y = (x**2).sum()；backward 后检查 x.grad。",
+  "title": "亲眼看懂自动微分（autograd）：一行 y.backward() 自动算出精确梯度",
+  "goal": "训练神经网络的核心是“算损失对每个参数的导数（梯度），然后顺着梯度把参数调准”。PyTorch 的 `autograd` 引擎让你完全不用手推导数公式——只要开启 `requires_grad=True`，调用 `y.backward()` 就能瞬间把每个参数的梯度算进 `.grad`。",
   "result": {
-    "summary": "grad == 2x。",
+    "summary": "对 $y = \\sum x_i^2$（$x = [1.0, 2.0]$）调用 `y.backward()`，断言自动求得的 `x.grad` 精确等于 $2x = [2.0, 4.0]$。",
     "sample": "grad=tensor([2., 4.])\\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "requires_grad",
-      "text": "追踪运算以便反向。"
+      "target": "requires_grad=True 打开“计算图记录仪”",
+      "text": "只要张量开了这个开关，PyTorch 就会在背后悄悄记下对它做过的每一次加减乘除，搭出一张动态计算图（`nn.Module` 的参数默认自动开启）。"
     },
     {
-      "target": "backward",
-      "text": "从标量反传填充 .grad。"
+      "target": "y.backward() 从结果一路反向求导",
+      "text": "因为 $y = x_0^2 + x_1^2$，数学上导数是 $2x$；调用 `backward()` 后结果自动存进 `x.grad`，正好是 `[2.0, 4.0]`。"
+    },
+    {
+      "target": "重要习惯：多轮训练里每次 backward 前记得清零梯度！",
+      "text": "PyTorch 默认会把每次 `backward()` 算出的新梯度**累加**到旧的 `.grad` 上（方便做梯度累积），普通训练每步务必先调 `opt.zero_grad()` 清零。"
     }
   ],
   "modify": [
     {
-      "change": "retain_graph",
-      "how": "多次 backward 需 retain_graph=True。"
+      "change": "对同一张计算图连续做两次反向传播（调试用）",
+      "how": "第一次调用 `y.backward(retain_graph=True)` 保留计算图不立即销毁，且注意清零 `x.grad.zero_()`。"
+    },
+    {
+      "change": "只算某个中间表达式的梯度而不写入 `.grad` 属性",
+      "how": "使用函数式接口 `grads = torch.autograd.grad(y, x)` 直接拿回梯度张量。"
     }
   ],
-  "limits": "非标量需 grad_tensors。",
+  "limits": "直接调用无参的 `y.backward()` 要求 `y` 必须是单个标量（例如总 loss）；如果 `y` 是向量或矩阵，必须先 `.sum()` / `.mean()` 聚合成标量，或显式传入同形状的 `grad_tensors` 权重。",
   "refs": [
     "torch"
   ],

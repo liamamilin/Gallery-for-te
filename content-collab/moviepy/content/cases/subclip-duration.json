@@ -3,10 +3,10 @@
   "domain": "compose",
   "group": "subclip",
   "level": "basic",
-  "title": "截取子剪辑并验证新 duration",
-  "goal": "subclipped / subclip 取 [0,0.5]。",
+  "title": "按起止秒数截取子片段并验证新时长",
+  "goal": "从一段 2 秒的视频里截取指定时间区间，核对截取后新剪辑的 duration 是否精确符合区间长度。",
   "result": {
-    "summary": "duration≈0.5。",
+    "summary": "子片段截取成功，新剪辑的 duration 准确缩短为目标区间秒数。",
     "sample": "subclip duration=0.5\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/subclip_duration.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "subclipped",
-      "text": "MoviePy 2.x 常用；旧版为 subclip。"
-    }
+    "裁剪视频高光片段或去掉片头片尾废话，最核心的方法就是 .subclipped(start, end)（1.x 中叫 .subclip(start, end)）。",
+    "参数既可以传浮点数秒数（如 1.5, 4.0），也可以传可读的时分秒字符串（如 '00:01:15', '00:02:00'）或元组 (1, 15)。",
+    "截取操作是非破坏性的：它只返回一个指向原素材指定时间窗的新剪辑对象，不会修改原文件也不会立刻复制数据。"
   ],
   "modify": [
-    {
-      "change": "截后半",
-      "how": "改起止时间。"
-    }
+    "只传开始时间不传结束时间（如 subclipped(5)），表示“砍掉前 5 秒，保留后面全部”。",
+    "把一段长录像按字幕时间戳切成多段精彩片段，再用 concatenate_videoclips 拼成精华集锦。"
   ],
-  "limits": "不导出。",
+  "limits": "如果传入的结束时间超出原剪辑总时长，MoviePy 会报错或截断；动态计算时间点时建议用 min(end, clip.duration) 做边界保护。",
   "refs": [
     "mp-ref"
   ],

@@ -3,10 +3,10 @@
   "domain": "wiring",
   "group": "depends",
   "level": "standard",
-  "title": "用 Depends 注入共享 Token 校验",
-  "goal": "抽取 require_token，让 /me 与 /admin 共用 Header 鉴权。",
+  "title": "把身份令牌检查抽成公共模块，让多个接口自动复用",
+  "goal": "如果十几个接口都需要“先检查请求头里的通行令牌（Token）对不对”，每个函数里复制粘贴一遍既麻烦又容易漏。本案例用 FastAPI 的依赖注入（Depends），写一次检查函数，就能自动保护 `/me` 和 `/admin` 多个接口。",
   "result": {
-    "summary": "缺 token 401；正确 X-Token 可访问两个路由。",
+    "summary": "没带令牌时被自动拦截并返回 401（未授权）；带上正确的 X-Token 请求头后，两个受保护接口都能正常返回 200 及当前用户信息。",
     "sample": "无 token : 401 {'detail': 'invalid token'}\n有 token : 200 {'user': 'ada', 'token_prefix': 'secret'}\nadmin   : 200 {'role': 'admin', 'ok': 'true'}"
   },
   "setup": {
@@ -25,20 +25,28 @@
   "explain": [
     {
       "target": "Depends(require_token)",
-      "text": "请求前执行依赖，结果注入路径函数。"
+      "text": "相当于在接口门口安排一位“共用安检员”：每次请求进来先跑 require_token，通过了才把验证结果交给接口函数，不通过直接拦下。"
     },
     {
-      "target": "Annotated[..., Depends]",
-      "text": "可复用的依赖类型别名写法。"
+      "target": "Annotated[..., Depends(...)]",
+      "text": "把“字段类型 + 依赖检查”打包成一个可复用的类型别名（如 CurrentUser），以后任何新接口只要写上这个类型参数就自动拥有鉴权。"
+    },
+    {
+      "target": "HTTPException(401)",
+      "text": "在依赖函数里抛出 401 异常会立刻中断请求并回复“未授权”，后面的业务代码一行都不会执行。"
     }
   ],
   "modify": [
     {
-      "change": "改成 Bearer",
-      "how": "解析 Authorization 头而非 X-Token。"
+      "change": "改成标准的 Bearer Token 写法",
+      "how": "把读取的请求头从 `X-Token` 改成 `Authorization`，检查是否以 `Bearer ` 开头再截出真实令牌。"
+    },
+    {
+      "change": "复用到数据库连接或限流检查",
+      "how": "用同样的 Depends 模式写一个 `get_db()` 或 `check_rate_limit()`，挂到需要的路由参数上即可。"
     }
   ],
-  "limits": "示例为演示用明文 token，生产应接真实 IdP。",
+  "limits": "示例为了零依赖演示用了明文硬编码令牌；真实上线请改用 JWT 签名校验、OAuth2 或公司统一身份认证服务，并走 HTTPS。",
   "refs": [
     "dependencies",
     "testing",

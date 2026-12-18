@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "config",
   "level": "basic",
-  "title": "settings(max_examples)：限制用例数量",
-  "goal": "用 settings 把示例数降到 20，仍断言恒真属性。",
+  "title": "用 @settings(max_examples=20) 控制属性测试的抽样轮数",
+  "goal": "通过 @settings 装饰器把默认 100 轮随机测试调整为 20 轮并关闭超时截止，平衡测试速度与覆盖度。",
   "result": {
-    "summary": "受限示例数下测试通过。",
+    "summary": "在 20 组随机整数上快速完成恒等属性验证。",
     "sample": "max_examples=20 ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/settings_max_examples.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "settings",
-      "text": "控制示例数、截止时间等。"
-    }
+    "Hypothesis 默认每个测试跑 100 组随机样例且单次执行超过 200ms 会报 DeadlineExceeded；在涉及数据库/文件 IO 或本地快速开发时，可以用 @settings(max_examples=20, deadline=None) 灵活调整。",
+    "settings 既可以像这里一样作为装饰器挂在单个测试函数上，也可以通过 settings.register_profile('ci', max_examples=500) 按环境（本地 vs 夜间 CI）全局切换。",
+    "验证恒等属性 n == n 在受限轮数下迅速跑通。"
   ],
   "modify": [
-    {
-      "change": "deadline",
-      "how": "settings(deadline=None) 关闭单例超时。"
-    }
+    "在 conftest.py 中注册 dev（max_examples=20）和 ci（max_examples=500）两套 profile，平时开发秒跑、上线前深度压测。",
+    "固定随机种子 @settings(derandomize=True) 让每次 CI 运行生成完全相同的确定性测试序列。"
   ],
-  "limits": "示例过少会降低发现 bug 的概率。",
+  "limits": "把 max_examples 设得过小会明显降低抓出罕见组合 Bug 的概率，不建议在核心金融或解析逻辑的 CI 门禁中把轮数压得太低。",
   "refs": [
     "hyp-settings"
   ],

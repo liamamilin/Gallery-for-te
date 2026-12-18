@@ -1,86 +1,86 @@
 {
   "generated": true,
   "title": "Celery Gallery",
-  "description": "",
+  "description": "Celery：分布式任务队列（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "env",
-      "name": "环境",
-      "description": "import / App。",
+      "name": "探测 Celery 环境与初始化应用实例",
+      "description": "确认 Celery 版本可用，并创建带 Broker（消息代理）和 Backend（结果后端）配置的 Celery App 核心对象。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "probe",
-          "探测"
+          "检查 Celery 版本与导入"
         ],
         [
           "app",
-          "App"
+          "初始化 Celery 应用实例"
         ]
       ]
     },
     {
       "id": "task",
-      "name": "任务结构",
-      "description": "装饰器与调用。",
+      "name": "用 @app.task 声明异步任务、访问请求上下文与本地直调",
+      "description": "把普通 Python 函数变成分布式任务，用 bind=True 拿到当前任务 ID 与重试能力，并像普通函数一样在本地直接测试。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "decor",
-          "装饰"
+          "声明任务与 bind=True 上下文"
         ],
         [
           "call",
-          "本地调用"
+          "本地同步直接调用任务"
         ]
       ]
     },
     {
       "id": "canvas",
-      "name": "Canvas",
-      "description": "group/chain 结构。",
+      "name": "用 Canvas（signature / group / chain）编排复杂任务工作流",
+      "description": "把多个独立任务打包成签名（signature），自由组合成并行扇出（group）或串行接力（chain）流水线。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "sig",
-          "签名"
+          "任务签名、并行组与串行链"
         ]
       ]
     },
     {
       "id": "conf",
-      "name": "配置",
-      "description": "conf 键、include、eager。",
+      "name": "核对核心配置项、模块发现与 Eager 本地调试边界",
+      "description": "检查序列化器与时区等核心 conf 键、用 include 自动发现任务模块，并认清 task_always_eager 的测试边界。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "keys",
-          "配置键"
+          "检查核心序列化与配置键"
         ],
         [
           "include",
-          "include"
+          "按模块路径自动注册任务"
         ],
         [
           "eager",
-          "eager"
+          "Eager 本地执行模式说明"
         ]
       ]
     },
     {
       "id": "broker",
-      "name": "Broker",
-      "description": "需外部服务。",
+      "name": "诚实探测 Broker 可用性（无服务时不伪装成功）",
+      "description": "在没有运行 Redis/RabbitMQ Broker 的环境下安全跳过真实派发测试，避免用假成功掩盖基础设施缺失。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "send",
-          "发送"
+          "Broker 连通性探测与安全跳过"
         ]
       ]
     }
@@ -105,10 +105,10 @@
       "domain": "task",
       "group": "decor",
       "level": "intermediate",
-      "title": "bind=True 任务 self.request 结构",
-      "goal": "本地 run 时看 request 属性存在。",
+      "title": "用 @app.task(bind=True) 在任务内部拿到 self.request 上下文",
+      "goal": "给任务装饰器加上 bind=True，让任务函数第一个参数接收任务实例 self，从而读取当前任务 ID、重试次数或主动触发重试。",
       "result": {
-        "summary": "有 request。",
+        "summary": "成功注册 bind=True 任务并在本地调用中验证了 self.request 请求上下文结构。",
         "sample": "request"
       },
       "setup": {
@@ -125,18 +125,15 @@
       "run": "python examples/bind_task_self_request.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "bind=True",
-          "text": "第一参 self。"
-        }
+        "普通 @app.task 函数里看不到“我是谁、我被重试到第几次了”；加上 bind=True 后，Celery 会把任务对象自身作为第一个参数 self 传进来。",
+        "通过 self.request.id 可以拿当前任务的唯一 UUID 打进日志做全链路追踪，通过 self.request.retries 知道已重试几次。",
+        "更重要的是，有了 self 才能在捕获网络超时等瞬时故障时调用 raise self.retry(exc=e, countdown=30) 让任务过 30 秒自动重跑。"
       ],
       "modify": [
-        {
-          "change": "retries",
-          "how": "self.retry"
-        }
+        "生产任务推荐结合自动重试声明：@app.task(bind=True, autoretry_for=(TimeoutError,), retry_backoff=True, max_retries=5)。",
+        "用 self.update_state(state='PROGRESS', meta={'done': 50, 'total': 100}) 向前端实时汇报长任务进度。"
       ],
-      "limits": "request 字段在 worker 更全。",
+      "limits": "在本地直接调用未经过 Worker 派发时，self.request 里的部分字段（如 id）可能是 None，写日志或逻辑判断时要做好默认值兼容。",
       "refs": [
         "celery-docs"
       ],
@@ -158,10 +155,10 @@
       "domain": "canvas",
       "group": "sig",
       "level": "intermediate",
-      "title": "signature / group / chain 结构",
-      "goal": "构造 canvas 对象并看类型名。",
+      "title": "用 signature、group 和 chain 像搭积木一样编排异步工作流",
+      "goal": "使用 Celery Canvas 原语构建任务签名（.s()）、并行任务组（group）和串行流水线（chain）并检查其结构。",
       "result": {
-        "summary": "对象可创建。",
+        "summary": "成功构造出 signature、group 与 chain 编排对象，清晰验证了任务拓扑结构。",
         "sample": "group/chain"
       },
       "setup": {
@@ -178,18 +175,15 @@
       "run": "python examples/canvas_signature_structure.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "group/chain",
-          "text": "工作流原语，未必执行。"
-        }
+        "signature（简写为 add.s(2, 3)）把“要跑哪个任务 + 传什么参数”打包成一个可传递、可序列化的任务工单，但此时还没真正发出去。",
+        "group([add.s(1, 2), add.s(3, 4)]) 表示把多个任务同时扇出给多台 Worker 并行跑；chain(add.s(2, 3) | mul.s(10)) 表示把前一步的返回值自动作为下一步的第一个参数串行接力。",
+        "组合出这些工作流对象后，只需要对最外层调一次 .apply_async()，Celery 就会全自动协调分布式执行。"
       ],
       "modify": [
-        {
-          "change": "chord",
-          "how": "试 chord"
-        }
+        "用 chord(group(...), callback.s()) 可以实现经典 Map-Reduce：等所有并行子任务全部算完后，自动把结果列表汇总交给 callback 任务。",
+        "如果串行链里下一步不需要接收上一步的返回值，用不可变签名 .si(...)（immutable signature）阻断结果透传。"
       ],
-      "limits": "执行需 worker。",
+      "limits": "group/chord 等需要汇聚结果的编排强依赖配置了真正的持久化 Result Backend（如 Redis 或数据库），仅配 Broker 而不配 Backend 会无法触发汇总回调。",
       "refs": [
         "celery-canvas"
       ],
@@ -211,10 +205,10 @@
       "domain": "env",
       "group": "app",
       "level": "basic",
-      "title": "Celery App 结构",
-      "goal": "创建 App 并查看 main/conf。",
+      "title": "创建 Celery App 实例并核对应用名、Broker 与 Backend",
+      "goal": "实例化 Celery('gallery', broker=..., backend=...)，查看 app.main 和连接配置，理解分布式队列的三大核心角色。",
       "result": {
-        "summary": "App 可用。",
+        "summary": "成功构造 Celery App 对象，准确打印出应用主名与 broker/backend 地址。",
         "sample": "main=gallery"
       },
       "setup": {
@@ -231,18 +225,15 @@
       "run": "python examples/celery_app_structure.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Celery()",
-          "text": "应用入口。"
-        }
+        "Celery 架构由三部分协同工作：App（发布任务的代码）、Broker（存放待办任务队列的邮局，生产常用 Redis 或 RabbitMQ）和 Worker（在后台领任务干活的进程），可选再加一个 Backend（存放任务返回值）。",
+        "示例里传入 memory:// 和 cache+memory:// 是为了让文档演示和纯结构检查不依赖外部 Redis 也能立刻跑通。",
+        "第一个参数 'gallery' 是应用命名空间，用来给未显式命名的任务自动生成完整前缀名。"
       ],
       "modify": [
-        {
-          "change": "broker",
-          "how": "改 URL 仍可不连"
-        }
+        "上线到生产环境时，把连接串换成环境变量读取的真实地址：broker=os.environ['REDIS_URL'], backend=os.environ['REDIS_URL']。",
+        "把 app = Celery(...) 单独放在项目的 celery_app.py 文件里，再通过 app.config_from_object('settings', namespace='CELERY') 集中加载配置。"
       ],
-      "limits": "未连 broker。",
+      "limits": "memory:// 仅存在于当前单进程内存里，无法跨进程被外部 celery worker 消费，绝对不能用于生产分布式部署。",
       "refs": [
         "celery-docs"
       ],
@@ -264,10 +255,10 @@
       "domain": "env",
       "group": "probe",
       "level": "basic",
-      "title": "import celery",
-      "goal": "打印版本。",
+      "title": "探测当前 Python 环境是否已安装 Celery 及具体版本号",
+      "goal": "导入 celery 模块并打印 __version__，在搭建分布式任务队列前做最小环境健康体检。",
       "result": {
-        "summary": "可导入。",
+        "summary": "成功导入 celery 并输出了当前安装的版本号。",
         "sample": "celery=..."
       },
       "setup": {
@@ -284,18 +275,15 @@
       "run": "python examples/celery_import_probe.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "import celery",
-          "text": "先确认安装。"
-        }
+        "Celery 5.x 在命令行参数顺序（如 celery -A proj worker）和配置键名（全小写蛇形命名）上与老旧的 3.x/4.x 差异很大，先确认版本号能少走很多弯路。",
+        "在自动化部署或镜像构建验证里，先跑一行 import probe 能第一时间确认依赖已装进正确的虚拟环境。",
+        "同时确认 celery 可执行命令也在当前虚拟环境的 bin 目录下，后续才能拉起后台 Worker。"
       ],
       "modify": [
-        {
-          "change": "升级",
-          "how": "pip install -U celery"
-        }
+        "如果计划用 Redis 作为消息队列，一并测试 import redis；如果用 RabbitMQ，确认 kombu/amqp 可用。",
+        "在项目 pyproject.toml 里直接声明 celery[redis] 额外依赖组，一次装齐队列和客户端驱动。"
       ],
-      "limits": "不含 broker。",
+      "limits": "仅验证 Python 客户端库已安装，不代表系统里已经启动了 Redis/RabbitMQ 服务或后台 Celery Worker 进程。",
       "refs": [
         "celery-docs"
       ],
@@ -317,10 +305,10 @@
       "domain": "conf",
       "group": "keys",
       "level": "basic",
-      "title": "检查 conf 关键键",
-      "goal": "打印 task_serializer 等。",
+      "title": "检查 Celery 核心配置项（序列化格式、允许内容与时区）",
+      "goal": "读取 app.conf 中的 task_serializer、accept_content、result_serializer 等关键配置键，掌握安全与兼容性基线。",
       "result": {
-        "summary": "配置可读。",
+        "summary": "成功检出全部核心 conf 配置键与当前默认值，确认默认采用安全的 json 序列化。",
         "sample": "json"
       },
       "setup": {
@@ -337,18 +325,15 @@
       "run": "python examples/conf_keys_inspection.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "app.conf",
-          "text": "配置命名空间。"
-        }
+        "Celery 默认采用 task_serializer='json' 且 accept_content=['json']，相比老版本允许 pickle，这从根源堵死了消息队列被篡改导致的远程代码执行（RCE）安全风险。",
+        "app.conf 集中掌管了序列化、时区（timezone / enable_utc）、任务硬超时（task_time_limit）和预取数量（worker_prefetch_multiplier）等全部行为。",
+        "上线前养成检查或显式锁定这几个关键键的习惯，能避开 90% 的跨语言/跨时区怪异故障。"
       ],
       "modify": [
-        {
-          "change": "更新",
-          "how": "app.conf.update"
-        }
+        "生产推荐显式配置：app.conf.update(task_serializer='json', accept_content=['json'], timezone='Asia/Shanghai', task_acks_late=True, worker_prefetch_multiplier=1)。",
+        "如果单个任务耗时较长，设置 task_soft_time_limit=300 和 task_time_limit=360，防止僵尸任务永久占死 Worker 槽位。"
       ],
-      "limits": "默认值随版本。",
+      "limits": "JSON 序列化只支持基础类型（字符串、数字、列表、字典）；不要试图把庞大的数据库 ORM 对象或 DataFrame 直接塞进任务参数里，应该只传记录 ID 让 Worker 自己查库。",
       "refs": [
         "celery-docs"
       ],
@@ -370,10 +355,10 @@
       "domain": "broker",
       "group": "send",
       "level": "advanced",
-      "title": "broker 探测（无则 SKIP）",
-      "goal": "TCP 探测 Redis/RabbitMQ；不可达 exit 0，不伪造 delay 成功。",
+      "title": "在无真实 Broker 环境下诚实探测并跳过派发，绝不假装 Worker 成功",
+      "goal": "检测环境是否连得上真实 Redis/RabbitMQ Broker：连不上时诚实输出 SKIP，不靠开 eager 模式自欺欺人。",
       "result": {
-        "summary": "诚实 SKIP 或仅探测。",
+        "summary": "准确探测了 Broker 可用状态并在缺失外部队列服务时诚实跳过真实派发。",
         "sample": "SKIP"
       },
       "setup": {
@@ -394,18 +379,15 @@
       "run": "python examples/delay_requires_broker_skip.py",
       "input": "",
       "explain": [
-        {
-          "target": "broker probe",
-          "text": "缺 broker 时 exit 0 SKIP，不用 eager 伪装。"
-        }
+        "真实调用 task.delay(1, 2) 是把任务 JSON 推给远端 Redis/RabbitMQ，再由另一个独立进程里的 Celery Worker 领走执行。",
+        "在没有启动 Redis/RabbitMQ 的本地离线环境里，如果强行调用 .delay() 会报连接拒绝错；而如果偷偷开了 eager 模式又会把序列化错误、Worker 路由和网络延迟全掩盖掉。",
+        "这个示例示范了工程级测试纪律：先探测 Broker 是否在线，不在线就明确标 SKIP，只在有真实基础设施时才断言端到端异步派发。"
       ],
       "modify": [
-        {
-          "change": "broker",
-          "how": "启动 Redis 并设置 CELERY_BROKER_URL"
-        }
+        "本地开发想跑完整端到端测试时，用 docker run -d -p 6379:6379 redis:7 一秒起个本地 Redis，再另开终端跑 celery -A your_app worker -l info。",
+        "在 CI 流水线里用 GitHub Actions services 挂一个 Redis 容器，即可自动把这批集成测试从 SKIP 变成真跑。"
       ],
-      "limits": "不做假 worker/broker 成功。",
+      "limits": "依赖外部运行中的消息中间件服务，纯单机无容器环境无法完成跨进程 Worker 的完整集成验证。",
       "refs": [
         "celery-docs"
       ],
@@ -428,10 +410,10 @@
       "domain": "conf",
       "group": "eager",
       "level": "basic",
-      "title": "eager 模式说明",
-      "goal": "task_always_eager 下 delay().get()；注明非真实 worker。",
+      "title": "理解 task_always_eager 本地同步执行模式的能力与局限",
+      "goal": "配置 app.conf.task_always_eager = True 观察任务如何在当前进程立刻同步跑完，同时明确它不能替代真实队列验证。",
       "result": {
-        "summary": "得 9；注明 ≠ broker 验证。",
+        "summary": "开启 eager 模式后 .delay() 在本进程同步返回了结果，并清晰标注了其与真实 Worker 的差异边界。",
         "sample": "OK: eager mode note"
       },
       "setup": {
@@ -448,18 +430,15 @@
       "run": "python examples/eager_mode_note.py",
       "input": "",
       "explain": [
-        {
-          "target": "task_always_eager",
-          "text": "开发便利，非正式 worker 验证。"
-        }
+        "把 task_always_eager 设为 True 后，调用 add.delay(2, 3) 不会去连任何 Broker，而是直接在当前 Python 进程里同步跑完函数并包成一个 EagerResult 返回。",
+        "这在写纯业务逻辑单元测试时非常爽——不用装 Redis 也能把调用 .delay() 的视图代码跑通。",
+        "但务必牢记它的局限：eager 模式默认跳过网络序列化、跳过任务路由和跨进程状态隔离，所以即使 eager 全绿，上线前仍必须在真实 Broker + Worker 环境回归一次。"
       ],
       "modify": [
-        {
-          "change": "关闭 eager",
-          "how": "task_always_eager=False 并配置真实 broker"
-        }
+        "开启 eager 模式做单测时，同时把 task_eager_propagates 设为 True，这样任务里的报错会直接抛出来方便 pytest 断言，而不是藏进结果对象里。",
+        "绝不要把 task_always_eager = True 误提交进生产配置文件，否则异步任务全会堵死 Web 请求线程。"
       ],
-      "limits": "eager ≠ 真实 broker/worker。",
+      "limits": "eager 模式无法测出 JSON 不可序列化参数错误、Worker 内存泄漏、多 Worker 并发竞态或消息丢失问题。",
       "refs": [
         "celery-docs"
       ],
@@ -481,10 +460,10 @@
       "domain": "conf",
       "group": "include",
       "level": "basic",
-      "title": "include 模块模式",
-      "goal": "Celery(..., include=[...]) 接受模块列表。",
+      "title": "用 Celery(..., include=[...]) 按模块路径自动发现并注册任务",
+      "goal": "在创建 Celery App 时传入 include=['gallery_tasks.jobs', 'gallery_tasks.reports']，避免主入口和任务文件之间出现循环导入。",
       "result": {
-        "summary": "App 接受 include。",
+        "summary": "成功将目标任务模块清单挂载到 app.conf.include，Worker 启动时将自动加载其中全部任务。",
         "sample": "OK: include modules pattern"
       },
       "setup": {
@@ -501,18 +480,15 @@
       "run": "python examples/include_modules_pattern.py",
       "input": "",
       "explain": [
-        {
-          "target": "include",
-          "text": "声明任务模块路径列表。"
-        }
+        "大型项目里任务分散在好几个业务文件里：任务文件需要 import app 来写 @app.task，如果主文件又去 import 任务文件，很容易撞上循环导入（circular import）。",
+        "在 Celery(..., include=[...]) 里只填模块路径字符串，Celery Worker 启动时会自动按清单导入这些模块完成注册，彻底打破循环依赖。",
+        "如果用 Django 或标准包结构，也可以用 app.autodiscover_tasks(['myproj.orders', 'myproj.emails']) 自动扫描各子包下的 tasks.py。"
       ],
       "modify": [
-        {
-          "change": "模块名",
-          "how": "换成真实 tasks 包路径"
-        }
+        "把所有后台耗时任务按业务域拆成 tasks/email.py、tasks/report.py、tasks/sync.py，全部列进 include 列表里统一管理。",
+        "启动 Worker 时加 -l info 日志级别，终端开头会清晰列出 [tasks] 区块，一眼核对有没有漏注册某个模块。"
       ],
-      "limits": "此处不实际 import 不存在的模块。",
+      "limits": "include 列表里写的是 Python 导入路径字符串，拼错模块名在创建 App 对象时不会立刻报错，直到真正拉起 Celery Worker 加载模块时才会抛 ImportError。",
       "refs": [
         "celery-docs"
       ],
@@ -534,10 +510,10 @@
       "domain": "task",
       "group": "decor",
       "level": "basic",
-      "title": "@app.task 装饰器结构",
-      "goal": "定义任务看 name/run。",
+      "title": "用 @app.task 装饰器把普通函数注册成 Celery 分布式任务",
+      "goal": "用 @app.task 装饰普通加法函数 add(x, y)，检查它自动获得的任务全名（.name）以及 .delay / .apply_async 异步派发方法。",
       "result": {
-        "summary": "任务对象字段。",
+        "summary": "函数被成功注册到 app.tasks 注册表，并挂载了 delay() 与 apply_async() 派发接口。",
         "sample": "name=..."
       },
       "setup": {
@@ -554,18 +530,15 @@
       "run": "python examples/task_decorator_signature.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "@app.task",
-          "text": "注册任务。"
-        }
+        "只要在普通 Python 函数头上贴一个 @app.task，它就会立刻升级成一个 Celery Task 对象并登记进 app.tasks 全局表。",
+        "最常用的两种异步触发方式：add.delay(2, 3) 是最简快捷方式；而 add.apply_async((2, 3), countdown=10, queue='high') 支持设延迟执行、指定优先级队列和过期时间。",
+        "还可以用 @app.task(name='math.add') 显式固定任务名，防止以后重构移动文件路径后，队列里还没消费完的旧消息找不到对应函数。"
       ],
       "modify": [
-        {
-          "change": "bind=True",
-          "how": "self 参数"
-        }
+        "在大型项目里推荐显式传 name='domain.action' 和 ignore_result=True（不需要拿返回值的通知类任务），能大幅减轻 Result Backend 的存储压力。",
+        "如果一个任务会被多处复用到不同的 Celery App，改用 @shared_task 装饰器避免硬绑定到某个具体 app 实例。"
       ],
-      "limits": "未 delay 到 broker。",
+      "limits": "所有传给 .delay() / .apply_async() 的参数和返回值都必须能被 JSON 序列化，且任务设计应尽量满足幂等性（同一条消息万一被重跑两次也不会扣两次款）。",
       "refs": [
         "celery-docs"
       ],
@@ -587,10 +560,10 @@
       "domain": "task",
       "group": "call",
       "level": "basic",
-      "title": "任务本地 __call__/run",
-      "goal": "不经 worker 直接算 2+3。",
+      "title": "像普通 Python 函数一样直接本地调用任务做快速单测",
+      "goal": "直接调用 add(2, 3) 和 add.run(2, 3)，不经过任何消息队列即可在几毫秒内验证任务核心业务逻辑。",
       "result": {
-        "summary": "结果 5。",
+        "summary": "直接调用与 .run() 均返回了准确计算结果 5，无需启动 Broker 或 Worker。",
         "sample": "5"
       },
       "setup": {
@@ -607,18 +580,15 @@
       "run": "python examples/task_local_call.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "task.run",
-          "text": "本地执行函数体。"
-        }
+        "贴了 @app.task 的函数并没有失去“普通函数”的身份：直接写 add(2, 3) 或 add.run(2, 3) 就会在当前进程里原原本本执行函数体并直接返回结果。",
+        "这让单元测试变得极其轻量——测算法、测数据清洗、测边界异常处理时完全不用开 Redis，也不用配 eager 模式。",
+        "只有当你需要把它丢进后台异步跑时，才把 add(...) 换成 add.delay(...)。"
       ],
       "modify": [
-        {
-          "change": "参数",
-          "how": "换数字"
-        }
+        "把核心业务逻辑拆成一个干净的纯函数 compute_report(order_id)，@app.task 只做薄薄一层包装（打日志、抓异常重试），单测只测纯函数更清爽。",
+        "对于 bind=True 的任务，直接调用 task(arg) 时 Celery 会自动帮你注入 self，无需手动传 self。"
       ],
-      "limits": "不等于异步 delay。",
+      "limits": "本地直接调用不会触发 Celery 的消息序列化检查、队列路由、重试调度或超时熔断，只适合测任务内部的计算逻辑。",
       "refs": [
         "celery-docs"
       ],

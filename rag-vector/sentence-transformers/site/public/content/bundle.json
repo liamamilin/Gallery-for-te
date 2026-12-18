@@ -4,56 +4,56 @@
   "taxonomy": [
     {
       "id": "embed",
-      "name": "句向量编码",
-      "description": "encode、批处理、归一化、指定 CPU。",
+      "name": "把句子变成语义向量（基础编码）",
+      "description": "用开源本地模型把文本编成浮点向量数组，掌握批量编码加速、L2 归一化以及强制在 CPU 上稳定运行。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础编码"
+          "单句/多句基础编码"
         ],
         [
           "batch",
-          "批处理与归一化"
+          "批处理与长度归一化"
         ],
         [
           "device",
-          "设备"
+          "指定 CPU 运行不爆显存"
         ]
       ]
     },
     {
       "id": "similarity-search",
-      "name": "相似度与语义检索",
-      "description": "成对相似度、语料 top-k 检索。",
+      "name": "算两句话有多像 & 本地语义搜索",
+      "description": "直接用余弦相似度比较近义句和无关句，并在小语料库上零向量库实现 Top-K 语义检索和查询前缀技巧。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "sim",
-          "相似度"
+          "计算两句相似度"
         ],
         [
           "search",
-          "语义检索"
+          "小语料 Top-K 语义检索"
         ]
       ]
     },
     {
       "id": "multilingual-rerank",
-      "name": "多语言与重排",
-      "description": "多语言模型；CrossEncoder 重排。",
+      "name": "中英跨语言理解与精排提准（Rerank）",
+      "description": "用多语言模型打通中英文语义检索，并用 `CrossEncoder` 对初筛候选做二次精细重排大幅提升准确率。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "multi",
-          "多语言"
+          "中英跨语言语义匹配"
         ],
         [
           "rerank",
-          "CrossEncoder"
+          "CrossEncoder 二次精排"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "embed",
       "group": "batch",
       "level": "basic",
-      "title": "批编码并 L2 归一化",
-      "goal": "batch_size + normalize_embeddings",
+      "title": "批量编码 20 条句子并做 L2 归一化（让点积直接等于余弦相似度）",
+      "goal": "给几万条文档算向量时，一条条调 `encode()` 很慢，一次性全塞进去又可能撑爆内存。设置合适的 `batch_size=8` 分批加速，同时打开 `normalize_embeddings=True` 把每条向量长度统一缩成 1，之后算相似度只需做最快的矩阵点乘！",
       "result": {
-        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "summary": "按每批 8 条编码 20 句话，输出形状 `(20, 384)`，且每条向量的 L2 模长均精确等于 `1.0`。",
         "sample": "PASS"
       },
       "setup": {
@@ -118,17 +118,29 @@
       "input": "无（需可下载 Hugging Face 模型）",
       "explain": [
         {
-          "target": "batch_size",
-          "text": "batch_size + normalize_embeddings"
+          "target": "batch_size=8 分批平衡速度与内存",
+          "text": "一次喂给模型 8 句话并行算（GPU 上可调到 64/128），比单条循环快数倍，又能把内存峰值稳稳压住。"
+        },
+        {
+          "target": "normalize_embeddings=True（L2 单位长度归一化）",
+          "text": "把每个向量的长度缩放到 1.0；归一化之后，“点积（dot product）”在数学上严格等于“余弦相似度”，既省算力又适配绝大多数向量库（FAISS/Qdrant/Milvus）。"
+        },
+        {
+          "target": "show_progress_bar=False 安静脚本输出",
+          "text": "写后端服务或日志脚本时关掉进度条，避免终端日志被一堆 `tqdm` 刷新符刷花。"
         }
       ],
       "modify": [
         {
-          "change": "换更小/更大模型",
-          "how": "改脚本顶部 MODEL 常量。"
+          "change": "在 Mac Apple Silicon（M1–M4）上开启 GPU 加速编码",
+          "how": "把 `device='cpu'` 改成 `device='mps'`，千条以上文本编码速度可提升数倍。"
+        },
+        {
+          "change": "把编码好的向量矩阵直接存盘成 `.npy` 供下次秒读",
+          "how": "加上 `np.save('embeddings.npy', emb)`，下次直接 `np.load('embeddings.npy')`。"
         }
       ],
-      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "limits": "首次运行需要联网从 Hugging Face 下载约 90 MB 模型权重并缓存到本地；后续运行即可完全离线秒开。",
       "refs": [
         "st-usage"
       ],
@@ -150,10 +162,10 @@
       "domain": "similarity-search",
       "group": "sim",
       "level": "basic",
-      "title": "比较近义句与无关句的余弦相似度",
-      "goal": "util.cos_sim",
+      "title": "计算两句话的余弦相似度：验证“近义句得分远高于无关句”",
+      "goal": "向量检索背后的原理其实特别直观：意思相近的两句话（哪怕用词不完全一样），它们在空间里指的方向差不多，夹角余弦值（`cos_sim`）接近 1；风马牛不相及的两句话，得分接近 0。本案例用三句话亲眼验证这一现象。",
       "result": {
-        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "summary": "算出“我喜欢苹果”与“苹果是我最爱的水果”的相似度显著高于与“股市崩盘”的相似度。",
         "sample": "PASS"
       },
       "setup": {
@@ -173,17 +185,29 @@
       "input": "无（需可下载 Hugging Face 模型）",
       "explain": [
         {
-          "target": "cos_sim",
-          "text": "util.cos_sim"
+          "target": "util.cos_sim(a, b) 一行算余弦相似度",
+          "text": "直接接收两个句向量（甚至两组向量矩阵），返回一个相似度分数矩阵，取值范围通常在 -1 到 1 之间，越接近 1 代表语义越相近。"
+        },
+        {
+          "target": "语义匹配超越字面匹配",
+          "text": "即使两句话没有完全相同的词，只要表达的核心意思接近，嵌入模型依然能给出高分——这正是语义搜索比 `Ctrl+F` 强的地方。"
+        },
+        {
+          "target": "批量算两两相似度矩阵",
+          "text": "如果传入两个各含 10 句话的矩阵 `util.cos_sim(emb_a, emb_b)`，它会一步算出 `10 × 10` 的全部配对相似度。"
         }
       ],
       "modify": [
         {
-          "change": "换更小/更大模型",
-          "how": "改脚本顶部 MODEL 常量。"
+          "change": "给一组 5 句话做去重（找出相似度 > 0.85 的重复句）",
+          "how": "对整组向量算 `sim = util.cos_sim(emb, emb)`，遍历上三角找出 `sim[i][j] > 0.85` 的句子对即可。"
+        },
+        {
+          "change": "换成中文句子做对比",
+          "how": "把模型名换成支持中文的多语言模型（如 `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` 或 `BAAI/bge-small-zh-v1.5`）。"
         }
       ],
-      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "limits": "演示用的 `all-MiniLM-L6-v2` 主要是英文模型，对纯中文句子的区分度很差；处理中文请务必换用多语言或中文专用模型。",
       "refs": [
         "st-usage"
       ],
@@ -204,10 +228,10 @@
       "domain": "multilingual-rerank",
       "group": "rerank",
       "level": "standard",
-      "title": "CrossEncoder 对候选重排",
-      "goal": "CrossEncoder.predict",
+      "title": "用 CrossEncoder 做“二次精排（Rerank）”，把真正相关的候选顶到第一名",
+      "goal": "普通向量检索（双塔模型）把问题和文档分开各自编码，速度极快但丢失了词与词之间的细粒度交互，前 10 条里有时第 4 条才是最准的。生产级 RAG 的杀手锏是**粗排 + 精排**：先用向量捞出 Top-20，再用 `CrossEncoder` 把 `[问题, 候选]` 成对拼在一起深度打分重排！",
       "result": {
-        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "summary": "对关于“做意面”的 3 条候选重新打分排序，把两条意面教程排在最前、把无关的股市分析压到最后。",
         "sample": "PASS"
       },
       "setup": {
@@ -227,17 +251,29 @@
       "input": "无（需可下载 Hugging Face 模型）",
       "explain": [
         {
-          "target": "CrossEncoder",
-          "text": "CrossEncoder.predict"
+          "target": "CrossEncoder vs 普通 SentenceTransformer（双塔）",
+          "text": "双塔模型分开编码，适合从百万文档里毫秒初筛；`CrossEncoder` 把 `[query, doc]` 拼成一对喂进注意力层逐字比对，准确度高一大截，但速度较慢，所以专门用来精排 Top-10 到 Top-50 候选。"
+        },
+        {
+          "target": "pairs = [[query, c] for c in cands] + model.predict(pairs)",
+          "text": "把同一个问题和每条候选配成对，一次 `predict` 拿到每条候选的相关性实数得分，再按得分从高到低排序即可。"
+        },
+        {
+          "target": "RAG 提准性价比最高的升级手段",
+          "text": "很多时候不用换更贵的大模型，只要在检索和生成之间插一个轻量 `CrossEncoder` 重排，回答准确率就能立竿见影上涨。"
         }
       ],
       "modify": [
         {
-          "change": "换更小/更大模型",
-          "how": "改脚本顶部 MODEL 常量。"
+          "change": "处理中文知识库时换成中文强重排模型",
+          "how": "把模型名换成 `BAAI/bge-reranker-base` 或 `BAAI/bge-reranker-v2-m3`。"
+        },
+        {
+          "change": "按分数从高到低直接取前 2 条喂给大模型",
+          "how": "用 `ranked = sorted(zip(scores, cands), reverse=True)[:2]` 拿到精排后的最佳片段。"
         }
       ],
-      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "limits": "`CrossEncoder` 需要对每条候选逐一联合推理，绝对不能拿它直接扫全库几万篇文档（会极慢）；正确姿势是先靠向量/BM25 初筛出 20–50 条，再交给它精排。",
       "refs": [
         "st-cross"
       ],
@@ -258,10 +294,10 @@
       "domain": "embed",
       "group": "device",
       "level": "basic",
-      "title": "强制在 CPU 上加载并编码",
-      "goal": "device='cpu'",
+      "title": "显式指定 device='cpu' 加载模型并编码，防止服务器无卡或显存冲突",
+      "goal": "在没有独立显卡的笔记本、Docker 容器，或者显存已经被大模型占满的机器上跑嵌入模型时，如果放任自动选设备，有时会撞上显存不足（OOM）或驱动报错。显式传 `device='cpu'` 就能稳稳在纯 CPU 上加载并编码，轻量 MiniLM 在 CPU 上跑单句也只要几毫秒。",
       "result": {
-        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "summary": "确认模型参数确实加载在 `cpu` 设备上，并成功把测试文本编码成 1 维向量数组。",
         "sample": "PASS"
       },
       "setup": {
@@ -281,17 +317,29 @@
       "input": "无（需可下载 Hugging Face 模型）",
       "explain": [
         {
-          "target": "device",
-          "text": "device='cpu'"
+          "target": "SentenceTransformer(MODEL, device='cpu')",
+          "text": "把模型权重明确锁定在 CPU 内存里，不碰 GPU 显存，非常适合和本机 Ollama / vLLM 共存（把宝贵显存全留给大语言模型）。"
+        },
+        {
+          "target": "next(model.parameters()).device 核验实际设备",
+          "text": "通过检查模型第一个权重张量所在设备，100% 确认没有悄悄跑到其他硬件上。"
+        },
+        {
+          "target": "单句输入返回 1 维向量，列表输入返回 2 维矩阵",
+          "text": "传单个字符串 `'cpu only'` 时 `v.ndim == 1`（形状 `(384,)`），传列表 `['a', 'b']` 时则是 2 维矩阵 `(2, 384)`，对接下游时注意区分维度。"
         }
       ],
       "modify": [
         {
-          "change": "换更小/更大模型",
-          "how": "改脚本顶部 MODEL 常量。"
+          "change": "根据本机硬件自动优先选 CUDA → Apple MPS → CPU",
+          "how": "不传 `device` 参数（`SentenceTransformer(MODEL)` 会自动探测），或用 `torch.cuda.is_available()` / `torch.backends.mps.is_available()` 手动选择。"
+        },
+        {
+          "change": "在多核 CPU 服务器上进一步提速推理",
+          "how": "安装 `onnxruntime` 后传 `SentenceTransformer(MODEL, backend='onnx')`，CPU 编码速度可明显提升。"
         }
       ],
-      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "limits": "纯 CPU 处理几十条到几百条文本很快，但如果需要一次性编码上百万篇长文档，仍建议租用 GPU 加速。",
       "refs": [
         "st-docs"
       ],
@@ -312,10 +360,10 @@
       "domain": "embed",
       "group": "basic",
       "level": "basic",
-      "title": "把两句文本编码为稠密向量",
-      "goal": "SentenceTransformer.encode",
+      "title": "两行代码把文本变成稠密浮点向量（SentenceTransformer 入门）",
+      "goal": "“词嵌入 / 句向量（Embedding）”听起来很玄乎，落到代码里其实就是把一句人话变成一串几百个浮点小数（比如 384 维的 NumPy 数组），让计算机能用几何距离来衡量两句话的意思有多近。本案例演示最基础的 `model.encode(...)`。",
       "result": {
-        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "summary": "把两句话编码成形状为 `(2, 384)`、`float32` 类型的 NumPy 向量矩阵。",
         "sample": "PASS"
       },
       "setup": {
@@ -335,17 +383,29 @@
       "input": "无（需可下载 Hugging Face 模型）",
       "explain": [
         {
-          "target": "encode",
-          "text": "SentenceTransformer.encode"
+          "target": "SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')",
+          "text": "自动从 Hugging Face 下载并缓存业界最经典的轻量级句向量模型（仅 ~90MB，输出 384 维向量），几秒就能跑起来。"
+        },
+        {
+          "target": "model.encode(texts, convert_to_numpy=True)",
+          "text": "接收句子列表，直接吐出标准二维 `numpy.ndarray`，每一行对应一句话的语义指纹，可以直接存进 ChromaDB、Qdrant、Milvus 或 NumPy 文件。"
+        },
+        {
+          "target": "shape=(句子数, 向量维度)",
+          "text": "这里的 `emb.shape` 第一维是句子条数 `2`，第二维是模型固定的向量维度 `384`，跟句子长短无关——不管是 5 个字还是 100 个字，编码出来永远都是 384 维。"
         }
       ],
       "modify": [
         {
-          "change": "换更小/更大模型",
-          "how": "改脚本顶部 MODEL 常量。"
+          "change": "换用中文表现极佳的开源模型",
+          "how": "把 `MODEL` 改成 `'BAAI/bge-small-zh-v1.5'`（512 维，轻量）或 `'BAAI/bge-m3'`（1024 维，多语言全能）。"
+        },
+        {
+          "change": "直接输出普通 Python 列表方便写进 JSON 或 Qdrant",
+          "how": "对结果调用 `emb.tolist()` 即可变成纯 Python 嵌套浮点列表。"
         }
       ],
-      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "limits": "每个嵌入模型都有最大输入长度限制（`all-MiniLM-L6-v2` 约 256 个词元），超过长度的末尾文字会被静默截断，所以长文章编码前务必先做切块（Chunking）。",
       "refs": [
         "st-usage"
       ],
@@ -366,10 +426,10 @@
       "domain": "similarity-search",
       "group": "search",
       "level": "standard",
-      "title": "查询前缀 + 文档库非对称检索演示",
-      "goal": "encode query/docs",
+      "title": "非对称检索技巧：给简短提问加上查询前缀（query:），去搜较长的知识文档",
+      "goal": "实际搜索时，用户的提问通常只有几个词（“学 Python 列表”），而知识库文档却是一大段教程，这种“短问搜长文”叫**非对称检索**。很多现代嵌入模型（如 BGE、E5）要求给提问加上特定前缀（如 `query: `）而文档不加前缀，能显著拉高检索准度。",
       "result": {
-        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "summary": "对带 `query: ` 前缀的提问与两篇教程文档分别编码，精准把 Python 列表教程排在第一名并打印相似度分数。",
         "sample": "PASS"
       },
       "setup": {
@@ -389,17 +449,29 @@
       "input": "无（需可下载 Hugging Face 模型）",
       "explain": [
         {
-          "target": "encode",
-          "text": "encode query/docs"
+          "target": "文档库提前编一次、查询实时编一次",
+          "text": "生产系统里 `doc_emb` 是提前离线算好存起来的；用户来提问时只需要对短短一句 `query` 实时算一次 `q_emb`，然后立刻做向量检索。"
+        },
+        {
+          "target": "为什么要给查询加前缀（如 'query: ' 或 '为这个句子生成表示以用于检索相关文章：'）",
+          "text": "对于 E5、BGE 等训练时带指令前缀的模型，加上官方约定的前缀能明确告诉模型“这是一条搜索提问而非正文段落”，召回率提升非常明显。"
+        },
+        {
+          "target": "util.semantic_search(q_emb, doc_emb, top_k=1)",
+          "text": "直接在内存里完成归一化向量的 Top-K 检索，返回命中文档的原始下标 `corpus_id` 和相似度 `score`。"
         }
       ],
       "modify": [
         {
-          "change": "换更小/更大模型",
-          "how": "改脚本顶部 MODEL 常量。"
+          "change": "使用新版模型原生内置的 `prompt_name='query'` 参数",
+          "how": "支持提示词模板的模型可以直接写 `model.encode(q, prompt_name='query')`，无需手动拼字符串前缀。"
+        },
+        {
+          "change": "同时搜出前 2 条相关教程并按分展示",
+          "how": "把 `top_k=1` 改成 `top_k=2` 并遍历 `hits`。"
         }
       ],
-      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "limits": "不同嵌入模型要求的查询前缀各不相同（例如 BGE 和 E5 的前缀文案不一样，而 `all-MiniLM-L6-v2` 本身并不强依赖前缀），切换模型时务必查阅该模型的模型卡说明。",
       "refs": [
         "st-usage"
       ],
@@ -420,10 +492,10 @@
       "domain": "multilingual-rerank",
       "group": "multi",
       "level": "standard",
-      "title": "多语言模型上中英近义相似度",
-      "goal": "paraphrase-multilingual-MiniLM",
+      "title": "用多语言嵌入模型打通中英文跨语言匹配（中文问也能搜到英文文档！）",
+      "goal": "很多技术文档是英文的，但用户习惯用中文提问。用普通纯英文模型算中文和英文的相似度几乎全是乱的；换上多语言模型 `paraphrase-multilingual-MiniLM-L12-v2`，它能把中英文同义句映射到同一个向量空间里，实现“中文问、搜英文文档”！",
       "result": {
-        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "summary": "验证中文“今天天气很好”与英文“The weather is nice today”的跨语言相似度远高于无关的英文数据库句子。",
         "sample": "PASS"
       },
       "setup": {
@@ -443,17 +515,29 @@
       "input": "无（需可下载 Hugging Face 模型）",
       "explain": [
         {
-          "target": "multilingual",
-          "text": "paraphrase-multilingual-MiniLM"
+          "target": "paraphrase-multilingual-MiniLM-L12-v2（支持 50+ 语言）",
+          "text": "经过多语言平行语料对齐训练，不管用中文、英文、日文还是法文说“今天天气很好”，编出来的向量在空间里都紧挨在一起。"
+        },
+        {
+          "target": "中英跨语言 RAG 零翻译成本",
+          "text": "不需要先调翻译接口把用户中文问题翻成英文再去搜文档——直接把英文手册和中文提问都喂给同一个多语言嵌入模型即可一步召回。"
+        },
+        {
+          "target": "纯英文模型切忌直接拿来搜中文",
+          "text": "这是新手最常踩的坑之一：拿默认英文模型搜中文知识库看似不报错，实则召回效果形同随机；凡是涉及中文，第一步就该换多语言或中文模型。"
         }
       ],
       "modify": [
         {
-          "change": "换更小/更大模型",
-          "how": "改脚本顶部 MODEL 常量。"
+          "change": "升级到中文与多语言评测榜更强的开源模型",
+          "how": "把 `MODEL` 换成 `'BAAI/bge-m3'`（支持超长 8192 token 上下文与百种语言）。"
+        },
+        {
+          "change": "把中英对照的 3 句话扩展成双语 FAQ 检索库",
+          "how": "把所有英文文档放进列表一起 `encode`，然后用中文提问调 `util.semantic_search` 直接跨语言召回。"
         }
       ],
-      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "limits": "多语言模型词表更大，体积（约 470 MB）和推理耗时会比纯英文 MiniLM 略大一些；如果业务 100% 只有纯中文，中文专用模型（如 `bge-small-zh-v1.5`）通常更轻更准。",
       "refs": [
         "st-pretrained"
       ],
@@ -474,10 +558,10 @@
       "domain": "similarity-search",
       "group": "search",
       "level": "basic",
-      "title": "在小语料上做语义 top-k 检索",
-      "goal": "util.semantic_search",
+      "title": "不装任何向量数据库，用 util.semantic_search 几行代码实现小语料 Top-K 语义搜索",
+      "goal": "如果你的知识库只有几百到几千条文本（比如个人笔记、FAQ 列表、商品标题），其实根本不用急着折腾独立向量数据库！`sentence-transformers` 自带的 `util.semantic_search` 就能在内存里毫秒级完成精确 Top-K 语义检索。",
       "result": {
-        "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+        "summary": "在包含烘焙、训狗和向量数据库的 5 条语料中做语义搜索，精准把最相关的 Top-K 句子排在前面并打印相似度得分。",
         "sample": "PASS"
       },
       "setup": {
@@ -497,17 +581,29 @@
       "input": "无（需可下载 Hugging Face 模型）",
       "explain": [
         {
-          "target": "semantic_search",
-          "text": "util.semantic_search"
+          "target": "util.semantic_search(q_emb, corpus_emb, top_k=2)",
+          "text": "底层用高效的矩阵乘法一次性算出查询和全库所有文档的余弦相似度，并返回排名前 `top_k` 的 `[{'corpus_id': 下标, 'score': 分数}, ...]`。"
+        },
+        {
+          "target": "几千条数据以内，内存精确搜索又快又准",
+          "text": "不用配索引参数、没有近似搜索的精度损失，5000 条 384 维向量只占不到 8 MB 内存，搜一次只要几毫秒。"
+        },
+        {
+          "target": "超过几万条再平滑升级到向量数据库",
+          "text": "把同样的编码向量改存进 ChromaDB / Qdrant / Milvus 即可，前期用 `util.semantic_search` 做原型和离线评测效率最高。"
         }
       ],
       "modify": [
         {
-          "change": "换更小/更大模型",
-          "how": "改脚本顶部 MODEL 常量。"
+          "change": "一次同时搜索多个问题（批量检索）",
+          "how": "把 `queries = ['q1', 'q2']` 列表传给 `encode`，`util.semantic_search` 返回的列表里第 0 项对应 `q1` 的命中、第 1 项对应 `q2` 的命中。"
+        },
+        {
+          "change": "结合 `normalize_embeddings=True` 进一步提速",
+          "text": "编码语料和查询时都加上 `normalize_embeddings=True`，并传 `score_function=util.dot_score`。"
         }
       ],
-      "limits": "依赖网络下载模型；本库统一 device=cpu。",
+      "limits": "`util.semantic_search` 做的是全量暴力遍历且常驻内存，不支持按元数据（如日期、权限）过滤；数据量超过数万条或需要过滤与持久化时，应换用 Qdrant / Chroma / Milvus。",
       "refs": [
         "st-usage"
       ],

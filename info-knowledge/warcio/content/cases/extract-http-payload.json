@@ -3,10 +3,10 @@
   "domain": "read",
   "group": "payload",
   "level": "intermediate",
-  "title": "提取 response 的 HTTP 负载字节",
-  "goal": "从记录 content_stream 读取正文，并查看 http_headers 状态。",
+  "title": "从 WARC response 记录里精准抽出原始 HTTP 响应正文字节",
+  "goal": "遍历 WARC 档案中的 response 记录，跳过 HTTP 响应头直接通过 record.content_stream().read() 取出完整网页正文。",
   "result": {
-    "summary": "正文为 payload-ok。",
+    "summary": "成功从 WARC 档案剥离外层归档头与 HTTP 头，完整还原了原始网页正文字节。",
     "sample": "body=payload-ok status=200\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/extract_http_payload.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "content_stream()",
-      "text": "返回负载流（已处理压缩传输时依实现）。"
-    },
-    {
-      "target": "http_headers",
-      "text": "解析出的 HTTP 头对象。"
-    }
+    "一条 WARC response 记录像俄罗斯套娃一样有三层：最外层是 WARC 档案头（记录抓取 URL、时间），中间层是 HTTP 状态行和响应头，最里层才是网页 HTML 字节。",
+    "warcio 已经自动帮你剥开了前两层：调用 record.content_stream().read() 拿到的就是纯粹的网页正文 payload，可以直接解码喂给 BeautifulSoup。",
+    "需要看 HTTP 状态码或 Content-Type 时，直接访问 record.http_headers.get_statuscode() 和 get_header('Content-Type') 即可。"
   ],
   "modify": [
-    {
-      "change": "写到文件",
-      "how": "shutil.copyfileobj(stream, f)。"
-    }
+    "处理超大页面或视频附件时，分块循环读取 record.content_stream().read(65536) 而不是一次性全读进内存。",
+    "配合 Content-Type 里声明的字符集或 charset-normalizer 把提取出的 bytes 解码成干净 UTF-8 文本。"
   ],
-  "limits": "分块编码等边界需结合记录头。",
+  "limits": "如果原始抓取的 HTTP 响应体本身带 gzip/deflate 内容传输压缩，需要注意 WARC 里的记录是否已解压，必要时检查 http_headers 的 Content-Encoding 字段。",
   "refs": [
     "warcio-docs"
   ],

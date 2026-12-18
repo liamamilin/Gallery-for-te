@@ -3,10 +3,10 @@
   "domain": "clips",
   "group": "color",
   "level": "basic",
-  "title": "构造 ColorClip 并检查 duration/size 属性",
-  "goal": "创建纯色剪辑对象，断言 size 与 duration，不写文件。",
+  "title": "在内存里创建一个纯色视频底板并核对宽高和时长",
+  "goal": "用 ColorClip 造出一块 320x180、持续 1 秒的红色画布，验证其 size 与 duration 属性，无需启动耗时的视频编码。",
   "result": {
-    "summary": "ColorClip 实例属性可读。",
+    "summary": "成功构造 (320, 180) 尺寸、1 秒时长的红色 ColorClip，所有时间轴属性校验通过。",
     "sample": "ColorClip size=(320,180) duration=1\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/colorclip_construct.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "ColorClip",
-      "text": "纯色视频剪辑；需 size/color/duration。"
-    }
+    "MoviePy 的剪辑对象都是惰性求值的（lazy）：创建 ColorClip(size=(320, 180), color=(255, 0, 0), duration=1) 只在内存里登记画面规格和帧生成函数，毫秒级完成。",
+    "纯色底板经常被用来做片头幕布、章节过渡页、或给竖屏素材补黑边/浅色背景的底层画布。",
+    "在真正调用耗时的 write_videofile() 导出之前，直接断言 clip.size 和 clip.duration 可以飞快验证时间轴逻辑有没有算错。"
   ],
   "modify": [
-    {
-      "change": "改时长",
-      "how": "duration=2。"
-    }
+    "调用 clip.get_frame(0.5) 可以直接取出第 0.5 秒的 NumPy RGB 像素数组，方便在单元测试里验证像素颜色是否正确。",
+    "搭配 .with_fps(30) 显式指定帧率，确保后续导出或与其他素材拼接时帧率统一。"
   ],
-  "limits": "不调用 write_videofile。",
+  "limits": "ColorClip 本身不带默认 fps（帧率），如果直接导出成 MP4 必须传入 fps=24 或 fps=30，否则导出阶段会报错。",
   "refs": [
     "mp-docs",
     "mp-ref"

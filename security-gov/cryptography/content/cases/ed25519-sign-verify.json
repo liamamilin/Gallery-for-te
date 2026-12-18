@@ -2,10 +2,10 @@
   "id": "ed25519-sign-verify",
   "domain": "asymmetric",
   "group": "ed",
-  "title": "Ed25519 签名验签",
-  "goal": "Ed25519 密钥对 sign/verify。",
+  "title": "用现代 Ed25519 算法极速生成数字签名并用公钥验签",
+  "goal": "生成 Ed25519 公私钥对，用私钥给消息签名，再用公钥验证签名确实来自私钥持有者且消息未被篡改。",
   "result": {
-    "summary": "签名长度 64。",
+    "summary": "Ed25519 签名与公钥验签全部通过，密钥体积极小且计算毫秒级完成。",
     "sample": "64\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/ed25519_sign_verify.py",
   "input": "脚本内。",
   "explain": [
-    {
-      "target": "Ed25519",
-      "text": "快速定长签名。"
-    }
+    "数字签名用来解决“这份数据确实是官方签发的、且在传输路上没被人改过一个字”的信任问题（常用于软件更新校验、API Webhook 验签和 JWT 令牌）。",
+    "相比动辄 2048 位的传统 RSA，Ed25519 是现代椭圆曲线签名算法：密钥和签名都只有几十字节，速度极快，而且不需要操心挑选填充算法（padding），天生免疫多种传统密码学踩坑。",
+    "verify() 验签成功时安静返回 None，只要消息或签名被改过任意一位就会立刻抛出 InvalidSignature 异常。"
   ],
   "modify": [
-    {
-      "change": "导出公钥",
-      "how": "public_bytes(...)。"
-    }
+    "调用 public_key.public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo) 把公钥公开分发给验证方，私钥严密存放在服务端密钥管理里。",
+    "在单元测试里故意改一个字节再调 verify()，并用 pytest.raises(InvalidSignature) 确认防篡改防线真正生效。"
   ],
-  "limits": "不用于直接加密消息。",
+  "limits": "Ed25519 专门用于数字签名和身份认证，**不能用来直接加密数据**（需要非对称加密/密钥交换请用 X25519 或 RSA-OAEP）。",
   "refs": [
     "cryptography-hazmat"
   ],

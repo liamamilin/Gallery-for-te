@@ -3,10 +3,10 @@
   "domain": "opts",
   "group": "reuse",
   "level": "basic",
-  "title": "SO_REUSEADDR",
-  "goal": "设置并读回复用选项。",
+  "title": "开启 SO_REUSEADDR，防止服务刚重启就报端口被占用",
+  "goal": "在服务端 bind() 之前调用 setsockopt(SOL_SOCKET, SO_REUSEADDR, 1) 并用 getsockopt() 读回验证开关生效。",
   "result": {
-    "summary": "值为 1。",
+    "summary": "成功为套接字启用 SO_REUSEADDR 选项，getsockopt 核验返回值非零。",
     "sample": "SO_REUSEADDR=1"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/so_reuseaddr_option.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "setsockopt",
-      "text": "SOL_SOCKET 级。"
-    }
+    "开发网络服务端时最常见的烦人报错就是：刚按 Ctrl+C 停掉服务，立刻重启就报 OSError: [Errno 48/98] Address already in use。",
+    "原因是 TCP 协议规定主动关闭连接后端口会进入 1～2 分钟的 TIME_WAIT 保护期；在 bind() 之前设置 SO_REUSEADDR=1，就允许新进程立刻重新绑定处于 TIME_WAIT 状态的同一端口。",
+    "因此几乎所有正经的 TCP 服务端代码在 bind() 前第一行都会固定写上这句选项设置。"
   ],
   "modify": [
-    {
-      "change": "其它选项",
-      "how": "SO_KEEPALIVE"
-    }
+    "在设置低延迟交互协议（如实时终端或 RPC）时，还常配合 TCP_NODELAY（s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)）关闭 Nagle 合并延迟。",
+    "注意一定要在 s.bind() **之前**调用 setsockopt，绑定之后再设就晚了。"
   ],
-  "limits": "Windows 语义略不同。",
+  "limits": "SO_REUSEADDR 只允许接管 TIME_WAIT 状态的端口，并不能抢占另一个活跃进程正在正常监听的端口（除非在支持的系统上额外显式使用 SO_REUSEPORT 做多进程负载均衡）。",
   "refs": [
     "py-socket"
   ],

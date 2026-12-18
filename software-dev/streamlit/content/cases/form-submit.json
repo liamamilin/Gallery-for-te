@@ -3,10 +3,10 @@
   "domain": "interact",
   "group": "form",
   "level": "basic",
-  "title": "st.form：提交后显示成功提示",
-  "goal": "表单内改姓名/分数，点击提交后出现 success。",
+  "title": "用 st.form 把多个输入框打包成表单，点“提交”后才统一运行",
+  "goal": "平时在 Streamlit 里每打一个字或每调一个滑块，整个页面就会重跑一次；如果表单里有 5 个输入框，填一半页面就疯狂刷新非常恼人。本案例用 `st.form` 把姓名和分数框打包，等用户点提交按钮后才一次性校验并显示成功提示。",
   "result": {
-    "summary": "success 含 Lin。",
+    "summary": "填写姓名 `Lin` 和分数并点击提交按钮后，页面成功弹出包含 `Lin` 的绿色成功提示（`st.success`）。",
     "sample": "Lin: 90\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "AppTest 填表并 click。",
   "explain": [
     {
-      "target": "st.form",
-      "text": "批量提交，避免每次改控件就 rerun。"
+      "target": "with st.form('...'):",
+      "text": "把放进 `with` 块里的所有输入框暂时“按住不动”，用户填写期间绝不触发页面重跑。"
+    },
+    {
+      "target": "st.form_submit_button('提交')",
+      "text": "每个表单必须配一个专属提交按钮；只有点下它时，刚才填的所有值才会一起送回 Python 逻辑处理。"
+    },
+    {
+      "target": "st.success / st.error 状态反馈",
+      "text": "提交后用自带配色条幅清晰告知用户“已保存成功”或“哪里填错了”，交互体验完整。"
     }
   ],
   "modify": [
     {
-      "change": "校验",
-      "how": "分数>100 时 st.error。"
+      "change": "提交前加上业务校验（如分数不能超过 100）",
+      "how": "在 `if submitted:` 里加判断：`if score > 100: st.error('分数不能超过 100')` 并 `st.stop()`。"
+    },
+    {
+      "change": "提交成功后自动清空表单方便录下一条",
+      "how": "在 `st.form('entry', clear_on_submit=True)` 打开提交后自动清空开关。"
     }
   ],
-  "limits": "表单内控件需一次 click 提交。",
+  "limits": "`st.form` 内部的控件无法在提交前互相联动（例如选了省份立刻刷新城市下拉框）；需要实时联动的控件应放在表单外面。",
   "refs": [
     "st-docs",
     "st-apptest"

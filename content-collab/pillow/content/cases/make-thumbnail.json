@@ -3,10 +3,10 @@
   "domain": "geometry",
   "group": "thumb",
   "level": "basic",
-  "title": "生成不超过边长的缩略图",
-  "goal": "thumbnail 原地修改。",
+  "title": "用 thumbnail() 等比缩小图片，绝不压扁变形也不放大原图",
+  "goal": "调用 img.thumbnail((max_w, max_h)) 把图片等比压进最大边框内，生成比例完美的缩略图。",
   "result": {
-    "summary": "宽高均 <= 64。",
+    "summary": "图片按原比例等比缩小至不超过限定边长，成功保存为 thumb.png。",
     "sample": "thumb<=64\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/make_thumbnail.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "thumbnail",
-      "text": "保持比例缩小到盒内。"
-    }
+    "和 resize() 硬拉成指定宽高不同，img.thumbnail((max_w, max_h)) 会严格保持原始宽高比，让宽和高都不超过上限，绝不会把人像拉扁。",
+    "注意 thumbnail() 是**原地修改** img 且返回 None（千万别写成 thumb = img.thumbnail(...)，那会把变量变成 None）；另外如果原图本来就比目标小，它不会强行放大变糊。",
+    "默认采用高质量重采样滤镜（LANCZOS），缩出来的图边缘锐利干净。"
   ],
   "modify": [
-    {
-      "change": "盒改为 128",
-      "how": "改 size 元组。"
-    }
+    "如果还需要保留原图做别的事，调用前先 copy = img.copy(); copy.thumbnail((400, 400))。",
+    "处理手机竖拍照片前先调一次 ImageOps.exif_transpose(img)，可以自动纠正手机照片旋转 90 度的 EXIF 方向标记。"
   ],
-  "limits": "会原地改 Image 对象。",
+  "limits": "thumbnail() 会原地修改图像对象且不返回新图像，新手最容易误接返回值拿到 None；同时它只缩小不放大。",
   "refs": [
     "pil-image"
   ],

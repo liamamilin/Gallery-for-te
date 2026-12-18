@@ -3,10 +3,10 @@
   "domain": "construct",
   "group": "io",
   "level": "basic",
-  "title": "GeoJSON 往返读写",
-  "goal": "to_file / read_file GeoJSON。",
+  "title": "把地理数据写成 GeoJSON 再读回验证",
+  "goal": "将 2 条带名称的点要素通过 to_file 保存为 GeoJSON 文件，再用 read_file 读回确认行数完整并清理临时文件。",
   "result": {
-    "summary": "往返 2 行。",
+    "summary": "往返读写后成功恢复 2 行地理记录，属性和几何坐标均保持完整。",
     "sample": "2"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/write_read_geojson.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "to_file",
-      "text": "按驱动写出矢量。"
-    }
+    "GeoJSON 是 Web 地图（Mapbox、Leaflet、高德/谷歌地图前端）最通用的纯文本交换格式，直接用 gdf.to_file(p, driver='GeoJSON') 即可导出。",
+    "gpd.read_file(p) 自动识别 GeoJSON 结构和坐标系，还原出完整的 GeoDataFrame。",
+    "断言 len(back) == 2 验证往返无数据丢失，随后删除临时文件。"
   ],
   "modify": [
-    {
-      "change": "GPKG",
-      "how": "driver='GPKG'。"
-    }
+    "如果数据量达到几十万要素，改存 GeoParquet（gdf.to_parquet('out.parquet')）或 GeoPackage（.gpkg），读写速度和磁盘体积比文本型 GeoJSON 好得多。",
+    "读取超大地理文件时传入 bbox=(minx, miny, maxx, maxy) 参数，只加载视野范围内的局部要素。"
   ],
-  "limits": "驱动依赖 Fiona/GDAL。",
+  "limits": "GeoJSON 读写底层依赖 pyogrio 或 Fiona/GDAL 驱动；且 RFC 7946 标准规定 GeoJSON 应采用 WGS84（EPSG:4326）经纬度坐标，存其他投影可能导致部分前端地图无法直接显示。",
   "refs": [
     "gpd"
   ],

@@ -3,10 +3,10 @@
   "domain": "cpu",
   "group": "usage",
   "level": "basic",
-  "title": "cpu_percent 采样",
-  "goal": "interval=0.1 采样 CPU%。",
+  "title": "用 cpu_percent(interval=0.1) 采样真实的瞬时 CPU 占用率",
+  "goal": "传入 0.1 秒采样间隔调用 psutil.cpu_percent()，避免新手直接无参调用总是拿到无意义的 0.0%。",
   "result": {
-    "summary": "打印 float。",
+    "summary": "在 0.1 秒采样窗口内准确测出了当前系统的浮点 CPU 占用百分比。",
     "sample": "cpu_percent=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/cpu_percent_sample.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "cpu_percent",
-      "text": "interval>0 阻塞采样。"
-    }
+    "CPU 占用率本质上是“一段时间内 CPU 忙的比例”，所以**第一次无参调用 psutil.cpu_percent() 一定会返回无意义的 0.0**！",
+    "传入 interval=0.1 表示阻塞采样 100 毫秒，直接对比起止两个时刻的 CPU 时间片差值，返回真实可靠的百分比（0.0 ~ 100.0）。",
+    "如果在后台监控循环里每隔 1 秒查一次，也可以在循环外先空调用一次预热，之后每次传 interval=None 做非阻塞读取。"
   ],
   "modify": [
-    {
-      "change": "单核",
-      "how": "percpu=True"
-    }
+    "想分别看每个 CPU 核心的负载是否不均时，加上 percpu=True 会返回一个长度等于逻辑核数的百分比列表。",
+    "配合 psutil.cpu_count(logical=False) 查看真实物理核数，用来给多进程池设合理的并发上限。"
   ],
-  "limits": "虚拟机数值可能抖动。",
+  "limits": "在容器（Docker/K8s）里如果不做 cgroup 适配，psutil.cpu_percent() 默认反映的是整台宿主机的 CPU 负载而不是当前容器配额内的占用率。",
   "refs": [
     "psutil-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "viz",
   "group": "table",
   "level": "basic",
-  "title": "DataTable：可排序表",
-  "goal": "渲染两行销售表，sort_action=native。",
+  "title": "用 dash_table.DataTable 展示支持前端排序的数据表",
+  "goal": "把两行城市销量字典列表交给 DataTable 并开启 sort_action='native'，用 test_client 验证页面成功渲染。",
   "result": {
-    "summary": "2 行数据。",
+    "summary": "成功构造含 2 行销售数据的可排序表格组件，首页返回 HTTP 200。",
     "sample": "[{...}]\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/dash_table_basic.py",
   "input": "脚本内 DATA。",
   "explain": [
-    {
-      "target": "dash_table.DataTable",
-      "text": "声明列与 data。"
-    }
+    "dash_table.DataTable 接收最直观的字典列表 data=[{'城市': '北京', '销量': 120}, ...] 和列定义 columns=[{'name': c, 'id': c}, ...]。",
+    "加上 sort_action='native' 后，浏览器端会自动在每一列表头加上升序/降序小箭头，零回调代码就能实现交互排序。",
+    "同样通过 app.server.test_client().get('/') 验证应用结构无语法和属性错误。"
   ],
   "modify": [
-    {
-      "change": "过滤",
-      "how": "filter_action='native'。"
-    }
+    "加上 filter_action='native', page_size=20, export_format='csv'，三行配置直接解锁前端列筛选、分页和一键导出 CSV。",
+    "如果有 pandas DataFrame，直接传 data=df.to_dict('records'), columns=[{'name': c, 'id': c} for c in df.columns] 即可无缝接入。"
   ],
-  "limits": "未测前端排序点击。",
+  "limits": "本例未在浏览器里点击表头实测排序动画；对于几十万行超大表格，native 前端排序会卡死浏览器，需改为 sort_action='custom' 走后端分页排序。",
   "refs": [
     "dash-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "dialect",
   "group": "sniff",
   "level": "standard",
-  "title": "Sniffer 探测分隔符",
-  "goal": "对样本文本 sniff 出 delimiter。",
+  "title": "用 csv.Sniffer 自动探测未知 CSV 的分隔符",
+  "goal": "把一段分号分隔的样本文本交给 csv.Sniffer().sniff，在候选分隔符中自动识别出真实的分隔符 ';'。",
   "result": {
-    "summary": "delimiter=; 。",
+    "summary": "准确探测出 dialect.delimiter == ';' 并通过断言。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/sniffer_delimiter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Sniffer",
-      "text": "启发式探测方言。"
-    }
+    "拿到第三方导出的未知格式文本表时，常常不确定对方用的是逗号、分号还是制表符。",
+    "csv.Sniffer().sniff(sample, delimiters=',;\\t') 会统计各行候选分隔符的出现频次和对齐一致性，推导出最可能的方言对象 dialect。",
+    "限定 delimiters=',;\\t' 缩小猜测范围，可以大幅降低把正文中常见标点误判为分隔符的概率。"
   ],
   "modify": [
-    {
-      "change": "样本更大",
-      "how": "喂更多行。"
-    }
+    "再配合 csv.Sniffer().has_header(sample) 自动判断文件第一行是不是表头。",
+    "实际读文件时先 f.read(4096) 截前 4 KB 探测，探测完务必 f.seek(0) 回到文件开头再传给 csv.reader(f, dialect)。"
   ],
-  "limits": "启发式非完美。",
+  "limits": "Sniffer 基于启发式规则，遇到单列文件、样本太短或单元格文本内包含大量标点时可能猜错甚至抛出 csv.Error，生产环境必须包 try/except 并准备默认回退分隔符。",
   "refs": [
     "csv-doc"
   ],

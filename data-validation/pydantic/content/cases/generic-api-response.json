@@ -3,10 +3,10 @@
   "domain": "define-parse",
   "group": "nested",
   "level": "advanced",
-  "title": "用泛型 ApiResponse[Page[T]] 复用分页响应结构",
-  "goal": "定义 Page[T] 与 ApiResponse[T]，用不同类型参数校验 User 与 Product 的 API 响应。",
+  "title": "写一套通用分页外壳 `ApiResponse[Page[T]]`，一套代码校验所有接口返回",
+  "goal": "项目里几十个接口的返回结构往往大同小异——外面都是 `{code, message, data: {total, items: [...]}}`，只有 `items` 里装的东西不同（用户、商品、订单）。本案例用泛型模型写一次外壳，就能复用校验任意业务列表。",
   "result": {
-    "summary": "同一泛型对不同数据类型生效，内层错误路径精确到 data.items.0.id。",
+    "summary": "同一套泛型外壳分别成功校验了用户分页与商品分页，内层出错时路径能精确指出 `data.items.0.id`。",
     "sample": "ok=True data=Page[User](items=[User(id=1, name='Ada')], total=1, page=1) error=None\ndata.items[0] 类型: User\n错误 loc: [('data', 'items', 0, 'id'), ('data', 'items', 0, 'name')]"
   },
   "setup": {
@@ -25,24 +25,28 @@
   "explain": [
     {
       "target": "BaseModel, Generic[T]",
-      "text": "pydantic v2 支持泛型模型。"
+      "text": "声明一个带“类型占位符 `T`”的模型外壳，把公共的分页和状态码字段只写一遍。"
     },
     {
       "target": "ApiResponse[Page[User]]",
-      "text": "参数化后产生新的具体模型类。"
+      "text": "使用时把 `User` 或 `Product` 填进方括号，Pydantic 会自动生成对应的具体强类型校验器。"
     },
     {
-      "target": "T | None",
-      "text": "可选 data 字段。"
+      "target": "T | None 可选负载",
+      "text": "当接口失败时 `data` 可能为空，标注为 `T | None` 就能同时兼容成功带数据和失败无数据两种响应。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的响应",
-      "how": "把 User 替换为业务模型即可。"
+      "change": "套用到自己的业务实体（如订单）",
+      "how": "定义 `Order(BaseModel)` 后直接使用 `ApiResponse[Page[Order]].model_validate_json(...)` 即可。"
+    },
+    {
+      "change": "增加分页游标字段",
+      "how": "在 `Page[T]` 中加上 `next_cursor: str | None = None`，全项目所有分页接口同步生效。"
     }
   ],
-  "limits": "未参数化的 Page 会把 T 当作 Any，不会校验内层类型。",
+  "limits": "如果不填方括号里的具体类型（直接用裸 `Page`），`T` 会退化成 `Any`，内层列表元素将不会被校验。",
   "refs": [
     "models",
     "fields"

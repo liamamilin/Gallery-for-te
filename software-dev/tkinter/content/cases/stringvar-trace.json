@@ -3,19 +3,46 @@
   "domain": "state",
   "group": "var",
   "level": "basic",
-  "title": "StringVar：trace_add 写监听",
-  "goal": "set 两次，trace 回调依次收到新值。",
-  "result": {"summary": "events=['alpha','beta']。", "sample": "events=['alpha', 'beta']\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["# 标准库 tkinter"], "env": [], "files": []},
+  "title": "用 StringVar 监听变量值变化并自动触发回调",
+  "goal": "使用可观察变量 StringVar 的 trace_add('write', ...)，在数据被改写时自动记录或联动更新界面。",
+  "result": {
+    "summary": "每次调用 var.set() 写入新值，监听回调都会自动触发并捕获最新内容。",
+    "sample": "events=['alpha', 'beta']\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 标准库 tkinter"
+    ],
+    "env": [],
+    "files": []
+  },
   "packages": [],
   "run": "python examples/stringvar_trace.py",
   "input": "无。",
-  "explain": [{"target": "trace_add('write', ...)", "text": "替代已弃用的 trace；读写删除均可监听。"}],
-  "modify": [{"change": "绑 Entry", "how": "Entry(textvariable=var)。"}],
-  "limits": "回调中避免重入死循环。",
-  "refs": ["tkinter-docs"],
-  "tags": ["StringVar", "trace"],
+  "explain": [
+    "tk.StringVar 是 tkinter 专门为界面控件准备的字符串包装器，绑定到 Entry 或 Label 后，改变量就等于改界面。",
+    "var.trace_add('write', callback) 注册了一个写监听：不管新值来自用户打字还是代码调用 var.set()，回调都会立刻收到通知。",
+    "回调里通过 var.get() 读取最新字符串，避免了定时器轮询检查控件内容的性能浪费。"
+  ],
+  "modify": [
+    "在监听回调里做实时字数统计或搜索框即时过滤，用户每输入一个字就能立刻更新下方结果。",
+    "如果绑定的是整数或开关状态，对应换成 tk.IntVar 或 tk.BooleanVar，读取时直接得到 int/bool 类型。"
+  ],
+  "limits": "trace 回调运行在主界面线程里，不能在回调中直接执行耗时网络请求或重计算，否则会导致整个窗口卡顿无响应。",
+  "refs": [
+    "tkinter-docs"
+  ],
+  "tags": [
+    "StringVar",
+    "trace"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["entry-get-set"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "entry-get-set"
+  ]
 }

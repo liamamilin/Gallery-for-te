@@ -3,10 +3,10 @@
   "domain": "metrics",
   "group": "hist",
   "level": "basic",
-  "title": "Histogram 记录延迟",
-  "goal": "记录三次 latency_ms。",
+  "title": "用 Histogram 直方图记录接口延迟，算清 P50 / P95 / P99 耗时",
+  "goal": "看接口性能时，“平均耗时 50ms”非常具有欺骗性——可能 99% 的人只花 10ms，但 1% 的倒霉用户等了 4 秒！用 `meter.create_histogram('gallery.latency_ms', unit='ms')` 记录每次耗时，监控系统就能按桶分布算出真实的 P95、P99 长尾延迟。",
   "result": {
-    "summary": "Console 出现直方图点。",
+    "summary": "向 `gallery.latency_ms` 直方图依次写入 `12.0`、`30.0`、`18.0` 三次延迟样本，控制台导出包含计数、总和与分桶统计的直方图数据点。",
     "sample": "12/30/18 ms"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "create_histogram",
-      "text": "分布型指标。"
+      "target": "hist.record(ms, attributes=...) 记录单次观测值",
+      "text": "每次请求结束时把本次耗时毫秒数喂给 `record()`，OpenTelemetry 会自动把它落到对应的耗时桶（Bucket）里并累加 `count`、`sum`、`min`、`max`。"
+    },
+    {
+      "target": "为什么长尾延迟必须用 Histogram 而不是自己算均值？",
+      "text": "平均值在多台服务器汇总时没法还原 P99，而直方图把分布压缩成几个固定桶的计数，跨几十台机器也能精准合并算出全局 P95/P99。"
+    },
+    {
+      "target": "显式标注 unit='ms' 避免单位误解",
+      "text": "写清单位是毫秒（`ms`）还是秒（`s`），防止看板把 30 毫秒误看成 30 秒触发乌龙告警。"
     }
   ],
   "modify": [
     {
-      "change": "单位",
-      "how": "改 unit=s"
+      "change": "用 `time.perf_counter()` 精准测量一段代码的执行毫秒数并写入直方图",
+      "how": "写 `t0 = time.perf_counter(); do_work(); hist.record((time.perf_counter() - t0) * 1000, {'op': 'search'})`。"
+    },
+    {
+      "change": "针对大模型秒级延迟自定义更合理的分桶边界（Views）",
+      "how": "默认的毫秒桶偏小，可在 `MeterProvider(views=[View(instrument_name='llm.latency_ms', aggregation=ExplicitBucketHistogramAggregation([100, 500, 1000, 3000, 10000]))])` 里定制桶边界。"
     }
   ],
-  "limits": "桶边界由视图配置，默认即可演示。",
+  "limits": "本案例使用 SDK 默认的直方图桶边界做演示；真实业务（例如 10 秒级的大模型生成延迟 vs 2 毫秒的缓存读取）建议根据实际延迟量级自定义桶边界，否则所有样本都挤在同一个桶里算不准 P99。",
   "refs": [
     "otel-metrics"
   ],

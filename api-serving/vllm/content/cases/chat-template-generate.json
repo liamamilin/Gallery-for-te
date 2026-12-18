@@ -3,10 +3,10 @@
   "domain": "offline",
   "group": "chat",
   "level": "basic",
-  "title": "Chat 模板后 generate",
-  "goal": "apply_chat_template → generate。",
+  "title": "套用模型自带的 Chat 模板（apply_chat_template），别把对话模型当续写模型用",
+  "goal": "为什么把一句「法国首都是哪里？」直接扔给 Instruct 对话模型做 `generate()`，它有时不回答问题反而接着往下续写「英国首都是哪里？」？因为对话模型训练时吃的是带特殊角色标签的格式！用 `tokenizer.apply_chat_template(messages)` 自动拼成模型最认得的标准格式，回答质量立刻天壤之别。",
   "result": {
-    "summary": "prompt_head 打印或跳过。",
+    "summary": "调用模型 tokenizer 的 `apply_chat_template` 组装对话提示词再送入 `llm.generate()`，打印模板前缀与回复；无 GPU 时诚实跳过。",
     "sample": "chat template"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "apply_chat_template",
-      "text": "指令模型对话格式。"
+      "target": "tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)",
+      "text": "不同开源模型（Qwen、Llama 3、Mistral）用的角色暗号五花八门（`<|im_start|>`、`<|begin_of_text|>` 等）；调这个函数会自动读取模型自带的 `tokenizer_config.json` 模板，绝不拼错暗号。"
+    },
+    {
+      "target": "add_generation_prompt=True 至关重要",
+      "text": "它会在末尾自动补上「轮到助手开口了」的引导前缀（如 `<|im_start|>assistant\\n`），告诉模型现在该回答而不是继续替用户提问。"
+    },
+    {
+      "target": "新版 vLLM 还提供了更省事的 llm.chat(messages)",
+      "text": "如果你不想手动拿 tokenizer 调模板，新版 vLLM 直接支持 `llm.chat(messages, sampling_params)` 一步到位。"
     }
   ],
   "modify": [
     {
-      "change": "system",
-      "how": "messages 加 system"
+      "change": "直接用高层快捷方法 `llm.chat()` 替代手调 `apply_chat_template`",
+      "how": "写成 `outputs = llm.chat(messages=[{'role': 'user', 'content': '你好'}], sampling_params=params)`。"
+    },
+    {
+      "change": "对支持思考模式的模型（如 Qwen3/DeepSeek-R1）控制是否开启思考链",
+      "how": "可在 `apply_chat_template(..., enable_thinking=False)` 或 `chat_template_kwargs` 里按需开关。"
     }
   ],
-  "limits": "依赖 tokenizer 是否带模板。",
+  "limits": "依赖所选模型的 `tokenizer_config.json` 中内置了 `chat_template` 字段；纯基座模型（Base Model，非 Instruct/Chat 版）通常不带对话模板，直接调用会报错。",
   "refs": [
     "vllm-offline"
   ],

@@ -5,73 +5,73 @@
   "taxonomy": [
     {
       "id": "orm",
-      "name": "ORM 与模型",
-      "description": "settings.configure + SQLite 内存库上的模型创建与查询。",
+      "name": "数据模型、内存库查询与迁移操作",
+      "description": "无需搭建完整项目脚手架，用 settings.configure + 内存 SQLite 体验 Django ORM 建表查询和 Migration 操作定义。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "crud",
-          "创建与查询"
+          "模型创建与查询"
         ],
         [
           "migrate",
-          "迁移概念"
+          "数据库迁移结构"
         ]
       ]
     },
     {
       "id": "http",
-      "name": "视图与 URL",
-      "description": "函数视图、URL resolve、中间件草图。",
+      "name": "视图函数、命名路由与中间件",
+      "description": "编写返回 JsonResponse 的函数视图、用 reverse/resolve 做 URL 双向解析，以及用中间件统一拦截请求和加响应头。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "views",
-          "视图"
+          "JSON 函数视图"
         ],
         [
           "urls",
-          "路由"
+          "命名路由正反解析"
         ],
         [
           "mw",
-          "中间件"
+          "自定义请求中间件"
         ]
       ]
     },
     {
       "id": "render",
-      "name": "模板与表单",
-      "description": "Template 渲染与 forms 校验。",
+      "name": "模板引擎渲染与表单数据校验",
+      "description": "用 Template + Context 渲染变量文本，用 Django Forms 自动校验用户提交并提取干净的 cleaned_data。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "tpl",
-          "模板"
+          "模板字符串渲染"
         ],
         [
           "forms",
-          "表单"
+          "表单校验与清洗"
         ]
       ]
     },
     {
       "id": "adminops",
-      "name": "管理与命令",
-      "description": "management command 结构与 Admin 注册草图。",
+      "name": "自定义管理命令与 Admin 后台注册",
+      "description": "继承 BaseCommand 编写 manage.py 风格命令行脚本，以及通过 ModelAdmin 把数据表注册进 Django 自带后台。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "cmd",
-          "管理命令"
+          "自定义管理命令"
         ],
         [
           "admin",
-          "Admin"
+          "Admin 后台注册"
         ]
       ]
     }
@@ -128,10 +128,10 @@
       "domain": "adminops",
       "group": "admin",
       "level": "basic",
-      "title": "Admin：ModelAdmin 注册草图",
-      "goal": "定义模型与 ModelAdmin，演示 admin.site.register 接口（不启 admin 站点）。",
+      "title": "用 ModelAdmin 把业务模型注册到 Django 自带管理后台",
+      "goal": "配置包含 contrib.admin 的最小环境，定义模型和带 list_display 配置的 ModelAdmin，演示 admin.site.register 注册流程。",
       "result": {
-        "summary": "注册成功，list_display 可读。",
+        "summary": "模型与自定义 ModelAdmin 成功注册到 admin.site，list_display 等后台配置可读。",
         "sample": "registered Note list_display=('id', 'title')\nPASS"
       },
       "setup": {
@@ -148,18 +148,15 @@
       "run": "python examples/admin_register_sketch.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "admin.site.register",
-          "text": "把 Model 挂到 AdminSite。"
-        }
+        "Django 最受欢迎的杀手级特性之一就是开箱即用的 Admin 后台：只需定义一个 ModelAdmin 配置类并调 admin.site.register(Model, ModelAdmin)，立刻获得一套带搜索、筛选、分页和操作日志的增删改查管理面板。",
+        "通过 list_display、search_fields、list_filter 等声明式属性，几行配置就能把后台列表页打磨得非常顺手。",
+        "本例以单文件草图方式验证注册接口和配置对象生效，省去了启服务建超级用户的繁琐步骤。"
       ],
       "modify": [
-        {
-          "change": "search_fields",
-          "how": "在 ModelAdmin 加 search_fields=('title',)。"
-        }
+        "在真实项目的 admin.py 中，更简洁的写法是用装饰器 @admin.register(Book) 直接挂在 BookAdmin 类上方。",
+        "给 ModelAdmin 加上 readonly_fields、date_hierarchy 和自定义 actions 批量操作按钮，提升运营人员操作效率。"
       ],
-      "limits": "需 contrib.admin；形式验证不打开 /admin/。",
+      "limits": "依赖 INSTALLED_APPS 中开启 django.contrib.admin 及配套 auth/sessions/messages 应用；本例仅验证注册结构，不启动真实的 /admin/ 网页站点。",
       "refs": [
         "django-admin"
       ],
@@ -183,10 +180,10 @@
       "domain": "render",
       "group": "forms",
       "level": "basic",
-      "title": "forms：字段校验与 cleaned_data",
-      "goal": "用 Form 校验合法/非法提交并读取 cleaned_data。",
+      "title": "用 Django Form 自动校验提交数据并读取类型安全的 cleaned_data",
+      "goal": "定义要求标题非空（≤40字）且数量 ≥ 1 的 ItemForm，分别测试合法提交与非法提交，确认自动完成类型转换与错误拦截。",
       "result": {
-        "summary": "合法表单 cleaned；缺字段 is_valid=False。",
+        "summary": "合法表单 is_valid() 为 True 且 qty 自动转成整数 3；空标题与 qty=0 被拦截（is_valid() 为 False）。",
         "sample": "ok True title Demo\nok False\nPASS"
       },
       "setup": {
@@ -203,18 +200,15 @@
       "run": "python examples/forms_validation_clean.py",
       "input": "字典充当 POST 数据。",
       "explain": [
-        {
-          "target": "is_valid",
-          "text": "触发 full_clean；通过后才有 cleaned_data。"
-        }
+        "Web 请求传来的表单字段永远是字符串（如 '3'）；Django Form 一举搞定三件事：必填/长度/范围校验、自动转换成正确 Python 类型（'3' → int 3）、以及把校验通过的干净字段收进 form.cleaned_data。",
+        "必须先调用 good.is_valid() 返回 True 后，才存在 cleaned_data 字典；非法数据（如空标题或 qty=0）会让 bad.is_valid() 返回 False，并把具体出错原因记录在 bad.errors 里。",
+        "这样后端业务代码永远不需要自己手写一堆 if/try 转换和判空。"
       ],
       "modify": [
-        {
-          "change": "自定义 clean_title",
-          "how": "strip 并拒绝空白标题。"
-        }
+        "在表单类里增加 def clean_title(self): 自定义单字段清洗规则（比如自动 .strip() 并禁止敏感词），或在 def clean(self): 里做跨字段联合校验。",
+        "如果表单字段与数据库模型高度重合，直接继承 forms.ModelForm 绑定 Model，一行代码省去重复定义字段。"
       ],
-      "limits": "形式验证。",
+      "limits": "示例用字典直接测试表单校验逻辑；在真实网页 POST 提交里还需配合模板中的 {% csrf_token %} 防御跨站请求伪造。",
       "refs": [
         "django-forms"
       ],
@@ -238,10 +232,10 @@
       "domain": "adminops",
       "group": "cmd",
       "level": "basic",
-      "title": "management command：BaseCommand.handle 结构",
-      "goal": "实现 BaseCommand 子类并用 call_command 执行。",
+      "title": "继承 BaseCommand 编写自定义 manage.py 风格管理命令",
+      "goal": "定义支持 --name 参数的 BaseCommand 子类，用 StringIO 捕获输出并运行，验证打印出 'greet: world'。",
       "result": {
-        "summary": "命令打印 greet: world。",
+        "summary": "管理命令顺利执行并在输出缓冲中准确写入 'greet: world'。",
         "sample": "greet: world\nPASS"
       },
       "setup": {
@@ -258,22 +252,15 @@
       "run": "python examples/management_command_structure.py",
       "input": "通过 call_command 传 --name。",
       "explain": [
-        {
-          "target": "BaseCommand.handle",
-          "text": "自定义管理命令的入口。"
-        },
-        {
-          "target": "call_command",
-          "text": "在进程内调用命令，无需 manage.py。"
-        }
+        "Django 项目里的定时任务、数据批量导入导出、缓存预热脚本，标准做法都是写成继承 BaseCommand 的管理命令，这样就能复用整个项目的 settings 和 ORM 模型。",
+        "重写 add_arguments(self, parser)（底层就是标准 argparse）声明命令行参数，重写 handle(self, *args, **options) 写核心逻辑，并用 self.stdout.write(...) 输出以便测试捕获。",
+        "本例直接实例化 Command(stdout=buf) 并调 run_from_argv 执行，不依赖完整目录结构也能单测命令逻辑。"
       ],
       "modify": [
-        {
-          "change": "加布尔开关",
-          "how": "add_argument('--loud', action='store_true')。"
-        }
+        "在真实项目中，把文件放到 <app>/management/commands/hello.py 后，就能直接运行 python manage.py hello --name Ada，或在测试里用 call_command('hello', name='Ada') 调用。",
+        "使用 self.stdout.write(self.style.SUCCESS('完成')) 给终端输出加上绿色成功高亮样式。"
       ],
-      "limits": "未注册到 management/commands 包路径；形式验证。",
+      "limits": "单文件示例未按标准目录挂到 management/commands/ 包路径下，因此不能直接通过 manage.py 自动发现，只能直接实例化调用。",
       "refs": [
         "django-mgmt"
       ],
@@ -297,10 +284,10 @@
       "domain": "http",
       "group": "mw",
       "level": "basic",
-      "title": "中间件：__call__ 包装 get_response",
-      "goal": "实现简单中间件，给 request 挂属性并改写响应头。",
+      "title": "编写现代函数式中间件，统一拦截请求并追加自定义响应头",
+      "goal": "实现带 __init__(get_response) 和 __call__(request) 的自定义中间件，在进入视图前给 request 打标、返回前自动加上 X-Gallery: 1 响应头。",
       "result": {
-        "summary": "响应含 X-Gallery: 1。",
+        "summary": "视图内成功读到 request.gallery_seen，最终响应头准确包含 X-Gallery: 1。",
         "sample": "X-Gallery=1\nPASS"
       },
       "setup": {
@@ -317,18 +304,15 @@
       "run": "python examples/middleware_process_request.py",
       "input": "脚本内模拟 get_response。",
       "explain": [
-        {
-          "target": "Middleware.__call__",
-          "text": "Django 新式中间件：包装 get_response。"
-        }
+        "Django 中间件采用洋葱模型包裹视图：请求先经过中间件前半段（这里给 request 挂上 gallery_seen = True），再调用 self.get_response(request) 交给下游视图，拿到响应后再经过后半段（统一加上 X-Gallery 响应头）。",
+        "日志耗时统计、全站限流、身份认证、CORS 跨域头和链路追踪 ID（Request-ID）都是通过这种中间件统一收口，避免在几百个视图里复制粘贴。",
+        "单测时只需传入一个假的 get_response 桩函数，就能独立验证中间件前后两段逻辑。"
       ],
       "modify": [
-        {
-          "change": "短路",
-          "how": "在调用 get_response 前直接返回 HttpResponse。"
-        }
+        "在调用 self.get_response(request) 前后用 time.perf_counter() 计时，把接口耗时写入 response['X-Process-Time-Ms']。",
+        "在真实 Django 项目里，把 'myapp.middleware.GalleryHeaderMiddleware' 放进 settings.py 的 MIDDLEWARE 列表即可全站生效。"
       ],
-      "limits": "未挂入 MIDDLEWARE 列表跑完整请求栈；形式验证。",
+      "limits": "本例独立调用中间件对象做单元测试，未挂入完整 MIDDLEWARE 栈测试与其他内置中间件（如 Session/CSRF）的先后顺序交互。",
       "refs": [
         "django-mw"
       ],
@@ -351,10 +335,10 @@
       "domain": "orm",
       "group": "migrate",
       "level": "basic",
-      "title": "迁移：Migration 操作草图与状态说明",
-      "goal": "构造 CreateModel 操作对象并打印迁移计划要点（不写磁盘项目）。",
+      "title": "看懂数据库迁移文件（Migration）里的 CreateModel 操作对象",
+      "goal": "构造一个包含 migrations.CreateModel('Tag', ...) 的 Migration 类，检查其中的字段定义清单，理解迁移文件的底层本质。",
       "result": {
-        "summary": "列出 CreateModel 字段名。",
+        "summary": "成功读取 CreateModel 操作中的字段名列表（id、name），无需写满磁盘项目目录。",
         "sample": "ops CreateModel fields=['id', 'name']\nPASS"
       },
       "setup": {
@@ -371,18 +355,15 @@
       "run": "python examples/migrations_makemigrations_sketch.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "migrations.CreateModel",
-          "text": "makemigrations 生成的核心操作类型之一。"
-        }
+        "Django 的数据库迁移文件本质上并不是神秘黑盒，而是一个普通的 Python 类（继承 migrations.Migration），里面的 operations 列表按顺序记录了建表、加字段、删索引等声明式操作。",
+        "示例构造了创建 Tag 表的 CreateModel 操作（含主键 id 和 32 字符 name 字段），并检查其字段名列表，帮助你读懂 makemigrations 自动生成的代码。",
+        "把表结构变更写成可版本控制的 Python 迁移脚本，团队协作和回滚数据库结构都有据可查。"
       ],
       "modify": [
-        {
-          "change": "AddField",
-          "how": "追加 migrations.AddField(...)。"
-        }
+        "在 operations 里再追加一个 migrations.AddField(model_name='tag', name='slug', field=models.SlugField(default=''))，模拟第二次迭代加字段的迁移。",
+        "在真实项目中执行 python manage.py sqlmigrate app_name 0001，提前预览某条迁移到底会向数据库发送哪几句 SQL。"
       ],
-      "limits": "不调用 makemigrations CLI；形式验证。",
+      "limits": "本例只展示了 Migration 对象的代码结构，并未真正调用 makemigrations CLI 扫描硬盘或对真实数据库执行 DDL 语句。",
       "refs": [
         "django-migrations"
       ],
@@ -406,10 +387,10 @@
       "domain": "orm",
       "group": "crud",
       "level": "basic",
-      "title": "ORM：内存 SQLite 创建并查询模型",
-      "goal": "用 settings.configure + django.setup() 在内存库创建 Book 并 filter 查询。",
+      "title": "不建整套脚手架，在内存 SQLite 上体验 Django ORM 建表与查询",
+      "goal": "用 settings.configure 和 django.setup() 启动单文件最小 Django 环境，定义 Book 模型、创建表、写入记录并按条件查回。",
       "result": {
-        "summary": "创建 1 本 Book，按 title 查回。",
+        "summary": "成功在内存 SQLite 中创建 Book 表、插入 1 条记录并按标题精确查回。",
         "sample": "Book(id=1, title='Django Gallery')\nPASS"
       },
       "setup": {
@@ -426,22 +407,15 @@
       "run": "python examples/orm_model_create_query.py",
       "input": "无外部输入；脚本内 configure settings。",
       "explain": [
-        {
-          "target": "settings.configure",
-          "text": "无需完整项目即可 setup ORM。"
-        },
-        {
-          "target": ":memory:",
-          "text": "SQLite 内存库，进程结束即丢。"
-        }
+        "常规 Django 项目需要十几个目录文件，但在单文件演示或轻量脚本中，只需调用 settings.configure(DATABASES={...':memory:'}) 和 django.setup() 就能完整激活 ORM。",
+        "定义继承自 models.Model 的 Book 类（含 title 和 pages 字段），并显式声明 Meta.app_label = '__main__' 让单文件脚本里的模型能被 Django 识别。",
+        "通过 schema_editor 建表后，即可用 Book.objects.create(...) 和 Book.objects.filter(...) 体验 Django 声明式 ORM 增删改查。"
       ],
       "modify": [
-        {
-          "change": "多字段过滤",
-          "how": "在 Book 加 author，用 filter(author=...)。"
-        }
+        "在查询链里尝试 Book.objects.filter(pages__gte=100).order_by('-pages').values('title', 'pages')，体验双下划线过滤语法。",
+        "在真实 Django 项目中不要手动用 schema_editor 建表，而应使用 python manage.py makemigrations 和 migrate 管理表结构演进。"
       ],
-      "limits": "需安装 Django；本馆形式验证未实跑。",
+      "limits": "需要环境已安装 Django；单文件内存库模式仅适合学习、原型验证和极简脚本，进程退出后数据即清空，正式项目请使用 django-admin startproject 规范布局。",
       "refs": [
         "django-orm",
         "django-docs"
@@ -467,10 +441,10 @@
       "domain": "render",
       "group": "tpl",
       "level": "basic",
-      "title": "Template：字符串模板渲染上下文",
-      "goal": "用 Template + Context 渲染问候语。",
+      "title": "用 Template 与 Context 把变量安全渲染进模板文本",
+      "goal": "配置 DjangoTemplates 引擎，构造模板 'Hello, {{ name }}' 并传入上下文 {'name': 'Gallery'} 渲染成最终字符串。",
       "result": {
-        "summary": "输出 Hello, Gallery。",
+        "summary": "成功渲染出 'Hello, Gallery'，并默认享受 HTML 自动转义防护。",
         "sample": "Hello, Gallery\nPASS"
       },
       "setup": {
@@ -487,18 +461,15 @@
       "run": "python examples/template_render_string.py",
       "input": "模板与上下文在脚本内。",
       "explain": [
-        {
-          "target": "Template.render",
-          "text": "把 {{ name }} 替换为上下文值。"
-        }
+        "Template('Hello, {{ name }}').render(Context({'name': 'Gallery'})) 展示了 Django 模板引擎最核心的渲染流水线：双花括号占位变量，Context 提供渲染数据。",
+        "Django 模板默认开启 HTML 自动转义（Auto-escaping），如果变量里混入 <script> 等危险标签会自动转成安全字符实体，天然防御 XSS 注入攻击。",
+        "这种方式不仅能渲染网页，也常用来渲染邮件正文、通知消息和 Markdown 报告。"
       ],
       "modify": [
-        {
-          "change": "循环",
-          "how": "{% for x in items %}…{% endfor %}。"
-        }
+        "在模板里使用过滤器与控制流，例如 {{ name|upper }}、{% if items %}...{% else %}暂无数据{% endif %}。",
+        "正式 Web 项目应把模板放进 templates/ 目录，配合 settings.TEMPLATES 的 DIRS/APP_DIRS 使用 render(request, 'home.html', ctx)。"
       ],
-      "limits": "未配置文件系统 TEMPLATES；形式验证。",
+      "limits": "本例只演示内存中字符串模板渲染，未配置文件系统模板目录和 {% extends %} 模板继承体系。",
       "refs": [
         "django-templates"
       ],
@@ -522,10 +493,10 @@
       "domain": "http",
       "group": "urls",
       "level": "basic",
-      "title": "URL：path + reverse / resolve",
-      "goal": "注册命名路由并用 reverse/resolve 互相解析。",
+      "title": "用 path、reverse 和 resolve 做命名路由的正反向解析",
+      "goal": "注册带整数路径参数的命名路由 'items/<int:pk>/'，先用 reverse 由名字生成 URL '/items/7/'，再用 resolve 反查回视图名。",
       "result": {
-        "summary": "reverse 得到 /items/7/，resolve 回到 item_detail。",
+        "summary": "reverse 生成 '/items/7/'，resolve 精准反查回 url_name == 'item_detail'。",
         "sample": "/items/7/\nitem_detail\nPASS"
       },
       "setup": {
@@ -542,22 +513,15 @@
       "run": "python examples/url_resolve_named.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "reverse",
-          "text": "按 name 与参数生成 path。"
-        },
-        {
-          "target": "resolve",
-          "text": "path → ResolverMatch。"
-        }
+        "path('items/<int:pk>/', item_detail, name='item_detail') 不仅把路径里的数字自动转成 int 传给视图，还给这条路由起了唯一别名 'item_detail'。",
+        "reverse('item_detail', kwargs={'pk': 7}) 根据别名动态拼出 '/items/7/'：在模板和重定向代码里永远用 reverse 而不是手写硬编码路径，以后改 URL 结构只需改 urlpatterns 一处。",
+        "resolve(url) 则执行相反过程，检查某个路径到底会命中哪个视图函数和路由名，非常适合给路由规则写单元测试。"
       ],
       "modify": [
-        {
-          "change": "加 namespace",
-          "how": "include(..., namespace='api') 后 reverse('api:item_detail', ...)。"
-        }
+        "尝试把 <int:pk> 换成 <slug:slug> 匹配文章短链接（如 /posts/hello-world/），并用 reverse('post_detail', kwargs={'slug': 'hello-world'}) 生成。",
+        "当一个项目有多个子应用时，给应用设 app_name = 'shop' 并通过 reverse('shop:item_detail', ...) 避免路由重名冲突。"
       ],
-      "limits": "形式验证；未起 HTTP 服务。",
+      "limits": "示例仅验证路由正反向解析，未真正启动 HTTP 监听服务处理网络请求。",
       "refs": [
         "django-urls"
       ],
@@ -582,10 +546,10 @@
       "domain": "http",
       "group": "views",
       "level": "basic",
-      "title": "函数视图：HttpRequest → JsonResponse",
-      "goal": "定义函数视图并直接调用，返回 JSON。",
+      "title": "编写返回 JSON 的函数视图（HttpRequest → JsonResponse）",
+      "goal": "定义一个读取查询参数 name（默认 guest）并返回 JsonResponse 的视图函数，构造模拟请求直接调用验证返回体。",
       "result": {
-        "summary": "视图返回 {\"ok\": true, \"name\": \"guest\"}。",
+        "summary": "直接调用视图函数成功返回 {'ok': true, 'name': 'guest'} JSON 响应。",
         "sample": "{\"ok\": true, \"name\": \"guest\"}\nPASS"
       },
       "setup": {
@@ -602,18 +566,15 @@
       "run": "python examples/view_as_function.py",
       "input": "脚本构造 HttpRequest。",
       "explain": [
-        {
-          "target": "JsonResponse",
-          "text": "把 dict 序列化为 application/json。"
-        }
+        "Django 最基础的视图就是一个普通 Python 函数：接收 HttpRequest，返回 HttpResponse 或 JsonResponse，逻辑极其直白。",
+        "hello(request) 通过 request.GET.get('name', 'guest') 安全读取 URL 查询参数，再用 JsonResponse({'ok': True, 'name': name}) 自动完成 JSON 序列化并附带 Content-Type: application/json 响应头。",
+        "测试时无需启动 Web 服务器，直接构造 HttpRequest 传给函数并解析 resp.content，毫秒级完成单测。"
       ],
       "modify": [
-        {
-          "change": "读 GET 参数",
-          "how": "request.GET.get('q') 写入响应。"
-        }
+        "测试时改用 Django 自带的 RequestFactory().get('/hello/?name=Ada')，比手工填 req.META 更简洁逼真。",
+        "给视图加上 @require_GET 装饰器，当客户端误发 POST 请求时自动返回 HTTP 405 Method Not Allowed。"
       ],
-      "limits": "未挂 WSGI/ASGI；形式验证。",
+      "limits": "本例直接以函数调用方式验证视图，未经过完整 WSGI/ASGI 服务器、路由匹配和中间件请求栈。",
       "refs": [
         "django-views"
       ],

@@ -3,10 +3,10 @@
   "domain": "feat",
   "group": "mfcc",
   "level": "basic",
-  "title": "MFCC 特征",
-  "goal": "mfcc 矩阵。",
+  "title": "提取 MFCC 音色特征矩阵：语音识别、声纹区分与情绪分类的经典输入",
+  "goal": "原始 STFT 频谱动辄上千维，既冗余又不贴合人耳对低频敏感、高频迟钝的听觉特性。用 `librosa.feature.mfcc(y=y, sr=sr, n_mfcc=13)` 把声音浓缩成 13～40 维紧凑的“音色指纹矩阵”，传统机器学习和轻量化音频模型都最爱吃它。",
   "result": {
-    "summary": "(n_mfcc, T)。",
+    "summary": "从合成波形成功提取 MFCC 矩阵，验证其形状为 `(n_mfcc, T)` 且数值有限无 `NaN`。",
     "sample": "shape"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "librosa.feature.mfcc",
-      "text": "语音常用。"
+      "target": "什么是 MFCC（梅尔频率倒谱系数）？",
+      "text": "它先按人耳听觉曲线（Mel 刻度）把频谱压缩，再做对数和余弦变换，抽出最能代表“音色/发音轮廓”的前 `n_mfcc` 个核心数字（语音常用 13 维，音乐常用 20 维）。"
+    },
+    {
+      "target": "输出形状 (n_mfcc, T)",
+      "text": "每一列代表这一小帧音频的音色向量；如果要把一整段音频喂给 `scikit-learn` 分类器，常沿着时间轴求均值和标准差得到固定长度向量。"
+    },
+    {
+      "target": "对音量变化有一定鲁棒性",
+      "text": "去掉第 0 维能量项后，主要刻画声道形状和音色纹理，同一个人轻声说和大声说提取出的 MFCC 依然很像。"
     }
   ],
   "modify": [
     {
-      "change": "n_mfcc",
-      "how": "20"
+      "change": "额外拼上一阶/二阶差分（Delta），捕捉声音随时间的变化动态",
+      "how": "调用 `delta = librosa.feature.delta(mfcc)` 和 `delta2 = librosa.feature.delta(mfcc, order=2)` 后沿行方向拼接成 3 倍特征。"
+    },
+    {
+      "change": "给深度学习模型（CNN/Transformer）改提更细腻的梅尔频谱（Log-Mel）",
+      "how": "改用 `S = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=80)` 再 `librosa.power_to_db(S)`，这是 Whisper 等现代语音大模型的标准输入。"
     }
   ],
-  "limits": "需足够长度。",
+  "limits": "输入音频需要足够长度（至少接近或大于默认 `n_fft=2048` 采样点，否则会触发警告或边界填充失真）；在超短语音片段上请适当调小 `n_fft`。",
   "refs": [
     "librosa-feature"
   ],

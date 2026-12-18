@@ -3,10 +3,10 @@
   "domain": "ocr-api",
   "group": "boxes",
   "level": "intermediate",
-  "title": "分析 image_to_boxes 字符框 API",
-  "goal": "确认 image_to_boxes 可调用并理解其返回字符级边框文本格式。",
+  "title": "梳理 image_to_boxes 逐字符边界框接口签名与参数",
+  "goal": "查看 pytesseract.image_to_boxes() 的完整参数签名，了解如何拿回图片里每一个单字的精确像素坐标框。",
   "result": {
-    "summary": "签名与 docstring 片段可读。",
+    "summary": "准确提取出 image_to_boxes 的全部参数（image、lang、config、output_type、timeout 等）。",
     "sample": "params=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\ndoc_prefix='Returns string containing recognized characters and their box boundaries'\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/image_to_boxes_api.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "image_to_boxes",
-      "text": "返回每个字符的边界框（tesseract batch.still 格式）。"
-    }
+    "image_to_boxes 会为图片中识别出的每一个单个字符返回一行 (char, left, bottom, right, top, page) 边界框信息。",
+    "特别留意它的坐标系：**原点在图片左下角**（和 PDF 一致，与 Pillow/OpenCV 的左上角原点相反），画框标注前需要用 img_height - y 做一次垂直翻转。",
+    "适合做字符级高亮、手写体字模切分或制作 OCR 训练微调数据集。"
   ],
   "modify": [
-    {
-      "change": "结合 PIL 画框",
-      "how": "解析 boxes 行后 ImageDraw.rectangle。"
-    }
+    "传 output_type=Output.DICT 可以直接拿到字典格式的字符与坐标列表，省去手写 split() 解析纯文本行。",
+    "如果只需要词级/行级坐标和识别置信度（且希望坐标直接是左上角原点），优先用更实用的 image_to_data()。"
   ],
-  "limits": "形式分析；真实框坐标需 tesseract。",
+  "limits": "image_to_boxes 不返回识别置信度分数，且面对粘连或倾斜中文字符时单字切分框容易发生偏移。",
   "refs": [
     "pytess-pypi"
   ],

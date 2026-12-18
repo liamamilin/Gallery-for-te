@@ -3,10 +3,10 @@
   "domain": "asyncui",
   "group": "timer",
   "level": "basic",
-  "title": "QTimer：singleShot 回调",
-  "goal": "用 QTimer.singleShot(0, ...) 在事件循环中触发回调。",
+  "title": "用 QTimer.singleShot 在事件循环里安排一次性定时回调",
+  "goal": "注册一个 0 毫秒延迟的 QTimer.singleShot 回调，启动 app.exec() 后在回调里标记 fired=True 并立刻退出事件循环。",
   "result": {
-    "summary": "回调执行 fired=True。",
+    "summary": "事件循环成功触发定时回调（fired=True）并干净退出不挂起。",
     "sample": "fired=True\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/qtimer_single_shot.py",
   "input": "短事件循环后 quit。",
   "explain": [
-    {
-      "target": "singleShot",
-      "text": "延时调用槽；0ms 表示尽快投递到事件队列。"
-    }
+    "QTimer.singleShot(0, on_fire) 把回调投递到 Qt 事件队列末尾，等 app.exec() 一启动就立刻异步触发一次，常用于“窗口刚渲染完延迟加载数据”或“几秒后自动关闭提示条”。",
+    "在回调 on_fire 里把状态设为 True 后立即调 app.quit() 结束事件循环，避免测试脚本无限等待。",
+    "断言 state['fired'] is True 证明事件循环和定时器调度链路正常。"
   ],
   "modify": [
-    {
-      "change": "周期定时",
-      "how": "QTimer(interval=1000); timer.timeout.connect(...); timer.start()。"
-    }
+    "需要周期性轮询刷新（如每秒刷新一次时钟或进度条）时，创建 timer = QTimer(); timer.timeout.connect(tick); timer.start(1000)。",
+    "把延迟 0 改成 300 毫秒并配合重复 stop/start，即可轻松实现输入框防抖（debounce）。"
   ],
-  "limits": "形式验证需事件循环片刻。",
+  "limits": "QTimer 必须依赖正在运行的 Qt 事件循环（app.exec()）才能触发；如果主线程被同步耗时操作卡死，定时器回调也会被推迟。",
   "refs": [
     "qt-timer"
   ],

@@ -4,64 +4,64 @@
   "taxonomy": [
     {
       "id": "crud",
-      "name": "建表与增删改查",
-      "description": "连接、建表、插入、参数化查询、批量。",
+      "name": "建表、增删改查与统计",
+      "description": "用 Python 内置的轻量级单文件数据库建表、安全防注入查询、批量写入、多表关联和分组汇总。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "create",
-          "建表插入"
+          "建表与写入"
         ],
         [
           "param",
-          "参数化"
+          "防注入参数查询"
         ],
         [
           "many",
-          "executemany"
+          "一次批量插入多行"
         ],
         [
           "join",
-          "JOIN"
+          "两张表关联查询（JOIN）"
         ],
         [
           "agg",
-          "聚合"
+          "按类别分组统计（GROUP BY）"
         ]
       ]
     },
     {
       "id": "tx",
-      "name": "事务",
-      "description": "commit / rollback。",
+      "name": "事务提交与出错撤销",
+      "description": "把多步改动打包成一个整体：全成功才永久生效（commit），中途出问题一键撤销（rollback）。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "txn",
-          "事务"
+          "撤销与提交（rollback/commit）"
         ]
       ]
     },
     {
       "id": "api",
-      "name": "连接与行工厂",
-      "description": "内存库、row_factory、上下文管理。",
+      "name": "好用连接模式与按列名取值",
+      "description": "免建文件的纯内存测试库、像字典一样按列名读字段（Row），以及用 `with` 自动提交事务。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "memory",
-          "内存库"
+          "纯内存临时库（:memory:）"
         ],
         [
           "row",
-          "Row"
+          "像字典一样按列名取值"
         ],
         [
           "ctx",
-          "上下文"
+          "with 自动提交事务"
         ]
       ]
     }
@@ -82,10 +82,10 @@
       "domain": "crud",
       "group": "agg",
       "level": "basic",
-      "title": "GROUP BY 聚合：按类别求和",
-      "goal": "对 sales 按 cat 做 SUM。",
+      "title": "用 GROUP BY 按类别分组汇总（如统计每个品类的总销售额）",
+      "goal": "当表里存了很多条零散流水记录，想看“每个分类一共卖了多少钱”时，不需要把全表拉进 Python 自己写循环累加，直接让 SQLite 用 `GROUP BY` 和 `SUM()` 在数据库里一步算好更快更省内存。",
       "result": {
-        "summary": "各类合计正确。",
+        "summary": "按类别聚合后返回 `[('a', 30), ('b', 5)]`，顺序稳定且金额汇总准确。",
         "sample": "[('a', 30), ('b', 5)]\nPASS"
       },
       "setup": {
@@ -101,17 +101,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "GROUP BY",
-          "text": "分组聚合 COUNT/SUM/AVG 等。"
+          "target": "GROUP BY cat（按类别分桶）",
+          "text": "把所有 `cat` 相同的行归到同一个小组里（比如两条 `'a'` 归一组、一条 `'b'` 归一组），后续聚合函数会针对每个小组分别计算。"
+        },
+        {
+          "target": "SUM(amount)（组内求和）",
+          "text": "算出每个分组的金额总和；同理还可以换成 `COUNT(*)` 算条数、`AVG(amount)` 算均价、`MAX`/`MIN` 算极值。"
+        },
+        {
+          "target": "ORDER BY cat（固定输出顺序）",
+          "text": "SQL 默认不保证分组结果的返回顺序，末尾加上 `ORDER BY` 才能确保每次查询排位稳定。"
         }
       ],
       "modify": [
         {
-          "change": "HAVING",
-          "how": "HAVING SUM(amount) > 10。"
+          "change": "只看总销售额超过 10 元的分类",
+          "how": "在 `GROUP BY cat` 后面加上 `HAVING SUM(amount) > 10`（注意：对聚合结果过滤用 `HAVING`，不是 `WHERE`）。"
+        },
+        {
+          "change": "同时统计每个类别的订单笔数和总金额",
+          "how": "把查询改成 `SELECT cat, COUNT(*), SUM(amount) FROM sales GROUP BY cat ORDER BY cat`。"
         }
       ],
-      "limits": "SELECT 非聚合列必须出现在 GROUP BY。",
+      "limits": "在标准 SQL 习惯中，`SELECT` 后面出现的非聚合列都应当列在 `GROUP BY` 里；虽然 SQLite 语法较宽松不会立刻报错，但没写进 `GROUP BY` 的列会随机挑一行的值，容易埋坑。",
       "refs": [
         "py-sqlite"
       ],
@@ -134,10 +146,10 @@
       "domain": "api",
       "group": "ctx",
       "level": "basic",
-      "title": "连接上下文管理器：退出时提交事务",
-      "goal": "with connect(...) as con 成功块结束自动 commit。",
+      "title": "用 with 管理数据库连接：代码块正常结束自动提交事务",
+      "goal": "写数据库代码最常忘的一件事就是手动调用 `con.commit()`，或者中途报错忘了 `con.rollback()`。把连接放进 `with con:` 块里，代码块正常跑完会自动提交，一旦中途抛异常会自动回滚。",
       "result": {
-        "summary": "with 块内插入被提交。",
+        "summary": "`with con:` 块内插入的数据被自动提交生效，查询记录数为 1。",
         "sample": "n=1\nPASS"
       },
       "setup": {
@@ -153,17 +165,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "连接作上下文",
-          "text": "__exit__ 无异常则 commit，有异常则 rollback；不自动 close（3.12 前）。"
+          "target": "with con: 自动管事务（commit / rollback）",
+          "text": "只要 `with` 缩进块里没有抛出异常，退出时会自动执行 `con.commit()`；如果中途报错，则自动执行 `con.rollback()` 撤销半成品改动。"
+        },
+        {
+          "target": "重要易错点：with con 不会自动关闭连接！",
+          "text": "和文件 `with open(...)` 不同，`sqlite3` 的 `with con:` 只负责提交/回滚事务，退出后连接依然开着，所以脚本末尾仍然需要显式调用 `con.close()`。"
+        },
+        {
+          "target": "减少手写 try/except/commit 样板代码",
+          "text": "让关键写入逻辑更干净，尤其适合一次连续改多张表的业务操作。"
         }
       ],
       "modify": [
         {
-          "change": "关闭连接",
-          "how": "再套 closing(con) 或手动 close。"
+          "change": "希望退出代码块时顺便自动关闭数据库连接",
+          "how": "使用 `from contextlib import closing`，写成 `with closing(sqlite3.connect('app.db')) as con:`，里面再套 `with con:`。"
+        },
+        {
+          "change": "验证中途报错时真的会自动回滚",
+          "how": "在 `with con:` 里插入一行后故意 `raise RuntimeError('test')`，外面捕获异常再查表，会发现行数仍为 0。"
         }
       ],
-      "limits": "上下文提交语义易与 close 混淆，注意版本差异。",
+      "limits": "Python 3.12+ 新增了更明确的 `autocommit` 参数；不同版本里 `with con:` 都不等于自动 `close()`，长跑服务忘记关连接仍可能导致文件句柄泄露。",
       "refs": [
         "py-sqlite"
       ],
@@ -186,10 +210,10 @@
       "domain": "crud",
       "group": "create",
       "level": "basic",
-      "title": "建表并插入：CREATE TABLE + INSERT",
-      "goal": "内存库建 users 表插入一行再 SELECT。",
+      "title": "从零建一张数据表、写入一条记录并查回来",
+      "goal": "Python 标准库自带 `sqlite3`，不用装任何数据库服务器、也不用配密码就能直接用 SQL 存结构化数据。本案例演示最基础的完整闭环：连库 → 建表 → 插入 → 提交 → 查询。",
       "result": {
-        "summary": "读回插入的行。",
+        "summary": "成功建好 `users` 表并插入 `('alice', 1)`，查询读回结果完全一致。",
         "sample": "('alice', 1)\nPASS"
       },
       "setup": {
@@ -205,17 +229,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "execute",
-          "text": "执行单条 SQL。"
+          "target": "sqlite3.connect(':memory:') 连接数据库",
+          "text": "传入 `':memory:'` 会在内存里建临时库；换成文件路径（如 `'app.db'`）就会自动在硬盘上生成一个可持久保存的单文件数据库。"
+        },
+        {
+          "target": "CREATE TABLE + INSERT",
+          "text": "先定义表名和每一列的名称与类型（`TEXT` 文本、`INT` 整数），再用 `INSERT INTO` 往里写一行数据。"
+        },
+        {
+          "target": "con.commit() 与 fetchone()",
+          "text": "写入改动必须 `commit()` 才会落盘保存；查询时 `.fetchone()` 取出第一条结果（元组形式），没有数据时返回 `None`。"
         }
       ],
       "modify": [
         {
-          "change": "加主键",
-          "how": "id INTEGER PRIMARY KEY。"
+          "change": "把数据持久保存到本地文件，且重复运行建表不报错",
+          "how": "把 `':memory:'` 换成 `'users.db'`，并把建表语句改成 `CREATE TABLE IF NOT EXISTS users(...)`。"
+        },
+        {
+          "change": "表里有多行数据时一次性全部取出来",
+          "how": "把 `.fetchone()` 换成 `.fetchall()`，会返回一个由所有行组成的列表。"
         }
       ],
-      "limits": "DDL 也在事务中，注意 commit。",
+      "limits": "SQLite 是动态类型数据库，声明了 `INT` 列其实也能塞进字符串（除非建表末尾加上 `STRICT` 关键字，SQLite 3.37+ 支持）；另外不要把用户输入直接拼接到 `INSERT` SQL 字符串里，应使用参数化占位符。",
       "refs": [
         "py-sqlite"
       ],
@@ -239,10 +275,10 @@
       "domain": "crud",
       "group": "many",
       "level": "basic",
-      "title": "executemany：批量插入多行",
-      "goal": "一次插入 3 行并 COUNT。",
+      "title": "用 executemany 一次批量插入多行数据（比循环单插快得多）",
+      "goal": "需要往数据库里导入几千条 CSV 或接口数据时，如果在 `for` 循环里每插一条就 `commit()` 一次，磁盘会疯狂反复刷写、慢如蜗牛。用 `executemany` 配合单次 `commit()`，能把整批数据在同一个事务里一口气灌进去。",
       "result": {
-        "summary": "行数为 3。",
+        "summary": "一条 `executemany` 语句批量写入 3 行数据，最终统计总行数为 3。",
         "sample": "count=3\nPASS"
       },
       "setup": {
@@ -258,17 +294,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "executemany",
-          "text": "对参数序列反复执行同一 SQL。"
+          "target": "con.executemany('INSERT INTO t VALUES (?)', rows)",
+          "text": "第一参数是带 `?` 占位符的 SQL 模板，第二参数是参数元组列表（如 `[(0,), (1,), (2,)]`）；数据库只编译一次 SQL 就能复用插入全部行。"
+        },
+        {
+          "target": "注意单元素元组的逗号 (i,)",
+          "text": "Python 里 `(1)` 只是带括号的整数，`[(i,) for i in range(3)]` 里那个逗号才是把它变成单元素元组的关键，漏写会报类型错误。"
+        },
+        {
+          "target": "整批插完再统一 con.commit()",
+          "text": "把所有插入包进同一个事务，只需落盘一次，成千上万行数据的写入速度可以提升几十甚至上百倍。"
         }
       ],
       "modify": [
         {
-          "change": "用 executemany 更新",
-          "how": "UPDATE ... WHERE id=?。"
+          "change": "批量插入多列数据（如姓名和年龄）",
+          "how": "写成 `con.executemany('INSERT INTO users VALUES (?, ?)', [('alice', 28), ('bob', 31)])`。"
+        },
+        {
+          "change": "用字典列表直接按字段名批量写入",
+          "how": "把 `?` 换成命名占位符 `:name, :age`，第二参数直接传 `[{'name': 'alice', 'age': 28}, ...]`。"
         }
       ],
-      "limits": "极大批量可考虑事务包起来或 COPY 类方案（非 sqlite 标准）。",
+      "limits": "遇到几百万行超大导入时，一次性把整个列表塞进内存可能占内存偏多；此时可以传一个生成器（generator）给 `executemany`，分批 `commit` 既省内存又快。",
       "refs": [
         "py-sqlite"
       ],
@@ -291,10 +339,10 @@
       "domain": "api",
       "group": "memory",
       "level": "basic",
-      "title": ":memory: 内存数据库：测试友好",
-      "goal": "使用 :memory: 完成读写，进程结束即消失。",
+      "title": "使用 :memory: 纯内存数据库：跑单元测试飞快且零残留文件",
+      "goal": "写自动化测试或临时在内存里做几张表的复杂 SQL 关联查询时，专门在硬盘建一个 `.db` 文件既拖慢速度，事后还要清理。连接字符串填 `':memory:'`，SQLite 会在内存里秒建一个干净空库，程序一结束自动消失。",
       "result": {
-        "summary": "内存库读写成功。",
+        "summary": "在纯内存数据库里完成建表、写入数字 7 并成功读回，硬盘上不产生任何文件。",
         "sample": "ok\nPASS"
       },
       "setup": {
@@ -310,17 +358,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": ":memory:",
-          "text": "纯内存库，适合单元测试。"
+          "target": "sqlite3.connect(':memory:')",
+          "text": "SQLite 约定的特殊名字，不会触发任何磁盘 IO，建表和读写都在内存里瞬间完成，非常适合做单元测试夹具。"
+        },
+        {
+          "target": "进程退出或 close() 后自动清空",
+          "text": "每个测试函数都可以拿到一个 100% 干净的新数据库，彻底杜绝“上一个测试留下的脏数据影响下一个测试”的问题。"
+        },
+        {
+          "target": "与真实文件库 SQL 语法 100% 一致",
+          "text": "平时开发测试用 `:memory:`，上线时只需要把连接路径换成一个真实的 `.db` 文件名，业务 SQL 一行都不用改。"
         }
       ],
       "modify": [
         {
-          "change": "共享内存",
-          "how": "file:memdb1?mode=memory&cache=shared（URI）。"
+          "change": "把内存数据库里的当前快照导出保存成一个真实硬盘文件",
+          "how": "新建文件连接 `dst = sqlite3.connect('backup.db')`，然后调用 `con.backup(dst)` 即可一键落盘。"
+        },
+        {
+          "change": "需要同一个进程里多个连接共享同一份内存库",
+          "how": "使用 URI 模式：`sqlite3.connect('file:mem1?mode=memory&cache=shared', uri=True)`。"
         }
       ],
-      "limits": "默认每连接独立内存库。",
+      "limits": "默认情况下，每次调用 `sqlite3.connect(':memory:')` 都会创建彼此完全隔离的独立空库，且一旦调用 `con.close()` 里面的数据就会立刻彻底消失。",
       "refs": [
         "py-sqlite"
       ],
@@ -343,10 +403,10 @@
       "domain": "crud",
       "group": "join",
       "level": "basic",
-      "title": "JOIN：关联 users 与 orders",
-      "goal": "内连接查出用户订单金额。",
+      "title": "用 JOIN 把“用户表”和“订单表”拼在一起查询",
+      "goal": "在关系型数据库里，用户信息和订单流水通常分表存放（避免每笔订单都重复存一遍用户资料）。想查“每个用户各下了多少钱的订单”，用 `JOIN ... ON` 按用户 ID 把两张表动态连起来即可。",
       "result": {
-        "summary": "连接结果正确。",
+        "summary": "通过内连接匹配 `users.id = orders.uid`，查出 `[('alice', 10)]`。",
         "sample": "[('alice', 10)]\nPASS"
       },
       "setup": {
@@ -362,17 +422,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "JOIN",
-          "text": "按外键关联多表。"
+          "target": "FROM users u JOIN orders o ON u.id = o.uid",
+          "text": "`u` 和 `o` 是给两张表起的简短别名；`ON u.id = o.uid` 告诉数据库用哪个共同编号把两张表的行对齐拼到一起。"
+        },
+        {
+          "target": "SELECT u.name, o.amount（跨表挑列）",
+          "text": "连好之后，就能在一条结果里同时拿到用户表的姓名和订单表的金额，且加上表别名能避免两张表都有 `id` 列时产生歧义。"
+        },
+        {
+          "target": "con.executescript(...) 一次执行多条 SQL",
+          "text": "初始化测试数据时，用 `executescript` 可以把多条用分号隔开的建表和插入语句一口气跑完（普通 `execute` 一次只能执行一条语句）。"
         }
       ],
       "modify": [
         {
-          "change": "LEFT JOIN",
-          "how": "保留无订单用户。"
+          "change": "把还没下过单的用户也列出来（金额显示为 None）",
+          "how": "把 `JOIN`（默认内连接，只留两边都匹配上的）改成 `LEFT JOIN`（左连接，保留左边所有用户）。"
+        },
+        {
+          "change": "查出每个用户的订单总金额",
+          "how": "在 `JOIN` 后面补上 `GROUP BY u.id, u.name`，把 `o.amount` 改成 `SUM(o.amount)`。"
         }
       ],
-      "limits": "缺索引时大表 JOIN 变慢。",
+      "limits": "当订单表长到几十万行时，如果 `orders.uid` 列没有建索引（`CREATE INDEX idx_orders_uid ON orders(uid)`），每次 `JOIN` 都要全表扫描会明显变慢。",
       "refs": [
         "py-sqlite"
       ],
@@ -395,10 +467,10 @@
       "domain": "crud",
       "group": "param",
       "level": "basic",
-      "title": "参数化查询：防止字符串拼接注入",
-      "goal": "用 ? 占位符按名字查询。",
+      "title": "用 ? 占位符做参数化查询，彻底杜绝 SQL 注入风险",
+      "goal": "绝对不要用 `f\"SELECT * FROM users WHERE name = '{user_input}'\"` 这种字符串拼接来写 SQL——用户只要名字里带个单引号甚至恶意语句（如 `' OR '1'='1`），轻则程序报错，重则被拖库删表。用 `?` 占位符把值和 SQL 语句分开传，是最基本也最关键的安全习惯。",
       "result": {
-        "summary": "按参数命中正确行。",
+        "summary": "通过占位符安全传入 `'bob'`，精准命中并返回 `('bob',)`。",
         "sample": "('bob',)\nPASS"
       },
       "setup": {
@@ -414,17 +486,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "占位符 ?",
-          "text": "传 tuple/dict 参数，由驱动转义。"
+          "target": "WHERE name = ? 与第二参数 ('bob',)",
+          "text": "把 SQL 骨架里的动态值写成 `?`，真实数据作为第二个参数（元组）单独交给数据库驱动去安全绑定，任何特殊字符都会被老老实实当成普通文本，绝不会被当成 SQL 指令执行。"
+        },
+        {
+          "target": "单参数别漏写逗号 ('bob',)",
+          "text": "`execute` 要求参数必须是元组或列表；如果只写 `('bob')`，Python 会把它当成一个普通字符串拆成 3 个字符 `'b','o','b'` 而报错。"
+        },
+        {
+          "target": "既防注入又防单引号语法错误",
+          "text": "哪怕你要查的名字叫 `O'Brien`（自带单引号），参数化查询也能直接正常命中，不用自己操心转义。"
         }
       ],
       "modify": [
         {
-          "change": "命名参数",
-          "how": "WHERE name=:name，传 {'name':'bob'}。"
+          "change": "用命名占位符（:name）代替问号，参数多时更不易错位",
+          "how": "写成 `con.execute('SELECT name FROM users WHERE name = :n', {'n': 'bob'})`。"
+        },
+        {
+          "change": "同时按多个条件筛选",
+          "how": "写成 `WHERE name = ? AND active = ?`，第二参数传 `('bob', 1)`。"
         }
       ],
-      "limits": "表名/列名不能参数化。",
+      "limits": "`?` 占位符只能用来代替“数据值”，不能用来动态替换表名、列名或 `ORDER BY` 的排序字段；若必须动态选表名/列名，必须先用白名单集合严格校验再拼接。",
       "refs": [
         "py-sqlite"
       ],
@@ -447,10 +531,10 @@
       "domain": "api",
       "group": "row",
       "level": "basic",
-      "title": "row_factory=Row：按列名访问",
-      "goal": "设置 sqlite3.Row，用 row['name'] 读取。",
+      "title": "开启 sqlite3.Row：像字典一样按列名取值（告别易错的 row[0]）",
+      "goal": "默认情况下 SQLite 查询返回的是普通元组 `('alice', 28)`，你必须记住 `row[0]` 是名字、`row[1]` 是年龄，以后 SQL 里多查一列，后面的下标全得跟着改。把 `con.row_factory` 设成 `sqlite3.Row`，就能直接写 `row['name']`。",
       "result": {
-        "summary": "列名访问成功。",
+        "summary": "设置 `row_factory = sqlite3.Row` 后，成功通过 `row['name']` 读出 `'alice'`。",
         "sample": "alice\nPASS"
       },
       "setup": {
@@ -466,17 +550,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "Row",
-          "text": "既可索引也可按列名；便于可读性。"
+          "target": "con.row_factory = sqlite3.Row（全局生效）",
+          "text": "在连接对象上设置一次，之后这条连接查出来的每一行都会自动包装成 `Row` 对象，不用每次查询单独转换。"
+        },
+        {
+          "target": "既支持 row['name'] 也兼容 row[0]",
+          "text": "`sqlite3.Row` 非常省心：按列名访问可读性极高，同时还保留了按数字下标访问的能力，迁移老代码无痛。"
+        },
+        {
+          "target": "dict(row) 一键转标准字典",
+          "text": "如果要把查询结果直接拿去 `json.dumps` 返回给前端，套一层 `dict(row)` 就能变成真正的 Python `dict`。"
         }
       ],
       "modify": [
         {
-          "change": "自定义 factory",
-          "how": "row_factory = lambda c,r: dict(zip([x[0] for x in c.description], r))。"
+          "change": "把整批查询结果直接转成字典列表准备导出 JSON",
+          "how": "写成 `[dict(r) for r in con.execute('SELECT * FROM users').fetchall()]`。"
+        },
+        {
+          "change": "查看当前行包含哪些列名",
+          "how": "调用 `row.keys()` 即可拿到所有列名列表。"
         }
       ],
-      "limits": "Row 是只读的。",
+      "limits": "`sqlite3.Row` 是只读对象，不能直接做 `row['name'] = 'new'` 修改，也不能直接被 `json.dumps` 序列化（需要先 `dict(row)` 转换一下）。",
       "refs": [
         "py-sqlite"
       ],
@@ -499,10 +595,10 @@
       "domain": "tx",
       "group": "txn",
       "level": "basic",
-      "title": "事务 rollback：失败时撤销未提交写入",
-      "goal": "插入后 rollback，确认表仍为空；再 commit 永久写入。",
+      "title": "用事务 rollback 撤销未提交写入：半路出错能一键恢复原状",
+      "goal": "像“A 账户扣钱 + B 账户加钱”这种关联操作，绝不能只成功一半。数据库“事务”会把多步写入暂存在草稿区：中途发现不对劲就调 `rollback()` 一键作废，全部确认无误再调 `commit()` 正式生效。",
       "result": {
-        "summary": "rollback 后无行；commit 后有行。",
+        "summary": "第一次插入后执行 `rollback()`，表行数归零（`after_rollback=0`）；第二次插入并 `commit()` 后才永久生效（`after_commit=1`）。",
         "sample": "after_rollback=0 after_commit=1\nPASS"
       },
       "setup": {
@@ -518,17 +614,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "rollback/commit",
-          "text": "显式控制事务边界。"
+          "target": "未 commit 前的写入都在“草稿事务”里",
+          "text": "SQLite 默认会在你执行第一条写入语句时自动开启事务，在 `commit()` 之前这些改动并没有真正落盘定案。"
+        },
+        {
+          "target": "con.rollback() 一键回退",
+          "text": "把当前未提交事务里的所有插入、更新、删除全部撤销，让数据库回到上次提交后的干净状态。"
+        },
+        {
+          "target": "con.commit() 正式确认生效",
+          "text": "把当前事务里的改动永久写入数据库；提交之后其他连接就能看到最新数据，也无法再通过 `rollback()` 撤销。"
         }
       ],
       "modify": [
         {
-          "change": "isolation_level",
-          "how": "connect(..., isolation_level=None) 自动提交模式。"
+          "change": "把多步关联写入包在 try/except 里自动兜底",
+          "how": "在 `try` 末尾写 `con.commit()`，在 `except Exception:` 里写 `con.rollback(); raise`（或者直接用更简洁的 `with con:`）。"
+        },
+        {
+          "change": "需要更严格的并发锁控制时显式声明事务起点",
+          "how": "先执行 `con.execute('BEGIN IMMEDIATE')` 提前锁住写权限，减少多线程同时写入时的锁冲突。"
         }
       ],
-      "limits": "DDL 在部分场景会隐式提交。",
+      "limits": "在 Python 旧版 `sqlite3` 默认设置下，执行建表/改表等结构语句（DDL）前可能会隐式提交之前未提交的事务；高并发多进程同时高频写入同一 `.db` 文件时容易遇到 `database is locked`，可开启 WAL 模式（`PRAGMA journal_mode=WAL`）缓解。",
       "refs": [
         "py-sqlite"
       ],

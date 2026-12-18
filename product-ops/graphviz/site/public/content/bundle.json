@@ -1,77 +1,77 @@
 {
   "generated": true,
   "title": "Graphviz Gallery",
-  "description": "",
+  "description": "Graphviz Python：生成流程图与结构图。",
   "taxonomy": [
     {
       "id": "basic",
-      "name": "基础图",
-      "description": "Digraph 节点边。",
+      "name": "画基础有向图与样式属性",
+      "description": "用 Digraph 添加节点和箭头连线，并自定义方框形状、背景填充色和连线文字。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "digraph",
-          "有向图"
+          "添加节点与连线"
         ],
         [
           "attrs",
-          "属性"
+          "设置形状与颜色"
         ]
       ]
     },
     {
       "id": "layout",
-      "name": "布局",
-      "description": "rankdir / subgraph / unflatten-like。",
+      "name": "控制排版方向、分组子图与长链展开",
+      "description": "把流程图改成从左到右排版（rankdir=LR）、用虚线/实线框把相关节点归组（cluster），以及用布局属性展开过长的串联链。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "rank",
-          "方向"
+          "左右横向排版"
         ],
         [
           "cluster",
-          "子图"
+          "框选子图分组"
         ],
         [
           "unflatten",
-          "展开布局"
+          "长链展开与跨边"
         ]
       ]
     },
     {
       "id": "render",
-      "name": "渲染",
-      "description": "输出 SVG/PNG/DOT。",
+      "name": "导出图片、字节流与读取 DOT 源码",
+      "description": "直接把图渲染成 SVG 矢量图或 PNG 位图文件、在内存里用 pipe 拿到字节流，或从现成 DOT 文本直接构建图形。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "svg",
-          "SVG"
+          "输出 SVG 矢量与字节流"
         ],
         [
           "png",
-          "PNG"
+          "导出 PNG 图片"
         ],
         [
           "source",
-          "DOT 源"
+          "从 DOT 文本加载"
         ]
       ]
     },
     {
       "id": "labels",
-      "name": "标签",
-      "description": "HTML-like 标签。",
+      "name": "用 HTML 表格语法画复杂节点标签",
+      "description": "使用尖括号 HTML-like 表格语法，把节点做成带多行多列的数据库表结构或结构化卡片。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "html",
-          "HTML 标签"
+          "HTML 表格节点"
         ]
       ]
     }
@@ -100,10 +100,10 @@
       "domain": "basic",
       "group": "digraph",
       "level": "basic",
-      "title": "Digraph 添加节点与边",
-      "goal": "A→B→C 并打印 source。",
+      "title": "画一张最简有向流程图（A → B → C）",
+      "goal": "创建一个名为 G 的有向图（Digraph），串联三条节点间的箭头关系并打印底层 DOT 描述源码。",
       "result": {
-        "summary": "DOT 含边。",
+        "summary": "成功生成包含 'A -> B' 和 'B -> C' 的标准 DOT 源码，无需系统渲染引擎也能先检查图结构。",
         "sample": "A -> B"
       },
       "setup": {
@@ -120,18 +120,15 @@
       "run": "python examples/digraph_nodes_edges.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Digraph.edge",
-          "text": "有向边。"
-        }
+        "graphviz.Digraph('G') 创建一张有向图（带箭头的流程图；如果画无箭头的拓扑图则用 graphviz.Graph）。",
+        "调用 g.edge('A', 'B') 和 g.edge('B', 'C') 时，即便之前没有显式调 g.node('A')，Graphviz 也会自动把端点创建成节点。",
+        "访问 g.source 直接拿到纯文本 DOT 语言源码并断言包含 'A -> B'：生成 DOT 源码纯靠 Python 完成，不依赖外部二进制程序。"
       ],
       "modify": [
-        {
-          "change": "节点",
-          "how": "加更多 edge"
-        }
+        "用 g.node('A', '用户下单') 给节点起中文显示名，同时保持内部唯一 ID 为英文 'A'，方便连线引用。",
+        "把多条边放进列表用 g.edges([('A', 'B'), ('B', 'C'), ('C', 'A')]) 一次性批量添加。"
       ],
-      "limits": "需 graphviz 包。",
+      "limits": "只打印 g.source 时只需安装 Python graphviz 包；如果要真正出图（SVG/PNG/PDF），宿主机还必须安装系统级 Graphviz 引擎（如 brew install graphviz）。",
       "refs": [
         "gv-docs"
       ],
@@ -153,10 +150,10 @@
       "domain": "labels",
       "group": "html",
       "level": "intermediate",
-      "title": "HTML-like 节点标签",
-      "goal": "用 <> 标签表格式标签。",
+      "title": "用 HTML 表格语法画结构化卡片节点",
+      "goal": "利用 Graphviz 支持的尖括号 HTML-like 标签，把节点渲染成带表格单元格的富文本卡片并核对 DOT 源码。",
       "result": {
-        "summary": "源含 TABLE。",
+        "summary": "生成的 DOT 源码包含完整的 <TABLE><TR><TD>Hi</TD></TR></TABLE> 结构。",
         "sample": "<TABLE>"
       },
       "setup": {
@@ -173,18 +170,15 @@
       "run": "python examples/html_like_labels.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "label=<...>",
-          "text": "HTML-like 标签。"
-        }
+        "在 label 参数外层再套一对尖括号：label='<<TABLE><TR><TD>Hi</TD></TR></TABLE>>'——最外层这组 <> 是 Graphviz 识别 HTML-like 标签的开关，告诉引擎把里面当富文本表格而不是普通字符串。",
+        "借助 HTML 表格语法，你可以在单个节点里画出多行表头、字段类型列、彩色背景行甚至端口锚点（PORT），非常适合画数据库表 ER 图或类图。",
+        "断言 'TABLE' 出现在 g.source 中，确认尖括号标签已被正确转义保留。"
       ],
       "modify": [
-        {
-          "change": "单元格",
-          "how": "加 TR/TD"
-        }
+        "在 <TABLE BORDER='0' CELLBORDER='1' CELLSPACING='0'> 里加多行 <TR><TD BGCOLOR='lightblue'><B>User</B></TD></TR><TR><TD PORT='id'>id: int</TD></TR>，画出专业的数据表卡片。",
+        "用 <FONT COLOR='red'>...</FONT> 或 <B>...</B> 在同一个节点里给关键字高亮加粗。"
       ],
-      "limits": "需严格尖括号语法。",
+      "limits": "HTML-like 标签要求极其严格的 XML 闭合语法（例如 <BR/> 必须自闭合，文本里的 &、<、> 必须转义成 &amp;、&lt;、&gt;），少一个斜杠就会导致渲染直接报错。",
       "refs": [
         "gv-attrs"
       ],
@@ -206,10 +200,10 @@
       "domain": "layout",
       "group": "unflatten",
       "level": "intermediate",
-      "title": "用布局属性近似 unflatten",
-      "goal": "LR + newrank + constraint=false 展开长链。",
+      "title": "用布局属性组合展开长链并画不拉歪排版的虚线跨边",
+      "goal": "通过 rankdir=LR、newrank=true、splines=ortho（正交直角折线）和跨边 constraint=false，把 8 个串联节点排整齐并加上跨越 4 步的虚线快捷边。",
       "result": {
-        "summary": "DOT 含 newrank 与跨边 constraint=false。",
+        "summary": "生成的 DOT 源码包含 newrank、ortho 直角折线和 constraint=false 跨边属性。",
         "sample": "rankdir=LR newrank=true"
       },
       "setup": {
@@ -226,18 +220,15 @@
       "run": "python examples/layout_attrs_unflatten.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "newrank / constraint",
-          "text": "不调用 unflatten 命令行，用属性控制细长图展开。"
-        }
+        "g.graph_attr.update(rankdir='LR', newrank='true', splines='ortho') 一次配置三大排版利器：横向展开、启用更灵活的新层级算法、把弯曲箭头变成工整的 90 度直角折线。",
+        "主链 n0→n1→…→n7 设 constraint='true' 锁定从左到右的主干顺序；而从 n0 直接跳到 n4 的虚线边特意设 constraint='false'，告诉引擎“画条虚线过去，但别为了迁就这条跨边把主干节点拉歪”。",
+        "这在画状态机回退边、缓存直达旁路或近似展开长流水线时非常实用。"
       ],
       "modify": [
-        {
-          "change": "链长",
-          "how": "调整 range(8)"
-        }
+        "把 splines='ortho' 改成 'polyline' 或 'curved'，对比直角折线与平滑曲线在不同密度流程图上的可读性。",
+        "如果图里真的有极深单链且系统装了 Graphviz 命令行工具，也可以用 g.unflatten(stagger=3) 调用官方 unflatten 预处理程序。"
       ],
-      "limits": "属性近似，非 graphviz unflatten 工具本身。",
+      "limits": "本例是通过图属性近似优化长链排版，并非调用系统自带的 unflatten 独立命令行工具；另外 splines='ortho' 在某些旧版 Graphviz 上与带文字标签的边混用时可能会有轻微错位提示。",
       "refs": [
         "gv-attrs"
       ],
@@ -262,10 +253,10 @@
       "domain": "basic",
       "group": "attrs",
       "level": "basic",
-      "title": "设置节点形状与边颜色",
-      "goal": "node shape=box，edge color=blue。",
+      "title": "自定义节点方框样式、底色与彩色标注连线",
+      "goal": "把节点 A 设成浅灰色实心方框，并给 A 到 B 的连线加上蓝色线条和文字说明 'go'。",
       "result": {
-        "summary": "属性写入 DOT。",
+        "summary": "生成的 DOT 源码正确写入了 shape=box、fillcolor=lightgrey 以及蓝色边标签属性。",
         "sample": "shape=box"
       },
       "setup": {
@@ -282,18 +273,15 @@
       "run": "python examples/node_edge_attributes.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "node/edge attrs",
-          "text": "字典式属性。"
-        }
+        "g.node('A', shape='box', style='filled', fillcolor='lightgrey')：注意单独写 fillcolor 不会生效，必须同时配合 style='filled' 才会填充背景色。",
+        "g.edge('A', 'B', color='blue', label='go') 在箭头旁标出状态流转条件，同时用颜色区分主路径与异常分支。",
+        "通过断言验证 shape=box 已写入 DOT 源码，确保属性语法符合 Graphviz 规范。"
       ],
       "modify": [
-        {
-          "change": "颜色",
-          "how": "改 color"
-        }
+        "通过 g.attr('node', shape='box', fontname='PingFang SC') 统一设置整张图的默认节点样式和中文字体，避免每个节点重复传参。",
+        "给异常或回退路径加上 style='dashed', color='red'，在视觉上一眼区分正常流与告警流。"
       ],
-      "limits": "属性名需合法。",
+      "limits": "属性名和合法取值必须严格遵守 Graphviz 官方文档（例如拼错成 background='red' 会被静默忽略）；另外中文标签若不指定系统已安装的中文字体，渲染时可能出现方框乱码。",
       "refs": [
         "gv-attrs"
       ],
@@ -315,10 +303,10 @@
       "domain": "render",
       "group": "svg",
       "level": "advanced",
-      "title": "pipe 获取渲染字节流",
-      "goal": "format=plain 或 svg 的 pipe()。",
+      "title": "用 pipe 直接在内存里拿到渲染后的 SVG 字节流",
+      "goal": "不向磁盘写任何临时文件，直接调用 g.pipe(format='svg') 获取渲染结果字节流，适合 Web 接口实时返回图片。",
       "result": {
-        "summary": "返回 bytes/str 或 SKIP。",
+        "summary": "系统引擎可用时返回非空 bytes（含 svg 标签）并打印字节长度；无引擎时输出 SKIP。",
         "sample": "b'...'"
       },
       "setup": {
@@ -335,18 +323,15 @@
       "run": "python examples/pipe_dot_bytes.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "pipe",
-          "text": "不写文件拿输出。"
-        }
+        "相比 g.render() 会把文件写到硬盘上，g.pipe(format='svg') 通过标准输入/输出管道与系统 dot 进程通信，直接把渲染好的二进制字节流（bytes）返回给 Python 变量。",
+        "检查返回的 bytes 长度并确认包含 b'svg'，验证拿到的是完整的矢量图内容。",
+        "在 FastAPI/Django 网页后端、Streamlit 看板或无写入权限的云函数里动态生成流程图时，pipe 是最干净高效的做法。"
       ],
       "modify": [
-        {
-          "change": "format",
-          "how": "svg/png"
-        }
+        "拿到 SVG 字节流后用 data.decode('utf-8') 转成字符串，直接嵌进 HTML 页面或 Markdown/Jupyter 富文本展示。",
+        "把 format='svg' 改成 'png'，再把 bytes 包装成 FastAPI 的 Response(content=data, media_type='image/png') 直接对外提供图片接口。"
       ],
-      "limits": "需系统引擎。",
+      "limits": "依然需要宿主机安装系统级 Graphviz 引擎；如果图非常庞大（上千节点），同步调用 pipe 可能阻塞数秒，Web 服务中建议放入后台任务或加缓存。",
       "refs": [
         "gv-docs"
       ],
@@ -368,10 +353,10 @@
       "domain": "layout",
       "group": "rank",
       "level": "basic",
-      "title": "rankdir=LR 左右布局",
-      "goal": "图属性 rankdir=LR。",
+      "title": "用 rankdir=LR 把流程图改成从左到右横向排版",
+      "goal": "通过图级属性 graph_attr={'rankdir': 'LR'} 改变默认从上到下的流向，画出横向展开的 1 → 2 → 3 流程图。",
       "result": {
-        "summary": "源含 rankdir。",
+        "summary": "生成的 DOT 源码包含 rankdir=LR，渲染后节点将按水平方向从左往右排列。",
         "sample": "rankdir=LR"
       },
       "setup": {
@@ -388,18 +373,15 @@
       "run": "python examples/rankdir_lr_layout.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "graph_attr",
-          "text": "影响整体布局方向。"
-        }
+        "Graphviz 默认是从上往下（TB）画图，步骤一多就会拉成很细长的一条竖图；在 Digraph 初始化时传 graph_attr={'rankdir': 'LR'} 即可改成从左到右（Left to Right）的横向时间轴/流水线布局。",
+        "用 g.edges([('1', '2'), ('2', '3')]) 一次性批量添加多条连线，代码比逐条 g.edge 更简洁。",
+        "断言 'LR' 出现在 g.source 里，确认布局指令已写入图头。"
       ],
       "modify": [
-        {
-          "change": "方向",
-          "how": "TB/BT/RL"
-        }
+        "把 'LR' 换成 'RL'（从右到左）或 'BT'（从下到上），适配树状汇报图或依赖反推图。",
+        "配合 nodesep='0.6' 和 ranksep='0.8' 调大节点间距与层级间距，让宽屏流程图更透气易读。"
       ],
-      "limits": "最终几何由引擎决定。",
+      "limits": "rankdir 只声明期望的主方向，具体每个节点的像素坐标和折线走位最终由系统 dot 布局引擎自动求解决定，无法像手绘软件那样精确拖到指定像素。",
       "refs": [
         "gv-attrs"
       ],
@@ -421,10 +403,10 @@
       "domain": "render",
       "group": "png",
       "level": "basic",
-      "title": "渲染 Digraph 为 PNG 文件",
-      "goal": "写出 fixtures/out/render_png.png。",
+      "title": "把有向图渲染保存为 PNG 图片文件",
+      "goal": "将带 Start/End 标签的两节点流程图渲染成 PNG 位图落盘，并核对生成文件大小大于 0；无系统引擎时诚实跳过。",
       "result": {
-        "summary": "生成非空 PNG；无系统引擎则 SKIP。",
+        "summary": "系统引擎就绪时生成非空 PNG 文件并打印字节大小；无系统引擎时打印 SKIP。",
         "sample": "out=.../render_png.png"
       },
       "setup": {
@@ -442,18 +424,15 @@
       "run": "python examples/render_png_file.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Digraph.render(format='png')",
-          "text": "调用系统 dot 写出位图。"
-        }
+        "先经 require_engine() 确认系统 dot 引擎可用，再实例化 graphviz.Digraph(format='png')。",
+        "用 g.node('A', 'Start') 和 g.node('B', 'End') 把节点内部 ID 与展示文本分开，连线后调用 g.render(..., cleanup=True) 导出成可直接插入 PPT 或文档的 PNG 图片。",
+        "检查 p.exists() and p.stat().st_size > 0，确认图片不仅创建出来了，而且确实写入了有效像素数据。"
       ],
       "modify": [
-        {
-          "change": "输出路径",
-          "how": "改 OUT / 文件名"
-        }
+        "加上 g.attr(dpi='300') 提高导出分辨率，让 PNG 放进高清屏或印刷文档里不再发虚。",
+        "加上 g.attr(bgcolor='transparent') 导出透明底 PNG，方便直接叠在深色或彩色幻灯片背景上。"
       ],
-      "limits": "无系统 Graphviz 时诚实 SKIP。",
+      "limits": "同样强依赖系统级 Graphviz 引擎；与 SVG 不同，PNG 是固定分辨率位图，放大过多会变模糊。",
       "refs": [
         "gv-docs"
       ],
@@ -478,10 +457,10 @@
       "domain": "render",
       "group": "svg",
       "level": "intermediate",
-      "title": "render 输出 SVG 文件",
-      "goal": "渲染到 fixtures/out/simple.svg。",
+      "title": "把有向图直接渲染保存为矢量 SVG 文件",
+      "goal": "探测系统 Graphviz 引擎是否可用，可用时把 start → end 流程图渲染为无损缩放的 SVG 文件并清理中间 DOT 源码文件。",
       "result": {
-        "summary": "生成 SVG 或诚实 SKIP。",
+        "summary": "系统装有 Graphviz 时成功写出 fixtures/out/simple.svg；未安装系统引擎时输出 SKIP 并安全退出。",
         "sample": "simple.svg"
       },
       "setup": {
@@ -500,18 +479,15 @@
       "run": "python examples/render_svg_file.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Digraph.render",
-          "text": "调用系统 dot。"
-        }
+        "开头用 require_engine() 调用 graphviz.version() 探测宿主机是否装了 dot 可执行程序：缺失时打印 SKIP 而不是抛出 ExecutableNotFound 崩溃。",
+        "创建 graphviz.Digraph(format='svg') 后调用 g.render(filename=..., cleanup=True)：format='svg' 输出无限放大不模糊的矢量图，cleanup=True 会在渲染成功后自动删掉同名中间 DOT 文本文件，保持输出目录整洁。",
+        "返回实际生成的文件路径 out 并断言 Path(out).exists()，确保文件已真正落盘。"
       ],
       "modify": [
-        {
-          "change": "format",
-          "how": "png/pdf"
-        }
+        "在本地调试时加上 view=True，渲染完自动调用系统默认浏览器或预览应用弹出查看。",
+        "把 format='svg' 改成 'pdf'，直接导出适合放进论文或打印文档的高清矢量 PDF。"
       ],
-      "limits": "需安装 graphviz 系统包。",
+      "limits": "必须安装系统级 Graphviz 引擎（macOS 可执行 brew install graphviz，Linux 执行 apt install graphviz），仅 pip install graphviz 无法完成渲染。",
       "refs": [
         "gv-docs"
       ],
@@ -533,10 +509,10 @@
       "domain": "render",
       "group": "source",
       "level": "basic",
-      "title": "Source 从 DOT 字符串构建",
-      "goal": "graphviz.Source 解析并打印。",
+      "title": "直接从现成的 DOT 语言文本构建 Graphviz 对象",
+      "goal": "把一段原始 DOT 文本 'digraph { hello -> world }' 传给 graphviz.Source，解析封装成可打印、可渲染的图形对象。",
       "result": {
-        "summary": "Source 可用。",
+        "summary": "成功构造 Source 对象并原样保留 DOT 源码，可直接调用 render 或 pipe 出图。",
         "sample": "hello"
       },
       "setup": {
@@ -553,18 +529,15 @@
       "run": "python examples/source_from_dot_string.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Source",
-          "text": "已有 DOT 文本时用。"
-        }
+        "当你手里已经有别的工具（比如模型结构导出器、数据库 ER 图生成器或大模型生成的 DOT 代码）产出的现成 DOT 文本时，无需再用 Python 一句句 g.node/g.edge 重写。",
+        "直接传给 graphviz.Source(dot_text) 即可把它包装成标准对象，拥有与 Digraph 相同的 .source、.render() 和 .pipe() 方法。",
+        "断言 'hello' in src.source 确认内容已被完整接收。"
       ],
       "modify": [
-        {
-          "change": "DOT",
-          "how": "改节点名"
-        }
+        "使用 graphviz.Source.from_file('diagram.dot') 直接从硬盘加载已有的 .dot 文件并渲染成 SVG/PNG。",
+        "在构建 Source 时加上 format='svg', engine='neato'（或 'circo'、'fdp'），无需修改原 DOT 文本就能切换不同布局算法。"
       ],
-      "limits": "语法错误会在 render 时暴露。",
+      "limits": "graphviz.Source 构造时不会做完整的 DOT 语法校验；如果原始 DOT 字符串里少了花括号或写错语法，通常要等到调用 render() 或 pipe() 交给系统引擎时才会报错。",
       "refs": [
         "gv-dot"
       ],
@@ -586,10 +559,10 @@
       "domain": "layout",
       "group": "cluster",
       "level": "intermediate",
-      "title": "cluster 子图分组",
-      "goal": "cluster_0 包裹两个节点。",
+      "title": "用 cluster 子图把相关节点装进带标题的分组框",
+      "goal": "用 with g.subgraph(name='cluster_0') as c: 把节点 A 和 B 归为一组并加上标题 'group'，再从框内连向外部节点 C。",
       "result": {
-        "summary": "subgraph cluster。",
+        "summary": "生成的 DOT 源码正确包含 subgraph cluster_0 结构，渲染时会自动给 A、B 画出外框和分组标题。",
         "sample": "subgraph cluster_0"
       },
       "setup": {
@@ -606,18 +579,15 @@
       "run": "python examples/subgraph_cluster.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "subgraph",
-          "text": "名称以 cluster 开头可画框。"
-        }
+        "Graphviz 有一个关键约定：子图名必须以 'cluster' 开头（如 cluster_0），布局引擎才会为它画出可见的矩形边框并把内部节点聚在一起；如果叫 group_0 就只会当逻辑分组而不画框。",
+        "在 with c: 上下文里设置 c.attr(label='group') 并添加 A、B 及其内部连线，结构清晰直观。",
+        "在上下文外面调用 g.edge('B', 'C') 即可自然画出“从模块内部连向外部节点”的跨边界箭头。"
       ],
       "modify": [
-        {
-          "change": "标签",
-          "how": "subgraph attr label"
-        }
+        "给子图加上 c.attr(style='rounded,filled', color='#3b82f6', fillcolor='#eff6ff')，做出带浅蓝底色和圆角边框的架构分区（如“前端层 / 后端服务 / 数据库”）。",
+        "增加第二个 cluster_1 子图，演示微服务模块之间的跨区调用关系。"
       ],
-      "limits": "嵌套层数过多可读性差。",
+      "limits": "子图支持多层嵌套，但嵌套超过 2～3 层后跨区连线容易交叉打结，视觉可读性会明显下降。",
       "refs": [
         "gv-dot"
       ],

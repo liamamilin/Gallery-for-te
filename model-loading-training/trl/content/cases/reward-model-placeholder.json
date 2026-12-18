@@ -3,10 +3,10 @@
   "domain": "utils",
   "group": "reward",
   "level": "basic",
-  "title": "奖励模型占位：序列分类头打分",
-  "goal": "用小 BertForSequenceClassification 对假输入打标量分（RLHF 奖励占位）。",
+  "title": "用单输出分类头搭建标量奖励模型占位（Reward Model）",
+  "goal": "用微型 BertForSequenceClassification(num_labels=1) 对 2 条输入序列各自打出一个标量偏好分，直观理解 RLHF 奖励模型的输入输出形态。",
   "result": {
-    "summary": "得到 batch 分数。",
+    "summary": "输入 2 条长度为 5 的序列，成功输出形状为 [2, 1] 的标量分数张量。",
     "sample": "scores shape=[2,1]\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/reward_model_placeholder.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "reward logits",
-      "text": "TRL 奖励模型常用标量头；此处演示张量形状。"
-    }
+    "在 RLHF（基于人类反馈的强化学习）中，奖励模型本质上就是一个把整段对话/回答映射成单个实数打分的序列分类模型——只需把 num_labels 设为 1。",
+    "示例离线建出极小的 BertForSequenceClassification(num_labels=1)，喂入 2 条随机序列并取出 .logits，得到形状 [2, 1] 的分数，每个样本对应一个标量分。",
+    "训练奖励模型时，通常会把好回答和差回答都喂进这个网络，用成对排序损失（Pairwise Ranking Loss）让好回答的分数显著高于差回答。"
   ],
   "modify": [
-    {
-      "change": "接 TRL RewardTrainer",
-      "how": "需配对数据与完整依赖。"
-    }
+    "同时把 chosen 和 rejected 两批序列送入模型算出 r_chosen 和 r_rejected，用 -torch.nn.functional.logsigmoid(r_chosen - r_rejected).mean() 体验经典成对奖励损失。",
+    "把微型 BERT 换成真实预训练基座，配合 TRL 的 RewardTrainer 和人类偏好数据集即可训练真实奖励模型。"
   ],
-  "limits": "非完整 RLHF 循环。",
+  "limits": "这里使用的是随机初始化的小模型占位，打出的分数没有真实好坏区分能力，也不包含 PPO/GRPO 等完整强化学习采样与更新循环。",
   "refs": [
     "trl"
   ],

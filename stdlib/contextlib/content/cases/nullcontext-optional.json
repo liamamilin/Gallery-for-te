@@ -3,10 +3,10 @@
   "domain": "cm",
   "group": "null",
   "level": "basic",
-  "title": "nullcontext：可选锁/资源的统一 with 写法",
-  "goal": "有锁用真锁、无锁用 nullcontext，同一段 with 代码。",
+  "title": "用 nullcontext 统一“有时要加锁、有时不加锁”的 with 写法",
+  "goal": "当某个锁或资源只在特定开关打开时才需要启用，用 nullcontext() 充当占位空上下文，避免把同一段业务代码写两遍。",
   "result": {
-    "summary": "两种路径都能运行。",
+    "summary": "无论 use_lock 为 True 还是 False，都走同一条 with cm: 分支顺利完成逻辑并返回结果。",
     "sample": "ok\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/nullcontext_optional.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "nullcontext",
-      "text": "空操作上下文，作可选资源占位。"
-    }
+    "经常会遇到“开启线程安全时要用 with lock:，不开启时直接跑”的需求；如果用 if/else 把里面的核心代码复制两份，后期极易改漏一边。",
+    "nullcontext() 是一个什么都不做的空上下文管理器，配合 cm = lock if use_lock else nullcontext()，后面只需写一份 with cm:。",
+    "你还可以传一个默认值 nullcontext(default_val)，在 as x 时直接拿到该值，适合“传了文件路径就打开，传了已打开句柄就直接用”的函数设计。"
   ],
   "modify": [
-    {
-      "change": "返回对象",
-      "how": "nullcontext(enter_result=obj)。"
-    }
+    "在写文件导出函数时，支持用户既可以传 Path（内部 open），也可以传已打开的 StringIO（用 nullcontext(stream) 包装），离开时不会误关用户自己的流。",
+    "在性能分析或调试开关里，用 nullcontext 替代条件分支里的 profiler 上下文，让主逻辑保持干净平直。"
   ],
-  "limits": "仅占位，不提供同步。",
+  "limits": "nullcontext 本身不吞任何异常，也不会帮你关闭传入的 enter_result 对象，真正需要关闭的外部资源仍要交给真实的上下文管理器。",
   "refs": [
     "py-ctx"
   ],

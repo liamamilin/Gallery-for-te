@@ -3,10 +3,10 @@
   "domain": "train",
   "group": "state",
   "level": "basic",
-  "title": "save_state / load_state：训练状态检查点",
-  "goal": "prepare 后 save_state 到临时目录再 load_state。",
+  "title": "用 save_state / load_state 保存并恢复完整训练检查点",
+  "goal": "将 prepare 后的模型权重、优化器状态和随机数状态整包存入临时检查点目录，再完整加载恢复，验证断点续训往返流程。",
   "result": {
-    "summary": "往返无异常。",
+    "summary": "打印 loaded，成功把完整训练状态落盘并无异常恢复。",
     "sample": "loaded\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/save_state_checkpoint.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "save_state",
-      "text": "保存模型/优化器/调度器/RNG 等。"
-    }
+    "初始化 Accelerator(project_dir=td) 并 prepare 模型与优化器后，调用 acc.save_state(str(ckpt))：与只存模型权重的 save_pretrained 不同，save_state 会把模型参数、Adam 优化器动量、学习率进度以及各设备随机数种子一并保存。",
+    "随后调用 acc.load_state(str(ckpt)) 即可把所有状态原样拉回，哪怕训练中途机器重启或抢占式 GPU 被回收，也能无缝接着刚才的步数继续练。",
+    "整个目录由 Accelerate 自动按标准结构组织，单卡和多卡都能用同一行代码存读。"
   ],
   "modify": [
-    {
-      "change": "project_dir",
-      "how": "Accelerator(project_dir=...)。"
-    }
+    "初始化时配合 ProjectConfiguration(project_dir=..., automatic_checkpoint_naming=True, total_limit=3)，让框架自动按步数编号存档并只保留最近 3 份，防止硬盘被检查点撑爆。",
+    "若还有自定义计数器（如当前 epoch 或 best_score），可调用 acc.register_for_checkpointing(obj) 把它一并纳入 save_state 自动保存。"
   ],
-  "limits": "目录结构由 accelerate 管理。",
+  "limits": "检查点目录结构由 Accelerate 内部约定管理，不要手动删改里面的文件；恢复状态时必须先构造并 prepare 结构一致的模型和优化器，再调用 load_state。",
   "refs": [
     "acc"
   ],

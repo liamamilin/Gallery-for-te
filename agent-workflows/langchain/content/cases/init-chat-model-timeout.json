@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "models",
   "level": "basic",
-  "title": "用 init_chat_model 带超时完成一次本地问答",
-  "goal": "首次接入聊天模型时配置 timeout/max_retries，经 OpenAI 兼容口连本地 Ollama 并拿到完整回复。",
+  "title": "用统一入口 init_chat_model 初始化聊天模型，并配好超时与重试防卡死",
+  "goal": "以前换一家大模型就要换一个类名（`ChatOpenAI`、`ChatAnthropic`、`ChatGoogleGenerativeAI`）。LangChain 1.x 推荐用统一工厂函数 `init_chat_model(...)` 一站式初始化，并在第一天就顺手把 `timeout`（超时秒数）和 `max_retries`（失败重试次数）配好，防止线上请求无限挂起。",
   "result": {
-    "summary": "终端打印模型名、超时秒数，以及一句非空中文回复。",
+    "summary": "打印生效模型名与超时秒数，成功连上本机 Ollama 兼容接口并拿回一句中文回复。",
     "sample": "model=qwen3.5:9b-mlx timeout=180.0s\nQ: 用中文一句话说明什么是 SQLite。\nA: SQLite 是一款开源的、轻量级的嵌入式关系型数据库管理系统，数据存储在单个文件中且无需独立的服务器进程。"
   },
   "setup": {
@@ -32,25 +32,29 @@
   "input": "固定中文问题：用中文一句话说明什么是 SQLite。",
   "explain": [
     {
-      "target": "init_chat_model",
-      "text": "按模型名与 model_provider 构造聊天模型；timeout/max_retries 作用在 HTTP 客户端请求上。"
+      "target": "init_chat_model(model_name, ...)",
+      "text": "统一的模型创建入口，传入厂商标识或 OpenAI 兼容端点参数即可拿到标准聊天模型对象，后续切换云端或本地模型只需改配置。"
     },
     {
-      "target": "apply_ollama_env",
-      "text": "写入 OpenAI 兼容的本地 Ollama 默认 base_url / api_key / model，避免硬编码云端。"
+      "target": "显式设置 timeout 与 max_retries",
+      "text": "不设超时的网络请求一旦遇到服务端假死会永远卡住整个线程；配好合理超时和重试次数是工程化调用的底线。"
+    },
+    {
+      "target": "本地思考模型关闭冗长思考（extra_body.think=False）",
+      "text": "针对带深度思考链的本地模型，简单问答或冒烟测试时显式关掉思考过程，可以大幅缩短首字响应时间。"
     }
   ],
   "modify": [
     {
-      "change": "换模型或超时",
-      "how": "设 OPENAI_MODEL / CHAT_TIMEOUT，或改 init_chat_model 参数。"
+      "change": "用环境变量调大或调小等待超时秒数",
+      "how": "运行前设置 `export CHAT_TIMEOUT=60` 即可动态覆盖默认超时配置。"
     },
     {
-      "change": "换成云端 OpenAI",
-      "how": "提供真实 OPENAI_API_KEY，并将 OPENAI_API_BASE 指向官方或留空默认。"
+      "change": "开启确定性较低温度输出",
+      "how": "在 `init_chat_model(...)` 里追加 `temperature=0.0`。"
     }
   ],
-  "limits": "依赖本机 Ollama 与已拉取的聊天模型；timeout 过小会在冷启动时失败。示例默认 extra_body.think=False 以缩短本地思考模型冒烟时间。",
+  "limits": "本地 Ollama 首次把大模型从硬盘加载进显存（冷启动）时耗时较长，如果把 `timeout` 设得太小（如 5 秒），冷启动第一次请求很容易超时失败。",
   "refs": [
     "models"
   ],

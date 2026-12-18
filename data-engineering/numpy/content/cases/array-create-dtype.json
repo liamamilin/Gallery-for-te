@@ -3,10 +3,10 @@
   "domain": "array",
   "group": "create",
   "level": "basic",
-  "title": "array 指定 dtype 创建向量",
-  "goal": "创建 float64 向量并检查 dtype。",
+  "title": "把列表建成指定精度的 NumPy 数值数组，省内存又能高速计算",
+  "goal": "Python 原生列表里可以混装各种类型，算几百万个数字时又慢又占内存。本案例用 `np.array(..., dtype=np.float64)` 创建统一精度的数值向量，并核对底层存储类型，为所有科学计算打好地基。",
   "result": {
-    "summary": "dtype=float64。",
+    "summary": "成功创建双精度浮点数组，核对 `dtype` 为 `float64`。",
     "sample": "float64\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "dtype",
-      "text": "控制元素存储类型。"
+      "target": "np.array([...], dtype=np.float64)",
+      "text": "把普通列表转成一块连续内存里的同类型数组，所有元素整齐排列，底层由 C 语言加速运算。"
+    },
+    {
+      "target": "dtype 数据精度控制",
+      "text": "决定每个数字占多少字节：`float64`（双精度小数）计算最稳，`float32` 省一半内存常用于深度学习，`int32` 适合纯整数计数。"
+    },
+    {
+      "target": "arr.dtype 核对习惯",
+      "text": "建完数组后检查 `dtype`，能避免整数列不小心变成小数，或低精度整数发生意外截断。"
     }
   ],
   "modify": [
     {
-      "change": "int32",
-      "how": "dtype=np.int32。"
+      "change": "改成只存整数以节省一半内存",
+      "how": "把 `dtype=np.float64` 换成 `dtype=np.int32` 或 `dtype=np.int64`。"
+    },
+    {
+      "change": "把已有数组安全转换到新精度",
+      "how": "调用 `arr.astype(np.float32)` 生成一份新类型的副本，适合喂给 GPU 模型。"
     }
   ],
-  "limits": "溢出静默截断需当心。",
+  "limits": "整数类型（如 `int8`、`uint8`）超出范围时会静默回绕溢出而不会报错，做大数累加前需先升级到 `int64` 或 `float64`。",
   "refs": [
     "np-docs"
   ],

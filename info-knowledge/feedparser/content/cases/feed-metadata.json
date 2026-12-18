@@ -3,10 +3,10 @@
   "domain": "feed",
   "group": "meta",
   "level": "basic",
-  "title": "读取频道 title/link/description 元数据",
-  "goal": "从 d.feed 读取订阅源级元数据字段。",
+  "title": "读取订阅源频道本身的标题、官网链接与简介描述",
+  "goal": "访问解析结果顶层的 d.feed 对象，获取整个博客/播客站点的元数据信息。",
   "result": {
-    "summary": "打印频道信息。",
+    "summary": "准确读出了频道标题、官网地址与频道简介。",
     "sample": "feed={'title': '元数据源', 'link': 'https://example.com/', 'description': '说明'}\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/feed_metadata.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "d.feed",
-      "text": "FeedParserDict，支持属性与字典访问。"
-    }
+    "feedparser.parse() 返回的对象分为两大块：d.feed 存放“这个频道是谁”（站点级信息），d.entries 存放“这个频道发了哪些文章”（条目列表）。",
+    "feedparser 同样抹平了 RSS <description> 和 Atom <subtitle> 的命名差异，你统一读 d.feed.get('subtitle') 或 d.feed.get('description') 都能拿到简介。",
+    "在搭建 RSS 阅读器或监控看板时，常用 d.feed 的信息来自动填充订阅源名称和站点图标。"
   ],
   "modify": [
-    {
-      "change": "读 language",
-      "how": "d.feed.get('language')。"
-    }
+    "可以顺便读取 d.feed.get('language') 和 d.feed.get('updated')，自动给订阅源打语言标签并监控该博客是否已经停更。",
+    "如果是远程 HTTP 抓取，保存 d.get('etag') 和 d.get('modified')，下次请求传给 feedparser.parse(url, etag=..., modified=...)，没更新时返回 304 零流量省带宽。"
   ],
-  "limits": "不同格式字段完备性不同。",
+  "limits": "如果订阅源缺少某些可选频道标签（如 description 或 author），直接点号访问 d.feed.author 会抛 AttributeError，应始终用 .get() 访问。",
   "refs": [
     "fp-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "read",
   "group": "list",
   "level": "basic",
-  "title": "namelist 与 infolist",
-  "goal": "打印成员与文件大小。",
+  "title": "免解压用 namelist() 和 infolist() 透视压缩包里的全部文件与体积",
+  "goal": "以只读模式打开 ZIP，调用 zf.namelist() 获取全部文件名列表，再用 zf.infolist() 查看每个成员的原始大小与压缩后大小。",
   "result": {
-    "summary": "infolist 非空。",
+    "summary": "零解压成功读取全部成员路径名、file_size 与 compress_size 统计。",
     "sample": "file_size=..."
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/namelist_and_infodict.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "infolist",
-      "text": "ZipInfo 列表。"
-    }
+    "ZIP 文件把目录索引（Central Directory）放在文件最末尾，所以 zf.namelist() 和 zf.infolist() 只需读几 KB 索引就能瞬间列出几万个文件的信息，根本不用解压。",
+    "namelist() 返回简洁的文件名字符串列表；infolist() 返回 ZipInfo 对象列表，里面藏着 filename、file_size（解压后大小）、compress_size（压缩后大小）和 date_time。",
+    "先查 sum(i.file_size for i in zf.infolist()) 算出解压后的总字节数，是防范恶意“压缩炸弹（1 MB 压缩包解压出 100 GB 撑爆硬盘）”的关键第一关。"
   ],
   "modify": [
-    {
-      "change": "过滤",
-      "how": "按后缀筛"
-    }
+    "用 [n for n in zf.namelist() if n.endswith('.json') and not n.startswith('__MACOSX/')] 自动过滤掉 macOS 打包附带的隐藏垃圾文件。",
+    "按 info.is_dir() 区分目录条目和真实文件条目，精准统计包内文件总数。"
   ],
-  "limits": "目录项可能以 / 结尾。",
+  "limits": "如果压缩包是用老旧 Windows 系统（GBK 编码）打包的中文文件名，namelist() 读出来可能显示乱码，需要对未设 UTF-8 标志的文件名做 cp437 -> gbk 转码修复。",
   "refs": [
     "py-zipfile"
   ],

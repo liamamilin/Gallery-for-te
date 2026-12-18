@@ -3,10 +3,10 @@
   "domain": "async-blocks",
   "group": "block",
   "level": "basic",
-  "title": "重试代码块：for attempt in Retrying + with attempt",
-  "goal": "不把代码包成函数，直接对一段代码块重试，共享外层变量；以及直接用 Retrying 实例调用函数。",
+  "title": "不想专门包成函数？用 Retrying 直接对循环里的一小段代码块重试",
+  "goal": "有时候你只想对大函数中间那 3 行网络调用重试，不想为了贴一个 `@retry` 装饰器而把外层一堆局部变量全传进一个新函数。用 `for attempt in Retrying(...): with attempt:`，原地就能给任意代码块套上完整重试策略。",
   "result": {
-    "summary": "代码块第 3 次成功并写入外层变量 value；KeyError 因不在重试白名单立即冒泡；Retrying(reraise=True) 对函数调用 2 次后抛原始异常。",
+    "summary": "局部代码块在第 3 次尝试成功并写入外层变量 `value`；不在白名单里的 `KeyError` 立即冒泡；直接用 `Retrying(reraise=True)(func)` 调用函数 2 次后抛出原始异常。",
     "sample": "== 代码块第 3 次成功 ==\n  尝试 #1\n  尝试 #2\n  尝试 #3\nvalue = 成功于第 3 次 | log = ['尝试1', '尝试2', '尝试3']\n== 只对 OSError 重试，其他异常直接冒泡 ==\nKeyError 未被重试: '配置缺失'\n== 用 Retrying 实例直接调用函数，参数运行时决定 ==\nreraise 后得到原始异常: bad demo | 调用次数 2\nPASS"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "无。",
   "explain": [
     {
-      "target": "for attempt in Retrying(...) / with attempt",
-      "text": "官方的『重试代码块』写法：with attempt 捕获异常并交给 tenacity 决定是否重试。"
+      "target": "for attempt in Retrying(...): with attempt: 经典写法",
+      "text": "`with attempt:` 上下文管理器会自动捕获块内抛出的异常；如果命中重试策略，循环就睡完继续下一轮，一旦成功没有报错则自动跳出循环。"
     },
     {
-      "target": "attempt.retry_state.attempt_number",
-      "text": "块内可读取当前是第几次尝试。"
+      "target": "直接读写外层局部变量，代码更连贯",
+      "text": "块内可以直接修改外层变量（比如 `value`、累计上下文、动态更新的 Prompt），省去繁琐的参数传递和返回值打包。"
     },
     {
-      "target": "retryer(fn, *args)",
-      "text": "Retrying 实例本身可调用，策略参数可以是运行时变量（如 max_attempts）。"
+      "target": "Retrying 实例也可以直接当函数调用器（retrying(fn, args)）",
+      "text": "如果函数是第三方库提供的、你改不了源码加装饰器，直接 `Retrying(stop=..., reraise=True)(third_party_fn, arg1)` 就能临时赋予它重试能力。"
     }
   ],
   "modify": [
     {
-      "change": "块内同时需要返回值",
-      "how": "见官方文档：在 with 块后用 attempt.retry_state.set_result(result) 配合 retry_if_result。"
+      "change": "在代码块内部知道当前是第几次尝试（例如最后一次降级处理）",
+      "how": "读取 `attempt.retry_state.attempt_number`，第 1 次用主力模型，第 2 次起换备用参数或拼入纠错提示。"
+    },
+    {
+      "change": "给没有装饰器源码的第三方 SDK 方法加上运行时重试",
+      "how": "用 `Retrying(stop=stop_after_attempt(3), wait=wait_fixed(1), reraise=True)(sdk.fetch, doc_id)` 一行包住调用。"
     }
   ],
-  "limits": "代码块必须是幂等或可安全重复执行的；块外的副作用不会回滚。",
+  "limits": "被包在 `with attempt:` 里的代码块必须是“幂等”或可安全重复执行的（比如查询、覆盖写）；如果块内已经扣了款或发了短信才报错，重试不会自动回滚前面产生的副作用。",
   "refs": [
     "tenacity-docs",
     "tenacity-api"

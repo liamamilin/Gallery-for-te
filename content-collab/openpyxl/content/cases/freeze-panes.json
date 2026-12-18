@@ -3,10 +3,10 @@
   "domain": "structure",
   "group": "freeze",
   "level": "basic",
-  "title": "冻结首行便于滚动查看",
-  "goal": "freeze_panes = 'A2'。",
+  "title": "冻结首行表头（freeze_panes='A2'），往下翻几百行表头依然固定",
+  "goal": "导出的报表一旦超过一屏，用户往下滚动查看数据时，最上面那行表头就会滚出视野，根本分不清每一列是啥。在生成文件时顺手设一句 `ws.freeze_panes = 'A2'`，打开就能直接享受“表头锁定”体验。",
   "result": {
-    "summary": "freeze_panes 为 A2。",
+    "summary": "写入 29 行数据并设置首行冻结，重新打开验证 `freeze_panes` 属性为 `'A2'`。",
     "sample": "freeze=A2\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "freeze_panes",
-      "text": "冻结到指定单元格左上。"
+      "target": "为什么冻结第 1 行要写 'A2' 而不是 'A1'",
+      "text": "`freeze_panes` 指定的单元格代表“冻结线右下角的第一个可滚动格子”——它**上方**的所有行和**左侧**的所有列都会被冻住，所以写 `A2` 正好只冻结第 1 行。"
+    },
+    {
+      "target": "同时冻结首行和首列怎么写",
+      "text": "同理，把坐标设为 `'B2'`，就能把第 1 行（上方）和 A 列（左侧）同时锁死，非常适合宽表。"
+    },
+    {
+      "target": "取消冻结只需设为 None",
+      "text": "如果模板文件原来有冻结想去掉，赋值为 `ws.freeze_panes = None` 即可。"
     }
   ],
   "modify": [
     {
-      "change": "冻首列",
-      "how": "设为 'B1'。"
+      "change": "表头占了前两行（比如第 1 行大标题 + 第 2 行列名）",
+      "how": "把 `ws.freeze_panes` 改成 `'A3'`，一次性冻结前两行。"
+    },
+    {
+      "change": "顺手给首行表头加上自动筛选下拉箭头",
+      "how": "补一句 `ws.auto_filter.ref = ws.dimensions`，用户打开就能直接按列筛选排序。"
     }
   ],
-  "limits": "仅影响 Excel 视图。",
+  "limits": "`freeze_panes` 只是保存在 `.xlsx` 里的视图显示指令，不会影响数据读取或公式计算，具体效果需在 Excel / WPS / LibreOffice 中打开查看。",
   "refs": [
     "ox-docs"
   ],

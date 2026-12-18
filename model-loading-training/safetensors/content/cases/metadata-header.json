@@ -3,10 +3,10 @@
   "domain": "meta",
   "group": "metadata",
   "level": "basic",
-  "title": "写入并读取 metadata 字符串头",
-  "goal": "save_file(..., metadata={...}) 后用 safe_open 读 metadata。",
+  "title": "在权重文件头里写入并读取自定义元数据（metadata）",
+  "goal": "保存权重时一并写入 format='pt' 等字符串元数据，随后用 safe_open 只读文件头即可取出这些说明信息。",
   "result": {
-    "summary": "metadata 键值正确。",
+    "summary": "成功从文件头读出 format='pt'，无需加载权重本体即可查看来源与版本备注。",
     "sample": "format=pt\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/metadata_header.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "metadata",
-      "text": "文件头字符串字典，便于记录框架/版本。"
-    }
+    "调用 save_file(..., metadata={'format': 'pt'})：safetensors 允许在文件头部 JSON 的 __metadata__ 区存放任意字符串键值对，常用于记录框架来源、训练步数、版本号或协议声明。",
+    "用 with safe_open(path, framework='np') as f: 打开文件并调用 f.metadata()：只解析开头几 KB 的头信息，哪怕权重文件有几十 GB 也能毫秒级读出元数据。",
+    "断言 meta['format'] == 'pt' 确认自定义备注已准确写入并可被下游工具识别（例如 Hugging Face Transformers 就靠这个字段识别 PyTorch 权重）。"
   ],
   "modify": [
-    {
-      "change": "加版本号",
-      "how": "metadata={'version':'1'}。"
-    }
+    "在 metadata 中记录模型版本、训练日期和评估指标，如 metadata={'format': 'pt', 'epoch': '3', 'val_loss': '0.42'}，让权重文件自带说明书。",
+    "写一个模型仓库巡检脚本，用 safe_open 批量扫目录里所有 .safetensors 文件的 metadata()，快速盘点每个权重对应的框架和训练配置。"
   ],
-  "limits": "值必须是 str。",
+  "limits": "metadata 字典里的键和值都必须是纯字符串（str），不能直接放整数、列表或嵌套字典；如需存复杂结构，需先用 json.dumps 转成 JSON 字符串再写入。",
   "refs": [
     "st"
   ],

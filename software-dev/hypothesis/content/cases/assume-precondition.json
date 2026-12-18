@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "filter",
   "level": "basic",
-  "title": "assume：跳过不满足前置条件的例子",
-  "goal": "只在 b != 0 时检查整除关系。",
+  "title": "用 assume(b != 0) 过滤掉不满足前置条件的随机输入",
+  "goal": "在测试带余除法恒等式 (a // b) * b + (a % b) == a 时，用 assume(b != 0) 跳过除数为 0 的无效样例。",
   "result": {
-    "summary": "assume 过滤后属性通过。",
+    "summary": "成功跳过 b==0 用例，所有非零除数均满足带余除法恒等式。",
     "sample": "assume ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/assume_precondition.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "assume",
-      "text": "条件为假时丢弃当前例子并重试。"
-    }
+    "当生成的随机输入里偶尔混进业务前置条件不允许的值（如除数 b == 0），调用 assume(b != 0) 会告诉 Hypothesis 直接丢弃这组数据并重新抽样，不算测试失败。",
+    "断言 (a // b) * b + (a % b) == a 在 Python 中哪怕面对负数也恒成立（向下取整语义），验证了整除与取模的一致性。",
+    "相比写 if b == 0: return，assume 能让 Hypothesis 统计过滤比例，并在过滤太频繁时主动提醒你优化策略。"
   ],
   "modify": [
-    {
-      "change": "更严过滤",
-      "how": "assume(a > b > 0)。"
-    }
+    "更高效的替代写法是直接在策略层排除 0：integers().filter(lambda b: b != 0)，或用 one_of(integers(max_value=-1), integers(min_value=1))，彻底免去无效抽样。",
+    "在测试排序后列表时用 assume(len(xs) >= 2) 快速跳过长度不足的边界。"
   ],
-  "limits": "assume 过严会导致 Unsatisfiable；应改策略而非海量过滤。",
+  "limits": "如果 assume 条件过于苛刻导致绝大部分随机样本都被过滤掉，Hypothesis 会触发 Unsatisfiable 健康检查报错；此时必须改用精确构造策略而不是靠 assume 硬筛。",
   "refs": [
     "hyp-docs"
   ],

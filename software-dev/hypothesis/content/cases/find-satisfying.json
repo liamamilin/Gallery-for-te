@@ -3,10 +3,10 @@
   "domain": "compose",
   "group": "search",
   "level": "intermediate",
-  "title": "find：搜索满足条件的例子",
-  "goal": "用 hypothesis.find 找到偶数，不依赖 pytest。",
+  "title": "用 hypothesis.find 主动搜索满足条件的最小示例",
+  "goal": "不依赖 pytest，直接调用 hypothesis.find 在 [0, 1000] 整数策略中搜索满足“是偶数”的最简值并验证。",
   "result": {
-    "summary": "find 返回满足谓词的值。",
+    "summary": "成功找到并缩小出满足偶数条件的最小整数（通常为 0）。",
     "sample": "found even\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/find_satisfying.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "find",
-      "text": "在策略空间搜索满足条件的最小/简化例子。"
-    }
+    "hypothesis.find(strategy, condition) 会先寻找任意一个让 condition(x) 返回 True 的值，然后自动不断缩小它，最终返回满足条件的最简样本（如 0）。",
+    "它既是调试自定义复杂策略的利器（看看你的策略到底能不能造出某类极端样本），也能用于求解简单约束满足问题。",
+    "断言返回整数 n % 2 == 0 确认搜索结果满足谓词。"
   ],
   "modify": [
-    {
-      "change": "更难条件",
-      "how": "lambda n: n % 97 == 0。"
-    }
+    "把条件改成 lambda x: x > 100 and x % 7 == 0，观察 Hypothesis 如何精准找到并缩小出最小合法解 105。",
+    "配合自定义 @composite 策略调用 find(..., is_edge_case)，验证你的数据生成器确实有能力覆盖目标角落场景。"
   ],
-  "limits": "条件过稀可能 NoSuchExample；应收紧策略范围。",
+  "limits": "如果满足条件的样本在搜索空间里极其稀疏（比如在 0..10^9 里找唯一一个特定数字），find 会在尝试上限后抛出 NoSuchExample，应先收紧策略范围。",
   "refs": [
     "hyp-docs"
   ],

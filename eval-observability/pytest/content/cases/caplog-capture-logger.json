@@ -3,10 +3,10 @@
   "domain": "observe",
   "group": "caplog",
   "level": "basic",
-  "title": "caplog 捕获应用 logger 文案",
-  "goal": "用 caplog.at_level 捕获 llm.app 日志，断言 prompt 长度与 WARNING。",
+  "title": "自动检查程序有没有打出关键日志：用 caplog 捕获并断言日志内容",
+  "goal": "线上排障高度依赖日志（比如“请求长度超限打印了 WARNING 告警”），但代码改来改去很容易不小心把关键日志删了。本案例用 pytest 内置的 `caplog` 夹具在测试里截获标准 `logging` 输出，确保关键日志文本和级别按预期触发。",
   "result": {
-    "summary": "1 passed；caplog.text 含「请求模型 prompt_len=11」。",
+    "summary": "1 项测试通过：成功捕获 `llm.app` 发出的日志，并确认包含「请求模型 prompt_len=11」和对应告警。",
     "sample": "1 passed\n摘要：caplog.at_level + caplog.text/records 可断言应用侧可观测日志，无需看 stderr。\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "caplog.at_level",
-      "text": "临时提高指定 logger 的捕获级别；可用 caplog.text 或 records 断言。"
+      "target": "caplog 内置夹具",
+      "text": "无需自己配假文件或改日志处理器，只要在测试函数参数里写上 `caplog`，pytest 就会自动帮你录下运行期间的所有日志。"
+    },
+    {
+      "target": "with caplog.at_level(logging.INFO, logger='llm.app')",
+      "text": "临时把指定 logger 的记录门槛调到 INFO，确保既能抓到目标日志，又不会把其他无关模块的杂音混进来。"
+    },
+    {
+      "target": "caplog.text 与 caplog.records",
+      "text": "快速检查文字包含用 `caplog.text`；要精确检查日志级别、模块名或结构化字段时，可以遍历 `caplog.records`。"
     }
   ],
   "modify": [
     {
-      "change": "断言结构化字段",
-      "how": "遍历 caplog.records，检查 record.message / record.levelno。"
+      "change": "只断言确实产生了 WARNING 以上告警",
+      "how": "检查 `any(r.levelname == 'WARNING' for r in caplog.records)`。"
+    },
+    {
+      "change": "检查某段逻辑没有打出任何 ERROR 日志",
+      "how": "断言 `not [r for r in caplog.records if r.levelno >= logging.ERROR]`。"
     }
   ],
-  "limits": "若应用使用第三方结构化日志，可能需额外 handler 配置。",
+  "limits": "`caplog` 针对 Python 标准 `logging` 模块生效；如果项目用 `print()` 打印或第三方日志库未接入标准 `logging` 传播，需额外适配。",
   "refs": [
     "pytest-logging"
   ],

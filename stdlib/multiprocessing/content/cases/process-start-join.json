@@ -3,10 +3,10 @@
   "domain": "process",
   "group": "spawn",
   "level": "basic",
-  "title": "Process 启动与 join：子进程跑 CPU 任务后回收",
-  "goal": "用 Process(target=...) 启动子进程计算平方和，主进程 join 等待并读取返回队列结果。",
+  "title": "手动启动单个 Process 子进程，并用 Queue 把计算结果传回主进程",
+  "goal": "演示单子进程最基础的生命周期：创建 Process -> start() 启动 -> 通过 Queue 收结果 -> join() 等待回收。",
   "result": {
-    "summary": "子进程退出码 0；平方和正确。",
+    "summary": "子进程顺利算出平方和并通过 Queue 送回主进程，随后被 join() 干净回收。",
     "sample": "child sum=55\nPASS"
   },
   "setup": {
@@ -21,22 +21,15 @@
   "run": "python examples/process_start_join.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Process",
-      "text": "创建子进程对象；start() 真正启动，join() 等待结束。"
-    },
-    {
-      "target": "Queue",
-      "text": "跨进程安全队列，用于把结果传回主进程。"
-    }
+    "因为子进程和主进程不共享内存，worker 函数的 return 返回值主进程是拿不到的；最直接的做法是把一个 Queue 传给子进程，算完后 q.put(ans)。",
+    "调用 p.start() 后操作系统才真正创建并调度子进程；主进程随后先 q.get() 取走结果，再 p.join() 等子进程彻底退出，避免留下僵尸进程。",
+    "注意一定要在 p.join() 之前把 Queue 里的数据读出来（或确保数据量不大），否则管道缓冲区写满时子进程会卡在 put，主进程卡在 join 形成死锁。"
   ],
   "modify": [
-    {
-      "change": "跑多个子进程",
-      "how": "循环创建多个 Process，全部 start 后再全部 join。"
-    }
+    "把 p.daemon = True 设为守护进程可以让主进程退出时顺带清理掉后台辅助子进程，但守护进程不能再派生孙进程。",
+    "需要检查子进程是不是正常退出时，在 p.join() 后断言 p.exitcode == 0。"
   ],
-  "limits": "子进程入口函数必须可 pickle；macOS/Windows 需 if __name__ == '__main__'。",
+  "limits": "如果要同时管理几十上百个任务，手写 Process + Queue 容易写错资源回收和并发上限控制，更推荐直接用 Pool 或 concurrent.futures.ProcessPoolExecutor。",
   "refs": [
     "py-mp"
   ],

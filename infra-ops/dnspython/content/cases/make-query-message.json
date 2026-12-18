@@ -3,10 +3,10 @@
   "domain": "msg",
   "group": "build",
   "level": "basic",
-  "title": "make_query 构造报文",
-  "goal": "构造 A 查询并 to_text。",
+  "title": "离线构造标准 DNS 查询报文并查看可读文本格式",
+  "goal": "用 dns.message.make_query('example.com', dns.rdatatype.A) 组装一个标准 DNS 请求报文，并打印其完整文本结构。",
   "result": {
-    "summary": "报文含 QUESTION。",
+    "summary": "离线成功构造 A 记录查询报文，准确包含随机查询 ID、RD 递归标志与 QUESTION 段。",
     "sample": "QUESTION..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/make_query_message.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "make_query",
-      "text": "离线构造。"
-    }
+    "日常用 dns.resolver.resolve() 时，底层发给 DNS 服务器的其实就是这样的二进制 UDP/TCP 查询报文。",
+    "dns.message.make_query() 让你能脱离网络直接生成、检查甚至通过 dns.query.udp() / dns.query.https()（DoH）自定义发送到指定 DNS 服务器。",
+    "调用 q.to_text() 会输出和运维常用命令 dig 几乎一模一样的清晰分段文本，方便调试和教学。"
   ],
   "modify": [
-    {
-      "change": "类型",
-      "how": "AAAA"
-    }
+    "如果想直接跳过系统 DNS、向指定服务器（如 1.1.1.1）发这个查询包，紧接着调用 resp = dns.query.udp(q, '1.1.1.1', timeout=3)。",
+    "把 q.to_wire() 拿到原始二进制字节流，就能用于网络抓包单测或自研 DNS 代理转发。"
   ],
-  "limits": "未发送。",
+  "limits": "make_query() 只是在内存构造请求包，本身不发网、不收响应；真发包需配合 dns.query.udp / tcp / https。",
   "refs": [
     "dns-docs"
   ],

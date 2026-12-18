@@ -3,10 +3,10 @@
   "domain": "tcp",
   "group": "timeout",
   "level": "basic",
-  "title": "settimeout 超时",
-  "goal": "对未监听端口短超时 connect 期望超时。",
+  "title": "用 settimeout() 给套接字设硬超时，防止连不通时程序永远卡死",
+  "goal": "调用 s.settimeout(0.3) 限定 300 毫秒超时上限，连接关闭或不可达端口时快速捕获超时或连接拒绝异常。",
   "result": {
-    "summary": "timeout 触发。",
+    "summary": "在 0.3 秒超时上限内迅速收到连接拒绝/超时异常并干净退出，未发生阻塞挂起。",
     "sample": "timed out"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/socket_settimeout.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "settimeout",
-      "text": "阻塞操作时限。"
-    }
+    "Python 新建的 socket 默认是阻塞且**永不超时**（timeout=None）的！一旦对方防火墙丢包或网线拔掉，connect() 或 recv() 可能死卡几十分钟直到操作系统放弃。",
+    "调用 s.settimeout(0.3) 后，任何阻塞网络操作（connect/accept/recv/sendall）超过 0.3 秒就会立刻抛出 TimeoutError（socket.timeout），把控制权还给你。",
+    "注意连接本机明确关闭的端口（如 127.0.0.1:1）会瞬间收到操作系统发回的 RST 拒绝包（ConnectionRefusedError），比超时更快返回。"
   ],
   "modify": [
-    {
-      "change": "秒数",
-      "how": "改 timeout"
-    }
+    "调用 s.settimeout(0.0) 等价于非阻塞模式（setblocking(False)），此时没数据可读会立刻抛 BlockingIOError，适合配合 selectors 做事件驱动 IO。",
+    "写自定义网络协议客户端时，养成一创建 socket 就立刻设默认超时的习惯，或直接用 create_connection(..., timeout=5.0)。"
   ],
-  "limits": "选一高位端口。",
+  "limits": "socket.settimeout() 控制的是单次底层系统调用（如单次 recv）的等待上限，如果对方恶意每秒只慢悠悠吐 1 个字节，单次 recv 永远不超时，仍需在业务层结合 time.monotonic() 做总截止时间（deadline）控制。",
   "refs": [
     "py-socket"
   ],

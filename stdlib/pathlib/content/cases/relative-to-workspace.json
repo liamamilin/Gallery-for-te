@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "relative",
   "level": "basic",
-  "title": "relative_to：工作区相对路径",
-  "goal": "绝对路径转为相对 root 的 posix 字符串。",
+  "title": "把冗长的本机绝对路径缩短成项目相对路径（方便日志与报告展示）",
+  "goal": "在日志、前端页面或报错提示里直接打印 `/Users/alice/projects/app/fixtures/rel.txt` 既冗长又会暴露本机用户名。用 `relative_to()` 就能把项目根目录前缀裁掉，只保留干净的 `fixtures/rel.txt`。",
   "result": {
-    "summary": "fixtures/rel.txt。",
+    "summary": "把文件的绝对路径裁切并统一为跨平台斜杠格式，输出 `fixtures/rel.txt`。",
     "sample": "fixtures/rel.txt\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "relative_to",
-      "text": "若不是子路径会抛 ValueError。"
+      "target": "两边都先 .resolve() 再做 relative_to",
+      "text": "如果一条路径是相对路径、另一条是绝对路径，或者中间夹了 `..` 和软链接，直接 `relative_to` 会报错；两边先 `.resolve()` 统一基准是最稳的做法。"
+    },
+    {
+      "target": ".relative_to(root.resolve())",
+      "text": "计算文件相对于工作区根目录的路径差值，把前缀去掉，只保留项目内部的相对层级。"
+    },
+    {
+      "target": ".as_posix() 统一成正斜杠",
+      "text": "不管在 Windows 还是 macOS 上运行，都输出 `fixtures/rel.txt`，方便写入数据库、JSON 或前端展示。"
     }
   ],
   "modify": [
     {
-      "change": "展示用",
-      "how": "as_posix() 统一斜杠。"
+      "change": "当文件可能不在根目录内时避免程序直接崩溃",
+      "how": "先用 `if target.is_relative_to(root):`（Python 3.9+）判断，不在目录内时保留原文件名或跳过。"
+    },
+    {
+      "change": "只展示相对路径的上一级目录",
+      "how": "用 `rel.parent.as_posix()` 即可拿到 `fixtures`。"
     }
   ],
-  "limits": "先 resolve 再 relative_to，避免 .. 困惑。",
+  "limits": "如果目标文件不在指定的 `root` 目录下面，`relative_to()` 会直接抛出 `ValueError`；需要跨目录计算带 `../` 的相对路径时，可改用 `os.path.relpath(f, root)`。",
   "refs": [
     "py-pathlib"
   ],

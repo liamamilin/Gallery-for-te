@@ -3,10 +3,10 @@
   "domain": "parametrize-marks",
   "group": "marks",
   "level": "standard",
-  "title": "skip / xfail / 自定义 mark 与 -m 过滤",
-  "goal": "注册自定义 llm mark；演示 skip、xfail，以及 pytest -m llm 只跑子集。",
+  "title": "给测试贴标签：跳过暂未就绪用例、标注已知缺陷，或只跑指定分组",
+  "goal": "大项目里几百条测试，有的依赖外部密钥暂时跑不了，有的是已知待修 bug，有的跑一次要几分钟不想每次全跑。本案例演示 `skip`（跳过）、`xfail`（预期失败）和自定义标签 `@pytest.mark.llm` 的组合用法。",
   "result": {
-    "summary": "全量含 skipped 与 xfailed；-m llm 仅 1 passed。",
+    "summary": "全量运行清晰区分出 passed、skipped 与 xfailed；用 `-m llm` 过滤后只精准执行了 1 条目标用例。",
     "sample": "1 skipped, 1 xfailed, 2 passed\n== 仅 -m llm ==\n1 passed, 3 deselected\nPASS"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "pytest.mark.skip",
-      "text": "收集但仍跳过，不计失败；适合未就绪依赖。"
+      "target": "@pytest.mark.skip(reason=...)",
+      "text": "明确跳过某条用例并在报告里写明原因，不把它算成红灯失败，适合缺少特定环境或未完成功能时使用。"
     },
     {
-      "target": "pytest.mark.xfail",
-      "text": "已知失败记为 xfailed；若意外通过则为 xpassed（strict 时失败）。"
+      "target": "@pytest.mark.xfail",
+      "text": "标记“目前已知会失败的 bug”：失败时记为 `xfailed` 不阻断 CI，一旦哪天悄悄修好了会提示 `xpassed`。"
     },
     {
-      "target": "-m llm",
-      "text": "按表达式过滤 mark；需在 conftest/pytest_configure 注册自定义 mark 以免告警。"
+      "target": "-m llm 按标签筛选执行",
+      "text": "给耗时的或调用大模型的测试贴上自定义标签，日常开发用 `-m 'not slow'` 秒跑单元测试，发版前再全量跑。"
     }
   ],
   "modify": [
     {
-      "change": "只跑非 slow",
-      "how": "使用 -m \"not slow\"。"
+      "change": "跳过所有耗时慢测试加速本地开发",
+      "how": "命令行运行 `pytest -m 'not slow'`，只跑轻快的单元测试。"
+    },
+    {
+      "change": "按条件动态跳过（比如没配 API Key 时跳过）",
+      "how": "改用 `@pytest.mark.skipif(not os.getenv('OPENAI_API_KEY'), reason='需要 API Key')`。"
     }
   ],
-  "limits": "自定义 mark 未注册时 pytest 会 warnings；CI 常开 --strict-markers。",
+  "limits": "自定义标签（如 `llm`）必须先在 `pyproject.toml` 或 `pytest_configure` 里注册，否则会报警告；开启 `--strict-markers` 时未注册标签会直接报错。",
   "refs": [
     "pytest-mark"
   ],

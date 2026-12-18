@@ -3,10 +3,10 @@
   "domain": "cli-shape",
   "group": "basic",
   "level": "basic",
-  "title": "位置参数与可选参数",
-  "goal": "解析 name 与 --count。",
+  "title": "同时解析必填位置参数（name）和带默认值的可选参数（--count）",
+  "goal": "定义位置参数 name 以及短长别名 -c/--count（整数、默认 1），解析 ['Ada', '--count', '3'] 并验证解析结果。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "准确解析出 ns.name == 'Ada' 且 ns.count == 3（int 类型）。",
     "sample": "name=Ada count=3\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/positional_and_optional.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "add_argument",
-      "text": "位置参数不带 -；可选参数用 -- 前缀。"
-    }
+    "不带横杠的参数名（'name'）是必填位置参数；带短横杠和双横杠的（'-c', '--count'）是可选参数，用户可以按需传短名或长名，不传时取 default=1。",
+    "type=int 会在解析阶段自动把命令行字符串 '3' 转成整数 3，如果用户误传 'abc' 会立刻给出友好报错并退出。",
+    "把命令行列表直接传给 parse_args(['Ada', '--count', '3']) 而不是读 sys.argv，是给命令行工具写自动化单元测试的标准技巧。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "给可选参数加上 required=True 使其变成强制填写的具名参数（如 --config 必填）。",
+    "给 ArgumentParser(prog='demo', description='...') 补充工具说明，用户执行 --help 时会看到整洁的用法文档。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "当参数缺失或类型非法时，parse_args 默认直接打印错误到 stderr 并抛出 SystemExit(2)；在非 CLI 库代码里调用时需注意捕获或使用 exit_on_error=False（Python 3.9+）。",
   "refs": [
     "py-argparse"
   ],

@@ -3,10 +3,10 @@
   "domain": "tasks",
   "group": "basic",
   "level": "basic",
-  "title": "remote 任务计算平方",
-  "goal": "square.remote(7) → ray.get。",
+  "title": "给普通函数贴上 @ray.remote：异步派发任务并用 ray.get() 拿回结果",
+  "goal": "想把一个耗时的 Python 函数放到独立工作进程里异步跑，但不想折腾 `multiprocessing.Pool` 的繁琐样板？在函数头上加 `@ray.remote`，调用时把 `square(7)` 改成 `square.remote(7)` 就立刻提交到后台并行执行。",
   "result": {
-    "summary": "结果 49。",
+    "summary": "远程派发 `square.remote(7)` 后调用 `ray.get(ref)`，成功取回计算结果 `49`。",
     "sample": "square(7)=49"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "@ray.remote",
-      "text": "函数变成分布式 task。"
+      "target": "square.remote(7) 立刻返回一个“取件凭证”（ObjectRef）",
+      "text": "调用 `.remote()` 不会傻等算完，而是毫秒级返回一个 `ObjectRef`（类似 Future/Promise 凭证），后台 Worker 进程同时开始干活。"
+    },
+    {
+      "target": "ray.get(ref) 阻塞等待并取出真实结果",
+      "text": "只有当你真正需要结果时才调 `ray.get()`；如果远程函数里抛了异常，`ray.get()` 会把异常封装成 `RayTaskError` 带回主进程方便排查。"
+    },
+    {
+      "target": "天然绕开 Python 全局解释器锁（GIL）",
+      "text": "每个远程任务跑在独立的工作进程里，纯 Python CPU 密集型计算也能真正吃满多核。"
     }
   ],
   "modify": [
     {
-      "change": "参数",
-      "how": "换输入"
+      "change": "给 `ray.get()` 加上超时上限防止远程任务死锁卡死",
+      "how": "传入 `ray.get(ref, timeout=5.0)`，超过 5 秒未算完就会抛出 `GetTimeoutError`。"
+    },
+    {
+      "change": "把上一个任务的凭证直接传给下一个任务（自动形成流水线依赖）",
+      "how": "直接把 `ObjectRef` 作为参数传给下一个 `.remote()` 调用，Ray 会等 `r1` 算完后直接从共享内存喂给 `step2`。"
     }
   ],
-  "limits": "返回值需可序列化。",
+  "limits": "远程函数的入参和返回值都必须能被 `cloudpickle` 序列化（像已打开的文件句柄、数据库连接等不可序列化对象不能直接传进或传出任务）。",
   "refs": [
     "ray-tasks"
   ],

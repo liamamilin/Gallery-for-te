@@ -3,10 +3,10 @@
   "domain": "generics",
   "group": "alias",
   "level": "basic",
-  "title": "TypeAlias 与 NewType：RecordId",
-  "goal": "JsonDict 别名 + NewType RecordId 加载记录。",
+  "title": "用 TypeAlias 起可读别名，用 NewType 防止不同业务 ID 传混",
+  "goal": "区分 TypeAlias（纯起绰号，与原类型互通）和 NewType（造出独立逻辑类型，防止把普通字符串或用户 ID 误传成记录 ID）。",
   "result": {
-    "summary": "id=rec-1 且 RecordId 运行时是 str。",
+    "summary": "通过 RecordId('rec-1') 构造出带语义标识的记录 ID，运行时仍是零开销纯字符串。",
     "sample": "{'id': 'rec-1', 'ok': True}\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/typealias_record_id.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "NewType",
-      "text": "静态上区分类型，运行时零成本（仍是底层类型）。"
-    }
+    "JsonDict: TypeAlias = dict[str, object] 只是给复杂类型起了个好读的短名，本质上和 dict[str, object] 完全互通。",
+    "而 RecordId = NewType('RecordId', str) 会在静态检查层面造出一个独立类型：如果函数要 RecordId，你直接传普通 str 或 UserId，静态检查器会立刻报错拦住你。",
+    "妙的是在程序真正运行时，RecordId('rec-1') 什么新对象都不建、直接原样返回字符串 'rec-1'，完全零性能损耗。"
   ],
   "modify": [
-    {
-      "change": "UserId",
-      "how": "再定义 NewType('UserId', str)。"
-    }
+    "在系统里同时存在 UserId、OrderId、TenantId（底层全是 str 或 int）时，全部用 NewType 区分开，彻底杜绝把 user_id 传进 order_id 参数的线上事故。",
+    "Python 3.12+ 可以使用内置 type 语句（如 type JsonDict = dict[str, object]）替代 TypeAlias，还自带延迟求值支持递归类型。"
   ],
-  "limits": "NewType 不能用于 isinstance 区分。",
+  "limits": "因为 NewType 在运行时就是原类型本身，不能写 isinstance(x, RecordId)（会报 TypeError），也无法从 RecordId 派生子类。",
   "refs": [
     "py-typing"
   ],

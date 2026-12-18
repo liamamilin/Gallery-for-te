@@ -4,73 +4,73 @@
   "taxonomy": [
     {
       "id": "construct",
-      "name": "路径构造与解析",
-      "description": "拼接、resolve、parts/stem/suffix。",
+      "name": "路径拼接与拆分（告别手动拼斜杠）",
+      "description": "用 `/` 号自动跨系统拼接文件夹路径、转成完整绝对路径，以及一键拆出文件名和后缀。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "join",
-          "拼接 resolve"
+          "拼接与转绝对路径"
         ],
         [
           "parts",
-          "组成部分"
+          "拆文件名与改后缀"
         ]
       ]
     },
     {
       "id": "dataset",
-      "name": "数据集文件遍历",
-      "description": "glob/rglob/iterdir 按后缀筛选语料。",
+      "name": "按条件扫描与筛选文件",
+      "description": "递归翻遍所有子文件夹收集指定后缀的数据文件，或只看当前一层目录里的配置文件。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "glob",
-          "glob/rglob"
+          "递归找全部同类文件"
         ],
         [
           "iter",
-          "iterdir"
+          "只看当前一层目录"
         ]
       ]
     },
     {
       "id": "io",
-      "name": "读写与目录",
-      "description": "read_text/write_text、mkdir、相对路径。",
+      "name": "读写文本与建目录",
+      "description": "两行代码安全读写带中文的文本文件、一次性建好多层嵌套输出目录，以及把长路径缩短成相对路径。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "rw",
-          "文本读写"
+          "直接读写文本文件"
         ],
         [
           "mkdir",
-          "创建目录"
+          "自动建多层目录"
         ],
         [
           "relative",
-          "relative_to"
+          "转成项目相对路径"
         ]
       ]
     },
     {
       "id": "safety",
-      "name": "安全与临时",
-      "description": "限制在根目录内、配合临时目录。",
+      "name": "路径安全与临时工作区",
+      "description": "拦截恶意 `../` 越权访问项目外文件，并用自动销毁的临时文件夹存放中间产物。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "jail",
-          "根目录约束"
+          "拦截越权路径（防逃逸）"
         ],
         [
           "temp",
-          "临时目录"
+          "用完自动删除的临时目录"
         ]
       ]
     }
@@ -91,10 +91,10 @@
       "domain": "dataset",
       "group": "glob",
       "level": "basic",
-      "title": "rglob('*.txt')：递归收集语料",
-      "goal": "在 fixtures/corpus 构造两层 txt，rglob 只要 txt。",
+      "title": "递归扫描所有子文件夹，一次性收集全部 .txt 文本文件",
+      "goal": "整理语料或批量处理文档时，文件往往散落在好几层子文件夹里，中间还夹着 `.md` 等无关文件。本案例用 `rglob('*.txt')` 一行代码翻遍所有子目录，只把 `.txt` 文件挑出来并按统一格式排好序。",
       "result": {
-        "summary": "得到 a/1.txt 与 b/2.txt。",
+        "summary": "跳过 `ignore.md`，稳定收集并排序输出 `['a/1.txt', 'b/2.txt']`。",
         "sample": "['a/1.txt', 'b/2.txt']\nPASS"
       },
       "setup": {
@@ -110,17 +110,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "rglob",
-          "text": "递归 glob；glob 仅当前模式层。"
+          "target": "base.rglob('*.txt')（递归通配符搜索）",
+          "text": "`rglob` 是 recursive glob 的缩写，会自动钻进当前目录及下面所有层级的子目录，只匹配以 `.txt` 结尾的文件，省去自己手写 `os.walk` 循环。"
+        },
+        {
+          "target": "p.relative_to(base).as_posix()",
+          "text": "把冗长的本机绝对路径裁成相对于 `base` 的短路径，并用 `.as_posix()` 强制统一成正斜杠 `/`——这样在 Windows 和 macOS 上打印出的路径完全一致。"
+        },
+        {
+          "target": "sorted(...) 固定顺序",
+          "text": "不同操作系统返回目录文件的顺序不保证一致，套一层 `sorted()` 可以确保每次运行、每台电脑拿到的文件列表顺序完全相同。"
         }
       ],
       "modify": [
         {
-          "change": "多模式",
-          "how": "分别 rglob *.txt 与 *.md 再合并。"
+          "change": "同时收集 `.txt` 和 `.md` 多种后缀",
+          "how": "把筛选改成 `[p for p in base.rglob('*') if p.is_file() and p.suffix in {'.txt', '.md'}]`。"
+        },
+        {
+          "change": "只想搜索文件名包含 `train` 的 JSONL 文件",
+          "how": "把通配符改成 `base.rglob('*train*.jsonl')`。"
         }
       ],
-      "limits": "超大目录注意性能；可改 os.scandir 自管队列。",
+      "limits": "如果目标文件夹下有几十万个文件（如 `node_modules` 或海量图片库），`rglob` 会一次性遍历全部子目录且不能中途跳过特定目录；超大目录建议改用 `os.scandir` 手动剪枝。",
       "refs": [
         "py-pathlib"
       ],
@@ -144,10 +156,10 @@
       "domain": "dataset",
       "group": "iter",
       "level": "basic",
-      "title": "iterdir：一层 .json 配置",
-      "goal": "只列出 configs 下一层 json 文件名。",
+      "title": "只列出当前文件夹第一层的 .json 配置文件（不进子目录）",
+      "goal": "当某个配置目录里混着 `.json` 配置、`.txt` 说明甚至子文件夹，而你只关心这一层里的 JSON 文件时，用 `iterdir()` 配合 `.suffix` 判断就能精准挑出它们，不会误抓子目录里的文件。",
       "result": {
-        "summary": "a.json b.json。",
+        "summary": "忽略 `note.txt`，只列出当前层目录里的 `['a.json', 'b.json']`。",
         "sample": "['a.json', 'b.json']\nPASS"
       },
       "setup": {
@@ -163,17 +175,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "iterdir",
-          "text": "非递归目录迭代；需手动过滤。"
+          "target": "cfg.iterdir()（单层遍历）",
+          "text": "只枚举 `cfg` 目录直接包含的一级条目（文件和子目录），不会递归进入子目录，速度和可控性都比全盘搜索更好。"
+        },
+        {
+          "target": "p.suffix == '.json'（按扩展名过滤）",
+          "text": "`.suffix` 会直接取出文件最后一个点号及其后的扩展名（带点号，例如 `.json`），比自己用字符串 `endswith` 切分更清晰。"
+        },
+        {
+          "target": "p.name（只取文件名）",
+          "text": "从完整路径对象里只拿最后一段文件名（如 `a.json`），去掉前面的父目录路径，方便日志展示或当作字典键使用。"
         }
       ],
       "modify": [
         {
-          "change": "只要文件",
-          "how": "if p.is_file() and ...。"
+          "change": "防止把名字碰巧带 `.json` 的文件夹也算进来",
+          "how": "在条件里多加一句 `p.is_file()`，写成 `if p.is_file() and p.suffix == '.json'`。"
+        },
+        {
+          "change": "不区分大小写（同时匹配 `.JSON` 和 `.json`）",
+          "how": "把条件改成 `p.suffix.lower() == '.json'`。"
         }
       ],
-      "limits": "iterdir 不含 . 与 ..。",
+      "limits": "`iterdir()` 本身不保证返回顺序，且只遍历一层；如果需要按修改时间排序，需配合 `sorted(cfg.iterdir(), key=lambda p: p.stat().st_mtime)`。",
       "refs": [
         "py-pathlib"
       ],
@@ -196,10 +220,10 @@
       "domain": "io",
       "group": "mkdir",
       "level": "basic",
-      "title": "mkdir parents：创建嵌套 runs 目录",
-      "goal": "创建 fixtures/runs/日期/trace，exist_ok 幂等。",
+      "title": "一次性建好多层嵌套文件夹，已存在也不报错",
+      "goal": "写脚本保存每日运行结果（比如 `fixtures/runs/2026-12-14/trace`）时，如果中间某层文件夹还没建，普通建目录会直接报错；如果目录已经存在，再次运行也会报错。本案例演示 `mkdir(parents=True, exist_ok=True)` 这组标准防错写法。",
       "result": {
-        "summary": "打印相对路径。",
+        "summary": "成功创建多层嵌套目录，重复执行第二次也不会报错，并打印出相对路径 `fixtures/runs/2026-12-14/trace`。",
         "sample": "fixtures/runs/2026-12-14/trace\nPASS"
       },
       "setup": {
@@ -215,17 +239,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "mkdir",
-          "text": "parents=True 创建中间层；exist_ok 避免竞态报错。"
+          "target": "parents=True（自动补齐所有缺失父目录）",
+          "text": "相当于命令行里的 `mkdir -p`，不管路径中间缺了几层文件夹，都会一口气全部建好，不用一层层判断再创建。"
+        },
+        {
+          "target": "exist_ok=True（幂等容错）",
+          "text": "“幂等”意思是同一段代码跑一遍和跑十遍效果一样。加上它之后，哪怕目录早就建好了，也不会抛出 `FileExistsError` 中断程序。"
+        },
+        {
+          "target": "out.is_dir() 断言确认",
+          "text": "验证路径确实已经是一个存在的文件夹，防止同名普通文件占坑导致后续写入失败。"
         }
       ],
       "modify": [
         {
-          "change": "模式权限",
-          "how": "mkdir(..., mode=0o755)。"
+          "change": "按当天日期自动生成输出目录",
+          "how": "引入 `from datetime import date`，把固定日期换成 `date.today().isoformat()`。"
+        },
+        {
+          "change": "给单个文件路径提前建好它所在的父文件夹",
+          "how": "对文件路径 `out_file` 调用 `out_file.parent.mkdir(parents=True, exist_ok=True)`，再写文件就不会报目录不存在。"
         }
       ],
-      "limits": "并发创建同一目录时 exist_ok=True 几乎总是需要。",
+      "limits": "如果目标路径上恰好已经存在一个同名的普通文件（不是文件夹），即使加了 `exist_ok=True` 依然会抛出 `FileExistsError`；多线程/多进程并发建目录时也务必保留 `exist_ok=True`。",
       "refs": [
         "py-pathlib"
       ],
@@ -248,10 +284,10 @@
       "domain": "construct",
       "group": "parts",
       "level": "basic",
-      "title": "stem/suffix：解析 shard 文件名",
-      "goal": "演示 parts/stem/suffix/with_suffix。",
+      "title": "一键拆出路径里的各级目录、纯文件名和扩展名，并改后缀",
+      "goal": "批量做文件格式转换（比如把 `data/train/shard-001.jsonl` 转成同名的 `.json` 文件）时，自己用 `split('/')` 和 `split('.')` 很容易踩坑。本案例展示 `Path` 自带的拆分与换后缀属性。",
       "result": {
-        "summary": "stem=shard-001 suffix=.jsonl。",
+        "summary": "准确拆出 `stem='shard-001'`、`suffix='.jsonl'`，并用 `with_suffix('.json')` 生成 `shard-001.json`。",
         "sample": "stem shard-001 suffix .jsonl\nPASS"
       },
       "setup": {
@@ -267,17 +303,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "stem/suffix",
-          "text": "stem 不含最后后缀；多后缀用 suffixes。"
+          "target": "p.parts（按层级拆成元组）",
+          "text": "把整条路径按文件夹层级拆开成 `('data', 'train', 'shard-001.jsonl')`，想取倒数第二级目录名直接用 `p.parent.name` 或 `p.parts[-2]` 即可。"
+        },
+        {
+          "target": "p.stem 与 p.suffix（纯文件名 vs 扩展名）",
+          "text": "`p.name` 是带后缀的全名（`shard-001.jsonl`），`p.stem` 去掉了最后一个后缀（`shard-001`），`p.suffix` 则是扩展名（`.jsonl`）。"
+        },
+        {
+          "target": "p.with_suffix('.json')（无痛换后缀）",
+          "text": "返回一个新路径对象，只替换最后一段扩展名，不会改动原文件本身，非常适合生成“同目录下转换后的输出文件名”。"
         }
       ],
       "modify": [
         {
-          "change": "改后缀",
-          "how": "with_suffix('.parquet')。"
+          "change": "给文件名加上 `_clean` 标记但保留原后缀",
+          "how": "使用 `p.with_stem(p.stem + '_clean')`（Python 3.9+），得到 `shard-001_clean.jsonl`。"
+        },
+        {
+          "change": "处理 `.tar.gz` 这种双后缀文件",
+          "how": "用 `p.suffixes` 查看所有后缀列表 `['.tar', '.gz']`，需要全部去掉时循环剥离或用字符串去除 `''.join(p.suffixes)`。"
         }
       ],
-      "limits": "隐藏文件 .env 的 stem 行为依平台/版本，需实测。",
+      "limits": "`with_suffix` 只会替换最后一个点号后的内容；如果文件名本身不含后缀但带版本号（如 `v1.2`），调 `with_suffix('.txt')` 会误把 `.2` 当成后缀替换掉。另外隐藏文件（如 `.env`）的 `stem` 行为在不同 Python 版本中有细微差异。",
       "refs": [
         "py-pathlib"
       ],
@@ -301,10 +349,10 @@
       "domain": "safety",
       "group": "jail",
       "level": "standard",
-      "title": "路径牢笼：阻止 .. 逃逸",
-      "goal": "safe_join resolve 后检查仍在 root 下，拦截 ../secrets.txt。",
+      "title": "给文件访问加“路径牢笼”：拦截 ../ 越权读取敏感文件",
+      "goal": "只要你的脚本或 Web 服务允许外部传入文件名（比如用户上传或模型工具调用传来的路径），攻击者就可能传入 `../secrets.txt` 试图跳出指定目录去读系统隐私文件。本案例用 `resolve()` 还原真实路径后检查归属，把越权路径牢牢挡在外面。",
       "result": {
-        "summary": "合法路径通过，逃逸被 ValueError。",
+        "summary": "正常路径 `docs/a.txt` 顺利放行，越权路径 `../secrets.txt` 被拦截并抛出 `ValueError`。",
         "sample": "blocked path escapes root...\nPASS"
       },
       "setup": {
@@ -320,17 +368,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "resolve + parents",
-          "text": "经典防目录穿越；Agent 读用户路径必备。"
+          "target": "先对 root 和 target 同时调用 .resolve()",
+          "text": "`resolve()` 会把路径里的 `..`、`.` 和多余斜杠全部折叠计算成最终的真实绝对路径，让藏在字符串里的 `../` 无所遁形。"
+        },
+        {
+          "target": "root not in target.parents and target != root",
+          "text": "直接检查真实目标路径的所有上级目录里是否包含 `root`（或刚好等于 `root`）。这比用字符串 `startswith` 安全得多，能避免 `/data_secret` 误匹配 `/data` 的经典漏洞。"
+        },
+        {
+          "target": "越权直接抛 ValueError",
+          "text": "发现路径逃出根目录立刻中断并报错，绝不继续执行后面的读写操作。"
         }
       ],
       "modify": [
         {
-          "change": "允许根本身",
-          "how": "已包含 target == root。"
+          "change": "Python 3.9+ 用更简洁的内置方法判断",
+          "how": "可以把判断条件换成 `if not target.is_relative_to(root): raise ValueError(...)`，语义更直观。"
+        },
+        {
+          "change": "把 `safe_join` 封装成 FastAPI 或 Agent 工具的公共校验函数",
+          "how": "在所有读写文件的工具入口统一调用 `safe_join(ALLOWED_DIR, user_input)`，确保不会漏网。"
         }
       ],
-      "limits": "仍需注意符号链接指向外部的情况（可再校验）。",
+      "limits": "`resolve()` 会跟随软链接（symlink），如果目录内部被人放了一个指向外部敏感目录的软链接，`resolve()` 会把它解析成外部路径并被本逻辑拦截；但在极端并发下仍可能存在检查与打开文件之间的时间差（TOCTOU）。",
       "refs": [
         "py-pathlib"
       ],
@@ -354,10 +414,10 @@
       "domain": "construct",
       "group": "join",
       "level": "basic",
-      "title": "Path 拼接与 resolve 绝对路径",
-      "goal": "从 __file__ 定位仓库根再拼 examples 并 resolve。",
+      "title": "基于当前脚本位置拼接路径，再转成绝对路径（不怕切换运行目录）",
+      "goal": "新手写相对路径（如 `'examples/a.py'`）时，换个目录运行脚本就会报“找不到文件”。本案例以当前脚本自带的 `__file__` 为锚点，用 `/` 拼出目标目录并转成绝对路径，无论在哪个文件夹启动命令都能准确找到。",
       "result": {
-        "summary": "目录存在且名为 examples。",
+        "summary": "稳定定位到项目根目录下的 `examples` 绝对路径，并确认该目录存在。",
         "sample": ".../examples\nPASS"
       },
       "setup": {
@@ -373,17 +433,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "Path /",
-          "text": "重载除法做跨平台拼接。"
+          "target": "Path(__file__).resolve().parents[1]",
+          "text": "`__file__` 是当前 `.py` 脚本自己的路径；先 `.resolve()` 转成绝对路径，再 `.parents[1]` 往上退两级拿到项目根目录，彻底摆脱当前终端所在工作目录的影响。"
+        },
+        {
+          "target": "root / 'examples'（用斜杠运算符拼接）",
+          "text": "`pathlib` 重载了 `/` 运算符来拼路径，不用担心 Windows 的反斜杠 `\\` 和 macOS/Linux 的正斜杠 `/` 差异，也不用操心首尾多写或漏写斜杠。"
+        },
+        {
+          "target": "examples.is_dir() 存在性检查",
+          "text": "在真正读取文件前先确认目录存在且类型正确，比等报错再排查更直观。"
         }
       ],
       "modify": [
         {
-          "change": "定位 fixtures",
-          "how": "root / 'fixtures'。"
+          "change": "定位与当前脚本在同一级目录下的 `config.json`",
+          "how": "把 `parents[1]` 改成 `parent`：`Path(__file__).resolve().parent / 'config.json'`。"
+        },
+        {
+          "change": "在拼接多级路径时传入变量",
+          "how": "可以直接连续使用 `/`：`root / 'fixtures' / env_name / 'data.csv'`。"
         }
       ],
-      "limits": "resolve 会跟随符号链接。",
+      "limits": "在交互式 Jupyter Notebook 或 REPL 环境中没有 `__file__` 变量，需改用 `Path.cwd()` 作为起点；此外 `resolve()` 会把软链接解析成真实物理路径。",
       "refs": [
         "py-pathlib"
       ],
@@ -407,10 +479,10 @@
       "domain": "io",
       "group": "rw",
       "level": "basic",
-      "title": "read_text/write_text：提示词文件",
-      "goal": "写入含中文的 prompt.txt 再读回。",
+      "title": "两行代码读写带中文的文本文件（自动开关文件不漏句柄）",
+      "goal": "保存一段提示词（Prompt）或配置文件时，每次都写 `with open(..., 'w', encoding='utf-8') as f:` 略显啰嗦。`Path` 自带的 `write_text` 和 `read_text` 让你用一行完成写入、一行完成读取，而且自带安全关闭文件。",
       "result": {
-        "summary": "内容含「助手」。",
+        "summary": "将含中文的文本写入 `fixtures/prompt.txt` 并完整读回，确认内容包含“助手”。",
         "sample": "'系统：你是助手\\\n'\nPASS"
       },
       "setup": {
@@ -426,17 +498,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "write_text",
-          "text": "一次写整文件；注意 encoding=utf-8。"
+          "target": "path.parent.mkdir(parents=True, exist_ok=True)",
+          "text": "写文件前先把它的父目录建好，这是防止“目录不存在导致写入崩溃”的好习惯。"
+        },
+        {
+          "target": "encoding='utf-8'（显式指定编码）",
+          "text": "Windows 系统默认编码往往不是 UTF-8，读写带中文的文本文件时务必显式写上 `encoding='utf-8'`，避免出现乱码或 `UnicodeDecodeError`。"
+        },
+        {
+          "target": "write_text / read_text 一站式收尾",
+          "text": "底层会自动打开文件、写完或读完后立刻关闭文件句柄，适合几 KB 到几 MB 的常见文本、提示词、JSON 和 Markdown 文件。"
         }
       ],
       "modify": [
         {
-          "change": "追加",
-          "how": "open(..., 'a') 或读改写。"
+          "change": "改成追加写入而不是每次覆盖原文件",
+          "how": "`write_text` 总是覆盖全文；需要追加日志时改用 `with path.open('a', encoding='utf-8') as f: f.write(...)`。"
+        },
+        {
+          "change": "读写图片、PDF 等二进制文件",
+          "how": "换用 `path.write_bytes(data)` 和 `path.read_bytes()`，且不需要传 `encoding` 参数。"
         }
       ],
-      "limits": "超大文件用流式 open 迭代行。",
+      "limits": "`read_text()` 会把整个文件一次性读进内存，不适合几百 MB 以上的超大日志文件；超大文件请改用 `with path.open(encoding='utf-8') as f:` 逐行迭代读取。",
       "refs": [
         "py-pathlib"
       ],
@@ -460,10 +544,10 @@
       "domain": "io",
       "group": "relative",
       "level": "basic",
-      "title": "relative_to：工作区相对路径",
-      "goal": "绝对路径转为相对 root 的 posix 字符串。",
+      "title": "把冗长的本机绝对路径缩短成项目相对路径（方便日志与报告展示）",
+      "goal": "在日志、前端页面或报错提示里直接打印 `/Users/alice/projects/app/fixtures/rel.txt` 既冗长又会暴露本机用户名。用 `relative_to()` 就能把项目根目录前缀裁掉，只保留干净的 `fixtures/rel.txt`。",
       "result": {
-        "summary": "fixtures/rel.txt。",
+        "summary": "把文件的绝对路径裁切并统一为跨平台斜杠格式，输出 `fixtures/rel.txt`。",
         "sample": "fixtures/rel.txt\nPASS"
       },
       "setup": {
@@ -479,17 +563,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "relative_to",
-          "text": "若不是子路径会抛 ValueError。"
+          "target": "两边都先 .resolve() 再做 relative_to",
+          "text": "如果一条路径是相对路径、另一条是绝对路径，或者中间夹了 `..` 和软链接，直接 `relative_to` 会报错；两边先 `.resolve()` 统一基准是最稳的做法。"
+        },
+        {
+          "target": ".relative_to(root.resolve())",
+          "text": "计算文件相对于工作区根目录的路径差值，把前缀去掉，只保留项目内部的相对层级。"
+        },
+        {
+          "target": ".as_posix() 统一成正斜杠",
+          "text": "不管在 Windows 还是 macOS 上运行，都输出 `fixtures/rel.txt`，方便写入数据库、JSON 或前端展示。"
         }
       ],
       "modify": [
         {
-          "change": "展示用",
-          "how": "as_posix() 统一斜杠。"
+          "change": "当文件可能不在根目录内时避免程序直接崩溃",
+          "how": "先用 `if target.is_relative_to(root):`（Python 3.9+）判断，不在目录内时保留原文件名或跳过。"
+        },
+        {
+          "change": "只展示相对路径的上一级目录",
+          "how": "用 `rel.parent.as_posix()` 即可拿到 `fixtures`。"
         }
       ],
-      "limits": "先 resolve 再 relative_to，避免 .. 困惑。",
+      "limits": "如果目标文件不在指定的 `root` 目录下面，`relative_to()` 会直接抛出 `ValueError`；需要跨目录计算带 `../` 的相对路径时，可改用 `os.path.relpath(f, root)`。",
       "refs": [
         "py-pathlib"
       ],
@@ -512,10 +608,10 @@
       "domain": "safety",
       "group": "temp",
       "level": "basic",
-      "title": "TemporaryDirectory：临时工作区自动清理",
-      "goal": "在临时目录写 out.json，with 结束目录消失。",
+      "title": "创建用完自动销毁的临时工作目录（不留垃圾文件）",
+      "goal": "写自动化脚本或跑测试时，经常需要临时落盘一些中间 JSON、解压文件或转码产物，事后忘了删就会堆满硬盘。把 `tempfile.TemporaryDirectory` 和 `Path` 配合使用，退出 `with` 代码块时整个临时目录会自动清理干净。",
       "result": {
-        "summary": "退出后 Path 不存在。",
+        "summary": "在带 `agent-` 前缀的临时目录里成功写入 `out.json`，离开 `with` 块后该目录自动消失。",
         "sample": "temp agent-... has out.json\nPASS"
       },
       "setup": {
@@ -531,17 +627,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "TemporaryDirectory",
-          "text": "来自 tempfile；与 Path 配合做隔离工作区。"
+          "target": "with tempfile.TemporaryDirectory(prefix='agent-') as td",
+          "text": "向操作系统申请一个独一无二的临时文件夹，`prefix` 参数让你在排查问题时一眼认出这是哪个程序建的目录。"
+        },
+        {
+          "target": "work = Path(td) 衔接 pathlib",
+          "text": "`TemporaryDirectory` 返回的是普通字符串路径，包一层 `Path(td)` 后就可以继续丝滑地用 `/` 拼路径和 `write_text` 写文件。"
+        },
+        {
+          "target": "退出 with 块自动递归删除",
+          "text": "不管是正常跑完还是中途抛异常退出，Python 都会自动把临时目录和里面的所有文件一并删掉。"
         }
       ],
       "modify": [
         {
-          "change": "保留失败现场",
-          "how": "异常时 copytree 到 fixtures/debug。"
+          "change": "调试时想暂时保留临时目录，进去看一眼中间文件",
+          "how": "Python 3.12+ 可以传 `delete=False`；旧版本可在 `with` 块末尾加一句 `input('按回车继续清理...')` 暂停观察。"
+        },
+        {
+          "change": "指定把临时目录建在容量更大的外接硬盘上",
+          "how": "传入 `dir='/你的大容量目录'` 参数，避免塞满系统盘 `/tmp`。"
         }
       ],
-      "limits": "delete 失败时可能残留，长跑任务需监控磁盘。",
+      "limits": "在 Windows 上如果临时目录里还有文件句柄没关闭，退出清理时可能触发权限报错；长期运行的服务仍建议监控临时盘空间，防止进程被强杀后残留目录。",
       "refs": [
         "py-pathlib"
       ],

@@ -3,10 +3,10 @@
   "domain": "construct",
   "group": "parts",
   "level": "basic",
-  "title": "stem/suffix：解析 shard 文件名",
-  "goal": "演示 parts/stem/suffix/with_suffix。",
+  "title": "一键拆出路径里的各级目录、纯文件名和扩展名，并改后缀",
+  "goal": "批量做文件格式转换（比如把 `data/train/shard-001.jsonl` 转成同名的 `.json` 文件）时，自己用 `split('/')` 和 `split('.')` 很容易踩坑。本案例展示 `Path` 自带的拆分与换后缀属性。",
   "result": {
-    "summary": "stem=shard-001 suffix=.jsonl。",
+    "summary": "准确拆出 `stem='shard-001'`、`suffix='.jsonl'`，并用 `with_suffix('.json')` 生成 `shard-001.json`。",
     "sample": "stem shard-001 suffix .jsonl\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "stem/suffix",
-      "text": "stem 不含最后后缀；多后缀用 suffixes。"
+      "target": "p.parts（按层级拆成元组）",
+      "text": "把整条路径按文件夹层级拆开成 `('data', 'train', 'shard-001.jsonl')`，想取倒数第二级目录名直接用 `p.parent.name` 或 `p.parts[-2]` 即可。"
+    },
+    {
+      "target": "p.stem 与 p.suffix（纯文件名 vs 扩展名）",
+      "text": "`p.name` 是带后缀的全名（`shard-001.jsonl`），`p.stem` 去掉了最后一个后缀（`shard-001`），`p.suffix` 则是扩展名（`.jsonl`）。"
+    },
+    {
+      "target": "p.with_suffix('.json')（无痛换后缀）",
+      "text": "返回一个新路径对象，只替换最后一段扩展名，不会改动原文件本身，非常适合生成“同目录下转换后的输出文件名”。"
     }
   ],
   "modify": [
     {
-      "change": "改后缀",
-      "how": "with_suffix('.parquet')。"
+      "change": "给文件名加上 `_clean` 标记但保留原后缀",
+      "how": "使用 `p.with_stem(p.stem + '_clean')`（Python 3.9+），得到 `shard-001_clean.jsonl`。"
+    },
+    {
+      "change": "处理 `.tar.gz` 这种双后缀文件",
+      "how": "用 `p.suffixes` 查看所有后缀列表 `['.tar', '.gz']`，需要全部去掉时循环剥离或用字符串去除 `''.join(p.suffixes)`。"
     }
   ],
-  "limits": "隐藏文件 .env 的 stem 行为依平台/版本，需实测。",
+  "limits": "`with_suffix` 只会替换最后一个点号后的内容；如果文件名本身不含后缀但带版本号（如 `v1.2`），调 `with_suffix('.txt')` 会误把 `.2` 当成后缀替换掉。另外隐藏文件（如 `.env`）的 `stem` 行为在不同 Python 版本中有细微差异。",
   "refs": [
     "py-pathlib"
   ],

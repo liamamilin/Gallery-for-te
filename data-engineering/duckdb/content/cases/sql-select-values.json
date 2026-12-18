@@ -3,10 +3,10 @@
   "domain": "sql",
   "group": "basic",
   "level": "basic",
-  "title": "VALUES 查询并 fetchall",
-  "goal": "执行 SELECT 从 VALUES 取两行。",
+  "title": "零建表快速试跑 SQL：用 VALUES 构造临时数据并取回结果",
+  "goal": "想验证一段 SQL 写法、做教学示例或写单元测试时，专门建库建表再插数据太麻烦了。本案例在进程内嵌的 DuckDB 连接里直接用 `VALUES` 现场造两行数据并 `fetchall()` 取回 Python 元组。",
   "result": {
-    "summary": "两行元组。",
+    "summary": "无需创建物理表，直接从内联 `VALUES` 查出 2 行元组数据。",
     "sample": "[(1,'A'),(2,'B')]\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "execute",
-      "text": "运行 SQL 返回结果集。"
+      "target": "duckdb.connect() 嵌入式零部署",
+      "text": "像 SQLite 一样直接嵌入在 Python 进程里，不需要装服务、开端口或配账号密码，装完包 `import duckdb` 就能用。"
+    },
+    {
+      "target": "VALUES (...) 现场造测试行",
+      "text": "直接在 SQL 语句里写死几行迷你测试数据，做公式验证和写单元测试极其清爽。"
+    },
+    {
+      "target": "execute(...).fetchall()",
+      "text": "执行 SQL 并把所有结果行一次性取成 Python 元组列表；如果只要第一行可以用 `.fetchone()`。"
     }
   ],
   "modify": [
     {
-      "change": "过滤",
-      "how": "WHERE id=1。"
+      "change": "加上条件过滤只取指定行",
+      "how": "在 `VALUES` 后面给列起名并加条件，如 `SELECT * FROM (VALUES (1, 'a'), (2, 'b')) AS t(id, name) WHERE id = 1`。"
+    },
+    {
+      "change": "直接把结果转成字典列表或 pandas 表",
+      "how": "调用 `.df().to_dict(orient='records')` 或 `.pl()`（Polars）。"
     }
   ],
-  "limits": "默认连接是进程内嵌。",
+  "limits": "默认的无参连接属于进程内临时内存库，程序退出后不会留下任何文件；多进程同时写入同一个持久化 `.duckdb` 文件时需注意单写者锁限制。",
   "refs": [
     "dd-py"
   ],

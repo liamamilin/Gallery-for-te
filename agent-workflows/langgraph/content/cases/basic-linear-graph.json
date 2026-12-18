@@ -3,10 +3,10 @@
   "domain": "graphs",
   "group": "basics",
   "level": "basic",
-  "title": "搭一条三节点订单处理流水线并打印最终摘要",
-  "goal": "从零用 StateGraph 串起 validate → enrich → summarize，理解节点只返回增量、固定边与一次 invoke。",
+  "title": "从零搭一条 3 步订单处理流水线（检验 → 补全 → 汇总）",
+  "goal": "刚接触 LangGraph 最容易被“状态图（StateGraph）”这个词吓住。其实它就像一张公用的“订单流转单”：每个步骤（节点）从单子上读自己需要的字段，只写回自己新增的字段，最后一次调用 `invoke` 就能走完全程。本案例不依赖大模型，用 3 步订单流水线带你跑通第一个图。",
   "result": {
-    "summary": "合法订单输出 OK|#订单号|等级；非法订单输出 FAIL 摘要。",
+    "summary": "合法订单输出 `OK|#订单号|等级` 格式摘要，非法订单输出 `FAIL` 提示。",
     "sample": "OK|#42|VIP"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "默认 order_id=42、raw_tier=vip；无交互输入。",
   "explain": [
     {
-      "target": "StateGraph + TypedDict",
-      "text": "OrderState 声明通道；每个节点函数只返回要更新的字段字典。"
+      "target": "OrderState(TypedDict) 共享流转单",
+      "text": "先定义整条流程里会用到的所有字段（订单号、等级、是否合法、摘要）；后面每个节点函数收到的 `state` 就是这张单子的当前版本。"
     },
     {
-      "target": "add_edge 线性链",
-      "text": "START→validate→enrich→summarize→END，同 super-step 内顺序推进。"
+      "target": "节点函数只返回“改动的字段”",
+      "text": "比如 `validate` 只返回 `{'valid': ok}`，不用把没改动的字段原样抄一遍，LangGraph 会自动把返回值合并进总状态里。"
+    },
+    {
+      "target": "START → validate → enrich → summarize → END",
+      "text": "用 `add_edge` 把起点、三个步骤和终点依次连成一条线，再 `compile()` 编译成可执行应用，最后一次 `invoke(...)` 跑完全程。"
     }
   ],
   "modify": [
     {
-      "change": "增加计费节点",
-      "how": "在 enrich 与 summarize 之间 add_node('bill', ...)，并改边串联。"
+      "change": "在 `enrich` 和 `summarize` 之间再插一步“计算折扣”",
+      "how": "在 `OrderState` 里加个 `discount: float` 字段，写个新节点函数并用 `add_node` + `add_edge` 接进流水线。"
     },
     {
-      "change": "校验失败提前结束",
-      "how": "在 validate 后用 add_conditional_edges：valid 为假直接 END。"
+      "change": "把整个订单处理流程导成流程图图片看一眼",
+      "how": "对编译后的图调用 `app.get_graph().draw_mermaid()`，就能打印出可直接渲染的 Mermaid 流程图代码。"
     }
   ],
-  "limits": "纯规则演示，不含 LLM、checkpoint 或分支；适合作为第一个 StateGraph 入口。",
+  "limits": "本案例是纯规则的直线流程，不包含大模型、分支判断或历史存档；真正复杂的工作流会在此基础上叠加条件边和存档器。",
   "refs": [
     "langgraph",
     "graph-api"

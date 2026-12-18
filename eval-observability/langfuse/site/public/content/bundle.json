@@ -4,69 +4,69 @@
   "taxonomy": [
     {
       "id": "trace",
-      "name": "Trace / Span",
-      "description": "创建 trace、span、generation。",
+      "name": "记录完整链路（Trace / Span / Generation）",
+      "description": "把一次用户问答的全过程像行车记录仪一样记下来：外层是 `Trace`，里面的检索/处理步骤是 `Span`，真正调大模型的那一步是 `Generation`。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "trace",
-          "Trace"
+          "创建链路 Trace"
         ],
         [
           "span",
-          "Span"
+          "串联多步子过程 Span"
         ],
         [
           "generation",
-          "Generation"
+          "记录大模型调用 Generation"
         ]
       ]
     },
     {
       "id": "score",
-      "name": "评分与事件",
-      "description": "score、event 记录。",
+      "name": "给回答打分与记录瞬时事件",
+      "description": "给某次问答挂上人工点赞或自动评测分数（`Score`），以及记录“触发了某个工具/命中缓存”这类瞬时事件（`Event`）。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "score",
-          "Score"
+          "给链路打质量分"
         ],
         [
           "event",
-          "Event"
+          "记录瞬时事件"
         ]
       ]
     },
     {
       "id": "flush",
-      "name": "刷新与上下文",
-      "description": "flush、上下文管理器。",
+      "name": "数据刷盘防丢失与 @observe 装饰器",
+      "description": "搞懂短生命周期脚本为什么必须在退出前调 `flush()`，以及如何用 `@observe` 一行装饰器自动追踪普通函数。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "flush",
-          "Flush"
+          "flush 刷新缓冲防丢数据"
         ],
         [
           "ctx",
-          "上下文"
+          "@observe 装饰器追踪"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "环境变量约定。",
+      "name": "密钥检测与 Mock 离线模式切换",
+      "description": "自动检测环境变量是否配好 Langfuse 公私钥：有密钥上报云端/自建服务，无密钥平滑切到本地 Mock 方便开发调试。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "env",
-          "环境变量"
+          "自动识别外部/Mock 模式"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "trace",
       "group": "trace",
       "level": "basic",
-      "title": "创建 Trace 与 Span",
-      "goal": "mock 或真实 SDK 记录 retrieve span。",
+      "title": "创建一条 Trace 和子步骤 Span，把一次 RAG 检索的输入输出记清楚",
+      "goal": "用户反映“刚才问答特别慢还不准”，但你日志里只有一堆散乱的 `print` 根本对不上号？在 Langfuse 里给整次请求建一条 `Trace`（如 `rag-query`），再给里面的向量检索步骤开一个 `Span`（如 `retrieve`），输入、输出和耗时自动串联成时间轴。",
       "result": {
-        "summary": "observations 非空或 flush 成功。",
+        "summary": "创建 `rag-query` Trace 及其子 `retrieve` Span，记录输入 `{'q': '巴黎'}` 与输出 `{'docs': 2}` 并完成 `flush`，断言观测记录非空。",
         "sample": "span retrieve"
       },
       "setup": {
@@ -118,17 +118,29 @@
       "input": "",
       "explain": [
         {
-          "target": "trace/span",
-          "text": "一次请求一条 trace。"
+          "target": "Trace（整次请求）vs Span（其中一个耗时步骤）",
+          "text": "把一次用户提问看成一趟快递：`Trace` 是整张运单，`Span` 是其中的每一个中转站（检索、重排、后处理），每个 Span 都有开始和结束时间。"
+        },
+        {
+          "target": "tr.span(name=..., input=...) + sp.end(output=...)",
+          "text": "开始干活前记下入参 `input`，干完活调用 `sp.end(output=...)` 自动封口并计算该步骤耗时，看板上直接画出瀑布耗时图。"
+        },
+        {
+          "target": "兼容 Langfuse SDK v2 与 v3",
+          "text": "案例里同时照顾了 Mock 模式与真实 SDK（`@observe` / `start_as_current_span`）的差异，迁移到真实环境时平滑衔接。"
         }
       ],
       "modify": [
         {
-          "change": "真实云",
-          "how": "配置密钥与 LANGFUSE_HOST"
+          "change": "在 Trace 上挂上 `user_id` 和 `session_id`，按用户回看多轮聊天",
+          "how": "建 Trace 时传 `client.trace(name='rag-query', user_id='u_1024', session_id='sess_99', tags=['prod'])`。"
+        },
+        {
+          "change": "记录步骤里抛出的异常级别和报错信息",
+          "how": "在 `except Exception as e:` 里调用 `sp.end(level='ERROR', status_message=str(e))`，看板里会自动标红高亮故障步骤。"
         }
       ],
-      "limits": "SDK v2/v3 API 有差异，案例兼容两侧。",
+      "limits": "Langfuse Python SDK v2（`client.trace()`）与 v3（基于 OpenTelemetry 的 `start_as_current_span`）接口有较大变化，真实项目请以你安装的 SDK 大版本官方文档为准。",
       "refs": [
         "langfuse-tracing"
       ],
@@ -150,10 +162,10 @@
       "domain": "common",
       "group": "env",
       "level": "basic",
-      "title": "解析 Langfuse 运行模式",
-      "goal": "有 PUBLIC+SECRET → external，否则 mock。",
+      "title": "自动检测 Langfuse 密钥：有 Key 连真实服务，没 Key 无缝切本地 Mock",
+      "goal": "开发和测试环境往往不想把脏调试数据一股脑推到线上 Langfuse 看板，或者新同事本地还没配密钥。用统一的 `make_client()` 检查 `LANGFUSE_PUBLIC_KEY` 和 `LANGFUSE_SECRET_KEY`，有就走外部真服务，没有就平滑退到本地 Mock 客户端。",
       "result": {
-        "summary": "打印 mode。",
+        "summary": "打印密钥探测状态与最终解析出的运行模式（`mock` 或 `external`）及客户端类名，确保零密钥环境也能顺畅跑通。",
         "sample": "mode=mock|external"
       },
       "setup": {
@@ -176,17 +188,29 @@
       "input": "",
       "explain": [
         {
-          "target": "LANGFUSE_PUBLIC_KEY",
-          "text": "官方环境变量。"
+          "target": "LANGFUSE_PUBLIC_KEY + LANGFUSE_SECRET_KEY 双密钥约定",
+          "text": "Langfuse 采用公钥 + 私钥成对鉴权（自建部署时还需加 `LANGFUSE_HOST`）；只有两把钥匙齐全才走真实上报，缺任何一把都自动退回离线模式。"
+        },
+        {
+          "target": "为什么要在业务代码里封装一层模式切换？",
+          "text": "本地单测和 CI 跑自动化时通常没有外网或监控密钥，封装一层切换机制能让同一套观测代码在离线、测试、生产三套环境零报错运行。"
+        },
+        {
+          "target": "明确打印当前 mode 防止“以为上报了其实没上报”",
+          "text": "启动时直接打出来当前是 `mock` 还是 `external`，排查“看板怎么没数据”时一眼就能看出是不是忘配环境变量。"
         }
       ],
       "modify": [
         {
-          "change": "强制 mock",
-          "how": "LANGFUSE_FORCE_MOCK=1"
+          "change": "接入公司自己私有化部署的 Langfuse 服务器",
+          "how": "除了公私钥，额外配置 `export LANGFUSE_HOST=https://langfuse.your-company.com` 即可指向内网看板。"
+        },
+        {
+          "change": "在真实 SDK 里一键临时关闭上报（不改业务代码）",
+          "how": "官方 SDK 支持设置 `export LANGFUSE_ENABLED=false`，打开后所有追踪调用自动变成空操作。"
         }
       ],
-      "limits": "本机默认无密钥。",
+      "limits": "本机默认未配置 Langfuse 密钥时会走本地 Mock 模式，只在内存里验证结构，不会真正把数据发送到云端看板。",
       "refs": [
         "langfuse-docs"
       ],
@@ -208,10 +232,10 @@
       "domain": "score",
       "group": "event",
       "level": "basic",
-      "title": "记录 Event",
-      "goal": "tool_call 事件。",
+      "title": "用 Event 记录瞬时关键事件（如命中缓存、触发工具、用户中断）",
+      "goal": "不是所有事情都有“开始到结束的持续时间”——比如“缓存命中了”、“触发了一次工具调用”、“安全护栏拦截了敏感词”。这类瞬间发生的里程碑适合用 `tr.event(...)` 记录，并把上下文细节放进 `metadata`。",
       "result": {
-        "summary": "events 非空。",
+        "summary": "在 `tools` Trace 下成功记录 `tool_call` 事件（含 `input={'name': 'search'}` 与 `metadata={'ok': True}`），断言 `events` 非空。",
         "sample": "name=tool_call"
       },
       "setup": {
@@ -231,17 +255,29 @@
       "input": "",
       "explain": [
         {
-          "target": "event",
-          "text": "离散事件点。"
+          "target": "Event vs Span 的本质区别",
+          "text": "`Span` 是一段时间区间（有开始和结束，用来算耗时）；`Event` 是时间轴上的一个**瞬间打点**（不需要调 `.end()`），专门记发生了什么事。"
+        },
+        {
+          "target": "input + metadata 记录现场快照",
+          "text": "把触发的工具名、参数放进 `input`，把执行状态、命中策略等附加信息放进 `metadata`，事后排查“为什么走了这条分支”一目了然。"
+        },
+        {
+          "target": "特别适合给 Agent 决策节点打标",
+          "text": "比如记录 `cache_hit`、`fallback_triggered`、`guardrail_blocked`，在看板里按事件名一搜就能统计降级和拦截频率。"
         }
       ],
       "modify": [
         {
-          "change": "metadata",
-          "how": "附加延迟等"
+          "change": "记录安全护栏拦截事件并标红",
+          "how": "调用 `tr.event(name='guardrail_blocked', level='WARNING', input=user_msg, metadata={'rule': 'pii_phone'})`。"
+        },
+        {
+          "change": "记录 RAG 缓存命中事件，统计省了多少次模型调用",
+          "how": "命中缓存直接返回前补一句 `tr.event(name='semantic_cache_hit', metadata={'similarity': 0.96})`。"
         }
       ],
-      "limits": "与 span 区别：通常无持续区间。",
+      "limits": "`Event` 没有持续时间区间，因此不会在瀑布图里显示耗时条；如果你需要统计某一步花了多少毫秒，请改用 `Span` 或 `Generation`。",
       "refs": [
         "langfuse-tracing"
       ],
@@ -263,10 +299,10 @@
       "domain": "flush",
       "group": "flush",
       "level": "basic",
-      "title": "flush 刷出缓冲",
-      "goal": "确保客户端缓冲落盘/发送。",
+      "title": "脚本退出前必须调 flush()：把内存缓冲里的追踪数据真正发出去",
+      "goal": "很多新手跑完一个命令行脚本或 Serverless 云函数后，打开 Langfuse 看板发现一条记录都没有——不是代码写错了，而是 SDK 为了不拖慢主流程，默认先把追踪数据攒在后台队列里异步批量发！进程一退出队列全丢，必须显式调 `flush()` 刷出缓冲。",
       "result": {
-        "summary": "flushed True 或无异常。",
+        "summary": "记录 Trace 后调用 `client.flush()`（外部模式下并调用 `shutdown()`），验证缓冲已成功刷出无遗漏。",
         "sample": "flushed=true"
       },
       "setup": {
@@ -286,17 +322,29 @@
       "input": "",
       "explain": [
         {
-          "target": "flush",
-          "text": "短脚本结束前必须 flush。"
+          "target": "为什么 Langfuse SDK 默认异步批量上报？",
+          "text": "如果每次写一条 `Span` 都要同步等一次 HTTP 请求，你的 AI 接口会变慢好几百毫秒；后台线程攒批发送能把业务延迟影响降到几乎为零。"
+        },
+        {
+          "target": "短脚本 / CLI / Lambda 退出前必调 client.flush()",
+          "text": "`flush()` 会阻塞等待后台队列里所有待发事件全部发送完毕，防止脚本一结束进程被杀、最后几条追踪人间蒸发。"
+        },
+        {
+          "target": "优雅停机时调用 client.shutdown()",
+          "text": "在 Web 服务（FastAPI）关闭钩子或批处理任务彻底结束时调用 `shutdown()`，既会刷完剩余数据，也会干净关闭后台工作线程。"
         }
       ],
       "modify": [
         {
-          "change": "shutdown",
-          "how": "进程退出调 shutdown"
+          "change": "在 CLI 脚本里用 `try ... finally: client.flush()` 兜底",
+          "how": "把主逻辑包在 `try` 里，无论中途是正常结束还是抛异常崩溃，`finally` 里的 `client.flush()` 都能把报错前的现场发出去。"
+        },
+        {
+          "change": "在 FastAPI 的 lifespan 关闭阶段统一做优雅停机",
+          "how": "在 `yield` 之后的停机代码里调用 `langfuse.flush(); langfuse.shutdown()`，无需在每次 HTTP 请求末尾都阻塞 `flush()`。"
         }
       ],
-      "limits": "不 flush 可能丢事件。",
+      "limits": "忘记在短生命周期脚本里调 `flush()` 是造成“数据丢失/看板空白”的头号原因；反过来，在高并发 Web 服务里不要在每次请求内频繁同步 `flush()`，以免抵消后台异步批发的吞吐优势。",
       "refs": [
         "langfuse-py"
       ],
@@ -318,10 +366,10 @@
       "domain": "trace",
       "group": "generation",
       "level": "basic",
-      "title": "记录 Generation（模型调用）",
-      "goal": "写入 model/input/output/usage。",
+      "title": "记录大模型调用（Generation）：把模型名、Prompt、回复与 Token 用量全存档",
+      "goal": "光记普通 `Span` 只能看耗时，算不出这次调用花了多少钱！专门针对大模型调用的 `Generation` 节点除了记录输入消息和回复，还会记录 `model` 名称和 `usage`（输入/输出 Token 数），Langfuse 看板能据此自动帮你算每一笔账单成本。",
       "result": {
-        "summary": "generation 类型 observation。",
+        "summary": "在 `chat` Trace 下创建 `generation` 类型记录（`model='mock-mini'`、对话 `input`、`usage`、输出 `'hello'`），断言观测列表中包含 `generation` 类型。",
         "sample": "type=generation"
       },
       "setup": {
@@ -341,17 +389,29 @@
       "input": "",
       "explain": [
         {
-          "target": "generation",
-          "text": "专门记录 LLM 调用。"
+          "target": "为什么大模型调用要用 generation() 而不是普通 span()？",
+          "text": "`Generation` 是专为 LLM 设计的特化 Span：只有记成 `Generation`，看板才会展示对话气泡视图、按模型单价自动折算美元费用，并统计首字延迟（TTFT）。"
+        },
+        {
+          "target": "model + input + output + usage 四要素",
+          "text": "`input` 直接存标准的 `messages` 列表，`usage` 传入 `{'input': prompt_tokens, 'output': completion_tokens}`，事后回放和成本对账全靠这四项。"
+        },
+        {
+          "target": "gen.end(output=...) 结束并落账",
+          "text": "大模型吐完结果后调用 `end()` 填入最终回复和真实 Token 用量，结束时刻自动记录为延迟终点。"
         }
       ],
       "modify": [
         {
-          "change": "流式",
-          "how": "先 update 再 end"
+          "change": "把 OpenAI SDK 自动接入 Langfuse，连手动写 `generation()` 都省了",
+          "how": "直接把 `from openai import OpenAI` 替换成 `from langfuse.openai import OpenAI`，所有对话调用都会自动记录模型、Prompt 和精确 Token 账单。"
+        },
+        {
+          "change": "记录模型推理参数（如 temperature、max_tokens）方便复现",
+          "how": "在 `tr.generation(...)` 里多传 `model_parameters={'temperature': 0.2, 'max_tokens': 512}`。"
         }
       ],
-      "limits": "mock 不上传云端。",
+      "limits": "在本地 Mock 模式下仅在内存中记录并打印 JSON 结构，不会真正上传到 Langfuse 云端；真实使用时建议核对模型名与看板价格表一致，否则成本列会显示为空。",
       "refs": [
         "langfuse-py"
       ],
@@ -373,10 +433,10 @@
       "domain": "trace",
       "group": "span",
       "level": "basic",
-      "title": "管道式多 observation",
-      "goal": "retrieve + answer 顺序记录。",
+      "title": "把整条 RAG 流水线（检索 → 生成）按顺序串联进同一条 Trace",
+      "goal": "真实的 AI 应用从来不是孤零零一次模型调用，而是“先检索 3 篇文档 → 再喂给大模型生成答案”的多步流水线。把 `retrieve`（Span）和 `answer`（Generation）挂在同一个 `pipeline` Trace 下面，就能在一张时间轴里完整看清上下游因果。",
       "result": {
-        "summary": "names 顺序正确。",
+        "summary": "在同一条 `pipeline` Trace 下依次记录 `retrieve`（Span）与 `answer`（Generation），断言两个观测节点按先后顺序完整落录。",
         "sample": "retrieve, answer"
       },
       "setup": {
@@ -396,17 +456,29 @@
       "input": "",
       "explain": [
         {
-          "target": "多 span",
-          "text": "RAG 管道拆分。"
+          "target": "同一 Trace 串联多类 Observation",
+          "text": "一个 `Trace` 底下可以混挂任意多个普通 `Span`（检索、重排、调数据库）和 `Generation`（调大模型），共享同一个 Trace ID。"
+        },
+        {
+          "target": "一眼定位“是检索没找对，还是模型答歪了”",
+          "text": "打开这条 Trace，先看 `retrieve` 吐出来的文档对不对，再看 `answer` 拿这些文档写了什么——排查 RAG 坏案例的效率比翻文本日志高十倍。"
+        },
+        {
+          "target": "用确定性 Mock 验证链路结构完整性",
+          "text": "哪怕环境里配了密钥，本案例也刻意使用 Mock 客户端确保节点顺序与结构断言 100% 可重复，演示如何为观测代码写单元测试。"
         }
       ],
       "modify": [
         {
-          "change": "更深",
-          "how": "再加 rerank span"
+          "change": "在 `retrieve` 下面再嵌套一层子 Span（比如先向量召回再精排）",
+          "how": "在真实 SDK 里用 `retrieve.span(name='rerank')`（或嵌套 `@observe` 函数），看板上就会渲染出缩进的树状瀑布图。"
+        },
+        {
+          "change": "把每一步的耗时占比汇总打印出来",
+          "how": "在真实看板里自动生成瀑布图；本地调试也可在 `metadata` 里顺手记下每步耗时毫秒数。"
         }
       ],
-      "limits": "有密钥时本例仍演示 mock 结构以保证可重复。",
+      "limits": "为保证结构验证可重复，本案例即使在有密钥环境下也刻意演示 Mock 结构；在真实 SDK v3 中推荐使用上下文管理器（`with langfuse.start_as_current_span(...)`）来自动维护父子嵌套关系。",
       "refs": [
         "langfuse-tracing"
       ],
@@ -428,10 +500,10 @@
       "domain": "flush",
       "group": "ctx",
       "level": "basic",
-      "title": "@observe 或 mock 等价包装",
-      "goal": "有密钥用装饰器；否则 mock span。",
+      "title": "用 @observe() 装饰器零侵入追踪普通函数，无密钥时平滑降级",
+      "goal": "如果每个业务函数里都要手动写 `tr.span(...)` 和 `sp.end(...)`，业务代码很快就会被监控代码淹没。Langfuse 提供 `@observe()` 装饰器：往函数头上一贴，自动把入参、返回值、耗时和嵌套调用全记下来；本案例也演示无密钥时的 Mock 降级写法。",
       "result": {
-        "summary": "输出 sum 或 mock dump。",
+        "summary": "有密钥且未强制 Mock 时通过 `@observe(name='add')` 追踪函数并输出 `sum=5`；无密钥时自动走等价 Mock 包装并打印追踪结构。",
         "sample": "sum=5 或 mock output=5"
       },
       "setup": {
@@ -451,17 +523,29 @@
       "input": "",
       "explain": [
         {
-          "target": "observe",
-          "text": "函数级自动建 span。"
+          "target": "@observe(name='add') 一行接管入参、出参与耗时",
+          "text": "不用改函数体内的任何一行代码：函数调用时的参数自动成为 `input`，返回值自动成为 `output`，连嵌套调用的另一个 `@observe` 函数也会自动变成子 Span！"
+        },
+        {
+          "target": "自动捕获异常并标红，不吞掉业务错误",
+          "text": "被装饰的函数如果中途抛错，`@observe` 会把异常堆栈记录到 Span 里然后原样继续抛出，不影响你原本的错误处理逻辑。"
+        },
+        {
+          "target": "支持 LANGFUSE_FORCE_MOCK 随时切回本地测试",
+          "text": "通过环境变量开关，哪怕本机配了密钥，跑单测时也可以强制走 Mock，避免测试垃圾数据污染真实看板。"
         }
       ],
       "modify": [
         {
-          "change": "as_type",
-          "how": "generation"
+          "change": "把一个调用大模型的函数标记为 `generation` 而不是普通 `span`",
+          "how": "在装饰器里传 `@observe(as_type='generation')`，看板就会把它按大模型调用节点展示。"
+        },
+        {
+          "change": "嵌套追踪一整条 RAG 函数链",
+          "how": "给外层 `def answer(q)`、内层 `def retrieve(q)` 和 `def call_llm(ctx, q)` 都贴上 `@observe()`，调用 `answer()` 自动生成完整的三层调用树。"
         }
       ],
-      "limits": "装饰器 API 随 SDK 版本变化。",
+      "limits": "`@observe` 装饰器的导入路径（如 `langfuse.decorators.observe` vs `langfuse.observe`）和参数签名随 SDK v2/v3 升级有所变化，迁移环境时请对照当前安装版本的文档。",
       "refs": [
         "langfuse-py"
       ],
@@ -483,10 +567,10 @@
       "domain": "score",
       "group": "score",
       "level": "basic",
-      "title": "给 Trace 打分",
-      "goal": "correctness=0.9。",
+      "title": "给某次 Trace 挂上质量评分（Score）：接入用户点赞或自动评测分",
+      "goal": "记下几万条大模型对话只是第一步，怎么从中快速筛出“答得特别好”和“被用户点踩”的对话？用 `tr.score(name='correctness', value=0.9, comment='人工')` 给 Trace 打上数值、布尔或分类标签分，看板上立刻就能按分数筛选和画质量趋势图。",
       "result": {
-        "summary": "scores 含 value。",
+        "summary": "给 `eval` Trace 写入 `correctness=0.9` 评分与中文备注并 `flush`，断言记录的 `scores` 中包含 `0.9`。",
         "sample": "value=0.9"
       },
       "setup": {
@@ -506,17 +590,29 @@
       "input": "",
       "explain": [
         {
-          "target": "score",
-          "text": "人工或自动评估回写。"
+          "target": "tr.score(name=..., value=..., comment=...)",
+          "text": "`name` 是指标名（如 `correctness`、`user_feedback`），`value` 可以是 0～1 小数或 0/1 点赞点踩，`comment` 放人工批注或自动裁判的打分理由。"
+        },
+        {
+          "target": "一条 Trace 可以同时挂多个维度的分数",
+          "text": "比如既挂前端用户点的赞（`thumbs_up=1`），又挂后台异步跑完的 `hallucination=0.05`，把线上反馈和离线评测打通在同一张表里。"
+        },
+        {
+          "target": "支持事后异步补打分",
+          "text": "用户往往看完回答 30 秒后才点“赞/踩”；只要前端保留了当时的 `trace_id`，随时可以调 `client.score(trace_id=..., ...)` 事后把分数补挂上去。"
         }
       ],
       "modify": [
         {
-          "change": "多分数",
-          "how": "多次 score"
+          "change": "接入前端“点赞/点踩”按钮",
+          "how": "问答接口把 `trace_id` 一并返回给前端；用户点踩时前端回调 `/feedback`，后端执行 `langfuse.score(trace_id=tid, name='user-feedback', value=0, comment=reason)`。"
+        },
+        {
+          "change": "打分类标签分（如 `'pass'` / `'fail'`）而不是数字",
+          "how": "在真实 SDK 中传入 `data_type='CATEGORICAL'` 和字符串 `value='pass'`，方便按类别做饼图统计。"
         }
       ],
-      "limits": "真实 API 可能要求 trace_id。",
+      "limits": "真实 SDK 中通过客户端直接打分通常要求提供有效的 `trace_id`（且不同 SDK 版本 `tr.score` 与 `client.score` 的签名略有差异），上线前请以当前安装版本的接口为准。",
       "refs": [
         "langfuse-docs"
       ],

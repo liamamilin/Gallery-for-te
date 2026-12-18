@@ -3,10 +3,10 @@
   "domain": "train",
   "group": "bpe",
   "level": "basic",
-  "title": "BPE：从语料迭代器训练分词器",
-  "goal": "用小语料 train_from_iterator 得到可 encode 的 BPE。",
+  "title": "用内存语料迭代器从零训练一个 BPE 分词器",
+  "goal": "不依赖外部文件，把 50 条样例句子作为内存迭代器喂给 BpeTrainer，从头训练出支持未知词兜底和特殊符号的 BPE 子词分词器。",
   "result": {
-    "summary": "编码产生非空 ids。",
+    "summary": "训练完成并用新分词器编码 'hello world'，成功产出非空的整数编号列表。",
     "sample": "ids len>0\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/bpe_train_from_iterator.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "BPE trainer",
-      "text": "按频次合并子词；vocab_size 控制词表大小。"
-    }
+    "先组装分词器骨架：Tokenizer(BPE(unk_token='[UNK]')) 指定字节对编码算法和未知词兜底符号，tok.pre_tokenizer = Whitespace() 先按空格把句子拆成粗词，避免跨词合并。",
+    "配置 BpeTrainer(vocab_size=100, special_tokens=[...]) 设定目标词表上限和保留符号，然后调用 tok.train_from_iterator(corpus, trainer=trainer) 直接从 Python 生成器/列表里边读边统计词频合并。",
+    "训练完毕立即执行 tok.encode('hello world').ids 并断言非空，验证新词表已经可以正常工作。"
   ],
   "modify": [
-    {
-      "change": "更大词表",
-      "how": "vocab_size=1000。"
-    }
+    "把 Whitespace() 换成 ByteLevel(add_prefix_space=False)（GPT 系列常用）或 Metaspace()（SentencePiece 风格），以支持中文等不靠空格分词的语言。",
+    "把内存列表换成逐行读大文件的 Python 生成器，并传入 length=总行数，即可在低内存占用下训练上百万行语料。"
   ],
-  "limits": "玩具语料仅演示 API。",
+  "limits": "示例里的 50 条重复短句只是玩具语料，训练出的词表只能覆盖演示词汇；真实业务训练通常需要数万到数百万条领域文本，且词表大小常设在 32,000～128,000 之间。",
   "refs": [
     "tok"
   ],

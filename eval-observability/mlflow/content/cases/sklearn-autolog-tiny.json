@@ -3,10 +3,10 @@
   "domain": "artifacts",
   "group": "model",
   "level": "intermediate",
-  "title": "sklearn.autolog 自动记指标",
-  "goal": "Iris 上 LogisticRegression + autolog（不存大模型文件）。",
+  "title": "开启 mlflow.sklearn.autolog()：一行代码自动记完模型训练全部参数和指标",
+  "goal": "用 `scikit-learn` 训练模型时，手动把每个超参数和训练集/测试集分数一条条 `log_param`、`log_metric` 太繁琐了。在训练前加一句 `mlflow.sklearn.autolog(log_models=False)`，调用 `clf.fit()` 的瞬间 MLflow 自动帮你把参数、分数和指标全记齐！",
   "result": {
-    "summary": "test score>0.8。",
+    "summary": "在鸢尾花（Iris）数据集上训练 `LogisticRegression` 并开启 `autolog(log_models=False)`，自动记录完整训练参数与指标，验证测试集得分 > 0.8。",
     "sample": "score≈0.9+"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "",
   "explain": [
     {
-      "target": "mlflow.sklearn.autolog",
-      "text": "拟合过程自动 log 参数/指标。"
+      "target": "mlflow.sklearn.autolog(log_models=False) 无感接管",
+      "text": "它会在后台给 `sklearn` 的 `fit()` 挂上钩子：你照常写 `clf.fit(Xtr, ytr)`，超参数（如 `C`、`max_iter`）、训练准确率、F1、精确率全会自动写进当前 Run。"
+    },
+    {
+      "target": "log_models=False 轻量提速技巧",
+      "text": "关闭自动序列化保存整个模型文件后，既能享受全自动指标记录，又能避免每次小实验都往磁盘塞一堆模型文件和环境依赖清单，跑得飞快。"
+    },
+    {
+      "target": "不仅支持 sklearn，生态框架几乎全覆盖",
+      "text": "同样的 `autolog()` 思路还原生支持 PyTorch Lightning、XGBoost、LightGBM、Keras 等主流机器学习框架。"
     }
   ],
   "modify": [
     {
-      "change": "log_models=True",
-      "how": "会写入 model artifact，体积更大"
+      "change": "需要把训练好的最优模型一起存档供线上推理加载",
+      "how": "把 `log_models=False` 改回默认的 `log_models=True`（或只在最终冠军 Run 里手动调用 `mlflow.sklearn.log_model(clf, 'model')`）。"
+    },
+    {
+      "change": "在 `autolog` 之外顺手补记你自己的自定义业务测试指标",
+      "how": "在同一个 `with mlflow.start_run():` 块里，等 `fit()` 跑完再补一句 `mlflow.log_metric('test_acc', test_score)` 即可，自动与手动记录完美共存。"
     }
   ],
-  "limits": "需 sklearn；关闭 log_models 以加快演示。",
+  "limits": "需要环境中已安装 `scikit-learn`；本案例刻意关闭了 `log_models` 以加快本地演示速度并节省磁盘，如需部署模型文件请开启它或显式调用 `log_model`。",
   "refs": [
     "mlflow-models"
   ],

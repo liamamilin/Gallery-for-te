@@ -3,10 +3,10 @@
   "domain": "ux-test",
   "group": "test",
   "level": "basic",
-  "title": "CliRunner 断言输出",
-  "goal": "测试 sum 命令 3+5=8。",
+  "title": "用 CliRunner 像普通函数一样测试命令行工具",
+  "goal": "不真正启动外部终端进程，在内存里直接模拟用户敲命令并断言返回码和打印内容。",
   "result": {
-    "summary": "命令行为符合预期。",
+    "summary": "CliRunner.invoke() 捕获了命令的退出码与标准输出，断言完全通过。",
     "sample": "sum=8\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/clirunner_invoke.py",
   "input": "CliRunner 注入 argv。",
   "explain": [
-    {
-      "target": "CliRunner.invoke",
-      "text": "进程内调用 CLI，便于单元测试。"
-    }
+    "CliRunner().invoke(app, ['...']) 会把传入的参数列表当作用户在终端里敲的命令来解析，并把 print/typer.echo 的内容全部截获到 result.stdout。",
+    "通过检查 result.exit_code == 0 和输出文本，你可以在 pytest 里毫秒级跑完几十条 CLI 测试，不必开 subprocess。",
+    "创建 Typer 时设 add_completion=False 可以关闭自动补全选项干扰，让帮助文本和测试参数更简洁可控。"
   ],
   "modify": [
-    {
-      "change": "改选项名",
-      "how": "调整 Option 的长/短选项。"
-    }
+    "传入 env={'API_KEY': 'test'} 参数可以临时注入环境变量，测试命令对环境变量的读取和优先级逻辑。",
+    "故意传缺失参数或非法类型，断言 result.exit_code != 0 且报错信息包含清晰提示，防回归效果更好。"
   ],
-  "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+  "limits": "CliRunner 在同一进程内劫持标准输入输出流，涉及多线程打印、真实 TTY 终端宽度检测或信号中断（Ctrl+C）时，仍需补少量真实子进程测试。",
   "refs": [
     "typer-docs"
   ],

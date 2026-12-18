@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "bulk",
   "level": "basic",
-  "title": "writerows 批量写多行",
-  "goal": "一次写入三行数据。",
+  "title": "用 writerows 一次性批量写出多行记录",
+  "goal": "用单次 writerows 调用把表头和 3 行数据共 4 行写入临时 CSV 文件，并统计文件行数确认全部落盘。",
   "result": {
-    "summary": "3 行数据。",
+    "summary": "文件总行数准确为 4 行（1 行表头 + 3 行数据），验证批量写入完成。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/writerows_bulk.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "writerows",
-      "text": "批量写可迭代行。"
-    }
+    "csv.writer(f).writerows(rows) 接收任意可迭代对象（列表或生成器），在 C 层循环写入所有行，比在 Python 里逐行调用 writerow 更简洁、函数调用开销更低。",
+    "读回时用生成器表达式 sum(1 for _ in f) 统计物理行数，不把整张表全装进内存，验证了 4 行数据均已落盘。",
+    "适合把内存里整理好的二维结果或数据库游标 fetchmany 批次快速导出为报表。"
   ],
   "modify": [
-    {
-      "change": "生成器",
-      "how": "传入生成器节省内存。"
-    }
+    "把内存列表换成生成器表达式 (transform(item) for item in source)，边处理边通过 writerows 流式落盘，处理百万行也不爆内存。",
+    "大批量导出需要更高压缩率和查询速度时，改用 pyarrow 或 duckdb 写出 Parquet 格式。"
   ],
-  "limits": "仍是文本格式，非二进制加速。",
+  "limits": "CSV 本质上仍是无压缩纯文本格式，没有列类型元信息也不支持随机跳读，超大规模数据流转建议优先使用 Parquet。",
   "refs": [
     "csv-doc"
   ],

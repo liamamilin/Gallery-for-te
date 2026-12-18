@@ -3,10 +3,10 @@
   "domain": "utils",
   "group": "dpo",
   "level": "basic",
-  "title": "DPOConfig：读取偏好优化关键配置",
-  "goal": "构造 DPOConfig（若版本提供），打印 beta 等字段。",
+  "title": "构造 DPOConfig：设置直接偏好优化关键参数",
+  "goal": "尝试导入并构造 DPOConfig（Direct Preference Optimization），设置核心超参数 beta=0.1 并验证字段可读；版本缺失时优雅跳过。",
   "result": {
-    "summary": "配置可创建或诚实跳过。",
+    "summary": "打印 beta=0.1 并通过断言；若当前 TRL 版本未提供该类则输出 SKIP_EXTERNAL。",
     "sample": "ok\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/dpo_config_fields.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "DPOConfig",
-      "text": "Direct Preference Optimization 参数。"
-    }
+    "DPO（直接偏好优化）不需要先单独训一个奖励模型，直接用“同一问题下的好回答（chosen）vs 差回答（rejected）”成对数据对齐模型偏好。",
+    "核心参数 beta=0.1 控制新模型偏离原始参考模型的惩罚力度：beta 越小允许改动越大，beta 越大越保守、越贴近原模型分布。",
+    "同时设置 use_cpu=True、max_steps=1、report_to=[] 保持离线轻量验证，确认环境里的 DPO 配置类与预期字段一致。"
   ],
   "modify": [
-    {
-      "change": "改 beta",
-      "how": "beta=0.1。"
-    }
+    "尝试设置 loss_type='ipo' 或 'kto_pair' 等变体损失函数，以及 max_prompt_length 和 max_length 控制偏好对截断长度。",
+    "准备好含 prompt、chosen、rejected 三列的数据集后，把该 cfg 直接传给 DPOTrainer(model, ref_model=None, args=cfg, ...) 启动偏好对齐。"
   ],
-  "limits": "大版本可能改名；缺失则 SKIP。",
+  "limits": "DPOConfig 的类名和字段随 TRL 大版本演进有所调整；本例只验证配置对象构造，不包含实际的双前向（策略模型 + 参考模型）显存开销。",
   "refs": [
     "trl"
   ],

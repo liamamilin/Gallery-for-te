@@ -3,10 +3,10 @@
   "domain": "start",
   "group": "factory",
   "level": "standard",
-  "title": "用 factory=True 延迟创建应用",
-  "goal": "Config(create_app, factory=True) 启动并请求成功。",
+  "title": "用 factory=True 工厂模式延迟创建 App，按不同环境变量组装不同实例",
+  "goal": "如果应用一被 `import` 就立刻连接数据库、加载大模型，写单元测试或切换开发/生产配置时会非常痛苦。把建 App 的逻辑包进 `def create_app():` 函数，配 `factory=True` 让 Uvicorn 在真正启动时才调用它创建应用。",
   "result": {
-    "summary": "返回 factory:True。",
+    "summary": "以 `Config(create_app, factory=True)` 启动服务，请求接口成功返回 `{'factory': True}`。",
     "sample": "factory flag: True\napp target  : <function create_app at 0x105b0a7a0>\nresponse    : 200 {'factory': True, 'name': 'create_app'}\nCLI 等价    : uvicorn path.to.module:create_app --factory"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "本机回环。",
   "explain": [
     {
-      "target": "factory=True",
-      "text": "把可调用对象当工厂，启动时再调用。"
+      "target": "什么是应用工厂模式（App Factory）？",
+      "text": "不再在模块顶层直接写 `app = FastAPI()`，而是写一个返回应用实例的函数 `create_app()`；测试时可以轻松传假配置，生产多进程启动时每个 Worker 各自独立初始化连接池。"
     },
     {
-      "target": "CLI --factory",
-      "text": "等价 uvicorn module:create_app --factory。"
+      "target": "Config(create_app, factory=True) 或 CLI --factory",
+      "text": "编程式启动直接传函数对象并设 `factory=True`；命令行启动则写 `uvicorn myapp.main:create_app --factory`。"
+    },
+    {
+      "target": "多进程 workers 下的必杀优势",
+      "text": "开启 `--workers 4` 时，用工厂模式能确保 4 个子进程各自在 fork 之后才新建数据库连接，避免共享父进程套接字导致连接错乱。"
     }
   ],
   "modify": [
     {
-      "change": "读环境再创建",
-      "how": "在 create_app 内根据 ENV 挂中间件。"
+      "change": "用命令行启动模块里的工厂函数",
+      "how": "终端运行 `uvicorn pkg.app:create_app --factory --host 0.0.0.0 --port 8000`。"
+    },
+    {
+      "change": "在工厂函数内部读取环境变量决定是否挂载调试路由",
+      "how": "在 `create_app()` 里判断 `if os.getenv('ENV') == 'dev': routes.append(debug_route)`。"
     }
   ],
-  "limits": "工厂必须返回 ASGI callable。",
+  "limits": "工厂函数必须无参可调用（或所有参数都有默认值），且返回值必须是合法的 ASGI 可调用对象（如 FastAPI/Starlette 实例）。",
   "refs": [
     "settings",
     "deployment"

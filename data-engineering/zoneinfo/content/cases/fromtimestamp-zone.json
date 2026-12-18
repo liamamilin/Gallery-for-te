@@ -3,10 +3,10 @@
   "domain": "clock",
   "group": "ts",
   "level": "basic",
-  "title": "时间戳解释为指定时区",
-  "goal": "fromtimestamp 用 ZoneInfo。",
+  "title": "把 Unix 秒级时间戳安全还原成带 UTC 时区的 datetime",
+  "goal": "用 datetime.fromtimestamp(0, ZoneInfo('UTC')) 把纪元起点时间戳 0 还原为 1970-01-01 UTC，验证年份与时区键名。",
   "result": {
-    "summary": "得到 aware datetime。",
+    "summary": "准确还原为 1970-01-01 00:00:00+00:00，年份为 1970 且 tzinfo.key == 'UTC'。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/fromtimestamp_zone.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "fromtimestamp",
-      "text": "epoch→本地墙钟。"
-    }
+    "Python 3.12+ 已正式弃用容易引发误解的 datetime.utcfromtimestamp(...)（它返回的是不带时区的 naive 对象）。",
+    "现代标准写法是 datetime.fromtimestamp(ts, ZoneInfo('UTC')) 或 datetime.fromtimestamp(ts, timezone.utc)：一步把整数/浮点秒级时间戳变成带明确时区的 aware datetime。",
+    "传入 0 验证还原成 Unix 纪元起点 1970 年且时区为 UTC。"
   ],
   "modify": [
-    {
-      "change": "负时间戳",
-      "how": "测试 1969。"
-    }
+    "如果拿到的是前端 JavaScript 传来的 13 位毫秒级时间戳，先除以 1000.0 再传给 fromtimestamp(ms / 1000.0, ZoneInfo('Asia/Shanghai'))。",
+    "反向把 aware datetime 转回秒级时间戳只需调用 dt.timestamp()。"
   ],
-  "limits": "平台 epoch 范围不同。",
+  "limits": "不同操作系统平台对极端负时间戳（早于 1970 年）或 2038 年以后超大时间戳的支持范围存在细微差异。",
   "refs": [
     "zi"
   ],

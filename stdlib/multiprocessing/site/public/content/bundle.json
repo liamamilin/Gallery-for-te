@@ -4,69 +4,69 @@
   "taxonomy": [
     {
       "id": "process",
-      "name": "进程创建与生命周期",
-      "description": "Process 启停、Pool 批量映射、超时终止。",
+      "name": "拉起子进程、多核进程池与超时强杀",
+      "description": "用 Process 和 Pool 把重计算任务分散到多个独立 CPU 核心上跑，并学会在子进程卡死时果断 terminate 清理。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "spawn",
-          "Process 启停"
+          "单个子进程启动与回收"
         ],
         [
           "pool",
-          "Pool 映射"
+          "多进程池批量计算"
         ],
         [
           "terminate",
-          "超时终止"
+          "超时强制终止子进程"
         ]
       ]
     },
     {
       "id": "ipc",
-      "name": "进程间通信",
-      "description": "Queue、Pipe 在父子/兄弟进程间传数据。",
+      "name": "跨进程传消息：队列（Queue）与双向管道（Pipe）",
+      "description": "因为不同进程内存彼此隔离，学习用进程安全的 Queue 搭生产者-消费者模型，以及用 Pipe 让父子进程双向对话。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "queue",
-          "Queue"
+          "跨进程任务队列（Queue）"
         ],
         [
           "pipe",
-          "Pipe"
+          "父子双向管道（Pipe）"
         ]
       ]
     },
     {
       "id": "shared",
-      "name": "共享状态",
-      "description": "Value/Lock、Manager 字典等跨进程共享。",
+      "name": "多进程安全共享计数器与代理字典",
+      "description": "用 Value + Lock 保证多个进程并发累加不丢数，用 Manager().dict 在多个进程间汇总键值结果。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "value-lock",
-          "Value+Lock"
+          "共享数值加锁累加"
         ],
         [
           "manager",
-          "Manager"
+          "跨进程代理字典（Manager）"
         ]
       ]
     },
     {
       "id": "stream",
-      "name": "流式映射",
-      "description": "imap_unordered 按完成顺序取结果。",
+      "name": "谁算完先收谁的流式多进程映射",
+      "description": "使用 Pool.imap_unordered 边算边拿结果，不必苦等最慢的那一条拖住整批进度。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "imap",
-          "imap_unordered"
+          "按完成顺序流式收结果"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "stream",
       "group": "imap",
       "level": "basic",
-      "title": "imap_unordered：按完成顺序流式取结果",
-      "goal": "对不同延时任务用 imap_unordered，先完成的先产出。",
+      "title": "用 Pool.imap_unordered 谁先算完先收谁",
+      "goal": "把耗时参差不齐的一批任务交给进程池，按实际完成先后流式取出结果，不必等最慢项卡住输出。",
       "result": {
-        "summary": "结果集合正确；快任务可先于慢任务出现。",
+        "summary": "耗时更短的子任务率先吐出结果，全部计算完毕且无顺序阻塞。",
         "sample": "got={0, 1, 4}\nPASS"
       },
       "setup": {
@@ -113,18 +113,15 @@
       "run": "python examples/imap_unordered.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "imap_unordered",
-          "text": "惰性迭代器，完成即 yield，不保证输入序。"
-        }
+        "Pool.map 会一直等到全部任务算完才一次性返回一个大列表，而 Pool.imap_unordered 返回的是惰性迭代器，哪个子进程刚算完立刻吐出来。",
+        "对于视频转码、模型推理或大文件解析这类单条耗时差异极大的批处理，边算边写盘能立刻看到产出并降低内存峰值。",
+        "由于返回顺序和输入顺序无关，如果需要和原数据对应，通常在返回值里顺手带上输入编号 (idx, result)。"
       ],
       "modify": [
-        {
-          "change": "要保序",
-          "how": "改用 imap 或 map。"
-        }
+        "数据有几万条时给 imap_unordered(..., chunksize=20) 设分块大小，减少进程间来回派单的调度开销。",
+        "如果既想流式拿结果、又想严格保持输入顺序，改用 Pool.imap() 即可。"
       ],
-      "limits": "迭代未耗尽就关闭 Pool 会丢任务。",
+      "limits": "如果迭代到一半提前 break 退出循环，仍在运行的子进程任务不会自动取消，记得用 with Pool(...) 确保退出时统一关闭进程池。",
       "refs": [
         "py-mp-pool"
       ],
@@ -147,10 +144,10 @@
       "domain": "shared",
       "group": "manager",
       "level": "basic",
-      "title": "Manager().dict：代理字典收集各进程结果",
-      "goal": "各子进程把自身 pid 结果写入 Manager 字典，主进程汇总。",
+      "title": "用 Manager().dict 让多个子进程把结果写进同一个共享字典",
+      "goal": "通过 multiprocessing.Manager() 创建跨进程代理字典，让多个独立子进程并发写入各自键值对并由主进程汇总。",
       "result": {
-        "summary": "字典含全部 worker 键。",
+        "summary": "各子进程写入的键值在主进程读取的 Manager 字典中全部完整可见。",
         "sample": "keys=['w0', 'w1', 'w2']\nPASS"
       },
       "setup": {
@@ -165,18 +162,15 @@
       "run": "python examples/manager_dict.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Manager.dict",
-          "text": "经代理进程同步的可变映射，可在多进程间共享。"
-        }
+        "普通 Python dict 放进子进程里会被复制一份，子进程改完主进程根本看不到；Manager() 会在后台起一个轻量托管进程，把字典包装成跨进程代理对象。",
+        "所有子进程对这个代理字典的读写都会通过进程间通信转发到托管进程，因此主进程等子进程 join() 后就能直接读出汇总好的字典。",
+        "在 Windows 打包或 macOS spawn 模式下，入口调用 freeze_support() 并放在 if __name__ == '__main__': 下是保障多进程安全启动的规范写法。"
       ],
       "modify": [
-        {
-          "change": "改用 list",
-          "how": "mgr.list() 并 append。"
-        }
+        "如果是修改字典里嵌套的可变列表（如 d['items'].append(1)），单纯改内层列表不会自动同步回代理，必须整体重新赋值（lst = d['items']; lst.append(1); d['items'] = lst）。",
+        "把 Manager().dict() 换成 Manager().list() 或 Manager().Namespace()，即可在进程间共享列表或属性对象。"
       ],
-      "limits": "每次操作走 IPC，热路径性能差于 Value/Array。",
+      "limits": "Manager 代理的每次读写都要经过进程间序列化通信，吞吐远低于本机普通字典，不适合在高频内层循环里每秒读写上万次。",
       "refs": [
         "py-mp-managers"
       ],
@@ -199,10 +193,10 @@
       "domain": "ipc",
       "group": "pipe",
       "level": "basic",
-      "title": "Pipe 双端：父子进程来回传消息",
-      "goal": "用 Pipe(duplex=True) 在父子间发送请求并收回响应。",
+      "title": "用 Pipe 在父进程和子进程之间搭起双向对话通道",
+      "goal": "创建一对双工 Pipe 连接端，让父进程发消息给子进程，子进程加工后再沿同一管道发回。",
       "result": {
-        "summary": "父进程收到 echo 响应。",
+        "summary": "父进程发出消息后成功收到子进程回传的 echo 响应，双方随后干净关闭管道。",
         "sample": "resp=echo:ping\nPASS"
       },
       "setup": {
@@ -217,18 +211,15 @@
       "run": "python examples/pipe_bidirectional.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Pipe",
-          "text": "返回一对 Connection；duplex=True 时可双向 send/recv。"
-        }
+        "Pipe() 默认返回 (parent_conn, child_conn) 两个双工端点，两边都可以调用 send() 发任意可 pickle 的对象，用 recv() 阻塞等待对方回信。",
+        "比起通用多对多的 Queue，Pipe 专为一对一（父子或两个固定进程）点对点通信设计，开销更小、延迟更低。",
+        "通信结束时双方都显式调用 conn.close() 并 join() 子进程，防止文件描述符泄漏或管道一直挂着不释放。"
       ],
       "modify": [
-        {
-          "change": "传 dict",
-          "how": "send({'op':'ping'})；recv 后按键处理。"
-        }
+        "在调用 recv() 前先用 conn.poll(timeout=1.0) 检查有没有新消息，可以避免对方异常退出时主进程永久卡死在 recv()。",
+        "如果只需要单向传输，创建时传 Pipe(duplex=False) 得到只读端和只写端，能从接口层面防误写。"
       ],
-      "limits": "同时两端读写需注意协议，避免死锁。",
+      "limits": "Pipe 不是多进程并发安全的：如果有两个进程同时往同一端 send 或从同一端 recv，数据帧可能会损坏；多对多通信必须改用 Queue。",
       "refs": [
         "py-mp"
       ],
@@ -251,10 +242,10 @@
       "domain": "process",
       "group": "pool",
       "level": "basic",
-      "title": "Pool.starmap：多参数元组解包映射",
-      "goal": "用 starmap 对 (a,b) 元组做 a+b，适合多参 worker。",
+      "title": "用 Pool.starmap 把多参数元组自动解包传给多进程函数",
+      "goal": "当目标函数需要接收多个参数（如 add(a, b)）时，用 Pool.starmap 自动解包元组列表并行计算。",
       "result": {
-        "summary": "各对求和正确。",
+        "summary": "三组二元参数在进程池中并行求和完毕，按原顺序返回了全部结果。",
         "sample": "[3, 7, 11]\nPASS"
       },
       "setup": {
@@ -269,18 +260,15 @@
       "run": "python examples/pool_starmap.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Pool.starmap",
-          "text": "每个元素是参数元组，等价于 map(lambda args: f(*args), iterable)。"
-        }
+        "普通的 Pool.map(fn, items) 只能把每个元素当作单个参数传给 fn；如果函数签名为 def add(a, b)，直接用 map 会报缺少参数。",
+        "Pool.starmap(add, [(1, 2), (3, 4), ...]) 会自动把列表里的每个元组解包成 add(*pair) 再交给子进程执行，省去了自己写一层包装函数。",
+        "它同样严格保证输出列表的顺序和输入参数列表一一对应。"
       ],
       "modify": [
-        {
-          "change": "改成乘法",
-          "how": "worker 改为 return a * b。"
-        }
+        "需要异步提交不阻塞主流程时，改用 pool.starmap_async()，拿到 AsyncResult 后可以在主线程先干别的活再调 .get()。",
+        "如果其中某几个参数在整批任务里都相同，也可以用 functools.partial(fn, fixed=...) 固定下来再继续用普通 Pool.map。"
       ],
-      "limits": "参数必须可 pickle。",
+      "limits": "传入 starmap 的参数元组里的每一个元素都必须支持 pickle 序列化，且目标函数必须是模块顶层函数。",
       "refs": [
         "py-mp-pool"
       ],
@@ -303,10 +291,10 @@
       "domain": "process",
       "group": "pool",
       "level": "basic",
-      "title": "Pool.map：多进程批量映射 CPU 任务",
-      "goal": "用 Pool(processes=2).map 对列表做平方，验证结果顺序与输入一致。",
+      "title": "用 Pool.map 把一批纯计算任务分发给多核进程池",
+      "goal": "使用 multiprocessing.Pool.map 对输入列表做并行平方计算，体验最简洁的多核批处理写法。",
       "result": {
-        "summary": "map 返回与输入同序的平方列表。",
+        "summary": "进程池在多个工作进程间并行完成全部计算，保序返回平方结果列表。",
         "sample": "[0, 1, 4, 9, 16]\nPASS"
       },
       "setup": {
@@ -321,18 +309,15 @@
       "run": "python examples/process_pool_map.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Pool.map",
-          "text": "把可调用对象映射到可迭代输入；阻塞直到全部完成，结果保序。"
-        }
+        "with Pool(processes=...) 会按指定数量拉起常驻工作进程，把整批任务切片派发下去并行算完，离开 with 时自动回收所有子进程。",
+        "与手动创建十几个 Process 对象相比，Pool 帮你管好了进程复用、任务排队和结果按序拼接，代码简洁得多。",
+        "在 macOS 和 Windows 上务必把 Pool 调用放进 if __name__ == '__main__': 保护块内，避免子进程重新导入脚本时无限套娃。"
       ],
       "modify": [
-        {
-          "change": "改进程数",
-          "how": "Pool(processes=os.cpu_count())。"
-        }
+        "不传 processes 参数时 Pool 默认自动取本机 CPU 核心数（os.cpu_count()），通常建议预留 1～2 核给系统，写成 max(1, os.cpu_count() - 1)。",
+        "如果每个子进程都要先加载一个很重的只读模型或词典，通过 initializer 和 initargs 参数让每个工作进程只在启动时加载一次。"
       ],
-      "limits": "任务太短时进程开销可能大于收益。",
+      "limits": "启动多进程本身要耗费几十到几百毫秒，如果总计算量很小（比如只算几百个数字），串行循环反而比多进程快得多。",
       "refs": [
         "py-mp",
         "py-mp-pool"
@@ -358,10 +343,10 @@
       "domain": "process",
       "group": "spawn",
       "level": "basic",
-      "title": "Process 启动与 join：子进程跑 CPU 任务后回收",
-      "goal": "用 Process(target=...) 启动子进程计算平方和，主进程 join 等待并读取返回队列结果。",
+      "title": "手动启动单个 Process 子进程，并用 Queue 把计算结果传回主进程",
+      "goal": "演示单子进程最基础的生命周期：创建 Process -> start() 启动 -> 通过 Queue 收结果 -> join() 等待回收。",
       "result": {
-        "summary": "子进程退出码 0；平方和正确。",
+        "summary": "子进程顺利算出平方和并通过 Queue 送回主进程，随后被 join() 干净回收。",
         "sample": "child sum=55\nPASS"
       },
       "setup": {
@@ -376,22 +361,15 @@
       "run": "python examples/process_start_join.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Process",
-          "text": "创建子进程对象；start() 真正启动，join() 等待结束。"
-        },
-        {
-          "target": "Queue",
-          "text": "跨进程安全队列，用于把结果传回主进程。"
-        }
+        "因为子进程和主进程不共享内存，worker 函数的 return 返回值主进程是拿不到的；最直接的做法是把一个 Queue 传给子进程，算完后 q.put(ans)。",
+        "调用 p.start() 后操作系统才真正创建并调度子进程；主进程随后先 q.get() 取走结果，再 p.join() 等子进程彻底退出，避免留下僵尸进程。",
+        "注意一定要在 p.join() 之前把 Queue 里的数据读出来（或确保数据量不大），否则管道缓冲区写满时子进程会卡在 put，主进程卡在 join 形成死锁。"
       ],
       "modify": [
-        {
-          "change": "跑多个子进程",
-          "how": "循环创建多个 Process，全部 start 后再全部 join。"
-        }
+        "把 p.daemon = True 设为守护进程可以让主进程退出时顺带清理掉后台辅助子进程，但守护进程不能再派生孙进程。",
+        "需要检查子进程是不是正常退出时，在 p.join() 后断言 p.exitcode == 0。"
       ],
-      "limits": "子进程入口函数必须可 pickle；macOS/Windows 需 if __name__ == '__main__'。",
+      "limits": "如果要同时管理几十上百个任务，手写 Process + Queue 容易写错资源回收和并发上限控制，更推荐直接用 Pool 或 concurrent.futures.ProcessPoolExecutor。",
       "refs": [
         "py-mp"
       ],
@@ -415,10 +393,10 @@
       "domain": "process",
       "group": "terminate",
       "level": "basic",
-      "title": "超时后 terminate：杀掉挂起的子进程",
-      "goal": "子进程 sleep 过久时，主进程 join 超时后 terminate 并确认 exitcode。",
+      "title": "给子进程设 join 超时，卡死不回时果断 terminate 强杀",
+      "goal": "当子进程陷入无限等待或死循环时，利用 p.join(timeout=...) 检测超时并调用 p.terminate() 强制终止它。",
       "result": {
-        "summary": "子进程被终止，不再存活。",
+        "summary": "挂起 30 秒的子进程在等待超时后仍存活，被主进程 terminate() 强杀并回收，脚本毫秒级安全退出。",
         "sample": "alive=False exitcode!=0\nPASS"
       },
       "setup": {
@@ -433,18 +411,15 @@
       "run": "python examples/process_timeout_kill.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Process.terminate",
-          "text": "发送 SIGTERM（Unix）；随后仍应 join 回收僵尸进程。"
-        }
+        "Python 的线程无法从外部强行杀死，但独立进程可以！这是把不可控的第三方代码、C 扩展或用户脚本放进子进程里做隔离沙箱的最大原因之一。",
+        "先调 p.join(timeout=0.1) 礼貌等一小会儿，随后检查 p.is_alive()：如果还活着，说明确实卡死了，立刻调用 p.terminate() 发送终止信号。",
+        "强杀后务必再补一次 p.join() 回收操作系统进程表条目，防止在系统里残留僵尸进程（zombie process）。"
       ],
       "modify": [
-        {
-          "change": "改用 kill",
-          "how": "Python 3.7+ 的 p.kill() 发 SIGKILL。"
-        }
+        "如果遇到连 SIGTERM 都无视的顽固进程，可在 terminate() 之后再等一小会儿，仍存活就升级调用更狠的 p.kill()（发送 SIGKILL）。",
+        "在代码评测器或插件沙箱里套用这个模板，就能给每段待跑代码加上硬超时保护。"
       ],
-      "limits": "terminate 不保证清理外部资源；生产应用协作式取消更安全。",
+      "limits": "terminate() 强杀子进程时，子进程正在持有的共享锁或正在写入的 Queue 可能会被永久破坏甚至锁死，因此绝不要和共享状态混用强杀。",
       "refs": [
         "py-mp"
       ],
@@ -468,10 +443,10 @@
       "domain": "ipc",
       "group": "queue",
       "level": "basic",
-      "title": "Queue IPC：生产者进程投递、消费者进程取走",
-      "goal": "一个进程 put 任务字符串，另一个 get 并回写 ACK。",
+      "title": "用 multiprocessing.Queue 搭跨进程生产者-消费者流水线",
+      "goal": "主进程往任务队列投递多条数据并在末尾放 None 结束哨兵，子进程循环消费并把回执放进结果队列。",
       "result": {
-        "summary": "主进程收到全部 ACK。",
+        "summary": "消费者进程有序处理完所有任务并回传 ACK，收到 None 哨兵后优雅退出。",
         "sample": "acks=['ACK:a', 'ACK:b', 'ACK:c']\nPASS"
       },
       "setup": {
@@ -486,18 +461,15 @@
       "run": "python examples/queue_ipc.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Queue.put/get",
-          "text": "跨进程 FIFO；可设 timeout 避免永久阻塞。"
-        }
+        "Queue 内部自带进程锁和管道缓冲，支持多个生产者进程和多个消费者进程安全并发读写，是最稳妥的跨进程通信方式。",
+        "因为消费者里写的是 while True 死循环，约定往队列末尾塞一个特殊哨兵值（sentinel，如 None），消费者读到它就知道“活干完了，可以下班退出”。",
+        "用“输入队列 + 输出队列”两条单向通道把任务派发和结果回收解耦，可以非常容易地把消费者扩展成 4 个、8 个并行工作进程。"
       ],
       "modify": [
-        {
-          "change": "多消费者",
-          "how": "启动多个 consumer Process 共享同一 Queue。"
-        }
+        "如果有 N 个并行消费者进程，主进程在所有任务发完后需要连续 put N 个 None 哨兵，保证每个消费者都能收到一个退出信号。",
+        "给 Queue(maxsize=100) 设队列容量上限，防止生产者塞得太快、消费者来不及处理把内存撑爆（天然形成背压）。"
       ],
-      "limits": "大对象序列化有成本；二进制大数据考虑共享内存。",
+      "limits": "放进 Queue 的对象每次都要经历 pickle 序列化和管道拷贝；如果要传几百 MB 的大数组或图像，建议改用 multiprocessing.shared_memory 共享内存，队列里只传内存块名字。",
       "refs": [
         "py-mp"
       ],
@@ -521,10 +493,10 @@
       "domain": "shared",
       "group": "value-lock",
       "level": "basic",
-      "title": "Value + Lock：多进程安全累加计数器",
-      "goal": "多个进程对共享 Value('i') 在 Lock 保护下各加 100 次。",
+      "title": "用 Value + Lock 让多个进程安全累加同一个共享计数器",
+      "goal": "在多个子进程并发对共享整数做累加时，用 Lock 保护读写临界区，确保最终计数一分不差。",
       "result": {
-        "summary": "最终计数 = 进程数 × 100。",
+        "summary": "多个子进程各自累加完毕后，共享 Value 的最终值严格等于理论总和，没有发生丢数。",
         "sample": "counter=400\nPASS"
       },
       "setup": {
@@ -539,22 +511,15 @@
       "run": "python examples/shared_value_lock.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Value",
-          "text": "共享 ctypes 对象；无锁并发写不安全。"
-        },
-        {
-          "target": "Lock",
-          "text": "互斥锁，保证临界区同一时刻只有一个进程。"
-        }
+        "multiprocessing.Value('i', 0) 在操作系统共享内存里开辟一个 C 风格的整数槽位，让多个独立进程都能直接读写同一块内存。",
+        "注意 counter.value += 1 并不是原子操作（分为读值、加 1、写回三步）；如果不加锁，两个进程同时读到同一个旧值再各自写回，就会丢掉一次增量。",
+        "把 counter.value += 1 放进 with lock: 里，保证同一时刻只有一个进程能改这个数字，彻底消灭竞态条件。"
       ],
       "modify": [
-        {
-          "change": "改用 Array",
-          "how": "Array('i', n) 存向量，按索引更新。"
-        }
+        "如果只需要保护单个数，也可以直接使用 Value 自带的内置锁 with counter.get_lock():，少传一个独立的 Lock 对象。",
+        "要共享一组定长数值数组时，把 Value 换成 multiprocessing.Array('d', [0.0] * 10)。"
       ],
-      "limits": "只适合简单数值；复杂结构用 Manager 或显式消息传递。",
+      "limits": "每次循环都抢一次跨进程 Lock 会带来明显的同步开销；实战中应让每个子进程先在自己本地普通整数里算完总增量，最后只加一次锁把小计合并进共享 Value。",
       "refs": [
         "py-mp"
       ],

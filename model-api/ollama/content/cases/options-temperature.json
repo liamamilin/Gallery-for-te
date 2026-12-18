@@ -3,10 +3,10 @@
   "domain": "chat",
   "group": "options",
   "level": "standard",
-  "title": "设置 temperature 选项并对比两次输出",
-  "goal": "options.temperature=0 与 1.2 各调用一次，确认选项可传递且均有文本。",
+  "title": "调节本地模型的“温度”参数，直观对比严谨模式与发散模式",
+  "goal": "想让本地模型做分类提取时每次结果稳如泰山，或者写创意文案时多点花样，关键都在 `options.temperature`。本案例用同一句话分别以温度 0（最严谨）和 1.2（更发散）各问一次，验证参数传递生效。",
   "result": {
-    "summary": "两次 content。",
+    "summary": "两次调用均成功返回文本，分别对应低温严谨输出与高温发散输出。",
     "sample": "temp0: …\ntemp1.2: …"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "虚构两字地名",
   "explain": [
     {
-      "target": "options",
-      "text": "temperature、num_predict、seed 等采样与生成控制。"
+      "target": "options 参数字典",
+      "text": "Ollama 把所有底层推理控制项都收在 `options` 里，包括温度（temperature）、最大预测词数（num_predict）和随机种子（seed）。"
+    },
+    {
+      "target": "temperature=0 vs 1.2",
+      "text": "温度为 0 时模型每次都挑概率最高的词，最稳定；调高到 1.2 时会大胆挑选次优词，措辞更有变化但也更容易跑偏。"
+    },
+    {
+      "target": "对比验证习惯",
+      "text": "调参时固定同一个提问词，只改一个参数看输出差异，是摸清本地小模型脾气最快的方法。"
     }
   ],
   "modify": [
     {
-      "change": "固定 seed",
-      "how": "两边都设相同 seed 观察可复现性。"
+      "change": "锁定随机种子实现结果可复现",
+      "how": "在 `options` 里加上 `'seed': 42`，在同模型同硬件下多次运行能得到高度一致的输出。"
+    },
+    {
+      "change": "扩大模型能记住的上下文窗口",
+      "how": "在 `options` 里加上 `'num_ctx': 8192`（默认常为 2048 或 4096），避免长文档被静默截断。"
     }
   ],
-  "limits": "不保证两次字符串一定不同。",
+  "limits": "面对非常简单或答案唯一的问题时，调高温度也不保证两次输出的字符串一定不同。",
   "refs": [
     "ollama-api",
     "ollama-modelfile"

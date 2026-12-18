@@ -2,10 +2,10 @@
   "id": "rsa-oaep-small",
   "domain": "asymmetric",
   "group": "rsa",
-  "title": "RSA-OAEP 加密短消息",
-  "goal": "公钥 OAEP 加密，私钥解密。",
+  "title": "用 RSA-OAEP 公钥加密短消息、私钥安全解密",
+  "goal": "生成 2048 位 RSA 密钥对，使用现代安全的 OAEP + MGF1(SHA-256) 填充方案完成短机密数据的加密与解密。",
   "result": {
-    "summary": "明文还原。",
+    "summary": "短消息经公钥 RSA-OAEP 加密后由私钥完整解密还原，零明文泄露。",
     "sample": "256 b'small-msg'\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/rsa_oaep_small.py",
   "input": "短消息。",
   "explain": [
-    {
-      "target": "OAEP",
-      "text": "RSA 加密推荐填充。"
-    }
+    "非对称加密的妙处在于“加密和解密用两把不同的钥匙”：你可以把公钥放心贴在官网上让任何人加密发消息给你，但全世界只有握着私钥的你才能解开。",
+    "现代 RSA 加密务必使用 padding.OAEP(mgf=MGF1(SHA256), algorithm=SHA256, label=None)，千万不要再选容易被 Bleichenbacher 攻击破解的古老 PKCS1v15 加密填充。",
+    "注意 RSA 数学原理决定了它**只能加密很短的数据**（2048 位 RSA 配 SHA-256 OAEP 最多只能直接加密 190 字节）！"
   ],
   "modify": [
-    {
-      "change": "混合加密",
-      "how": "OAEP 只封对称密钥。"
-    }
+    "要加密任意长度的大文件或长报文时，行业标准是“混合加密”：先随机生成一把一次性 AES-GCM 密钥加密大文件，再用 RSA-OAEP 只加密那把 32 字节的 AES 密钥一起发过去。",
+    "2048 位是目前最低安全基线，长期高敏资产可选 key_size=3072 或 4096（但生成和解密速度会变慢）。"
   ],
-  "limits": "不可直接加密大文件。",
+  "limits": "直接用 RSA-OAEP 加密超过最大负载长度（2048 位约 190 字节）的消息会直接报错 ValueError；大体积数据必须采用混合加密。",
   "refs": [
     "cryptography-hazmat"
   ],

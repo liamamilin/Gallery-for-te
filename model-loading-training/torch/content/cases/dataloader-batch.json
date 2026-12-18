@@ -3,10 +3,10 @@
   "domain": "nn",
   "group": "data",
   "level": "basic",
-  "title": "DataLoader：TensorDataset 按 batch 迭代",
-  "goal": "构造 TensorDataset，DataLoader batch_size=4 迭代。",
+  "title": "用 TensorDataset + DataLoader 按批次（Batch）切分和迭代数据",
+  "goal": "真实数据集动辄几万几十万条，不可能一口气全塞进显存算梯度。把特征 `x` 和标签 `y` 打包成 `TensorDataset` 交给 `DataLoader(batch_size=4)`，它自动帮你切批、洗牌（shuffle），还能轻松开多进程预读数据。",
   "result": {
-    "summary": "批次数与末批 shape 正确。",
+    "summary": "将 10 条样本按 `batch_size=4` 切分为 3 个批次（前两批各 4 条，末批 2 条），断言批次数与末批形状完全正确。",
     "sample": "batches=3\\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "DataLoader",
-      "text": "批采样、打乱、多进程加载（num_workers）。"
+      "target": "TensorDataset(x, y) 把特征和标签按行对齐捆绑",
+      "text": "要求 `x` 和 `y` 的第 0 维样本数完全相等；每次按索引取样本时自动返回 `(x[i], y[i])` 一对。"
+    },
+    {
+      "target": "10 条样本按 batch_size=4 切成 [4, 4, 2] 三批",
+      "text": "默认 `drop_last=False` 会保留最后不足一整批的 2 条样本；如果某些网络层（如 BatchNorm）不允许末批只有 1 条样本，可以把 `drop_last=True` 丢弃零头。"
+    },
+    {
+      "target": "训练集务必开 shuffle=True，验证/测试集保持 shuffle=False",
+      "text": "训练时每轮随机打乱顺序能防止模型死记数据排列规律，验证时关闭洗牌方便按顺序核对预测结果。"
     }
   ],
   "modify": [
     {
-      "change": "shuffle",
-      "how": "DataLoader(..., shuffle=True)。"
+      "change": "开启每轮随机洗牌并丢弃不完整的尾批",
+      "how": "写成 `DataLoader(TensorDataset(x, y), batch_size=4, shuffle=True, drop_last=True)`。"
+    },
+    {
+      "change": "处理图片文件或变长文本时自定义 Dataset 类",
+      "how": "继承 `torch.utils.data.Dataset`，实现 `__len__` 和 `__getitem__(self, idx)` 按需懒加载单条样本，再交给同一个 `DataLoader`。"
     }
   ],
-  "limits": "num_workers>0 在 notebook/部分平台需注意。",
+  "limits": "在 macOS、Windows 或 Jupyter Notebook 中设置 `num_workers > 0` 多进程加载时，代码必须放在 `if __name__ == '__main__':` 保护块内，否则容易触发子进程递归报错。",
   "refs": [
     "torch-data"
   ],

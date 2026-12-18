@@ -3,10 +3,10 @@
   "domain": "compress",
   "group": "deflate",
   "level": "basic",
-  "title": "ZIP_DEFLATED 压缩",
-  "goal": "压缩前后大小对比。",
+  "title": "开启 ZIP_DEFLATED 真正压缩文件体积并对比压缩率",
+  "goal": "创建 ZipFile 时显式指定 compression=zipfile.ZIP_DEFLATED，对重复度高的文本数据压缩并验证压缩后体积远小于原始大小。",
   "result": {
-    "summary": "compress_size 更小。",
+    "summary": "开启 ZIP_DEFLATED 后 compress_size 显著小于 file_size，压缩效果立竿见影。",
     "sample": "compress_type=8"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/deflated_compression.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ZIP_DEFLATED",
-      "text": "需 zlib。"
-    }
+    "Python 的 zipfile.ZipFile 默认使用的是 ZIP_STORED（仅归档不压缩，压缩率为 0%），很多新手打完包发现和原文件一样大就是忘了传 compression 参数。",
+    "传 compression=zipfile.ZIP_DEFLATED（最通用的行业标准压缩，Windows/macOS/Linux 原生双击都能解）即可把日志、CSV、JSON、代码等文本体积压缩掉 70%～95%。",
+    "Python 3.7+ 还支持同时传 compresslevel=6（0~9，数值越大压得越小但略慢）精细权衡速度与体积。"
   ],
   "modify": [
-    {
-      "change": "级别",
-      "how": "compresslevel"
-    }
+    "如果是对本来就已经高度压缩过的格式（如 .jpg、.mp4、.png、.gz）打包，反而应该用默认的 ZIP_STORED，既省 CPU 时间又不会越压越大。",
+    "追求极致压缩率且两端都用 Python 或现代解压软件时，可以把算法换成 zipfile.ZIP_LZMA（但部分老系统自带解压器不支持）。"
   ],
-  "limits": "极小文件可能不划算。",
+  "limits": "ZIP_DEFLATED 依赖系统 zlib 模块（标准 Python 均内置）；对已经压缩过的音视频/图片开启高压缩级别只会白费 CPU。",
   "refs": [
     "py-zipfile"
   ],

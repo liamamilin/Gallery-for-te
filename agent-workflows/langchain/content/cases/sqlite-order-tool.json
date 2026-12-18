@@ -3,10 +3,10 @@
   "domain": "data",
   "group": "query",
   "level": "basic",
-  "title": "用参数化 @tool 按 SKU 查订单行",
-  "goal": "把订单查询封成 LangChain @tool，无模型即可 invoke，验证工具参数绑定与返回行。",
+  "title": "把 SQLite 参数化查询封装成 @tool，不启动大模型直接本地单测工具",
+  "goal": "写好一个给 Agent 用的查库工具后，每次改一行代码都去调大模型测试又慢又随机。在 LangChain 里，任何 `@tool` 对象都可以像普通函数一样直接调用 `find_orders.invoke({'sku': 'coffee'})`，不用连任何大模型就能毫秒级验证参数绑定和 SQL 结果。",
   "result": {
-    "summary": "find_orders.invoke({sku: coffee}) 返回匹配行列表。",
+    "summary": "直接执行 `find_orders.invoke({'sku': 'coffee'})`，无需大模型即返回匹配的订单行列表。",
     "sample": "[(1, 'coffee', 2)]"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "内存库含 coffee×2、filter×1；脚本 invoke sku=coffee。",
   "explain": [
     {
-      "target": "@tool find_orders",
-      "text": "工具内部用参数化 SELECT；invoke 传入 {sku: ...} 得到行列表。"
+      "target": "@tool 装饰器自动提取参数 Schema",
+      "text": "把普通查询函数变成标准 LangChain 工具，自动记录工具名、英文/中文说明和参数类型校验，既能直接单测也能无缝传给 `create_agent`。"
+    },
+    {
+      "target": "tool.invoke({'sku': 'coffee'}) 脱离模型直接测试",
+      "text": "开发工具时的最佳实践：先用 `.invoke({...})` 把边界参数、空结果、类型校验全部测绿，再挂到 Agent 上联调。"
+    },
+    {
+      "target": "工具内部坚持固定 SQL 模板 + 占位符",
+      "text": "只把 `sku` 当作安全参数传进 `WHERE sku = ?`，绝不直接拼接字符串。"
     }
   ],
   "modify": [
     {
-      "change": "按 id 查询",
-      "how": "增加 order_id 参数与对应 WHERE，或另写一个 tool。"
+      "change": "给工具增加一个可选参数 `limit: int = 5`",
+      "how": "改函数签名为 `def find_orders(sku: str, limit: int = 5)`，并把 `limit` 作为第二个 `?` 参数传进 SQL。"
+    },
+    {
+      "change": "打印这个工具暴露给大模型的 JSON Schema 长什么样",
+      "how": "运行 `print(find_orders.args_schema.model_json_schema())` 即可看到模型眼中的参数说明书。"
     }
   ],
-  "limits": "示例为固定 SQL 模板；不要把原始用户输入拼进语句。未接 Agent，仅测 tool.invoke。",
+  "limits": "本案例只验证工具本身的独立调用，尚未接入 Agent 对话循环；接入 Agent 的完整闭环见 `agent-sqlite-orders`。",
   "refs": [
     "tools"
   ],

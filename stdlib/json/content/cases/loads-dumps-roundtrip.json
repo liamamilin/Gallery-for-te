@@ -3,10 +3,10 @@
   "domain": "basics",
   "group": "roundtrip",
   "level": "basic",
-  "title": "loads/dumps：中文消息往返",
-  "goal": "对含中文的 chat 消息 dumps 再 loads，对象相等。",
+  "title": "把带中文的字典转成 JSON 字符串，再解析回 Python 字典",
+  "goal": "调接口发消息、存数据库字段或做日志打印时，经常需要把 Python 字典序列化（转成文本字符串）再反序列化（还原成字典）。本案例用一条含中文的对话消息演示最基础的 `dumps` / `loads` 往返。",
   "result": {
-    "summary": "往返成功。",
+    "summary": "输出保留中文的 JSON 字符串 `{\"role\": \"user\", \"content\": \"你好\"}`，并无损解析回原字典。",
     "sample": "{\"role\": \"user\", \"content\": \"你好\"}\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "ensure_ascii=False",
-      "text": "保留中文而不是 \\\\uXXXX。"
+      "target": "json.dumps(obj, ensure_ascii=False)",
+      "text": "`dumps`（dump string）把字典变成 JSON 文本；默认 `ensure_ascii=True` 会把“你好”转义成 `\\u4f60\\u597d`，改成 `False` 就能直接输出可读中文。"
+    },
+    {
+      "target": "json.loads(s)",
+      "text": "`loads`（load string）把合法的 JSON 文本还原回 Python 字典/列表/数字/布尔值，且能自动识别双引号、`true`/`false` 和 `null`（对应 Python 的 `True`/`False`/`None`）。"
+    },
+    {
+      "target": "assert back == obj 往返验证",
+      "text": "确认序列化再反序列化后数据结构和值完全没有走样。"
     }
   ],
   "modify": [
     {
-      "change": "数组",
-      "how": "obj 改为消息列表。"
+      "change": "安全解析外部传来的不可信 JSON 字符串",
+      "how": "用 `try: data = json.loads(s) except json.JSONDecodeError:` 兜底，避免脏数据让程序崩掉。"
+    },
+    {
+      "change": "把 JSON 数组字符串解析成 Python 列表",
+      "how": "`json.loads('[1, 2, \"三\"]')` 同样直接返回 Python `list`。"
     }
   ],
-  "limits": "浮点与 NaN 行为受 allow_nan 影响。",
+  "limits": "Python 标准库 `json` 默认允许 `NaN` 和 `Infinity`（这其实不符合严格 JSON 标准，前端 JS 解析会报错）；对外接口建议传 `allow_nan=False` 提前拦截非法浮点值。",
   "refs": [
     "py-json"
   ],

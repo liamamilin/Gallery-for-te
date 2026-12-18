@@ -3,10 +3,10 @@
   "domain": "testing",
   "group": "client",
   "level": "standard",
-  "title": "把 TestClient 断言写成可运行验收脚本",
-  "goal": "不启 pytest，用 assert 验证 bump 计数与 409 冲突。",
+  "title": "写一份自动化验收脚本：一键检查接口正常流程与冲突报错",
+  "goal": "每次改完后端代码，靠手动打开浏览器点一遍既慢又容易漏测边界情况。本案例不依赖外部测试框架，直接用 TestClient 配合 Python 自带的 `assert` 断言，一键验证正常计数和“达到上限触发 409 冲突”两条路径。",
   "result": {
-    "summary": "全部断言通过，最终 count=4。",
+    "summary": "所有断言全部通过，计数按预期累加到上限 5，并且超限时正确拦截返回 409（资源状态冲突）。",
     "sample": "assertions: all passed\nfinal     : {'count': 5, 'required': 5}"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "TestClient",
-      "text": "同步调用异步路由，适合脚本/CI 冒烟。"
+      "target": "TestClient(app)",
+      "text": "把整个 FastAPI 服务装进测试客户端里，用同步代码就能连续发多个请求，非常适合放在 CI 流水线里做上线前冒烟检查。"
     },
     {
-      "target": "assert status_code",
-      "text": "把接口契约写成可执行检查。"
+      "target": "assert resp.status_code == ...",
+      "text": "把“接口应该返回什么状态码、什么字段”写成可执行检查，一旦以后改坏了代码，脚本会立刻报错提醒。"
+    },
+    {
+      "target": "同时测成功与失败路径（200 与 409）",
+      "text": "好的验收不止测“正常能跑通”，还要故意触发边界（比如超额提交），确认错误码和提示语符合预期。"
     }
   ],
   "modify": [
     {
-      "change": "迁到 pytest",
-      "how": "把断言放进 test_*.py，client 用 fixture。"
+      "change": "升级成正式的 pytest 测试套件",
+      "how": "把这段断言移到 `tests/test_api.py` 里，用 `@pytest.fixture` 提供干净的 TestClient，即可用 `pytest` 批量跑几十个用例。"
+    },
+    {
+      "change": "测试接口的异常输入",
+      "how": "加一条传入非法字段的请求，断言 `resp.status_code == 422`，确保校验规则没被意外删掉。"
     }
   ],
-  "limits": "全局 STORE 仅为演示；并行测试应隔离状态。",
+  "limits": "示例中直接用了内存里的全局字典存状态，仅用于单脚本演示；写多用例并行测试时，每个用例前应重置状态或使用独立临时数据库，避免互相污染。",
   "refs": [
     "testing",
     "tutorial-first-steps"

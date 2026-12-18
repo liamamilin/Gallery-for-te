@@ -4,56 +4,56 @@
   "taxonomy": [
     {
       "id": "connect-collection",
-      "name": "连接与集合",
-      "description": "MilvusClient 连接、创建/描述集合。",
+      "name": "连本地轻量库与建集合（MilvusClient）",
+      "description": "用新版极简 `MilvusClient` 直接连接本地单文件 Milvus Lite（像 SQLite 一样免装服务端），创建集合并查看结构信息。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "connect",
-          "连接"
+          "连接本地 Milvus Lite"
         ],
         [
           "schema",
-          "集合 schema"
+          "建集合与查结构"
         ]
       ]
     },
     {
       "id": "crud-search",
-      "name": "写入检索删除",
-      "description": "insert、search、query、delete。",
+      "name": "向量插入、近邻搜索、条件查询与删除",
+      "description": "完成 Milvus 日常四大核心操作：写入带标量属性的向量行、按向量搜 Top-K、按表达式精确查标量，以及按 ID 删除。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "insert",
-          "插入"
+          "批量插入向量行"
         ],
         [
           "search",
-          "向量搜索"
+          "向量相似度搜索"
         ],
         [
           "query",
-          "标量查询"
+          "按条件表达式查标量"
         ],
         [
           "delete",
-          "删除"
+          "按 ID 删除记录"
         ]
       ]
     },
     {
       "id": "index-drop",
-      "name": "索引与清理",
-      "description": "创建索引、释放/删除集合。",
+      "name": "清理与删除集合",
+      "description": "整表重建或清理临时测试集合时，用 `drop_collection` 一键彻底移除。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "drop",
-          "删除集合"
+          "删除整个集合"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "connect-collection",
       "group": "connect",
       "level": "basic",
-      "title": "用本地文件 URI 连接 Milvus Lite",
-      "goal": "MilvusClient(uri=*.db)",
+      "title": "用 MilvusClient(uri='*.db') 免装 Docker 直接连本地单文件 Milvus Lite",
+      "goal": "很多人印象里 Milvus 是个重型分布式集群，本地学习门槛高。其实新版 `pymilvus` 推出了极简的 `MilvusClient` 和 **Milvus Lite**：只要把 `uri` 指向一个本地 `.db` 文件路径，就能像 SQLite 一样零服务端直接跑通全部 Milvus 代码！",
       "result": {
-        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "summary": "优先尝试连接本地 Milvus Lite 单文件数据库并验证连通；若当前环境未装 `milvus-lite` 则清晰提示改接外部服务。",
         "sample": "PASS"
       },
       "setup": {
@@ -118,21 +118,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "MilvusClient",
-          "text": "MilvusClient(uri=*.db)"
+          "target": "MilvusClient(uri='./local.db') 极简入口",
+          "text": "新版 `MilvusClient` 大幅简化了老版本繁琐的 `connections.connect` + `Collection` 样板代码；`uri` 填本地 `.db` 文件走 Lite，填 `http://localhost:19530` 就秒切到独立部署的 Milvus 服务器。"
         },
         {
-          "target": "uri",
-          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+          "target": "一套代码从笔记本平滑升到十亿级集群",
+          "text": "开发和原型验证全在本地 `.db` 文件里完成，上线数据暴涨时只改 `uri` 和 `token`，业务代码几乎零改动。"
+        },
+        {
+          "target": "环境未装 Lite 时明确报错退出（EXTERNAL_REQUIRED）",
+          "text": "如果当前系统架构暂未安装 `milvus-lite`，脚本会坦诚提示如何通过 Docker 启动 Milvus 服务，而不是悄无声息跳过。"
         }
       ],
       "modify": [
         {
-          "change": "连远程 Milvus",
-          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+          "change": "改连本地 Docker 或远程部署的独立 Milvus 服务",
+          "how": "把连接参数改为 `MilvusClient(uri='http://127.0.0.1:19530', token='root:Milvus')`。"
+        },
+        {
+          "change": "用完显式关闭客户端释放本地文件锁",
+          "how": "在脚本末尾加上 `client.close()`。"
         }
       ],
-      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "limits": "`milvus-lite` 目前主要面向 Linux 和 macOS 本地开发/原型（Windows 需通过 WSL 或 Docker 跑服务端），且不支持大规模分布式集群特性。",
       "refs": [
         "milvus-lite"
       ],
@@ -153,10 +161,10 @@
       "domain": "connect-collection",
       "group": "schema",
       "level": "basic",
-      "title": "创建指定 dimension 的集合",
-      "goal": "create_collection",
+      "title": "一行代码建好带指定向量维度和距离算法的 Milvus 集合",
+      "goal": "以前用 Milvus 建表必须手写一大段 `FieldSchema`、`CollectionSchema` 和 `create_index`。现在用新版 `MilvusClient.create_collection(collection_name=..., dimension=4, metric_type='COSINE')`，一行就能自动配齐主键、向量列、动态扩展字段和默认索引！",
       "result": {
-        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "summary": "若旧表存在先清理，随后新建 4 维余弦距离集合 `gallery_demo` 并确认 `has_collection` 返回 `True`。",
         "sample": "PASS"
       },
       "setup": {
@@ -176,21 +184,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "create_collection",
-          "text": "create_collection"
+          "target": "dimension=4 与 metric_type='COSINE'",
+          "text": "快速建表模式只需声明向量维度和距离度量（常用 `'COSINE'` 余弦或 `'L2'` 欧氏距离），Milvus 会自动建好 `id` 主键、向量列并自动创建向量索引，开箱就能搜。"
         },
         {
-          "target": "uri",
-          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+          "target": "默认开启动态字段（enable_dynamic_field=True）",
+          "text": "插入数据时可以随时附带 `color`、`lang`、`title` 等任意额外业务属性，不用提前把每一列都在 Schema 里写死。"
+        },
+        {
+          "target": "先 has_collection 再重建（测试脚本防冲突）",
+          "text": "演示或测试脚本开头检查 `if client.has_collection(NAME): client.drop_collection(NAME)`，确保每次运行都是干净起点。"
         }
       ],
       "modify": [
         {
-          "change": "连远程 Milvus",
-          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+          "change": "需要严格限定每一列类型和长度（生产严控 Schema）",
+          "how": "用 `schema = client.create_schema()` 逐个调用 `schema.add_field(...)` 再传给 `create_collection(..., schema=schema)`。"
+        },
+        {
+          "change": "把主键改成字符串类型而不是整数",
+          "how": "在 `create_collection` 中传 `id_type='string', max_length=64`。"
         }
       ],
-      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "limits": "快速建表模式最省心，但如果生产环境需要定制 HNSW/IVF 索引参数或对特定标量列建倒排索引，仍需改用显式 Schema + `prepare_index_params()` 方式。",
       "refs": [
         "pymilvus-client"
       ],
@@ -211,10 +227,10 @@
       "domain": "crud-search",
       "group": "delete",
       "level": "basic",
-      "title": "按 ids 删除实体",
-      "goal": "delete",
+      "title": "按主键 ID 精确删除 Milvus 集合里的向量记录",
+      "goal": "当知识库里某几条文档作废或需要重做时，可以拿着它们的 `id` 列表调用 `client.delete(collection_name=..., ids=[...])` 精准移除。",
       "result": {
-        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "summary": "插入 3 条测试向量后按 ID 删除指定记录，核对删除生效。",
         "sample": "PASS"
       },
       "setup": {
@@ -234,21 +250,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "delete",
-          "text": "delete"
+          "target": "client.delete(collection_name=NAME, ids=[...])",
+          "text": "直接传入主键 ID 列表就能把对应的一条或多条向量实体从集合中删掉，语法极简。"
         },
         {
-          "target": "uri",
-          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+          "target": "也支持用 filter 表达式批量按条件删除",
+          "text": "如果不知道具体 ID，只想删掉所有 `category == 'old'` 的记录，把 `ids=` 换成 `filter=\"category == 'old'\"` 即可。"
+        },
+        {
+          "target": "与整表删除 drop_collection 的区别",
+          "text": "`delete()` 只删集合里的部分数据行、保留表结构和索引；`drop_collection()` 会连表带索引一起彻底抹掉。"
         }
       ],
       "modify": [
         {
-          "change": "连远程 Milvus",
-          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+          "change": "一次批量删多条记录",
+          "how": "把 `ids=[2]` 扩成 `ids=[1, 2]`。"
+        },
+        {
+          "change": "按业务标签条件批量清理旧数据",
+          "how": "改为 `client.delete(collection_name=NAME, filter=\"status == 'expired'\")`（注意字符串值用单引号包住）。"
         }
       ],
-      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "limits": "在分布式 Milvus 集群里，刚删除完立刻查询可能存在极短的最终一致性延迟；大规模高频删改场景建议优先设计分区（Partition）按分区整批卸载。",
       "refs": [
         "pymilvus-api"
       ],
@@ -269,10 +293,10 @@
       "domain": "index-drop",
       "group": "drop",
       "level": "basic",
-      "title": "删除集合",
-      "goal": "drop_collection",
+      "title": "用 drop_collection 彻底删除整张集合并释放空间",
+      "goal": "更换了不同维度的嵌入模型、或者跑完临时实验要清理现场时，调用 `client.drop_collection(NAME)` 就能把整个集合连同里面的所有向量和索引一并删除干净。",
       "result": {
-        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "summary": "创建临时集合 `gallery_drop` 后执行 `drop_collection`，验证集合已彻底移除。",
         "sample": "PASS"
       },
       "setup": {
@@ -292,21 +316,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "drop_collection",
-          "text": "drop_collection"
+          "target": "client.drop_collection(NAME)",
+          "text": "相当于 SQL 里的 `DROP TABLE`：整张集合的数据、Schema 和向量索引全部清空，不可恢复。"
         },
         {
-          "target": "uri",
-          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+          "target": "配合 has_collection 做安全防错",
+          "text": "先判断 `if client.has_collection(NAME):` 再删除，避免删一个不存在的集合时抛异常中断脚本。"
+        },
+        {
+          "target": "换 Embedding 模型时的标准起手式",
+          "text": "向量维度变了没法原地改表，最稳的流程就是 `drop_collection` 旧表再按新维度 `create_collection`。"
         }
       ],
       "modify": [
         {
-          "change": "连远程 Milvus",
-          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+          "change": "批量清理所有以 `tmp_` 开头的临时测试集合",
+          "how": "遍历 `for name in client.list_collections(): if name.startswith('tmp_'): client.drop_collection(name)`。"
+        },
+        {
+          "change": "删完后确认集合列表中已无残留",
+          "how": "补一句 `assert not client.has_collection(NAME)`。"
         }
       ],
-      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "limits": "`drop_collection` 没有回收站和事务回滚，生产环境执行前务必二次确认集合名，切勿误删线上业务集合。",
       "refs": [
         "pymilvus-api"
       ],
@@ -327,10 +359,10 @@
       "domain": "crud-search",
       "group": "insert",
       "level": "basic",
-      "title": "insert 带标量字段的向量行",
-      "goal": "insert",
+      "title": "用 client.insert 批量写入“向量 + 业务属性字典”行数据",
+      "goal": "新版 `MilvusClient` 的写入体验非常像写 JSON 列表：每一条记录就是一个普通 Python 字典（至少包含 `id` 和 `vector`，其他任意业务属性如 `color`、`text` 随便往里加），整批丢给 `client.insert` 即可入库。",
       "result": {
-        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "summary": "把多条带标量字段的 4 维向量字典批量插入 `gallery_insert` 集合，并确认成功插入条数。",
         "sample": "PASS"
       },
       "setup": {
@@ -350,21 +382,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "insert",
-          "text": "insert"
+          "target": "data=[{'id': 1, 'vector': [...], 'color': 'red'}, ...]",
+          "text": "行式字典列表极其直观，不再需要像老版本那样把所有 ID 拆一个列表、所有向量拆一个列表、所有标签再拆一个列表。"
         },
         {
-          "target": "uri",
-          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+          "target": "动态字段自动接住额外属性",
+          "text": "快速建表默认开启动态字段，字典里除了 `id` 和 `vector` 之外的业务字段会自动存下来，后面都能拿来做 `filter` 过滤和展示。"
+        },
+        {
+          "target": "需要“存在就覆盖”时改用 upsert",
+          "text": "如果重复写入相同 `id`，`insert` 可能会产生重复或报错；改用 `client.upsert(collection_name=..., data=...)` 就能安全覆盖旧记录。"
         }
       ],
       "modify": [
         {
-          "change": "连远程 Milvus",
-          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+          "change": "把插入改写成幂等的覆盖更新",
+          "how": "把 `client.insert(...)` 替换成 `client.upsert(...)`。"
+        },
+        {
+          "change": "往每条记录里加上原始文档正文和来源文件名",
+          "how": "在字典里直接追加 `'text': '段落原文', 'source': 'faq.md'` 即可。"
         }
       ],
-      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "limits": "每条记录的 `vector` 长度必须严格等于建集合时的 `dimension`；超大规模导入（几十万条以上）应按每批 1000–5000 条分批插入，避免单次请求体超过 gRPC 大小限制。",
       "refs": [
         "pymilvus-api"
       ],
@@ -385,10 +425,10 @@
       "domain": "connect-collection",
       "group": "schema",
       "level": "basic",
-      "title": "列出并描述集合",
-      "goal": "list/describe_collection",
+      "title": "列出库里所有集合，并用 describe_collection 查看详细表结构",
+      "goal": "接手一个已有的 Milvus 数据库或排查字段名写错时，第一步就是看“里面有哪些集合”以及“这张集合的向量是几维、主键叫啥”。用 `list_collections()` 和 `describe_collection()` 两行就能摸清全貌。",
       "result": {
-        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "summary": "创建 8 维集合 `gallery_desc`，列出全部集合名并打印它的详细 Schema 描述字典。",
         "sample": "PASS"
       },
       "setup": {
@@ -408,21 +448,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "describe_collection",
-          "text": "list/describe_collection"
+          "target": "client.list_collections()",
+          "text": "返回当前库里全部集合名称的字符串列表，方便运维盘点或写自动化清理脚本。"
         },
         {
-          "target": "uri",
-          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+          "target": "client.describe_collection(NAME)",
+          "text": "返回包含 `fields`（各列名称、数据类型、向量维度）、`enable_dynamic_field`（是否支持动态属性）等完整元数据字典。"
+        },
+        {
+          "target": "排查报错的利器",
+          "text": "遇到“字段不存在”或“向量维度不匹配”报错时，打印一次 `describe_collection` 就能一眼定位偏差。"
         }
       ],
       "modify": [
         {
-          "change": "连远程 Milvus",
-          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+          "change": "同时查看集合当前的统计行数",
+          "how": "调用 `client.get_collection_stats(NAME)` 获取 `row_count`。"
+        },
+        {
+          "change": "只提取集合里的所有列名打印",
+          "how": "写成 `[f['name'] for f in client.describe_collection(NAME)['fields']]`。"
         }
       ],
-      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "limits": "`describe_collection` 展示的是表结构定义，不包含具体向量数据行；且在 Milvus 分布式服务里，多数据库（Database）环境下只列出当前选中库内的集合。",
       "refs": [
         "pymilvus-api"
       ],
@@ -443,10 +491,10 @@
       "domain": "crud-search",
       "group": "query",
       "level": "standard",
-      "title": "filter 表达式标量 query",
-      "goal": "query + filter",
+      "title": "不用向量相似度，直接用 filter 表达式按条件精准查标量数据（client.query）",
+      "goal": "在 Milvus 里，**`search`** 是“拿一条向量找最相近的”，而 **`query`** 是“像 SQL 的 `WHERE` 一样按精确属性条件捞数据”（比如查出所有 `color == 'red'` 或 `id in [1, 2]` 的记录）。本案例演示 `query` + `filter` 表达式的写法。",
       "result": {
-        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "summary": "通过 `filter` 条件表达式精准查出满足标量条件的记录，并只返回指定输出列。",
         "sample": "PASS"
       },
       "setup": {
@@ -466,21 +514,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "query",
-          "text": "query + filter"
+          "target": "client.query(collection_name=NAME, filter=..., output_fields=[...])",
+          "text": "无需传入任何查询向量，直接用类似 Python/SQL 的过滤表达式（如 `color == 'red'`、`price > 50`）精准筛选记录。"
         },
         {
-          "target": "uri",
-          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+          "target": "output_fields=['id', 'color'] 控制返回列",
+          "text": "只拉取你真正要展示的业务字段，不把庞大的 `vector` 列一起拉回来，既省流量又让结果字典干净清爽。"
+        },
+        {
+          "target": "和 search 配合的常见用法",
+          "text": "同样的 `filter` 表达式语法也可以直接传给 `client.search(..., filter=...)`，实现“先按属性过滤，再按向量相似度排序”的混合检索！"
         }
       ],
       "modify": [
         {
-          "change": "连远程 Milvus",
-          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+          "change": "组合多个条件（比如红色且编号大于 1）",
+          "how": "把 `filter` 写成 `\"color == 'red' and id > 1\"`。"
+        },
+        {
+          "change": "限制最多返回 10 条结果防止一次拉太多",
+          "how": "在 `client.query(...)` 里传 `limit=10`。"
         }
       ],
-      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "limits": "注意 `filter` 表达式里的字符串值必须用引号包起来（如 `\"lang == 'zh'\"`），漏写引号会报表达式语法错误；查询超大量数据时建议配 `limit` 分页。",
       "refs": [
         "pymilvus-api"
       ],
@@ -501,10 +557,10 @@
       "domain": "crud-search",
       "group": "search",
       "level": "basic",
-      "title": "向量 search 取 top-2",
-      "goal": "search",
+      "title": "用 client.search 做向量近邻检索，按相似度找出最匹配的 Top-2",
+      "goal": "这是向量数据库最核心的能力：把用户提问转成向量后交给 `client.search`，毫秒级从海量向量里挑出最相近的 Top-K 条记录，顺带把它们的原始业务字段一起带回来。",
       "result": {
-        "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+        "summary": "向 4 维余弦集合传入查询向量并设置 `limit=2`，按相似度从高到低返回最接近的两条结果。",
         "sample": "PASS"
       },
       "setup": {
@@ -524,21 +580,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "search",
-          "text": "search"
+          "target": "data=[[...]] 支持一次批量搜多条查询向量",
+          "text": "注意 `data` 是二维列表（外层是查询条数，内层是每条查询向量），因此返回结果也是两层列表，取第一条查询的命中清单用 `res[0]`。"
         },
         {
-          "target": "uri",
-          "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+          "target": "limit=2 与 output_fields=[...]",
+          "text": "`limit` 指定取前 K 条最相似结果；务必加上 `output_fields` 列出你想拿回来的业务字段（如 `['text', 'source']`），否则默认只返回 `id` 和 `distance`。"
+        },
+        {
+          "target": "看懂 distance 数值方向",
+          "text": "在 `COSINE` 度量下分数越接近 1 越相似；在 `L2` 欧氏距离下数值越接近 0 越相似——根据你建表时的 `metric_type` 判读即可。"
         }
       ],
       "modify": [
         {
-          "change": "连远程 Milvus",
-          "how": "MilvusClient(uri='http://host:19530', token=...)。"
+          "change": "搜索时只查特定分类（带标量过滤的向量搜索）",
+          "how": "在 `client.search(...)` 里加一个参数 `filter=\"category == 'tech'\"`。"
+        },
+        {
+          "change": "把返回结果解包打印每条的 ID、分数和文本",
+          "how": "遍历 `for hit in res[0]: print(hit['id'], hit['distance'], hit['entity'])`。"
         }
       ],
-      "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+      "limits": "查询向量维度必须与集合完全一致；如在未装 `milvus-lite` 的环境下运行，需先通过 Docker 启动独立 Milvus 服务并指向其 `uri`。",
       "refs": [
         "milvus-docs"
       ],

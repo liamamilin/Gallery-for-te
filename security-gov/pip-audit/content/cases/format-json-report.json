@@ -2,10 +2,10 @@
   "id": "format-json-report",
   "domain": "output",
   "group": "fmt",
-  "title": "--format json 报告",
-  "goal": "JSON 解析审计结果。",
+  "title": "用 --format json 导出结构化漏洞报告，方便脚本二次统计与告警",
+  "goal": "运行 pip-audit --format json 并用 json.loads() 解析输出，读取 dependencies 列表下每个包的 vulns 详情。",
   "result": {
-    "summary": "JSON 含 jinja2。",
+    "summary": "成功拿到标准 JSON 审计结果，准确解析出依赖包清单与嵌套漏洞字段。",
     "sample": "list|dict\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/format_json_report.py",
   "input": "fixtures；需外网。",
   "explain": [
-    {
-      "target": "--format json",
-      "text": "便于 CI；有漏洞仍非零退出。"
-    }
+    "肉眼看终端表格很舒服，但如果要把扫描结果存进数据库、按严重程度分类发告警、或者计算全公司 50 个仓库的漏洞趋势，就必须用 --format json。",
+    "返回的 JSON 包含清晰的 dependencies 数组，每项带有 name、version 和 vulns 列表（含 id、fix_versions、aliases 如 CVE 编号）。",
+    "此外 pip-audit 还支持 --format cyclonedx-json，一键导出满足合规审计要求的 SBOM（软件物料清单）。"
   ],
   "modify": [
-    {
-      "change": "写文件",
-      "how": "重定向 stdout。"
-    }
+    "用 --output audit_report.json 直接把 JSON 报告落盘保存为 CI 构建归档文件，省去从 stdout 截获时混进提示杂音。",
+    "解析 JSON 后按 fix_versions 是否为空自动分组：“有现成升级版本的立刻提自动修复 PR，暂无修复版的转人工评估”。"
   ],
-  "limits": "schema 可能变。",
+  "limits": "pip-audit 的 JSON 输出本身不直接包含 CVSS 风险分值（高危/中危/低危分级），需要按漏洞 ID 关联 OSV/NVD 数据源补充严重级别。",
   "refs": [
     "pip-audit-gh",
     "pip-audit-pypi"

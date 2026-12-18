@@ -3,10 +3,10 @@
   "domain": "model",
   "group": "pipe",
   "level": "basic",
-  "title": "Pipeline：缩放 + 逻辑回归",
-  "goal": "Pipeline 在测试集准确率>0.8。",
+  "title": "用 Pipeline 把“特征缩放 + 逻辑回归”串成一条流水线，从根源防数据泄露",
+  "goal": "新手常犯的隐蔽错误是在切分数据前先对整张表做 `StandardScaler`，不小心把测试集的均值和方差“偷看”进了训练过程。本案例用 `Pipeline` 把缩放器和逻辑回归焊成一条流水线，训练和测试一步到位，且绝不泄露。",
   "result": {
-    "summary": "准确率达标。",
+    "summary": "流水线在独立测试集上取得高于 0.8 的分类准确率，全流程规范无泄露。",
     "sample": "acc>0.8\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "Pipeline",
-      "text": "串联预处理与估计器。"
+      "target": "Pipeline([('scaler', ...), ('clf', ...)])",
+      "text": "把多个处理步骤按顺序串成一个整体模型：调 `pipe.fit(X_train, y_train)` 时，每一步只在训练集上学习参数；调 `pipe.predict(X_test)` 时，自动用训练集学到的标尺去变换测试集。"
+    },
+    {
+      "target": "彻底杜绝数据泄露（Data Leakage）",
+      "text": "保证测试集信息一丝一毫都不会渗入预处理环节，测出来的分数才是真实上线水平。"
+    },
+    {
+      "target": "部署上线只需保存这一个对象",
+      "text": "用 `joblib.dump(pipe, 'model.joblib')` 打包存盘，上线加载后直接喂原始特征就能出预测，不怕漏掉某步预处理。"
     }
   ],
   "modify": [
     {
-      "change": "C",
-      "how": "LogisticRegression(C=0.5)。"
+      "change": "调整逻辑回归的正则化强度 C",
+      "how": "把流水线里的 `LogisticRegression()` 改成 `LogisticRegression(C=0.5, max_iter=500)`。"
+    },
+    {
+      "change": "用更简短的 make_pipeline 省去给每步起名",
+      "how": "简写为 `make_pipeline(StandardScaler(), LogisticRegression())`。"
     }
   ],
-  "limits": "线性模型对非线性边界弱。",
+  "limits": "逻辑回归本质上是线性边界分类器，遇到异或（XOR）或复杂环形分布等高度非线性问题时，可把流水线末尾的分类器无缝换成随机森林或梯度提升树。",
   "refs": [
     "sk-docs"
   ],

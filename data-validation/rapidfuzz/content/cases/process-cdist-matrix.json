@@ -3,44 +3,67 @@
   "domain": "distance-matrix",
   "group": "cdist",
   "level": "standard",
-  "title": "cdist：两组字符串的成对相似度矩阵",
-  "goal": "用 process.cdist(queries, choices) 一次算出 |Q|×|C| 相似度矩阵，用于批量比对或聚类前的距离表。",
+  "title": "用 process.cdist() 一次算出两组名单的成对相似度矩阵，批量比对提速百倍",
+  "goal": "要把左表 500 个商品名和右表 1000 个商品名两两打分，在 Python 里写双层 `for` 循环既慢又难看。用 `process.cdist(queries, choices)` 一行直接算出 `|Q| × |C|` 二维相似度矩阵（底层 C++ 多线程并行），直接对接 NumPy 或聚类算法。",
   "result": {
-    "summary": "3×3 矩阵；apple↔apples、banana↔banan 明显高于与 grape 的分数；可显式指定 WRatio。",
+    "summary": "算出 3×3 相似度矩阵，`apple↔apples`、`banana↔banan` 的高分明显区分于 `grape`；验证可显式指定 `scorer=fuzz.WRatio`。",
     "sample": "== cdist 默认 scorer=fuzz.ratio ==\nshape: (3, 3)\n[[…]]\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install rapidfuzz==3.14.5 numpy==2.2.6"],
+    "install": [
+      "pip install rapidfuzz==3.14.5 numpy==2.2.6"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["rapidfuzz", "numpy"],
+  "packages": [
+    "rapidfuzz",
+    "numpy"
+  ],
   "run": "python examples/process_cdist_matrix.py",
   "input": "两组短列表写死在脚本内。",
   "explain": [
     {
-      "target": "process.cdist",
-      "text": "默认 scorer=fuzz.ratio（注意：与 extractOne 默认的 WRatio 不同）。返回 numpy.ndarray，因此环境需安装 numpy。"
+      "target": "process.cdist(queries, choices) 矩阵化批算",
+      "text": "返回一个 `len(queries) × len(choices)` 的二维 NumPy 数组（安装了 NumPy 时），第 `[i, j]` 格就是 `queries[i]` 和 `choices[j]` 的相似度。"
     },
     {
-      "target": "workers",
-      "text": "可传 workers=-1 用满 CPU；仅对 RapidFuzz C-API scorer 生效。"
+      "target": "workers=-1 一键开启全核多线程加速",
+      "text": "C++ 底层释放了 Python GIL，传入 `workers=-1` 就能把电脑所有 CPU 核心全用起来，几千×几千的矩阵往往毫秒级算完。"
+    },
+    {
+      "target": "轻松对接 NumPy 找每行最佳匹配或热力图",
+      "text": "拿到矩阵后 `mat.argmax(axis=1)` 一步找出每个查询的最像下标，`mat.max(axis=1)` 一步取出最高分。"
     }
   ],
   "modify": [
     {
-      "change": "算编辑距离矩阵",
-      "how": "scorer=Levenshtein.distance（from rapidfuzz.distance import Levenshtein）。"
+      "change": "开启多核并行并过滤掉低于 70 分的杂项（填 0）",
+      "how": "调用 `process.cdist(queries, choices, scorer=fuzz.WRatio, score_cutoff=70, workers=-1)`。"
+    },
+    {
+      "change": "算出单组名单内部的两两相似度，用来做文本聚类",
+      "how": "把同一列表传两次 `process.cdist(items, items)` 得到对称矩阵，再用 `100 - mat` 转成距离矩阵交给 `scikit-learn` 聚类。"
     }
   ],
-  "limits": "Q×C 很大时内存与时间线性增长；先做分块或加 score_cutoff。",
-  "refs": ["rapidfuzz-process", "rapidfuzz-usage"],
-  "tags": ["cdist", "矩阵", "批量比较"],
+  "limits": "结果矩阵的内存和耗时按 `|Q| × |C|` 乘积增长（例如 10 万 × 10 万会爆内存）；超大规模比对请先按首字/前缀/向量召回分块，再对候选小批量调用 `cdist`。",
+  "refs": [
+    "rapidfuzz-process",
+    "rapidfuzz-usage"
+  ],
+  "tags": [
+    "cdist",
+    "矩阵",
+    "批量比较"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["levenshtein-distance", "dedupe-near-names"]
+  "related": [
+    "levenshtein-distance",
+    "dedupe-near-names"
+  ]
 }

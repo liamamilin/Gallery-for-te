@@ -3,10 +3,10 @@
   "domain": "advanced",
   "group": "overload",
   "level": "standard",
-  "title": "@overload：parse 的双形态签名",
-  "goal": "overload 声明 bool/int 两种返回，实现按 as_bool 分支。",
+  "title": "用 @overload 准确描述“根据开关参数返回不同类型”的同一函数",
+  "goal": "给既能返回 bool 又能返回 str 的 parse() 函数写上两条 @overload 签名，让静态检查器能根据传参精确推断返回值类型。",
   "result": {
-    "summary": "True 与 7。",
+    "summary": "不同参数形态调用同一份 parse 实现，分别准确返回了 bool 和 str。",
     "sample": "True 42\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/overload_parse_value.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "@overload",
-      "text": "仅供类型检查器；运行时必须紧跟一个实现。"
-    }
+    "如果一个函数写成 def parse(flag: str, as_bool: bool = False) -> bool | str，调用方明明传了 as_bool=True，编辑器却只知道返回 bool | str，用起来非常憋屈。",
+    "@overload 允许你在真正实现函数上方写几条只有签名、函数体为 ... 的声明（通常搭配 Literal[True] / Literal[False]），精确告诉类型检查器“传什么就得什么”。",
+    "这些带 @overload 的声明只在类型检查时起作用，真正运行时执行的是最下面那一个不带 @overload 的真实函数实现。"
   ],
   "modify": [
-    {
-      "change": "加 float",
-      "how": "再加一条 overload。"
-    }
+    "把示例中的重载签名里 as_bool 进一步精细化为 Literal[True] -> bool 和 Literal[False] -> str，mypy/pyright 就能在调用点实现 100% 精确类型收窄。",
+    "给支持“传单个 ID 返回单条记录、传 ID 列表返回记录列表”的查询函数加上 @overload，调用体验会好很多。"
   ],
-  "limits": "overload 装饰的桩函数体应为 ...",
+  "limits": "@overload 块里绝对不要写业务代码，且必须有一个位于最底部、不带 @overload 装饰器的真实实现函数，否则运行时调用会报 NotImplementedError。",
   "refs": [
     "py-typing"
   ],

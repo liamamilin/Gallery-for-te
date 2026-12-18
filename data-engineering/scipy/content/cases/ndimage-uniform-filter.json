@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "ndimage",
   "level": "standard",
-  "title": "uniform_filter 平滑二维数组",
-  "goal": "对 3×3 脉冲做均匀滤波。",
+  "title": "用 ndimage.uniform_filter 对二维矩阵做邻域均值平滑",
+  "goal": "对中心为 1、周围全为 0 的 3×3 脉冲矩阵做 3×3 均匀均值滤波，验证中心尖峰被摊平到邻域。",
   "result": {
-    "summary": "中心被摊平。",
+    "summary": "滤波后中心点 b[1, 1] 严格小于 1.0，能量均匀扩散到周围像素。",
     "sample": "center<1\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/ndimage_uniform_filter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "uniform_filter",
-      "text": "局部均值滤波。"
-    }
+    "ndimage.uniform_filter(a, size=3) 等价于用一个 3×3 的均值卷积核滑过整张二维图，把每个像素替换成它自身及周围 8 个邻居的算术平均值。",
+    "原本集中在中心 [1, 1] 的孤立亮点（值为 1.0）经过平滑后立刻降为约 1/9，周围原本为 0 的格子则分摊到了一部分亮度，从而实现快速模糊/去椒盐噪声。",
+    "scipy.ndimage 原生支持任意 N 维数组（2D 图像、3D 医学 CT 体数据等），且采用可分离卷积实现，大窗口依然很快。"
   ],
   "modify": [
-    {
-      "change": "size",
-      "how": "size=5。"
-    }
+    "把 uniform_filter 换成 ndimage.gaussian_filter(a, sigma=1.0) 获得更自然的高斯模糊，或换成 ndimage.median_filter(a, size=3) 在去除孤立噪点的同时更好保住图像锐利边缘。",
+    "通过 mode='constant', cval=0.0 控制图像边界外的补零策略（默认 mode='reflect' 为镜像反射填充）。"
   ],
-  "limits": "边界模式影响边缘。",
+  "limits": "边界处理模式（reflect/nearest/constant）会显著影响数组最外圈的平滑结果；在边缘精度敏感的科学计算中务必显式指定 mode。",
   "refs": [
     "sp-docs"
   ],

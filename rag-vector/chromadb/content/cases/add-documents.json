@@ -3,10 +3,10 @@
   "domain": "add-query",
   "group": "add",
   "level": "basic",
-  "title": "向集合写入文档与 metadata",
-  "goal": "collection.add",
+  "title": "往 ChromaDB 集合里批量写入文档、唯一 ID 和元数据标签",
+  "goal": "往向量数据库灌数据（做 RAG 知识库建索引）时，每条文档通常带三样东西：正文文本（`documents`）、不重复的唯一编号（`ids`）以及方便后续筛选的附加标签（`metadatas`，如来源文件、语言、分类）。本案例演示最标准的 `collection.add(...)` 批量写入写法。",
   "result": {
-    "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+    "summary": "成功向 `docs` 集合写入多条带标签的文档，集合计数准确增加且全程离线秒跑通。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "add",
-      "text": "collection.add"
+      "target": "documents / metadatas / ids 三个列表按位置一一对应",
+      "text": "第 0 条正文对应第 0 个标签字典和第 0 个 ID；`ids` 是必填的字符串列表且同一集合内绝不能重复，通常用 `doc-1` 或文件哈希值。"
     },
     {
-      "target": "HashEmbeddingFunction",
-      "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+      "target": "embedding_function 自动把文本变向量",
+      "text": "写入时不需要自己提前算好浮点向量——只要创建集合时绑定了 `embedding_function`，`add()` 会自动帮你算向量并一并入库。"
+    },
+    {
+      "target": "关闭匿名遥测（ANONYMIZED_TELEMETRY=False）",
+      "text": "本地离线开发或内网环境里顺手关掉遥测上报，启动更快也不发多余外网请求。"
     }
   ],
   "modify": [
     {
-      "change": "换官方默认 embedding",
-      "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+      "change": "避免重复跑脚本时因 ID 已存在而报错",
+      "how": "把 `col.add(...)` 换成 `col.upsert(...)`（存在就覆盖更新、不存在就新增），重复跑脚本天然幂等。"
+    },
+    {
+      "change": "切换成真实中文语义嵌入模型（如 Sentence-Transformers 或 Ollama）",
+      "how": "把演示用的 `HashEmbeddingFunction()` 替换成 `OllamaEmbeddingFunction` 或 `SentenceTransformerEmbeddingFunction`。"
     }
   ],
-  "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+  "limits": "本案例为免下载几百 MB 权重模型，使用了确定性 `HashEmbeddingFunction` 演示 API 流程，不具备真实语义理解能力；真实 RAG 项目务必换用专业嵌入模型。另外 `metadatas` 的值只支持 `str/int/float/bool`，不能直接嵌套字典或列表。",
   "refs": [
     "chroma-docs"
   ],

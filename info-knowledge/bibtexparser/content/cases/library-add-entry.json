@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "mutate",
   "level": "intermediate",
-  "title": "向 Library 添加新 Entry 字段",
-  "goal": "用 Entry/Field 构造条目并加入 Library，再序列化。",
+  "title": "用代码动态构造 Entry 和 Field，加入 Library 并导出 BibTeX",
+  "goal": "从零实例化 Library、Entry 和 Field 对象，动态组装一条标准文献条目并序列化为合法 BibTeX 字符串。",
   "result": {
-    "summary": "新条目出现在输出中。",
+    "summary": "成功构造含多个字段的新 Entry 加入 Library，并用 write_string 导出为规范 BibTeX 文本。",
     "sample": "@article{new1,\n\ttitle = {新文},\n\tyear = {2024}\n}\n\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/library_add_entry.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Entry / Field",
-      "text": "bibtexparser.model 中的数据模型。"
-    },
-    {
-      "target": "library.add",
-      "text": "注册新块（条目/字符串/导言）。"
-    }
+    "当你需要从 ArXiv API、Crossref 或 Semantic Scholar 自动抓取论文并生成 .bib 文件时，绝对不要手拼字符串（极易漏大括号或转义出错）。",
+    "bibtexparser v2 提供清晰的模型对象：Field(key='title', value='...') 组成列表传给 Entry(entry_type='article', key='...', fields=[...])，再 library.add(entry)。",
+    "最后交给 write_string(library) 统一序列化，自动保证缩进对齐、逗号规范和大括号完整闭合。"
   ],
   "modify": [
-    {
-      "change": "改字段值",
-      "how": "替换 Field 或赋值 entry[\"title\"]。"
-    }
+    "批量把 API 返回的字典列表转成 Entry 后一次性 library.add(entries)，再用 bibtexparser.write_file('refs.bib', library) 直接写出文件。",
+    "导出前可用 library.remove(old_entry) 或 entry.set_field(Field('year', '2025')) 做自动化文献纠错。"
   ],
-  "limits": "重复 key 行为取决于库版本策略。",
+  "limits": "构造 Entry 时需要保证引用键 key 唯一且不含空格或逗号等 BibTeX 非法字符，否则 LaTeX 编译器后续会报错。",
   "refs": [
     "bib-docs"
   ],

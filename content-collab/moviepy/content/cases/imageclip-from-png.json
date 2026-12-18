@@ -3,10 +3,10 @@
   "domain": "clips",
   "group": "image",
   "level": "basic",
-  "title": "用 PNG 构造 ImageClip（不编码）",
-  "goal": "Pillow 写 PNG → ImageClip，检查 duration 设置。",
+  "title": "把本地 PNG 图片加载成带时长的静态视频片段（ImageClip）",
+  "goal": "用本地一张 PNG 图片构造固定时长的 ImageClip，核对画面宽高与持续时间，不执行真实编码。",
   "result": {
-    "summary": "ImageClip 可构造。",
+    "summary": "成功从 PNG 构造出 ImageClip，画面尺寸与原图一致且 duration 属性准确。",
     "sample": "ImageClip ok\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/imageclip_from_png.py",
   "input": "脚本生成 PNG。",
   "explain": [
-    {
-      "target": "ImageClip",
-      "text": "静态图当作视频帧序列。"
-    }
+    "做口播视频、幻灯片转视频或加片尾定格画面时，最常用的就是把一张设计好的 PNG 变成持续几秒的 ImageClip。",
+    "注意静态图片本身没有“时长”概念，必须显式传 duration=...（或调用 .with_duration(3)），否则无法参与拼接或导出。",
+    "加载后的 ImageClip 可以像普通视频一样叠加字幕、缩放或加淡入淡出特效。"
   ],
   "modify": [
-    {
-      "change": "设 fps 元数据",
-      "how": "with_fps / fps 参数视版本。"
-    }
+    "把一连串按帧编号的 PNG 目录做成动画视频时，改用 ImageSequenceClip(img_paths, fps=30) 会比手动拼接几百个 ImageClip 快得多。",
+    "如果 PNG 带有透明背景（RGBA 通道），叠加到 CompositeVideoClip 上时会自动保留透明抠图效果。"
   ],
-  "limits": "不导出视频。",
+  "limits": "超大分辨率图片（如 6000x4000 相机原图）直接做 ImageClip 会让每帧合成非常吃内存，建议先用 Pillow 缩放到目标视频分辨率（如 1920x1080）再喂给 MoviePy。",
   "refs": [
     "mp-docs"
   ],

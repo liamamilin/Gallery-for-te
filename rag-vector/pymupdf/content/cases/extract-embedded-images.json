@@ -3,10 +3,10 @@
   "domain": "images-write",
   "group": "images",
   "level": "standard",
-  "title": "导出页面嵌入图片为 PNG",
-  "goal": "get_images + Pixmap.save。",
+  "title": "把 PDF 页面里嵌入的原图批量提取并保存成 PNG 图片",
+  "goal": "做多模态知识库或整理产品手册时，经常需要把 PDF 里的架构图、产品照片全抠出来单独存盘（而不是截低清全屏图）。用 PyMuPDF 的 `page.get_images(full=True)` 配合 `Pixmap`，就能直接把原图导出为 PNG。",
   "result": {
-    "summary": "脚本退出码 0 并打印 PASS。",
+    "summary": "遍历首页所有嵌入图片引用，成功把图片导出为 PNG 保存到 `fixtures/images_out` 目录。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "本地 PDF fixture",
   "explain": [
     {
-      "target": "get_images",
-      "text": "get_images + Pixmap.save。"
+      "target": "page.get_images(full=True) 拿到图片引用编号（xref）",
+      "text": "PDF 里的图片作为独立资源对象存放，通过 `xref` 编号就能直接定位到原图，不用重新渲染整页。"
+    },
+    {
+      "target": "fitz.Pixmap(doc, xref) 转换并保存 PNG",
+      "text": "如果遇到印刷常用的 CMYK 色彩空间图片，PNG 不直接支持，需先用 `fitz.Pixmap(fitz.csRGB, pix)` 转成 RGB 再 `.save(...)` 避免报错。"
+    },
+    {
+      "target": "区分“抽内嵌原图” vs “整页转截图”",
+      "text": "要原图用 `get_images`；如果 PDF 里是矢量流程图想整个截下来喂给视觉大模型，则用 `page.get_pixmap(dpi=150).save('page1.png')`。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的 PDF",
-      "how": "把 ensure_sample_pdf() 换成你的路径。"
+      "change": "把整页 PDF（含文字和矢量图）直接渲染成高清 PNG 截图",
+      "how": "调用 `page.get_pixmap(dpi=150).save('page_0.png')`，非常适合给多模态视觉大模型看页。"
+    },
+    {
+      "change": "遍历整份 PDF 全部页面导出所有图片并去重",
+      "how": "外层加 `for page in doc:` 循环，用一个 `seen_xrefs = set()` 记录已导出的 `xref`，避免每页重复的页眉 Logo 被导出几十份。"
     }
   ],
-  "limits": "复杂表单/数字签名未覆盖。",
+  "limits": "该方法只提取 PDF 里以位图形式嵌入的图片；如果图是用 PDF 矢量线条画出来的图表，不会出现在 `get_images()` 里，需要用 `page.get_pixmap()` 整页或按区域渲染。",
   "refs": [
     "pymupdf-images"
   ],

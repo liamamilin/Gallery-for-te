@@ -3,10 +3,10 @@
   "domain": "workflows",
   "group": "parallel",
   "level": "standard",
-  "title": "对主题列表动态 Send 并行生成并 reducer 合并后选优",
-  "goal": "运行时按 topics 长度 fan-out 多个 worker；用 Annotated list + operator.add 合并 jokes，再选出 best_joke。演示 LangGraph Send map-reduce，而非固定多出边。",
+  "title": "用 Send 按列表动态派发并行任务，汇合后自动挑出最佳结果（Map-Reduce）",
+  "goal": "当你要同时处理一批数量不固定的条目（比如输入 3 个主题就开 3 路、输入 8 个主题就开 8 路），最后再把所有产出合并并挑出最好的一条，固定画死的图边就不够用了。本案例演示 LangGraph 的 `Send` 动态扇出 + `operator.add` 自动汇总。",
   "result": {
-    "summary": "jokes 长度等于主题数，并打印一条 best_joke。",
+    "summary": "按输入主题列表动态并行生成对应数量的笑话并汇总进 `jokes`，最终汇聚节点选出并打印一条 `best_joke`。",
     "sample": "jokes_len=3\\n- 猫为什么上网？因为抓包。\\n- 狗写代码总过不了 review：太爱咬人。\\n- 鱼学游泳？它说：我已经在生产环境了。\\nbest_joke=猫为什么上网？因为抓包。"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "默认 topics=['猫','狗','鱼']；无交互、无 Key。",
   "explain": [
     {
-      "target": "Send",
-      "text": "条件边函数返回 [Send('generate_joke', {topic})] 列表，在同一 super-step 动态启动多个 worker。"
+      "target": "Send('worker', {'topic': t}) 按需派生并行工人",
+      "text": "路由函数根据 `state['topics']` 长度动态返回一组 `Send` 指令，每个工人只处理自己领到的那一个主题，彼此并行互不等待。"
     },
     {
-      "target": "reducer",
-      "text": "jokes: Annotated[list[str], operator.add]；并行写同一 key 必须 reducer，否则 InvalidUpdateError。"
+      "target": "Annotated[list[str], operator.add] 自动汇流结果",
+      "text": "多个并行工人同时返回 `{'jokes': [...]}` 时，如果没有 `operator.add` 合并器就会报并发冲突；加上它后所有产出自动拼成一个完整列表。"
     },
     {
-      "target": "WorkerState",
-      "text": "Send 的 payload 可以是局部 schema（仅 topic），不必等于 OverallState。"
+      "target": "全部工人完工自动触发最终评优",
+      "text": "汇聚节点会自动等所有动态派发的工人全部交卷，再统一从 `jokes` 里选出最佳一条写入 `best_joke`。"
     }
   ],
   "modify": [
     {
-      "change": "换成真实生成模型",
-      "how": "在 generate_joke 内调用 chat model；保留 Send + reducer 结构。"
+      "change": "改成并行总结一份长报告的 10 个章节再合并全文摘要",
+      "how": "把 `topics` 换成章节文本列表，工人节点调模型总结单章，汇聚节点把 10 份章摘要合成总摘要。"
     },
     {
-      "change": "改选优规则",
-      "how": "pick_best 改为按评分字段或外部评委节点。"
+      "change": "往输入列表里增减主题数量体验自适应并行",
+      "how": "修改传入的 `topics` 列表元素个数，图结构和节点代码完全无需改动。"
     }
   ],
-  "limits": "本例用查表 mock，不冒充模型端到端；并行写非 reducer 字段仍会冲突。固定边并行见 graph-parallel-join。",
+  "limits": "本例用确定性查表模拟生成，不消耗大模型费用；真实接云端 LLM 时如果一次 `Send` 上百条，容易瞬间触发并发限流，建议配合批处理或限流控制。",
   "refs": [
     "langgraph",
     "graph-api",

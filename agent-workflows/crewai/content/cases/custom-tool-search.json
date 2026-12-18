@@ -3,49 +3,72 @@
   "domain": "tools",
   "group": "custom",
   "level": "standard",
-  "title": "用 @tool 与 BaseTool 查询本地知识表",
-  "goal": "给客服 Agent 挂上自定义检索工具，先查「退货」再回答期限。",
+  "title": "用 @tool 与 BaseTool 给客服 Agent 挂上本地知识查询工具",
+  "goal": "光靠角色设定，客服 Agent 依然不知道你家店铺“几天能退货、满多少包邮”。CrewAI 提供两种写工具的方法：简单的函数直接加 `@tool` 装饰器，需要严格参数校验的复杂工具则继承 `BaseTool` 配 Pydantic 参数类。本案例演示客服先查表再回答退货期限。",
   "result": {
-    "summary": "Agent 调用工具后给出含期限的中文答复。",
+    "summary": "客服 Agent 收到退货提问后自动调用本地检索工具，查出“7 日内可退货，需保留吊牌”并生成中文答复。",
     "sample": "订单完成后 7 日内可退货，需保留吊牌。"
   },
   "setup": {
     "python": ">=3.12",
-    "install": ["pip install crewai"],
+    "install": [
+      "pip install crewai"
+    ],
     "env": [
       "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
       "OPENAI_API_KEY=ollama",
       "OPENAI_MODEL=qwen3.5:9b-mlx"
     ],
-    "files": ["examples/_gallery_llm.py"]
+    "files": [
+      "examples/_gallery_llm.py"
+    ]
   },
-  "packages": ["crewai"],
+  "packages": [
+    "crewai"
+  ],
   "run": "python examples/custom_tool_search.py",
   "input": "用户问退货期限",
   "explain": [
     {
-      "target": "@tool",
-      "text": "函数装饰器快速注册可调用工具；docstring 会进入工具描述。"
+      "target": "@tool 装饰器（轻量快捷）",
+      "text": "适合 1–2 个简单参数的小工具：写个普通 Python 函数加上 `@tool('工具名')` 和清晰的 docstring，直接塞进 `Agent(..., tools=[...])` 即可。"
     },
     {
-      "target": "BaseTool",
-      "text": "子类化并实现 _run，配合 Pydantic args_schema 约束入参。"
+      "target": "继承 BaseTool + args_schema（企业级严谨）",
+      "text": "当工具需要复杂字段校验、复用数据库连接或保持内部状态时，继承 `BaseTool` 并指定 Pydantic `args_schema` 更规范。"
+    },
+    {
+      "target": "把工具绑在 Agent 或 Task 上均可",
+      "text": "绑在 `Agent` 上表示这个成员随时能用；绑在某个 `Task` 上则表示只有做这一项任务时才临时赋予该工具。"
     }
   ],
   "modify": [
     {
-      "change": "换知识表",
-      "how": "编辑 CATALOG 字典，或改为读本地 JSON/SQLite。"
+      "change": "把本地字典 `CATALOG` 换成真实数据库或文档检索",
+      "how": "在工具内部替换成 `sqlite3` 参数化查询或向量库 `similarity_search`。"
+    },
+    {
+      "change": "查不到关键词时引导客服回复“请转人工”",
+      "how": "在工具找不到匹配键时明确返回 `'未查到相关政策，请告知用户转接人工客服'`。"
     }
   ],
-  "limits": "工具调用依赖模型函数调用能力；本地 9B 偶发不调工具，可提高 max_iter 或简化描述。",
-  "refs": ["tools", "agents"],
-  "tags": ["BaseTool", "tool", "自定义工具"],
+  "limits": "工具能否稳定触发高度依赖底座模型的函数调用能力；本地 9B 级小模型偶尔会跳过工具直接瞎答，此时可简化工具描述、调低 `temperature` 或提高 `max_iter`。",
+  "refs": [
+    "tools",
+    "agents"
+  ],
+  "tags": [
+    "BaseTool",
+    "tool",
+    "自定义工具"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 实跑：BASE_TOOL_DIRECT 运费条目 + 退货期限答复",
     "evidence": "research/build-a/VERIFY.md#custom-tool-search"
   },
-  "related": ["agent-role-goal-backstory"]
+  "related": [
+    "agent-role-goal-backstory"
+  ]
 }

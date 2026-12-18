@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "branch",
   "level": "basic",
-  "title": "tests + if：defined / even 分支",
-  "goal": "用 is defined / is even 控制输出分支。",
+  "title": "在 {% if %} 条件里使用 is defined 和 is even 内置测试",
+  "goal": "利用 Jinja2 的 tests 语法判断变量 status 是否已定义、数字 n 是否为偶数，按结果输出对应分支文案。",
   "result": {
-    "summary": "按 tests 结果选择分支文本。",
+    "summary": "传入 status='ok' 与 n=2 时准确输出 'ready even'。",
     "sample": "ready even\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/tests_if.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "is defined",
-      "text": "检查变量是否已传入且非 Undefined。"
-    }
+    "Jinja2 把返回布尔值的条件判断专门叫作 Tests，用自然英语语法 is 连接（如 status is defined、n is even、x is none、seq is iterable），读起来非常直观。",
+    "借助 {% if status is defined %} 可以安全区分“根本没传该字段”和“传了空值/False”。",
+    "断言输出为 'ready even'，验证两段独立条件分支均按预期命中。"
   ],
   "modify": [
-    {
-      "change": "奇数",
-      "how": "把 n 改为 3，期望输出 odd。"
-    }
+    "使用 is odd、is divisibleby(3) 或 is in(['admin', 'owner']) 处理更丰富的展示条件（例如表格隔行变色）。",
+    "用 is not defined / is not none 做否定判断，比写 not (x is none) 更符合 Jinja2 惯用风格。"
   ],
-  "limits": "StrictUndefined 下未定义变量在求值时即失败，未必走到 else。",
+  "limits": "在启用了 StrictUndefined 的环境下，对未定义变量直接做普通比较（如 {% if missing == 'a' %}）会立即抛错，必须先用 is defined 守护。",
   "refs": [
     "jinja2-templates"
   ],

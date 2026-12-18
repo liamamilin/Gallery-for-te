@@ -4,78 +4,78 @@
   "taxonomy": [
     {
       "id": "traces",
-      "name": "分布式追踪",
-      "description": "TracerProvider + ConsoleSpanExporter 输出 span。",
+      "name": "分布式链路追踪（Trace 与 Span）",
+      "description": "把一次复杂请求拆成父子嵌套的时间段（Span），并在上面挂业务属性与瞬时事件，方便定位哪一步最慢或出错。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "nested",
-          "父子 span"
+          "父子嵌套 Span"
         ],
         [
           "attr",
-          "属性与事件"
+          "写属性与事件打点"
         ]
       ]
     },
     {
       "id": "metrics",
-      "name": "指标",
-      "description": "Meter + ConsoleMetricExporter 周期导出 counter/histogram。",
+      "name": "统计运行指标（计数器与延迟分布）",
+      "description": "用 Counter 累计请求次数，用 Histogram 记录接口延迟分布，周期性输出到控制台或监控后端。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "counter",
-          "Counter"
+          "计数器（Counter）"
         ],
         [
           "hist",
-          "Histogram"
+          "延迟直方图（Histogram）"
         ]
       ]
     },
     {
       "id": "http",
-      "name": "HTTP / LLM 风格 Span",
-      "description": "为 HTTP 请求或类 LLM 调用手工建 span。",
+      "name": "给 HTTP 请求与大模型调用手工埋点",
+      "description": "不装任何自动探针插件，直接手工给一次 HTTP GET 请求或类 LLM 补全调用包上标准 Span 和规范属性。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "http",
-          "HTTP span"
+          "HTTP 客户端埋点"
         ],
         [
           "llm",
-          "LLM-ish span"
+          "大模型补全埋点"
         ]
       ]
     },
     {
       "id": "context",
-      "name": "上下文传播",
-      "description": "baggage 与 context 附着。",
+      "name": "跨步骤传递上下文行李（Baggage）",
+      "description": "把租户 ID、用户标识等公共信息放进 `Baggage` 上下文里一路透传，不用在每个函数的参数列表里层层手传。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "baggage",
-          "Baggage"
+          "Baggage 上下文透传"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "Provider 初始化与强制 flush。",
+      "name": "初始化追踪底座与控制台输出",
+      "description": "零外部监控服务器即可上手：配置 `TracerProvider` 与 `ConsoleSpanExporter`，把追踪数据直接打印在终端里看。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "setup",
-          "Provider 初始化"
+          "初始化与控制台导出"
         ]
       ]
     }
@@ -109,10 +109,10 @@
       "domain": "context",
       "group": "baggage",
       "level": "basic",
-      "title": "Baggage 写入上下文",
-      "goal": "set_baggage(tenant) 后在 span 中读回。",
+      "title": "用 Baggage 在整条调用链上下文里透传租户 ID（tenant=acme）",
+      "goal": "在多层函数调用里，最烦的就是为了打个日志或埋个点，被迫把 `tenant_id` 从入口一路传 6 层参数到底层函数！用 OpenTelemetry 的 `baggage.set_baggage('tenant', 'acme')` 挂到当前上下文里，沿途任何深层函数随时 `baggage.get_baggage('tenant')` 就能直接取出来。",
       "result": {
-        "summary": "tenant=acme。",
+        "summary": "将 `tenant='acme'` 写入 Baggage 并绑定到当前上下文，在子 Span 内部成功读回 `tenant='acme'` 并优雅恢复上下文。",
         "sample": "tenant=acme"
       },
       "setup": {
@@ -133,17 +133,29 @@
       "input": "",
       "explain": [
         {
-          "target": "baggage.set_baggage",
-          "text": "跨进程需注入 propagator。"
+          "target": "baggage.set_baggage(...) + context.attach(ctx)",
+          "text": "`set_baggage` 返回一个带新行李的不可变上下文对象，必须再调 `context.attach(ctx)` 把它激活为当前上下文，下游代码才能读到。"
+        },
+        {
+          "target": "记得用 try ... finally: context.detach(token) 卸掉行李",
+          "text": "请求结束后一定要用 `attach` 返回的 `token` 执行 `context.detach(token)` 还原现场，防止线程/协程复用时把 A 租户的信息串到 B 租户身上！"
+        },
+        {
+          "target": "Baggage 不会自动变成 Span 属性（重要！）",
+          "text": "为了避免泄露敏感数据或撑爆监控存储，Baggage 只负责“透传数据”，如果你想在监控看板里按 `tenant` 搜 Span，需要显式 `span.set_attribute('tenant', baggage.get_baggage('tenant'))`。"
         }
       ],
       "modify": [
         {
-          "change": "多键",
-          "how": "再 set_baggage('region',..)"
+          "change": "写一个轻量 `SpanProcessor` 自动把指定白名单 Baggage 拷贝到每个 Span 属性上",
+          "how": "继承 `SpanProcessor`，在 `on_start(span, parent_context)` 里读取 `baggage.get_baggage('tenant', parent_context)` 并自动 `span.set_attribute('tenant', val)`。"
+        },
+        {
+          "change": "跨 HTTP 微服务透传 Baggage",
+          "how": "借助 `opentelemetry.propagate.inject(headers)`，Baggage 会自动通过标准 `baggage: tenant=acme` HTTP 头传给下游服务。"
         }
       ],
-      "limits": "baggage 不会自动变成 span 属性，需手动拷。",
+      "limits": "Baggage 里的键值对不会自动出现在 Span 属性里，需要手动拷贝或配合自定义 Processor；另外切勿往 Baggage 里塞密码、Token 等敏感凭据，因为它可能随 HTTP 请求头透传到外部服务。",
       "refs": [
         "otel-baggage"
       ],
@@ -165,10 +177,10 @@
       "domain": "metrics",
       "group": "counter",
       "level": "basic",
-      "title": "Counter 指标 Console 导出",
-      "goal": "create_counter 累加请求次数。",
+      "title": "用 Counter 计数器累计请求量，按业务标签分组导出到控制台",
+      "goal": "除了单条链路追踪，线上大盘还需要知道“每分钟一共处理了多少请求、其中成功和失败各占多少”。用 OpenTelemetry 的 `meter.create_counter(...)` 创建单调递增计数器，每次调用 `counter.add(1, {'route': ...})` 就能实时累加。",
       "result": {
-        "summary": "PeriodicExportingMetricReader 刷出数值。",
+        "summary": "创建 `gallery.requests` 计数器并累加数值，经 `PeriodicExportingMetricReader` 刷出到控制台，验证统计点正常导出。",
         "sample": "gallery.requests +=3"
       },
       "setup": {
@@ -188,17 +200,29 @@
       "input": "",
       "explain": [
         {
-          "target": "create_counter",
-          "text": "只增不减的累加器。"
+          "target": "Counter（计数器）只增不减，专算总量与 QPS",
+          "text": "适合记录总请求数、总报错数、累计消耗 Token 数等只增不减的指标；监控后端（如 Prometheus）会自动对 Counter 求差值算出每秒速率（QPS）。"
+        },
+        {
+          "target": "counter.add(1, attributes={'status': 'ok'}) 按维度切片",
+          "text": "附带的字典标签能让你在看板里按接口名、状态码或模型名拆开画折线，不用为每个接口单独建一堆 Counter。"
+        },
+        {
+          "target": "PeriodicExportingMetricReader 周期刷盘",
+          "text": "指标数据不会每次 `add()` 都发网络包，而是由 Reader 在内存里聚合好，按固定周期（或退出前 `force_flush()`）批量导出。"
         }
       ],
       "modify": [
         {
-          "change": "标签",
-          "how": "改 attributes 字典"
+          "change": "记录可升可降的瞬时值（比如当前在线人数或队列长度）",
+          "how": "把 `create_counter` 换成 `meter.create_up_down_counter('queue.size')`，支持传正数增加或传负数减少。"
+        },
+        {
+          "change": "统计大模型累计消耗的输入/输出 Token 数",
+          "how": "建 `tok_counter = meter.create_counter('llm.tokens', unit='token')`，每次调用后 `tok_counter.add(n, {'type': 'input', 'model': 'gpt-4o'})`。"
         }
       ],
-      "limits": "export_interval 过短会刷屏。",
+      "limits": "本地演示时 `export_interval_millis` 设得很短以便立刻看到结果，生产环境如果设得过短会疯狂刷屏并增加网络开销（通常设为 15～60 秒）；另外切忌把高基数 ID（如 `user_id`、`request_id`）放进 Metric 标签，否则会撑爆时序数据库。",
       "refs": [
         "otel-metrics"
       ],
@@ -220,10 +244,10 @@
       "domain": "metrics",
       "group": "hist",
       "level": "basic",
-      "title": "Histogram 记录延迟",
-      "goal": "记录三次 latency_ms。",
+      "title": "用 Histogram 直方图记录接口延迟，算清 P50 / P95 / P99 耗时",
+      "goal": "看接口性能时，“平均耗时 50ms”非常具有欺骗性——可能 99% 的人只花 10ms，但 1% 的倒霉用户等了 4 秒！用 `meter.create_histogram('gallery.latency_ms', unit='ms')` 记录每次耗时，监控系统就能按桶分布算出真实的 P95、P99 长尾延迟。",
       "result": {
-        "summary": "Console 出现直方图点。",
+        "summary": "向 `gallery.latency_ms` 直方图依次写入 `12.0`、`30.0`、`18.0` 三次延迟样本，控制台导出包含计数、总和与分桶统计的直方图数据点。",
         "sample": "12/30/18 ms"
       },
       "setup": {
@@ -243,17 +267,29 @@
       "input": "",
       "explain": [
         {
-          "target": "create_histogram",
-          "text": "分布型指标。"
+          "target": "hist.record(ms, attributes=...) 记录单次观测值",
+          "text": "每次请求结束时把本次耗时毫秒数喂给 `record()`，OpenTelemetry 会自动把它落到对应的耗时桶（Bucket）里并累加 `count`、`sum`、`min`、`max`。"
+        },
+        {
+          "target": "为什么长尾延迟必须用 Histogram 而不是自己算均值？",
+          "text": "平均值在多台服务器汇总时没法还原 P99，而直方图把分布压缩成几个固定桶的计数，跨几十台机器也能精准合并算出全局 P95/P99。"
+        },
+        {
+          "target": "显式标注 unit='ms' 避免单位误解",
+          "text": "写清单位是毫秒（`ms`）还是秒（`s`），防止看板把 30 毫秒误看成 30 秒触发乌龙告警。"
         }
       ],
       "modify": [
         {
-          "change": "单位",
-          "how": "改 unit=s"
+          "change": "用 `time.perf_counter()` 精准测量一段代码的执行毫秒数并写入直方图",
+          "how": "写 `t0 = time.perf_counter(); do_work(); hist.record((time.perf_counter() - t0) * 1000, {'op': 'search'})`。"
+        },
+        {
+          "change": "针对大模型秒级延迟自定义更合理的分桶边界（Views）",
+          "how": "默认的毫秒桶偏小，可在 `MeterProvider(views=[View(instrument_name='llm.latency_ms', aggregation=ExplicitBucketHistogramAggregation([100, 500, 1000, 3000, 10000]))])` 里定制桶边界。"
         }
       ],
-      "limits": "桶边界由视图配置，默认即可演示。",
+      "limits": "本案例使用 SDK 默认的直方图桶边界做演示；真实业务（例如 10 秒级的大模型生成延迟 vs 2 毫秒的缓存读取）建议根据实际延迟量级自定义桶边界，否则所有样本都挤在同一个桶里算不准 P99。",
       "refs": [
         "otel-metrics"
       ],
@@ -275,10 +311,10 @@
       "domain": "http",
       "group": "http",
       "level": "basic",
-      "title": "手工 HTTP CLIENT Span",
-      "goal": "本地临时 HTTPServer + urllib，包 CLIENT span。",
+      "title": "不装自动探针，手工给一次真实 HTTP GET 请求包上 CLIENT Span",
+      "goal": "很多时候你不想引入一整套重型自动埋点插桩包，或者只用标准库 `urllib` 发几个请求。本案例在本机起一个临时 HTTP 服务，演示如何用 `SpanKind.CLIENT` 手工包住一次 HTTP GET，记录状态码并在出错时标记 `StatusCode.ERROR`。",
       "result": {
-        "summary": "body=ok 且 status=200 属性。",
+        "summary": "向本机临时 HTTPServer 发起 GET 请求，成功在 `SpanKind.CLIENT` Span 内读回 `body='ok'` 并写入 `http.status_code=200` 属性。",
         "sample": "body=ok"
       },
       "setup": {
@@ -298,17 +334,29 @@
       "input": "",
       "explain": [
         {
-          "target": "SpanKind.CLIENT",
-          "text": "出站调用用 CLIENT。"
+          "target": "kind=SpanKind.CLIENT 声明这是“向外发起调用”",
+          "text": "OpenTelemetry 靠 `SpanKind` 区分调用方向：对外发请求标 `CLIENT`，接收入口请求标 `SERVER`，这样监控拓扑图就能自动画出“服务 A → 服务 B”的箭头。"
+        },
+        {
+          "target": "Status(StatusCode.OK / ERROR) 标记调用成败",
+          "text": "拿到 200 时标记正常，遇到 5xx 或连接超时时设成 `StatusCode.ERROR`，看板的错误率统计会自动把它算进去。"
+        },
+        {
+          "target": "零额外插件，任何网络库通用",
+          "text": "不管底层用的是 `urllib`、`httpx`、`requests` 还是冷门私有 SDK，套上这套 5 行 `with` 模板都能立刻接入全链路追踪。"
         }
       ],
       "modify": [
         {
-          "change": "instrument",
-          "how": "可换 opentelemetry-instrumentation-urllib"
+          "change": "把当前 Trace 上下文塞进 HTTP 请求头，实现跨微服务分布式追踪",
+          "how": "引入 `from opentelemetry.propagate import inject`，发请求前准备 `headers = {}` 并调用 `inject(headers)`，它会自动写入标准的 `traceparent` 请求头。"
+        },
+        {
+          "change": "如果用的是 `httpx` 或 `requests` 想一键全自动埋点",
+          "how": "安装对应探针包（如 `opentelemetry-instrumentation-httpx`）并调用 `HTTPXClientInstrumentor().instrument()`。"
         }
       ],
-      "limits": "未装 auto-instrumentation。",
+      "limits": "本案例采用手工埋点方式，未安装 `opentelemetry-instrumentation-*` 自动插桩包，因此仅对显式包了 `with` 块的那次请求生效。",
       "refs": [
         "otel-trace"
       ],
@@ -330,10 +378,10 @@
       "domain": "http",
       "group": "llm",
       "level": "basic",
-      "title": "类 LLM 补全 Span（gen_ai 属性）",
-      "goal": "假补全函数外包 llm.completion span，写 gen_ai.* 属性。",
+      "title": "按 OpenTelemetry GenAI 规范，给大模型补全调用打上标准 gen_ai.* 属性",
+      "goal": "现在越来越多监控平台（Grafana、Datadog、Langfuse、Arize）都开始原生支持 OpenTelemetry 的 `gen_ai.*` 语义约定。本案例用本地假补全函数演示如何按标准写 `gen_ai.request.model`、输入/输出 Token 数和耗时属性，一套埋点通吃所有支持 OTel 的 AI 观测看板。",
       "result": {
-        "summary": "completion 非空。",
+        "summary": "外包 `llm.completion` Span 调用本地模拟补全函数，记录模型名、Token 统计与耗时等 `gen_ai.*` 标准属性并断言输出非空。",
         "sample": "gen_ai.request.model=mock-mini"
       },
       "setup": {
@@ -353,17 +401,29 @@
       "input": "",
       "explain": [
         {
-          "target": "gen_ai.* attributes",
-          "text": "对齐语义约定，便于后端解析。"
+          "target": "使用标准 gen_ai.* 属性命名",
+          "text": "把模型名、提示词 Token 数、补全 Token 数按 OpenTelemetry GenAI 规范写入属性，未来无论换哪家监控厂商都不用重写埋点代码。"
+        },
+        {
+          "target": "用本地 fake_complete 零成本验证埋点结构",
+          "text": "模拟 50ms 推理延迟并回显提示词片段，在没有外网和 API Key 的环境下也能验证 Span 结构和耗时统计是否准确。"
+        },
+        {
+          "target": "把 LLM 调用无缝融入现有微服务追踪体系",
+          "text": "如果你的后端本来就用 OpenTelemetry 监控数据库和网关，用同一套 OTel 记录大模型调用就能把“前端 → 网关 → RAG 检索 → 大模型 → 写库”拼成一整条不间断的瀑布图。"
         }
       ],
       "modify": [
         {
-          "change": "真实模型",
-          "how": "在 span 内调用 OpenAI/Ollama"
+          "change": "接入真实 OpenAI 响应的 `response.usage` 填写真实 Token 消耗",
+          "how": "调完模型后写入 `span.set_attribute('gen_ai.usage.input_tokens', resp.usage.prompt_tokens)` 和 `gen_ai.usage.output_tokens`。"
+        },
+        {
+          "change": "注意隐私脱敏：决定是否记录完整 Prompt 与回复内容",
+          "how": "含用户敏感信息（PII）的线上环境建议只记录长度/Token/哈希，或通过开关控制仅在脱敏后写入 `gen_ai.prompt` 事件。"
         }
       ],
-      "limits": "无真实 LLM，仅演示 span 形状。",
+      "limits": "本案例未调用真实大模型，仅演示符合 GenAI 风格的 Span 形状与属性写法；OpenTelemetry 的 `gen_ai.*` 语义规范仍在演进中，接入特定观测平台时请核对其支持的属性名版本。",
       "refs": [
         "otel-trace"
       ],
@@ -386,10 +446,10 @@
       "domain": "traces",
       "group": "nested",
       "level": "basic",
-      "title": "父子嵌套 Span 共享 trace_id",
-      "goal": "parent 内开 child，断言同一 trace。",
+      "title": "父子嵌套 Span 自动共享同一 trace_id，串联完整调用树",
+      "goal": "一个接口内部依次调了数据库和缓存，怎么让监控系统知道它们属于“同一次用户请求”的子步骤？只要在 `parent` 的 `with` 块里面再开一个 `child` Span，OpenTelemetry 会自动继承同一个 `trace_id` 并记下 `parent_span_id`。",
       "result": {
-        "summary": "trace_id 一致。",
+        "summary": "在 `parent` Span 内嵌套创建 `child` Span，控制台导出并断言两者的 `trace_id` 完全一致且存在父子关系。",
         "sample": "parent/child span_id 不同"
       },
       "setup": {
@@ -409,17 +469,29 @@
       "input": "",
       "explain": [
         {
-          "target": "start_as_current_span",
-          "text": "当前上下文自动成为父 span。"
+          "target": "start_as_current_span() 自动维护当前活跃上下文",
+          "text": "底层用 Python 的 `contextvars` 悄悄记住“当前正在跑哪个 Span”；内层再调 `start_as_current_span('child')` 时会自动认外层当爸爸，完全不用手传 `parent` 对象。"
+        },
+        {
+          "target": "同一条链路共享 trace_id，每个步骤有独立 span_id",
+          "text": "排查慢请求时，拿 `trace_id` 一搜就能把整棵调用树全部捞出来，父子缩进和耗时占比一目了然。"
+        },
+        {
+          "target": "跨函数调用照样自动串联",
+          "text": "即使 `child` 写在另一个模块的子函数里，只要是在 `parent` 的 `with` 块内部被调用的，同样会自动挂到父 Span 下面。"
         }
       ],
       "modify": [
         {
-          "change": "多子 span",
-          "how": "循环创建 sibling"
+          "change": "在业务日志里顺手打印当前 `trace_id`，把日志和链路打通",
+          "how": "调用 `format(span.get_span_context().trace_id, '032x')` 拿到 32 位十六进制 Trace ID 写进日志前缀。"
+        },
+        {
+          "change": "并列记录两个兄弟步骤（如先检索再重排）",
+          "how": "在 `parent` 的 `with` 块内先后写两个平级的 `with tracer.start_as_current_span('retrieve'):` 和 `with tracer.start_as_current_span('rerank'):`。"
         }
       ],
-      "limits": "需 force_flush 才能看到控制台输出。",
+      "limits": "脚本结束前需调用 `provider.force_flush()` 才能确保控制台完整打印所有 Span；如果手动把子任务丢给新线程（`threading.Thread`），需显式传递 `context.get_current()` 才能保住父子关系。",
       "refs": [
         "otel-trace"
       ],
@@ -441,10 +513,10 @@
       "domain": "common",
       "group": "setup",
       "level": "basic",
-      "title": "初始化 TracerProvider + Console 导出",
-      "goal": "SimpleSpanProcessor 把 span 打到 stdout。",
+      "title": "零服务器起步：初始化 TracerProvider，把追踪 Span 直接打到控制台",
+      "goal": "很多人一听 OpenTelemetry 就觉得必须先搭 Jaeger、Grafana、Collector 一大堆基础设施。其实本地开发只需配一个 `TracerProvider` 接 `ConsoleSpanExporter`，不连任何外部服务，跑完立刻就能在终端看到完整的 JSON 追踪记录。",
       "result": {
-        "summary": "强制 flush 后打印 OK。",
+        "summary": "初始化 `TracerProvider` 与控制台导出器，创建 `bootstrap` Span 并写入 `ok=True`，执行 `force_flush()` 后在终端输出完整 Span JSON。",
         "sample": "span_id 非零"
       },
       "setup": {
@@ -464,17 +536,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ConsoleSpanExporter",
-          "text": "开发期无需 Collector。"
+          "target": "TracerProvider + SimpleSpanProcessor + ConsoleSpanExporter",
+          "text": "`Provider` 是总开关，`Processor` 负责决定什么时候发送（`SimpleSpanProcessor` 同步立刻发，适合本地调试），`Exporter` 负责发往哪里（控制台打印最直观）。"
+        },
+        {
+          "target": "with tracer.start_as_current_span('bootstrap') as span:",
+          "text": "用 `with` 上下文开一个 Span，进入时自动记下开始时间戳，离开时自动记下结束时间并触发导出，哪怕中间抛异常也能正常收口。"
+        },
+        {
+          "target": "provider.force_flush() 防止短脚本丢最后一条",
+          "text": "命令行脚本跑完立刻退出前调用 `force_flush()`，确保缓冲区里所有 Span 都完整打印/发送出去。"
         }
       ],
       "modify": [
         {
-          "change": "Batch",
-          "how": "改用 BatchSpanProcessor"
+          "change": "上线生产环境时对接 Jaeger / Tempo / Datadog 等 OTLP 后端",
+          "how": "把 `SimpleSpanProcessor(ConsoleSpanExporter())` 换成 `BatchSpanProcessor(OTLPSpanExporter(endpoint='http://collector:4318/v1/traces'))`，业务埋点代码一行不用改。"
+        },
+        {
+          "change": "给服务起个辨识度高的 `service.name`（在监控面板里一眼认出）",
+          "how": "构造 Provider 时传入 `Resource.create({'service.name': 'rag-api', 'service.version': '1.0.0'})`。"
         }
       ],
-      "limits": "生产应改 OTLP exporter。",
+      "limits": "`ConsoleSpanExporter` + `SimpleSpanProcessor` 仅供本地学习与调试使用；生产环境直接打控制台会刷屏且同步阻塞，务必切换为 `BatchSpanProcessor` + `OTLPSpanExporter`。",
       "refs": [
         "otel-py"
       ],
@@ -496,10 +580,10 @@
       "domain": "traces",
       "group": "attr",
       "level": "basic",
-      "title": "Span 属性与事件",
-      "goal": "设置 http.* 属性并 add_event。",
+      "title": "给 Span 贴键值对属性（Attributes）和关键时刻打点（Events）",
+      "goal": "光知道一个 `work` Span 耗时 200ms 还不够排障，你还想知道“它请求了哪个路径、状态码是多少、中间哪一毫秒发生了重试”。用 `set_attribute()` 贴查询标签，用 `add_event()` 在时间轴上打里程碑点，现场信息立刻丰满。",
       "result": {
-        "summary": "控制台可见属性。",
+        "summary": "在 `work` Span 上写入 `http.method='GET'` 等属性并调用 `add_event()` 记录瞬时事件，控制台输出清晰可见。",
         "sample": "attrs_set=True"
       },
       "setup": {
@@ -519,17 +603,29 @@
       "input": "",
       "explain": [
         {
-          "target": "set_attribute / add_event",
-          "text": "事件带时间戳，属性描述维度。"
+          "target": "span.set_attribute('http.method', 'GET')",
+          "text": "属性是贴在整条 Span 上的结构化标签，监控看板支持按属性筛选和聚合（比如只搜 `http.status_code >= 500` 的慢请求）。"
+        },
+        {
+          "target": "span.add_event('cache_miss', {'key': '...'})",
+          "text": "Event 是附着在 Span 内部某个精确时间点上的小日志条（带微秒级时间戳），适合记重试触发、缓存未命中、拿到首字节等瞬间状态。"
+        },
+        {
+          "target": "遵循官方语义约定（Semantic Conventions）",
+          "text": "像 `http.method`、`http.status_code` 这类标准键名，各家监控看板（Jaeger/Datadog/Grafana）都能自动识别并渲染专属图表。"
         }
       ],
       "modify": [
         {
-          "change": "异常",
-          "how": "span.record_exception(e)"
+          "change": "一次性写入多个属性而不是写一堆 `set_attribute`",
+          "how": "使用 `span.set_attributes({'http.method': 'GET', 'user.tier': 'pro', 'retry.count': 1})`。"
+        },
+        {
+          "change": "在 Span 里自动记录异常堆栈并标记失败状态",
+          "how": "捕获异常后调用 `span.record_exception(err)` 和 `span.set_status(Status(StatusCode.ERROR, str(err)))`。"
         }
       ],
-      "limits": "属性值应为基本类型。",
+      "limits": "Span 属性值只能是基本标量类型（`str`、`int`、`float`、`bool`）或同类型基本元素的列表，不能直接塞嵌套字典或自定义对象（复杂对象需先转成 JSON 字符串）。",
       "refs": [
         "otel-trace"
       ],

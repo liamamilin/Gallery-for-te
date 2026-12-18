@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "extend",
   "level": "intermediate",
-  "title": "自定义 filter：把 slug 规范化",
-  "goal": "注册 env.filters['slug'] 并在模板中调用。",
+  "title": "注册自定义过滤器（env.filters），一键把标题转成 URL slug",
+  "goal": "编写正则清洗函数 slug，注册到 env.filters['slug'] 后在模板里用 {{ title|slug }} 把 'Hello World!' 转成 'hello-world'。",
   "result": {
-    "summary": "自定义 filter 输出小写连字符 slug。",
+    "summary": "自定义过滤器准确将 'Hello World!' 规范化为 'hello-world'。",
     "sample": "hello-world\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/custom_filter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "env.filters",
-      "text": "把 Python 可调用对象挂到模板 filter 名。"
-    }
+    "当内置过滤器满足不了业务格式化需求（如金额千分位、中文日期、脱敏手机号、URL slug）时，只需把普通 Python 函数挂到 env.filters['slug'] = slug 就能在全站模板里像内置过滤器一样用 |slug 调用。",
+    "示例里的 slug 函数用正则把连续非字母数字字符替换成连字符并去掉首尾横杠，同时转小写。",
+    "断言输出等于 'hello-world'，展示逻辑干净且可独立单测。"
   ],
   "modify": [
-    {
-      "change": "多参数",
-      "how": "filter 接受第二参数，模板写 |slug('_')。"
-    }
+    "注册一个接收额外参数的自定义过滤器（如 def currency(val, symbol='¥'): return f'{symbol}{val:,.2f}'），在模板里写成 {{ price|currency('$') }}。",
+    "同理，可以通过 env.tests['...'] 注册自定义 is 判断测试，或通过 env.globals['...'] 注入全局辅助函数。"
   ],
-  "limits": "filter 应纯函数；避免在 filter 内发网络请求。",
+  "limits": "自定义 filter 应当保持无副作用纯函数，切忌在 filter 内部发起网络请求或查数据库，否则模板渲染会变得难以预测且极易拖慢页面。",
   "refs": [
     "jinja2-api"
   ],

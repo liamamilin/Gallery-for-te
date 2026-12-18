@@ -3,10 +3,10 @@
   "domain": "testcase",
   "group": "build",
   "level": "basic",
-  "title": "构造 LLMTestCase",
-  "goal": "input/actual/expected/context。",
+  "title": "构造标准 LLMTestCase：把提问、实际回答、标准答案和 RAG 上下文打包好",
+  "goal": "给大模型做自动化评测（Eval）的第一步，是把一次对话涉及的所有证据统一装进 `LLMTestCase`。装好之后，不管是自己写的关键词检查，还是官方的幻觉/相关性指标，全都能直接拿它来打分。",
   "result": {
-    "summary": "字段正确。",
+    "summary": "成功构造包含 `input`、`actual_output`、`expected_output` 和 `retrieval_context` 的 `LLMTestCase`，打印并断言核心字段完全一致。",
     "sample": "actual=巴黎"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "LLMTestCase",
-      "text": "单条评测样本。"
+      "target": "input 与 actual_output（必填核心对）",
+      "text": "`input` 是用户发来的问题，`actual_output` 是你被测大模型实际吐出来的回答——所有指标至少都要看这一对。"
+    },
+    {
+      "target": "expected_output（参考标准答案，可选）",
+      "text": "当你有人工写好的标准答案（Golden Answer）时填进来，用来跑正确性、关键词覆盖或语义一致性评测。"
+    },
+    {
+      "target": "retrieval_context（知识库召回片段列表，RAG 必传）",
+      "text": "做 RAG 问答评测时，把向量库检索出来的文档列表塞进这里，忠实度（Faithfulness）和幻觉指标靠它来核对模型有没有胡编乱造。"
     }
   ],
   "modify": [
     {
-      "change": "tools",
-      "how": "可加 tools_called 等字段"
+      "change": "把线上真实日志批量转成 `LLMTestCase` 列表",
+      "how": "读取 JSONL 评测集文件，循环 `[LLMTestCase(input=r['q'], actual_output=my_app(r['q']), expected_output=r['ans']) for r in rows]`。"
+    },
+    {
+      "change": "给 Agent 工具调用评测补充 `tools_called` 字段",
+      "how": "引入 `ToolCall`，在构造 `LLMTestCase` 时传入 `tools_called=[ToolCall(name='search')]` 和 `expected_tools=[...]`。"
     }
   ],
-  "limits": "字段随版本扩展。",
+  "limits": "`LLMTestCase` 支持的可选字段（如多轮对话、工具调用、多模态上下文）会随 DeepEval 版本持续扩展，不同指标对必填字段的要求也不一样（缺少所需字段时会在 `measure()` 阶段报错）。",
   "refs": [
     "deepeval-docs"
   ],

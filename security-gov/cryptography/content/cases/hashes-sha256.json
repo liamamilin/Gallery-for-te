@@ -2,10 +2,10 @@
   "id": "hashes-sha256",
   "domain": "primitives",
   "group": "hash",
-  "title": "hazmat hashes.SHA256",
-  "goal": "Hash(SHA256) 分次 update。",
+  "title": "用 hazmat.hashes.Hash(SHA256) 流式计算消息摘要",
+  "goal": "通过 cryptography 的底层哈希原语分步 update() 字节数据并调用 finalize() 得到 32 字节 SHA-256 摘要。",
   "result": {
-    "summary": "32 字节摘要。",
+    "summary": "成功计算出 32 字节（64 位十六进制）的 SHA-256 摘要，与标准库结果一致。",
     "sample": "<hex>\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/hashes_sha256.py",
   "input": "脚本内。",
   "explain": [
-    {
-      "target": "finalize()",
-      "text": "之后不可再 update。"
-    }
+    "cryptography.hazmat.primitives.hashes 提供了与库内签名、密钥派生（HKDF/PBKDF2）无缝衔接的统一哈希算法对象（如 hashes.SHA256()、hashes.SHA512()）。",
+    "调用 digest.update(...) 可以分多次喂入数据块，最后调 digest.finalize() 吐出 32 字节原始摘要（注意 finalize 后对象即关闭不可再 update）。",
+    "如果业务只是单纯算文件校验和，直接用 Python 标准库 hashlib 更轻量；但在配合 RSA-PSS、OAEP 等非对称原语时，必须传入这里的 hashes.SHA256()。"
   ],
   "modify": [
-    {
-      "change": "BLAKE2",
-      "how": "hashes.BLAKE2b(64)。"
-    }
+    "需要计算带密钥的消息认证码（防止伪造摘要）时，改用 cryptography.hazmat.primitives.hmac.HMAC(key, hashes.SHA256())。",
+    "用 .hex() 把 32 字节原始结果转成常见的 64 位小写十六进制字符串方便打印与存库。"
   ],
-  "limits": "也可直接用标准库 hashlib。",
+  "limits": "SHA-256 是无密钥单向哈希，适合做文件完整性校验，**绝不能直接用来直接哈希存储用户登录密码**（密码存储必须用加盐慢哈希如 Argon2/bcrypt/PBKDF2）。",
   "refs": [
     "cryptography-hazmat"
   ],

@@ -3,10 +3,10 @@
   "domain": "output",
   "group": "schema",
   "level": "standard",
-  "title": "导出带约束的 JSON Schema 供工具调用或文档使用",
-  "goal": "从 SearchParams 模型生成 JSON Schema，约束自动映射为 minimum/maximum/enum/required。",
+  "title": "从 Python 模型一键导出标准 JSON Schema，直接喂给大模型或接口文档",
+  "goal": "给大模型配置函数调用（Tool Calling）或给前端写表单校验时，手写几十行 JSON Schema 既枯燥又容易写错。本案例演示用 `model_json_schema()` 从 Pydantic 模型直接导出标准 Schema，所有范围、枚举和中文说明自动带入。",
   "result": {
-    "summary": "得到完整 JSON Schema，并有断言确认约束进入 schema。",
+    "summary": "导出完整的 JSON Schema 字典，并通过断言确认 `minimum`、`maximum`、`enum` 和 `required` 约束全部准确写入。",
     "sample": "\"limit\": {\"default\": 10, \"description\": \"返回条数\", \"maximum\": 50, \"minimum\": 1, ...}\n\"required\": [\"query\"]\n-> schema 断言通过：required / minimum / maximum / enum 均存在"
   },
   "setup": {
@@ -25,28 +25,28 @@
   "explain": [
     {
       "target": "model_json_schema()",
-      "text": "返回 dict，可交给 json.dumps。"
+      "text": "把 Python 类定义翻译成跨语言通用的 JSON Schema 字典，可直接 `json.dumps()` 存盘或传给 OpenAI/Claude 工具定义。"
     },
     {
-      "target": "Field(description=)",
-      "text": "写入 schema 的 description。"
+      "target": "Field(description='...')",
+      "text": "写在字段上的中文说明会自动写入 Schema 的 `description`，大模型就是靠这段文字理解每个参数该怎么填。"
     },
     {
       "target": "json_schema_extra",
-      "text": "在 ConfigDict 中追加 examples 等自定义内容。"
+      "text": "在 `ConfigDict` 里追加示例值（`examples`）或自定义扩展字段，让导出的文档更易懂。"
     }
   ],
   "modify": [
     {
-      "change": "给 LLM 做 tool schema",
-      "how": "把 model_json_schema() 放入函数调用定义。"
+      "change": "直接拿去给大模型做函数调用参数定义",
+      "how": "把 `SearchParams.model_json_schema()` 赋给工具定义的 `parameters` 或 `input_schema` 即可。"
     },
     {
-      "change": "区分输入输出",
-      "how": "model_json_schema(mode='serialization')。"
+      "change": "按“导出视图”而非“输入视图”生成 Schema",
+      "how": "调用 `model_json_schema(mode='serialization')`，让 Schema 包含 `@computed_field` 等导出字段。"
     }
   ],
-  "limits": "pydantic 只负责导出 JSON Schema；从 JSON Schema 反向生成模型需用 datamodel-code-generator（本案例未覆盖）。",
+  "limits": "Pydantic 负责从 Python 模型正向导出 JSON Schema；如果要反过来根据已有 Schema 生成 Python 代码，需要配合 `datamodel-code-generator`。",
   "refs": [
     "json-schema",
     "fields"

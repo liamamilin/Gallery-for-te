@@ -3,10 +3,10 @@
   "domain": "structure",
   "group": "dims",
   "level": "basic",
-  "title": "设置行高与列宽",
-  "goal": "row_dimensions / column_dimensions。",
+  "title": "手动调高行高、拉宽列宽，解决表格文字被截断或显示成 ###",
+  "goal": "用程序生成的 Excel 一打开，长文字和日期经常挤在默认窄列里被截断，甚至数字直接变成 `###`。通过设置 `row_dimensions` 和 `column_dimensions`，能让报表一打开就舒展整齐。",
   "result": {
-    "summary": "行高与列宽已设置。",
+    "summary": "成功把第 1 行高度设为 22、A 列宽度设为 18，保存后重新读取核对无误。",
     "sample": "row1=22 colA=18\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "row_dimensions",
-      "text": "行高。"
+      "target": "ws.row_dimensions[1].height = 22",
+      "text": "行高用数字行号索引（从 1 开始），单位是磅（pt，与字号单位一致），把表头行调高到 22–28 视觉上会舒服很多。"
     },
     {
-      "target": "column_dimensions",
-      "text": "列宽。"
+      "target": "ws.column_dimensions['A'].width = 18",
+      "text": "列宽用列字母索引（如 `'A'`、`'B'`），单位近似于默认字体下能放下的英文字符个数；中文字符通常占 2 个英文宽度，所以放中文列宽要多留余量。"
+    },
+    {
+      "target": "可与自动换行配合使用",
+      "text": "遇到很长的备注文字，调宽列宽后再配合 `Alignment(wrap_text=True)` 开启自动换行，就能彻底告别文字溢出。"
     }
   ],
   "modify": [
     {
-      "change": "加宽 B 列",
-      "how": "column_dimensions['B'].width=24。"
+      "change": "按每列最长内容自动估算并批量设置列宽",
+      "how": "遍历每一列单元格，算出最大字符宽度（中文按 2 算、英文按 1 算）再加 4 的留白，赋给 `ws.column_dimensions[col_letter].width`。"
+    },
+    {
+      "change": "批量给第 2 行到第 20 行统一设行高",
+      "how": "写循环 `for r in range(2, 21): ws.row_dimensions[r].height = 20`。"
     }
   ],
-  "limits": "单位为 Excel 约定，非像素。",
+  "limits": "Excel 的列宽单位并不是精确像素，不同操作系统（macOS vs Windows）和不同默认字体下实际显示宽度会有轻微偏差，建议在估算值上多加 2–4 个字符的缓冲余量。",
   "refs": [
     "ox-docs"
   ],

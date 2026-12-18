@@ -3,22 +3,45 @@
   "domain": "layout",
   "group": "dialog",
   "level": "basic",
-  "title": "messagebox：API 校验（可选手动弹窗）",
-  "goal": "校验 showinfo/askyesno；默认跳过模态弹窗，TK_SHOW_MESSAGEBOX=1 可手动查看。",
-  "result": {"summary": "API 可用；自动化为 api-only 模式。", "sample": "mode=api-only-skip-modal showinfo_return_doc=ok\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["# 标准库 tkinter"], "env": [], "files": []},
+  "title": "安全校验消息弹窗接口，支持按需开启真实弹窗",
+  "goal": "演示如何使用 tkinter.messagebox 的信息提示框，同时在自动化运行默认跳过阻塞弹窗，避免脚本卡死。",
+  "result": {
+    "summary": "默认模式下验证了 messagebox.showinfo 接口可用并快速通过；设置环境变量后才会弹出真实窗口。",
+    "sample": "mode=api-only-skip-modal showinfo_return_doc=ok\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 标准库 tkinter"
+    ],
+    "env": [],
+    "files": []
+  },
   "packages": [],
   "run": "python examples/messagebox_info.py",
   "input": "无。",
   "explain": [
-    {"target": "messagebox.showinfo", "text": "模态对话框，会阻塞直到点击；CI 默认不调用。"},
-    {"target": "TK_SHOW_MESSAGEBOX", "text": "设为 1 时真正弹出，便于本机手动确认。"}
+    "messagebox.showinfo 属于模态弹窗（不点确定就一直卡住程序），如果直接放进自动化脚本会导致进程永远挂起。",
+    "示例通过读取环境变量 TK_SHOW_MESSAGEBOX 来开关真实弹窗：默认只校验函数可调用性，需要人工肉眼查看时再设为 1。",
+    "这种方式把“平时自动跑通”和“需要时人工看效果”兼顾起来，非常适合本地桌面工具的回归测试。"
   ],
-  "modify": [{"change": "询问", "how": "改用 askyesno 并根据返回值分支。"}],
-  "limits": "无显示时 Tk() 本身可能失败；模态弹窗无法无人值守自动点确认。",
-  "refs": ["tkinter-messagebox"],
-  "tags": ["messagebox"],
+  "modify": [
+    "需要用户做二选一确认时，把 showinfo 换成 messagebox.askyesno('确认', '是否删除？')，根据返回的布尔值分支处理。",
+    "提示警告或错误时可分别改用 showwarning 或 showerror，系统会自动配上对应的图标和提示音。"
+  ],
+  "limits": "messagebox 属于系统原生阻塞对话框，样式和按钮文案由操作系统决定，无法自定义成复杂表单或嵌入自定义图片。",
+  "refs": [
+    "tkinter-messagebox"
+  ],
+  "tags": [
+    "messagebox"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["toplevel-window"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "toplevel-window"
+  ]
 }

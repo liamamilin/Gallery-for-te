@@ -3,10 +3,10 @@
   "domain": "callbacks",
   "group": "state",
   "level": "basic",
-  "title": "State：按钮读取输入",
-  "goal": "Input(n_clicks)+State(text) 组合输出。",
+  "title": "用 State 配合按钮：等点提交再读输入框，不随打字频繁触发",
+  "goal": "将按钮点击次数作为 Input、输入框内容作为 State，并开启 prevent_initial_call=True，实现“输完点提交才触发”的表单交互。",
   "result": {
-    "summary": "clicks=2; text=ok。",
+    "summary": "纯函数校验输出 'clicks=2; text=ok'，回调成功注册到应用。",
     "sample": "clicks=2; text=ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/callback_with_state.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "State",
-      "text": "参与回调但不触发回调。"
-    }
+    "在 Dash 里，Input 既“传值”又“触发回调”，而 State 只“传当前值”不触发回调——这正是表单提交按钮的核心区别。",
+    "把 Input('btn', 'n_clicks') 和 State('text', 'value') 搭配起来，用户在输入框打字时不会触发任何后端计算，只有点击“提交”按钮那一刻才会把当前草稿连同点击次数一起送进回调。",
+    "prevent_initial_call=True 阻止页面刚打开还没点按钮时就自动执行一次回调，避免首屏出现多余报错或空提交。"
   ],
   "modify": [
-    {
-      "change": "多 State",
-      "how": "再读一个 Dropdown。"
-    }
+    "在回调里判断 if not n_clicks: raise PreventUpdate 做双重保险，防止组件动态挂载时意外触发。",
+    "在 State 里同时读取 3～4 个筛选条件（城市、日期范围、阈值），全部交给同一个“查询”按钮统一触发重算。"
   ],
-  "limits": "prevent_initial_call 影响首屏。",
+  "limits": "prevent_initial_call=True 意味着首屏加载时输出区保持初始空白状态，若首屏需要默认数据应在 layout 里给初始值或去掉该参数。",
   "refs": [
     "dash-docs",
     "dash-cb"

@@ -3,10 +3,10 @@
   "domain": "eval",
   "group": "cv",
   "level": "basic",
-  "title": "cross_val_score 五折评估",
-  "goal": "对逻辑回归做 5 折得到均值分数。",
+  "title": "做 5 折交叉验证：让数据轮流当考卷，避免一次划分碰运气",
+  "goal": "只切一次训练/测试集，可能刚好切到一份特别简单或特别难的测试卷，导致分数忽高忽低。本案例用 `cross_val_score(..., cv=5)` 把数据切成 5 份轮流考试，拿到 5 个分数和更靠谱的平均表现。",
   "result": {
-    "summary": "返回 5 个分数。",
+    "summary": "返回 5 折各自的验证分数数组，并汇总出更稳健的平均模型表现。",
     "sample": "len=5\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "cross_val_score",
-      "text": "快捷交叉验证打分。"
+      "target": "cross_val_score(model, X, y, cv=5)",
+      "text": "自动把数据分成 5 份：每次拿 4 份训练、1 份考试，循环 5 次让每条样本都当过一次考题，彻底消除单次切分运气。"
+    },
+    {
+      "target": "看均值也要看标准差",
+      "text": "5 个分数的均值代表平均实力，波动幅度（`scores.std()`）代表模型稳不稳定；波动很大说明数据量偏少或过拟合。"
+    },
+    {
+      "target": "分类任务默认自动分层",
+      "text": "面对分类器时，`cv=5` 默认使用 `StratifiedKFold`，保证每一折里各类别的比例都和原数据一致。"
     }
   ],
   "modify": [
     {
-      "change": "scoring",
-      "how": "scoring='f1_macro'。"
+      "change": "类别不平衡时改用 F1 分数而非准确率",
+      "how": "传入 `scoring='f1_macro'`（多分类）或 `scoring='roc_auc'`（二分类）。"
+    },
+    {
+      "change": "开启多核 CPU 并行加速 5 折计算",
+      "how": "加上参数 `n_jobs=-1`，让电脑所有核心同时跑 5 折。"
     }
   ],
-  "limits": "默认分类用 accuracy。",
+  "limits": "如果数据里包含标准化等预处理步骤，必须把预处理和模型一起装进 `Pipeline` 再传给 `cross_val_score`，绝不能在交叉验证之前对全量数据先做缩放（会造成数据泄露）。",
   "refs": [
     "sk-docs"
   ],

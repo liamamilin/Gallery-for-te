@@ -3,10 +3,10 @@
   "domain": "text-group",
   "group": "group",
   "level": "basic",
-  "title": "用 g 分组多个形状",
-  "goal": "g.add(rect/circle)。",
+  "title": "用 <g> 分组把多个图形打包在一起共享样式",
+  "goal": "创建 dwg.g(...) 分组容器，把多个子形状装进去统一设置公共描边/配色，像设计软件里的“编组”一样管理图层。",
   "result": {
-    "summary": "SVG 含 <g。",
+    "summary": "成功生成 group.svg，多个子图元被整齐归入同一个 <g> 容器并继承组级样式。",
     "sample": "has group\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/group_elements.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "g",
-      "text": "分组容器，可统一变换。"
-    }
+    "当一个徽章或图例由底框、圆点和文字三四个元素组成时，用 g = dwg.g(id='badge', fill=...) 把它们编成一组，既能统一继承公共样式，又能保持 XML 结构一目了然。",
+    "任何写在 <g> 上的属性（如 opacity=0.8、stroke='#333' 或 transform='translate(50, 20)'）都会自动作用到组内所有子元素，子元素也可按需单独覆盖。",
+    "配合 dwg.defs 和 dwg.use(g) 还能把编好组的图标当作复用零件，在画布里复制几十份而不重复写代码。"
   ],
   "modify": [
-    {
-      "change": "组内加线",
-      "how": "g.add(line(...))。"
-    }
+    "按图层建立 bg_group、chart_group、label_group 三个分组并按顺序 add 进画布，就能像 Photoshop 图层一样严格控制谁压在谁上面。",
+    "给 <g> 加上 id='layer-nodes'，导出后前端网页还能直接用 CSS 或 JS 按 ID 给整组加悬停高亮交互。"
   ],
-  "limits": "分组不影响单独定位语义。",
+  "limits": "在 svgwrite 里，先 add 进画布的组在底层，后 add 的在顶层；SVG 没有 CSS 里的 z-index，调整遮挡关系只能靠调整元素添加顺序。",
   "refs": [
     "svg-drawing"
   ],

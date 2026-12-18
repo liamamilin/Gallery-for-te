@@ -3,10 +3,10 @@
   "domain": "sync",
   "group": "condition",
   "level": "basic",
-  "title": "Condition：队列不满/不空时通知等待方",
-  "goal": "生产者 put、消费者 get，用 Condition 等待与 notify。",
+  "title": "用 Condition 让生产者和消费者在队列空/满时精准互相唤醒",
+  "goal": "使用 Condition 条件变量协调共享缓冲区：没数据时消费者休眠等待，生产者放入数据后 notify() 叫醒消费者。",
   "result": {
-    "summary": "消费到全部产物。",
+    "summary": "生产者放进缓冲区的所有元素都被消费者按顺序完整取走，全程无忙等空转。",
     "sample": "got=['a', 'b']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/condition_producer_consumer.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Condition",
-      "text": "结合锁的等待队列；wait/notify/notify_all。"
-    }
+    "如果消费者写 while not buf: pass 来死等数据，会把 CPU 跑满 100%；用 with cv: 配合 cv.wait() 会自动释放锁并让线程安静休眠，不耗一丝 CPU。",
+    "生产者往 buf 塞进数据后调用 cv.notify()（或 notify_all()），操作系统就会把正在休眠的消费者叫醒重新拿锁取数据。",
+    "等待条件务必写在 while not buf: 循环里而不是 if not buf:，以防出现“虚假唤醒”或被其他消费者抢先一步取空。"
   ],
   "modify": [
-    {
-      "change": "有界队列",
-      "how": "容量满时生产者 wait，消费者 notify。"
-    }
+    "用 cv.wait_for(lambda: len(buf) > 0, timeout=2.0) 可以把 while 循环和超时控制合并成更简洁的一行。",
+    "实际业务里如果只是标准生产者-消费者队列，优先直接用内置封装好的 queue.Queue，它底层正是基于 Condition 实现的。"
   ],
-  "limits": "wait 必须在持锁时调用；注意虚假唤醒用 while 循环。",
+  "limits": "Condition 的锁和 notify 逻辑稍不注意容易漏唤醒或写反等待条件；除非需要自定义复杂的复合条件，常规任务排队应优先用 queue.Queue。",
   "refs": [
     "py-th"
   ],

@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "json",
   "level": "standard",
-  "title": "response_format=json_object 解析结构化天气",
-  "goal": "用 response_format=json_object 让模型输出可 json.loads 的对象（非严格 json_schema）。",
+  "title": "强制大模型输出规整的 JSON 数据，让程序可以直接读取字段",
+  "goal": "大模型默认喜欢用自然语言聊天，但如果你想把结果存进数据库或渲染到界面，就需要它老老实实吐出 JSON 格式。本案例通过开启 `response_format=json_object`，让模型按要求输出天气 JSON，并用 Python 直接解析成字典。",
   "result": {
-    "summary": "解析后的 dict。",
+    "summary": "成功将模型输出解析为包含城市、天气等字段的 Python 字典（dict）。",
     "sample": "{\"city\":\"杭州\",\"temp\":26,\"unit\":\"C\"}"
   },
   "setup": {
@@ -28,17 +28,29 @@
   "input": "系统约束 JSON 键；用户提供杭州 26℃。",
   "explain": [
     {
-      "target": "response_format",
-      "text": "{\"type\":\"json_object\"} 促使模型输出对象；严格 schema 可用 json_schema（视模型）。"
+      "target": "response_format={'type': 'json_object'}",
+      "text": "告诉模型接口“本次回复只能是合法的 JSON 对象”，大幅降低它输出前后废话的概率。"
+    },
+    {
+      "target": "提示词里明确字段名",
+      "text": "使用 json_object 模式时，必须在提示词中明确提及 JSON 字样并写出你期望的字段名，模型才会照做。"
+    },
+    {
+      "target": "花括号容错截取",
+      "text": "考虑到部分本地小模型仍可能夹带 Markdown 代码块或思考文字，脚本做了首个 `{...}` 块提取，提升解析稳健性。"
     }
   ],
   "modify": [
     {
-      "change": "换 json_schema",
-      "how": "按官方 Structured Outputs 传入 name/schema/strict。"
+      "change": "升级为严格字段约束（Structured Outputs）",
+      "how": "如果使用支持严格模式的新模型，可把 `type` 改为 `json_schema` 并传入完整 Schema，连字段类型都不会错。"
+    },
+    {
+      "change": "改成提取简历或发票字段",
+      "how": "修改提示词里要求的键名（如 `name`、`amount`、`date`），即可直接做信息抽取。"
     }
   ],
-  "limits": "本地思考模型可能夹杂非 JSON，脚本会截取首个花括号块。",
+  "limits": "`json_object` 模式只保证语法是合法 JSON，不保证字段名 100% 严格符合预期；解析后仍建议用 Pydantic 做一次字段校验。",
   "refs": [
     "structured-outputs",
     "chat-completions"

@@ -3,10 +3,10 @@
   "domain": "unix",
   "group": "stream",
   "level": "intermediate",
-  "title": "AF_UNIX 流套接字",
-  "goal": "临时路径上 UNIX 回显；不支持则 SKIP。",
+  "title": "用 AF_UNIX 本地套接字文件在本机进程间高速通信",
+  "goal": "在临时目录创建一个 Unix Domain Socket（AF_UNIX）服务端和客户端，绕开 TCP/IP 协议栈完成本机回显通信。",
   "result": {
-    "summary": "UNIX 或 SKIP。",
+    "summary": "成功通过本地 .sock 文件完成双向收发并清理临时文件（不支持 AF_UNIX 的平台优雅跳过）。",
     "sample": "unix-ok"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/af_unix_stream.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "AF_UNIX",
-      "text": "本机 IPC。"
-    }
+    "Nginx 与 Gunicorn、本机 Docker CLI 与 /var/run/docker.sock 之间通信用的都不是 IP+端口，而是 AF_UNIX（Unix 域套接字）。",
+    "它把一个本地文件系统路径当作通信地址：数据完全在操作系统内核内存里拷贝，不走网卡、不占端口号、延迟极低，还能直接用文件权限控制谁能连。",
+    "绑定前要确保路径不存在（否则报 Address already in use），用完后在临时目录里干净删除 .sock 文件。"
   ],
   "modify": [
-    {
-      "change": "路径",
-      "how": "换 socket 文件"
-    }
+    "本机部署 Python 后端服务给 Nginx 反向代理时，用 Unix Socket 替代 127.0.0.1:8000 能省去端口冲突烦恼并略微降低延迟。",
+    "通过 os.chmod(sock_path, 0o600) 把套接字文件权限锁死为仅当前用户可读写，比监听本机端口更安全。"
   ],
-  "limits": "Windows 旧版不支持。",
+  "limits": "AF_UNIX 只能用于同一台机器（或共享同一挂载卷的容器）内部进程通信，无法跨网络连别的服务器；且路径总长度受系统限制（通常不超过 104～108 字节）。",
   "refs": [
     "py-socket"
   ],

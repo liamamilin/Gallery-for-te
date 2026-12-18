@@ -3,10 +3,10 @@
   "domain": "nn",
   "group": "optim",
   "level": "basic",
-  "title": "损失与优化器：CrossEntropy + Adam 单步",
-  "goal": "对随机 logits/标签做一步 Adam，确认参数变化。",
+  "title": "跑通一次标准参数更新：CrossEntropyLoss 算损失 + Adam 优化器走一步",
+  "goal": "神经网络到底是怎么“学会”的？核心就是 4 行口诀：`zero_grad()` 清旧账 → `loss = loss_fn(...)` 算有多错 → `loss.backward()` 算该往哪改 → `opt.step()` 真正改权重！本案例用分类损失和 Adam 跑完这一步，并亲眼验证权重确实更新了。",
   "result": {
-    "summary": "参数在 step 后改变。",
+    "summary": "对 `nn.Linear(4, 3)` 执行一步 `CrossEntropyLoss` + `Adam` 更新，断言更新后的 `m.weight` 与更新前不再相等。",
     "sample": "changed=True\\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "CrossEntropyLoss",
-      "text": "分类常用损失，输入为未归一化 logits。"
+      "target": "CrossEntropyLoss 直接吃原始 logits（不要提前套 Softmax！）",
+      "text": "这是初学者最常踩的坑：`nn.CrossEntropyLoss()` 内部已经自带了数值更稳定的 `LogSoftmax + NLLLoss`，模型最后一层直接输出未归一化的线性分数（logits）喂给它就行。"
+    },
+    {
+      "target": "经典训练四步曲：zero_grad → forward/loss → backward → step",
+      "text": "`opt.zero_grad()` 清空上一步残留梯度，`loss.backward()` 算出当前梯度，`opt.step()` 让 Adam 按学习率 `lr=1e-2` 原地修改每一项权重。"
+    },
+    {
+      "target": "before = m.weight.detach().clone() 做更新前后对比",
+      "text": "因为 `opt.step()` 是原地修改张量，必须先 `.detach().clone()` 拷贝一份快照，才能在更新后断言权重确实发生了变化。"
     }
   ],
   "modify": [
     {
-      "change": "加 weight_decay",
-      "how": "Adam(..., weight_decay=1e-4)。"
+      "change": "换用现代大模型训练标配的 `AdamW`（解耦权重衰减）",
+      "how": "把 `torch.optim.Adam(m.parameters(), lr=1e-2)` 换成 `torch.optim.AdamW(m.parameters(), lr=1e-3, weight_decay=0.01)`。"
+    },
+    {
+      "change": "防止深层网络梯度爆炸，在 `step()` 前加一行梯度裁剪",
+      "how": "在 `loss.backward()` 和 `opt.step()` 之间插入 `torch.nn.utils.clip_grad_norm_(m.parameters(), max_norm=1.0)`。"
     }
   ],
-  "limits": "单步只为演示 API。",
+  "limits": "本案例只用随机假数据演示“单步更新”的 API 流程与权重变化验证，并不构成真实收敛训练；完整收敛循环请看 `tiny-train-loop-cpu` 案例。",
   "refs": [
     "torch-nn"
   ],

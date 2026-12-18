@@ -3,10 +3,10 @@
   "domain": "entries",
   "group": "batch",
   "level": "basic",
-  "title": "批量遍历多条目并过滤标题关键字",
-  "goal": "解析含多 item 的源，过滤标题包含「发布」的条目。",
+  "title": "批量遍历全部文章条目并按标题关键词精准筛选",
+  "goal": "遍历 d.entries 列表，筛出标题中包含特定业务关键词（如 'AI' 或指定主题）的目标文章。",
   "result": {
-    "summary": "过滤后剩一条。",
+    "summary": "成功从多篇条目中筛出了命中关键词的文章，过滤掉了无关日常笔记。",
     "sample": "hit=['产品发布']\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/iterate_entries.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "for entry in d.entries",
-      "text": "按源中顺序迭代。"
-    }
+    "d.entries 是一个标准 Python 列表，天然支持列表推导式、排序和切片（比如 d.entries[:10] 只看最新 10 篇）。",
+    "做关键词匹配时把标题和关键词都 .lower() 转小写，可以避免错过 'Ai'、'AI'、'ai' 等大小写差异。",
+    "这是搭“行业情报关键词雷达”或“特定主题每日速递”的最简核心循环。"
   ],
   "modify": [
-    {
-      "change": "按时间排序",
-      "how": "用 published_parsed 作 key。"
-    }
+    "把单关键词扩展成关键词列表 any(kw in text for kw in keywords)，同时检查标题和摘要（title + ' ' + summary）提高召回率。",
+    "结合本地 SQLite 或 JSON 记录已推送过的 entry.link，配合定时任务每小时跑一次，新文章一发出来就自动发通知。"
   ],
-  "limits": "分页/增量需结合 etag/modified（另案）。",
+  "limits": "简单的子串关键词匹配无法区分一词多义（例如搜 'apple' 会同时命中水果和苹果公司），高精度筛选可对初筛结果再加一层正则词边界或轻量语义打分。",
   "refs": [
     "fp-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "orm",
   "group": "query",
   "level": "basic",
-  "title": "Session.get 按主键取实体",
-  "goal": "插入后 get(User, 1) 返回同名用户。",
+  "title": "按主键 ID 秒查单条记录：用 Session.get 直接拿回用户对象",
+  "goal": "知道某条记录的主键编号（比如“查 1 号用户”）时，不需要写完整的 `select(...).where(User.id == 1)`。本案例用 `session.get(User, 1)` 一行直取实体对象，且能自动命中会话缓存。",
   "result": {
-    "summary": "取到 Ada。",
+    "summary": "成功按主键 `1` 查出并验证用户名为 `Ada`。",
     "sample": "Ada\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "Session.get",
-      "text": "主键加载，命中身份映射。"
+      "target": "session.get(User, 1)",
+      "text": "SQLAlchemy 2.0 推荐的主键直查方法（取代旧版 `session.query(User).get(1)`），语义直白且简洁。"
+    },
+    {
+      "target": "自动命中身份映射（Identity Map）",
+      "text": "如果 1 号用户刚刚已经在同一个 `Session` 里加载过，`session.get` 会直接从内存返回同一对象，连 SQL 都不必重复发。"
+    },
+    {
+      "target": "查不到安全返回 None",
+      "text": "主键不存在时不会直接抛异常崩溃，而是返回 `None`，写 `if user is None:` 处理起来非常顺手。"
     }
   ],
   "modify": [
     {
-      "change": "缺失",
-      "how": "get 不存在返回 None。"
+      "change": "处理查无此人的情况（如接口返回 404）",
+      "how": "判断 `user = session.get(User, uid); if user is None: raise KeyError('用户不存在')`。"
+    },
+    {
+      "change": "查询由两列组成的复合主键",
+      "how": "把第二个参数改成元组：`session.get(OrderItem, (order_id, line_no))`。"
     }
   ],
-  "limits": "复合主键传元组。",
+  "limits": "`session.get` 只能按主键查找；如果要按邮箱、手机号等非主键字段查单条，应使用 `session.scalar(select(User).where(User.email == ...))`。",
   "refs": [
     "sa-orm"
   ],

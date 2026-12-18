@@ -3,10 +3,10 @@
   "domain": "run-capture",
   "group": "run",
   "level": "basic",
-  "title": "run + capture_output：拿到工具 stdout",
-  "goal": "用 subprocess.run 调本机 python -c，check=True 并打印 stdout。",
+  "title": "用 subprocess.run + capture_output 跑子命令并收回标准输出",
+  "goal": "使用现代首选入口 subprocess.run() 启动当前 Python 解释器执行一行代码，并把打印结果收进 proc.stdout。",
   "result": {
-    "summary": "returncode 0，stdout tool-ok。",
+    "summary": "子命令返回码为 0，proc.stdout 完整捕获到了预期的 'tool-ok' 文本。",
     "sample": "stdout: tool-ok\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/run_capture_output.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "capture_output=True",
-      "text": "等价于 stdout=PIPE, stderr=PIPE。"
-    }
+    "subprocess.run() 是 Python 官方推荐的统一入口，取代了老旧且易踩坑的 os.system() 和 os.popen()。",
+    "用 sys.executable 代替硬编码的 'python' 或 'python3'，能保证子进程百分之百使用和当前脚本完全相同的虚拟环境解释器。",
+    "capture_output=True 相当于同时开启 stdout=PIPE 和 stderr=PIPE，配合 text=True 直接返回干净的字符串，读取 proc.stdout.strip() 即可。"
   ],
   "modify": [
-    {
-      "change": "合并 stderr",
-      "how": "stderr=subprocess.STDOUT。"
-    }
+    "日常调用外部命令的标准五件套写法是：subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=30)。",
+    "如果命令输出需要实时滚屏给用户看（例如长时间构建），去掉 capture_output=True 让它直接继承终端输出。"
   ],
-  "limits": "超大输出会占内存；可改用 Popen 流式读。",
+  "limits": "subprocess.run 是同步阻塞的，在命令彻底跑完前不会返回；如果要边跑边逐行读实时日志，需要改用 subprocess.Popen 迭代 proc.stdout。",
   "refs": [
     "py-subprocess"
   ],

@@ -5,64 +5,64 @@
   "taxonomy": [
     {
       "id": "create-io",
-      "name": "创建与读写",
-      "description": "新建图像、打开、另存格式。",
+      "name": "从零新建纯色图与格式转换（PNG -> JPEG）",
+      "description": "用 Pillow（PIL）从零创建指定尺寸和颜色的图片，以及把带透明通道的 PNG 正确转成 RGB 模式再保存为 JPEG。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "new",
-          "新建"
+          "创建纯色图片并保存"
         ],
         [
           "convert",
-          "格式转换"
+          "转换图片格式与色彩模式"
         ]
       ]
     },
     {
       "id": "geometry",
-      "name": "几何变换",
-      "description": "缩放、裁剪、旋转、缩略图。",
+      "name": "缩放尺寸、中心裁剪、等比缩略图与旋转扩画布",
+      "description": "覆盖日常批量修图最常用的四大几何变换：指定宽高缩放、居中裁正方形、不破比例压缩略图以及旋转不切角。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "resize",
-          "缩放"
+          "按目标宽高缩放"
         ],
         [
           "crop",
-          "裁剪"
+          "居中裁剪正方形"
         ],
         [
           "rotate",
-          "旋转"
+          "旋转并自动扩展画布"
         ],
         [
           "thumb",
-          "缩略图"
+          "等比生成缩略图"
         ]
       ]
     },
     {
       "id": "draw-filter",
-      "name": "绘制与滤镜",
-      "description": "画文字/形状、滤镜、合成。",
+      "name": "画矩形文字、加高斯模糊与半透明图层叠加",
+      "description": "用 ImageDraw 在图上画框写字、用 ImageFilter 施加柔化模糊，并用 alpha_composite 把半透明遮罩叠到背景图上。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "draw",
-          "绘制"
+          "绘制图形与文字"
         ],
         [
           "filter",
-          "滤镜"
+          "高斯模糊等图像滤镜"
         ],
         [
           "compose",
-          "合成"
+          "半透明 Alpha 图层合成"
         ]
       ]
     }
@@ -99,10 +99,10 @@
       "domain": "draw-filter",
       "group": "filter",
       "level": "basic",
-      "title": "对图像施加高斯模糊",
-      "goal": "ImageFilter.GaussianBlur。",
+      "title": "给图片施加高斯模糊滤镜并保存结果",
+      "goal": "使用 ImageFilter.GaussianBlur 对图像做柔和模糊处理（常用于背景虚化或隐私打码），并把结果保存为 PNG。",
       "result": {
-        "summary": "输出尺寸不变。",
+        "summary": "成功生成经高斯模糊处理的 blur.png，图像尺寸保持不变且像素平滑过渡。",
         "sample": "blur ok\nPASS"
       },
       "setup": {
@@ -119,18 +119,15 @@
       "run": "python examples/apply_blur.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "filter",
-          "text": "应用内核滤镜。"
-        }
+        "img.filter(ImageFilter.GaussianBlur(radius=...)) 会对整张图做二维高斯卷积，radius 越大模糊程度越强。",
+        "filter() 会返回一张全新的 Image 对象，不会破坏原图，方便保留原件做对比或二次加工。",
+        "这常用来给海报背景做毛玻璃虚化，让前景文字更清晰可读，或者给截图里的敏感区域打模糊。"
       ],
       "modify": [
-        {
-          "change": "加大半径",
-          "how": "GaussianBlur(radius=4)。"
-        }
+        "如果只想模糊图片里的某一块隐私区域（例如人脸或手机号），先用 img.crop(box) 裁出该区域做 GaussianBlur，再用 img.paste(blurred, box) 贴回原图。",
+        "把滤镜换成 ImageFilter.SHARPEN 或 ImageFilter.UnsharpMask 可以反向做照片锐化增强。"
       ],
-      "limits": "强模糊会丢失细节。",
+      "limits": "非常大的 radius 配合高分辨率照片（如 4K 以上）会显著增加单张耗时；做大幅度背景虚化时可以先缩小 4 倍、模糊后再放大回来，速度能快十几倍且效果几乎无差。",
       "refs": [
         "pil-docs"
       ],
@@ -153,10 +150,10 @@
       "domain": "draw-filter",
       "group": "compose",
       "level": "basic",
-      "title": "半透明色块叠到背景图",
-      "goal": "RGBA paste 带 mask。",
+      "title": "把半透明色块平滑叠加到背景图上（Alpha 合成）",
+      "goal": "将背景图和半透明前景都转为 RGBA 模式，用 Image.alpha_composite() 做出带透明度的遮罩叠加效果。",
       "result": {
-        "summary": "输出为 RGB 图。",
+        "summary": "半透明前景与底图按 Alpha 通道正确融合并输出为 composite.png。",
         "sample": "composite ok\nPASS"
       },
       "setup": {
@@ -173,18 +170,15 @@
       "run": "python examples/composite_overlay.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "paste",
-          "text": "可贴图并可选 mask。"
-        }
+        "RGBA 颜色的第四个数值就是不透明度（Alpha，0 表示全透明，255 表示完全不透明，128 表示半透明）。",
+        "Image.alpha_composite(bg, fg) 严格按照标准 Porter-Duff 透明混合公式把两张同尺寸 RGBA 图片融在一起，边缘过渡干净无黑边。",
+        "这是给封面图压一层半透明暗色渐变遮罩（让白色大标题更醒目）或叠加半透明水印的标准做法。"
       ],
       "modify": [
-        {
-          "change": "改透明度",
-          "how": "改 alpha 通道。"
-        }
+        "如果前景 Logo 比背景图小，不需要硬把 Logo 拉伸到全屏——先建一张和背景一样大的全透明画布 Image.new('RGBA', bg.size, (0, 0, 0, 0))，把 Logo 贴到角落后再 alpha_composite。",
+        "最终如果只需要保存成不支持透明的 JPEG，合成完后再补一步 .convert('RGB') 即可。"
       ],
-      "limits": "模式需兼容。",
+      "limits": "Image.alpha_composite() 强要求两张图必须都是 'RGBA' 模式且尺寸（size）完全一致，否则会直接抛出 ValueError。",
       "refs": [
         "pil-image"
       ],
@@ -208,10 +202,10 @@
       "domain": "create-io",
       "group": "convert",
       "level": "basic",
-      "title": "PNG 转 JPEG 并核对模式",
-      "goal": "打开 PNG convert RGB 后存 jpg。",
+      "title": "把 PNG 图片转成体积更小的 JPEG（先转 RGB 防透明报错）",
+      "goal": "读取一张 PNG 图片，先用 .convert('RGB') 去掉透明通道，再以指定质量保存为 JPEG 并验证模式。",
       "result": {
-        "summary": "输出为 JPEG 且可打开。",
+        "summary": "成功将 PNG 转为 RGB 模式并输出 JPEG 文件，重读校验格式为 JPEG、模式为 RGB。",
         "sample": "format=JPEG\nPASS"
       },
       "setup": {
@@ -228,18 +222,15 @@
       "run": "python examples/convert_to_jpeg.py",
       "input": "自建 PNG。",
       "explain": [
-        {
-          "target": "convert('RGB')",
-          "text": "JPEG 不支持 RGBA。"
-        }
+        "JPEG 格式天生不支持透明通道（Alpha）；如果直接把 RGBA 模式的 PNG 保存为 .jpg，Pillow 会直接抛出 OSError: cannot write mode RGBA as JPEG。",
+        "保存前调用 img.convert('RGB') 会去掉 Alpha 通道，确保顺利写入 JPEG；传 quality=85 可以在肉眼几乎无损的前提下大幅压缩文件体积。",
+        "适合把网页截图、设计稿批量转成轻量 JPEG 用于邮件发送或网页加载加速。"
       ],
       "modify": [
-        {
-          "change": "调质量",
-          "how": "save(..., quality=85)。"
-        }
+        "如果原 PNG 有真正的透明背景，直接 .convert('RGB') 会把透明区默认压成黑色；更美观的做法是先新建一张纯白底图 Image.new('RGB', img.size, (255, 255, 255)) 再用 img 作为 mask 贴上去。",
+        "加上 optimize=True 和 progressive=True 参数可以进一步减小网页 JPEG 体积并支持渐进式加载。"
       ],
-      "limits": "透明通道会丢失。",
+      "limits": "JPEG 是有损压缩格式，反复打开再保存成 JPEG 会让画质逐次劣化；且文字/线条为主的截图存 JPEG 容易出现模糊噪点，这类图更适合保留 PNG 或改用 WebP。",
       "refs": [
         "pil-handbook"
       ],
@@ -263,10 +254,10 @@
       "domain": "create-io",
       "group": "new",
       "level": "basic",
-      "title": "创建纯色 PNG 并保存",
-      "goal": "Image.new RGB 后 save。",
+      "title": "从零创建一张纯色 PNG 图片并保存到硬盘",
+      "goal": "用 Image.new('RGB', (w, h), color) 生成一块指定宽高和颜色的纯色画布并落盘保存。",
       "result": {
-        "summary": "文件存在且 size 匹配。",
+        "summary": "在本地成功写出 solid.png，重读校验尺寸与色彩模式完全符合预期。",
         "sample": "size=160x90\nPASS"
       },
       "setup": {
@@ -283,18 +274,15 @@
       "run": "python examples/create_solid_png.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "Image.new",
-          "text": "按模式与尺寸创建。"
-        }
+        "Image.new(mode, size, color) 是所有程序化绘图的起点：mode 常用 'RGB'（不透明）或 'RGBA'（带透明），size 是 (宽, 高) 像素元组。",
+        "color 既可以传 RGB 元组如 (30, 120, 200)，也可以直接传十六进制色值 '#1e78c8' 或英文颜色名 'navy'，非常直观。",
+        "调用 .save(path) 时 Pillow 会根据文件后缀名（.png/.jpg/.webp）自动选择对应的编码器。"
       ],
       "modify": [
-        {
-          "change": "改颜色",
-          "how": "改 RGB 元组。"
-        }
+        "把生成的纯色图作为测试夹具（fixture），就能在不依赖任何外部素材照片的前提下自动化测试所有图片处理流程。",
+        "创建透明贴纸或图标底板时，把参数改成 Image.new('RGBA', (512, 512), (0, 0, 0, 0))。"
       ],
-      "limits": "模式需与像素格式匹配。",
+      "limits": "Image.new 会立刻在内存里分配整张未压缩像素缓冲区（例如 10000x10000 RGBA 约占 400 MB 内存），批量生成超大画布时注意及时关闭释放。",
       "refs": [
         "pil-image"
       ],
@@ -317,10 +305,10 @@
       "domain": "geometry",
       "group": "crop",
       "level": "basic",
-      "title": "中心裁剪为正方形",
-      "goal": "按 box 元组 crop。",
+      "title": "从图片正中央裁出一块正方形区域",
+      "goal": "根据原图宽高自动算出居中正方形的四条边坐标 (left, top, right, bottom)，用 img.crop() 裁切并保存。",
       "result": {
-        "summary": "输出正方形。",
+        "summary": "成功从矩形原图正中裁出边长等于较短边的正方形图片并保存。",
         "sample": "size=64x64\nPASS"
       },
       "setup": {
@@ -337,18 +325,15 @@
       "run": "python examples/crop_center.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "crop",
-          "text": "左上右下像素框。"
-        }
+        "Pillow 的坐标系以左上角为 (0, 0)，向右为 x 增大、向下为 y 增大；crop() 接收四元组 (left, upper, right, lower)。",
+        "取 side = min(w, h)，再用 (w - side) // 2 和 (h - side) // 2 算出起点偏移，就能无论横图还是竖图都精准裁出正中央的最大正方形。",
+        "这是制作用户头像、商品卡片缩略图和 Instagram 方形封面最常用的裁切算法。"
       ],
       "modify": [
-        {
-          "change": "裁左上",
-          "how": "改 box。"
-        }
+        "如果需要直接一步到位“裁切并缩放到指定目标比例和像素（如 1200x630 封面）”，直接调用内置的 ImageOps.fit(img, (1200, 630)) 更省事。",
+        "人像照片想偏向保留上半身（避免切掉头顶）时，把 upper 偏移调小一些（例如 (h - side) // 4），或者传 ImageOps.fit(..., centering=(0.5, 0.25))。"
       ],
-      "limits": "越界会报错。",
+      "limits": "居中裁剪只看几何中心，无法识别主体在画面边缘的构图；复杂主体构图需要结合目标检测框坐标来决定裁剪窗口。",
       "refs": [
         "pil-image"
       ],
@@ -371,10 +356,10 @@
       "domain": "draw-filter",
       "group": "draw",
       "level": "basic",
-      "title": "绘制矩形与默认字体文字",
-      "goal": "ImageDraw.rectangle + text。",
+      "title": "用 ImageDraw 在画布上画矩形边框并写上文字标签",
+      "goal": "创建 ImageDraw.Draw(img) 画笔，在画布上绘制填充矩形和文字并输出 PNG。",
       "result": {
-        "summary": "输出文件非空。",
+        "summary": "成功在画布指定区域绘出矩形色块与文字，保存为 draw.png 且图像完整可读。",
         "sample": "draw ok\nPASS"
       },
       "setup": {
@@ -391,18 +376,15 @@
       "run": "python examples/draw_text_rect.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "ImageDraw",
-          "text": "在图像上绘制。"
-        }
+        "ImageDraw.Draw(img) 拿到的是直接修改原图 img 像素的绘图句柄（原地绘制，不需要接收返回值）。",
+        "draw.rectangle([x0, y0, x1, y1], fill=..., outline=..., width=...) 画矩形框，draw.text((x, y), '...', fill=...) 在指定起点写字。",
+        "示例使用默认内置字体确保在任何无额外字体的服务器环境都能零报错跑通。"
       ],
       "modify": [
-        {
-          "change": "换文字",
-          "how": "改 text 字符串。"
-        }
+        "要画清晰的大号中文标题时，用 ImageFont.truetype('/path/to/PingFang.ttc', size=48) 加载本机 TrueType 字体并传给 font= 参数。",
+        "用 draw.rounded_rectangle(..., radius=16) 可以直接画出带圆角的现代卡片样式。"
       ],
-      "limits": "中文字体需指定 truetype 路径。",
+      "limits": "Pillow 内置的 ImageFont.load_default() 不支持中文字符（会报编码错或乱码）且早期版本无法自由调字号，中文出图务必加载外部 .ttf/.otf/.ttc 字体文件。",
       "refs": [
         "pil-draw"
       ],
@@ -425,10 +407,10 @@
       "domain": "geometry",
       "group": "thumb",
       "level": "basic",
-      "title": "生成不超过边长的缩略图",
-      "goal": "thumbnail 原地修改。",
+      "title": "用 thumbnail() 等比缩小图片，绝不压扁变形也不放大原图",
+      "goal": "调用 img.thumbnail((max_w, max_h)) 把图片等比压进最大边框内，生成比例完美的缩略图。",
       "result": {
-        "summary": "宽高均 <= 64。",
+        "summary": "图片按原比例等比缩小至不超过限定边长，成功保存为 thumb.png。",
         "sample": "thumb<=64\nPASS"
       },
       "setup": {
@@ -445,18 +427,15 @@
       "run": "python examples/make_thumbnail.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "thumbnail",
-          "text": "保持比例缩小到盒内。"
-        }
+        "和 resize() 硬拉成指定宽高不同，img.thumbnail((max_w, max_h)) 会严格保持原始宽高比，让宽和高都不超过上限，绝不会把人像拉扁。",
+        "注意 thumbnail() 是**原地修改** img 且返回 None（千万别写成 thumb = img.thumbnail(...)，那会把变量变成 None）；另外如果原图本来就比目标小，它不会强行放大变糊。",
+        "默认采用高质量重采样滤镜（LANCZOS），缩出来的图边缘锐利干净。"
       ],
       "modify": [
-        {
-          "change": "盒改为 128",
-          "how": "改 size 元组。"
-        }
+        "如果还需要保留原图做别的事，调用前先 copy = img.copy(); copy.thumbnail((400, 400))。",
+        "处理手机竖拍照片前先调一次 ImageOps.exif_transpose(img)，可以自动纠正手机照片旋转 90 度的 EXIF 方向标记。"
       ],
-      "limits": "会原地改 Image 对象。",
+      "limits": "thumbnail() 会原地修改图像对象且不返回新图像，新手最容易误接返回值拿到 None；同时它只缩小不放大。",
       "refs": [
         "pil-image"
       ],
@@ -479,10 +458,10 @@
       "domain": "geometry",
       "group": "resize",
       "level": "basic",
-      "title": "按目标尺寸缩放图像",
-      "goal": "resize((w,h), LANCZOS)。",
+      "title": "用 resize() 按精确目标像素尺寸重采样缩放图片",
+      "goal": "调用 img.resize((target_w, target_h)) 把图片精准缩放到指定分辨率并保存验证。",
       "result": {
-        "summary": "输出尺寸正确。",
+        "summary": "输出图片 resized.png 的宽高精确等于目标尺寸。",
         "sample": "size=80x45\nPASS"
       },
       "setup": {
@@ -499,18 +478,15 @@
       "run": "python examples/resize_image.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "resize",
-          "text": "重采样缩放。"
-        }
+        "img.resize((w, h), resample=Image.Resampling.LANCZOS) 会返回一张尺寸严格等于 (w, h) 的新图片，不改动原图。",
+        "当你需要把图像喂给要求固定输入分辨率的神经网络模型、或者按固定规格出 Banner 时，resize() 能保证像素尺寸分毫不差。",
+        "缩小照片推荐选 LANCZOS 滤镜（画质最细腻），放大像素艺术/二维码则选 NEAREST 保持边缘锐利不糊。"
       ],
       "modify": [
-        {
-          "change": "只定宽",
-          "how": "按比例算高。"
-        }
+        "如果想按目标宽度等比算高度，先算 new_h = round(img.height * target_w / img.width)，再传给 resize((target_w, new_h))。",
+        "批量处理几百张图时，对画质要求不高且追求速度可选 Image.Resampling.BILINEAR，速度比 LANCZOS 快不少。"
       ],
-      "limits": "LANCZOS 质量高但更慢。",
+      "limits": "如果目标 (w, h) 的宽高比和原图不一致，resize() 会直接把画面拉变形；需要既保比例又满框时应改用 ImageOps.fit()。",
       "refs": [
         "pil-image"
       ],
@@ -533,10 +509,10 @@
       "domain": "geometry",
       "group": "rotate",
       "level": "basic",
-      "title": "旋转 45 度并 expand 画布",
-      "goal": "rotate(45, expand=True)。",
+      "title": "把图片旋转 45 度并开启 expand=True 防止四个角被切掉",
+      "goal": "调用 img.rotate(45, expand=True) 旋转图像，同时让画布自动撑大以完整容纳旋转后的全部内容。",
       "result": {
-        "summary": "尺寸大于原图。",
+        "summary": "图片逆时针旋转 45 度后画布自动扩大，四角完整保留并保存为 rotated.png。",
         "sample": "rotated expanded\nPASS"
       },
       "setup": {
@@ -553,18 +529,15 @@
       "run": "python examples/rotate_expand.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "rotate",
-          "text": "逆时针角度；expand 扩大画布。"
-        }
+        "img.rotate(angle) 默认逆时针旋转且保持原画布大小，旋转 45 度时图片的四个角会被直接切掉丢弃。",
+        "加上 expand=True 后，Pillow 会自动算出刚好能包住旋转后图形的最小外接矩形并扩大画布，画面一点不缺角。",
+        "旋转扩出来的四个三角形空角默认填黑色（RGBA 下为全透明），可以通过 fillcolor=(255, 255, 255) 改成纯白或其他背景色。"
       ],
       "modify": [
-        {
-          "change": "改 90 度",
-          "how": "angle=90。"
-        }
+        "如果是整 90/180/270 度无损旋转，优先用 img.transpose(Image.Transpose.ROTATE_90) 速度更快且没有任何插值画质损失。",
+        "开启 resample=Image.Resampling.BICUBIC 可以让非直角旋转后的斜线边缘更平滑、少锯齿。"
       ],
-      "limits": "空白填充色可设 fillcolor。",
+      "limits": "非 90 度倍数的旋转必然涉及像素重采样，反复多次小角度旋转会让图像逐渐发虚；应尽量基于原图一次性旋转到位。",
       "refs": [
         "pil-image"
       ],

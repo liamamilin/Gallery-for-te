@@ -3,10 +3,10 @@
   "domain": "what-to-retry",
   "group": "exception",
   "level": "basic",
-  "title": "只对特定异常重试：网络错误重试，业务错误立即抛出",
-  "goal": "用 retry_if_exception_type 白名单与 retry_if_not_exception_type 黑名单控制哪些异常触发重试。",
+  "title": "精准筛选要重试的异常：网络抖动才重试，参数写错立刻报错",
+  "goal": "如果代码传错参数抛了 `ValueError`，重试 100 次结果还是错，只会白白拖慢响应、污染日志。用 `retry_if_exception_type` 设白名单（或用 `retry_if_not_exception_type` 设黑名单），只对真正可能自愈的瞬时错误重试。",
   "result": {
-    "summary": "ConnectionError 重试到第 3 次成功；ValueError 与自定义 ClientError 只调用 1 次就原样抛出；非 ClientError 的其他异常重试后恢复。",
+    "summary": "`ConnectionError` 重试到第 3 次成功恢复；`ValueError` 与自定义 `ClientError` 只调用 1 次就原样抛出；黑名单模式下非 `ClientError` 异常顺利重试恢复。",
     "sample": "网络错误: data 调用次数 3\nValueError 立即抛出: 参数非法，重试没有意义 调用次数 1\nClientError 不重试，调用次数 1\n非 ClientError 都重试: recovered 调用次数 3\nPASS"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "无；通过 kind 参数选择触发哪类异常。",
   "explain": [
     {
-      "target": "retry_if_exception_type((ConnectionError, TimeoutError))",
-      "text": "白名单：只有命中的异常才重试，其余异常直接向上传播（配合 reraise=True 则是原始异常）。"
+      "target": "retry_if_exception_type((ConnectionError, TimeoutError)) 白名单（最推荐）",
+      "text": "明确列出允许重试的异常元组，其他任何意料之外的编程错误（如 `ValueError`、`KeyError`）都会在第 1 次失败后立刻原样冒泡，绝不掩盖 Bug。"
     },
     {
-      "target": "retry_if_not_exception_type(ClientError)",
-      "text": "黑名单：除 ClientError 外全部重试，对应官方文档中『立即抛出 ClientError』的写法。"
+      "target": "retry_if_not_exception_type(ClientError) 黑名单写法",
+      "text": "当你明确知道某些业务异常（如 4xx 客户端错、权限不足）绝不该重试，而其他未知故障都想抢救一下时，可用黑名单排除法。"
     },
     {
-      "target": "wait=lambda retry_state: 0",
-      "text": "wait 可以是接收 retry_state 并返回秒数的普通函数，用于演示时去掉等待。"
+      "target": "未命中重试条件时不会包成 RetryError",
+      "text": "不在重试名单里的异常会直接原样抛出，调用方收到的就是干干净净的 `ValueError`，不会多套一层 `RetryError`。"
     }
   ],
   "modify": [
     {
-      "change": "按异常消息过滤",
-      "how": "retry_if_exception_message(match=r'timeout')。"
+      "change": "按异常对象的具体属性决定要不要重试（比如只重试 HTTP 5xx）",
+      "how": "改用 `retry_if_exception(lambda e: isinstance(e, HTTPError) and e.code >= 500)`，精细到状态码级别。"
     },
     {
-      "change": "按属性过滤",
-      "how": "retry_if_exception(lambda e: getattr(e, 'status_code', 0) >= 500)，见 HTTP 案例。"
+      "change": "按报错文案里的关键词过滤（如临时锁库错误）",
+      "how": "使用内置的 `retry_if_exception_message(match=r'database is locked|temporarily unavailable')`。"
     }
   ],
-  "limits": "默认策略对所有 Exception 重试，务必显式收窄；不要把 KeyboardInterrupt 等 BaseException 纳入重试。",
+  "limits": "Tenacity 默认会对所有 `Exception` 重试，生产代码务必显式收窄；另外千万不要把 `KeyboardInterrupt`、`SystemExit` 等 `BaseException` 纳入重试，否则连 `Ctrl+C` 都停不掉程序。",
   "refs": [
     "tenacity-docs",
     "tenacity-api"

@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "warcinfo",
   "level": "basic",
-  "title": "写入 warcinfo 元数据记录",
-  "goal": "创建 warcinfo 记录描述采集软件与格式，再读回类型。",
+  "title": "在 WARC 档案开头写入 warcinfo 元信息记录（说明谁在何时抓的）",
+  "goal": "调用 writer.create_warcinfo_record(filename, info_dict) 在归档文件最开头写入操作者、软件版本与采集任务说明，并读回验证。",
   "result": {
-    "summary": "首条为 warcinfo。",
+    "summary": "成功写出 warcinfo 记录并读回其中的软件名与自定义任务描述字典。",
     "sample": "type=warcinfo\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/write_warcinfo.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "rec_type='warcinfo'",
-      "text": "存放档案级元数据。"
-    }
+    "按照 ISO WARC 规范，一份规范的网页归档文件第一条记录通常是 warcinfo，就像一本书的版权页：记录文件名、抓取软件（software）、采集目的（description）和操作机构（operator）。",
+    "warcio 提供了专门的便捷方法 writer.create_warcinfo_record('demo.warc', {'software': '...', ...})，自动把字典格式化成标准 application/warc-fields 键值对。",
+    "几个月或几年后再翻开这份归档，看第一条 warcinfo 就能立刻明白这批数据的来龙去脉。"
   ],
   "modify": [
-    {
-      "change": "加更多字段",
-      "how": "payload 使用 warc-fields 文本。"
-    }
+    "把你的爬虫版本号、Git commit hash、命令行参数和采集批次号都塞进 warcinfo 字典里，让每一份离线数据集天然具备完整溯源信息。",
+    "配合后续写入的 response 记录的 WARC-Warcinfo-ID 头关联到这条 warcinfo 的记录 ID，实现更严格的归档引用链。"
   ],
-  "limits": "warcinfo 通常位于文件开头约定。",
+  "limits": "warcinfo 记录本身不含网页内容（rec_type == 'warcinfo'），下游抽正文脚本别忘了按 rec_type == 'response' 过滤掉它。",
   "refs": [
     "warcio-docs"
   ],

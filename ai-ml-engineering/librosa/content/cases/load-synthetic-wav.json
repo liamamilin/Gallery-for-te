@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "load",
   "level": "basic",
-  "title": "load 合成音频",
-  "goal": "写 wav 再 librosa.load。",
+  "title": "用代码合成一段 WAV 音频并用 librosa.load() 读回成波形数组",
+  "goal": "学音频处理不用满世界找测试 MP3！用 NumPy 造一段标准正弦波写进临时 `.wav` 文件，再用 `y, sr = librosa.load(path)` 读回来，立刻搞懂音频在 Python 里就是“一维浮点数组 `y` + 采样率 `sr`”。",
   "result": {
-    "summary": "波形非空。",
+    "summary": "合成临时 WAV 文件后经 `librosa.load` 读回，验证波形数组非空、为一维浮点向量且采样率符合预期。",
     "sample": "y.shape"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "librosa.load",
-      "text": "重采样可选。"
+      "target": "y, sr = librosa.load(path) 的两个核心返回值",
+      "text": "`y` 是归一化到 `[-1.0, 1.0]` 的一维 NumPy 波形振幅数组，`sr`（Sample Rate）是每秒采样点数（`librosa` 默认会自动重采样成 `22050` Hz 并混成单声道）。"
+    },
+    {
+      "target": "音频时长怎么算？len(y) / sr",
+      "text": "比如 `sr=22050`、数组长度 `44100`，就代表这段音频正好 2.0 秒长，简洁直观。"
+    },
+    {
+      "target": "想保持文件原始采样率记得传 sr=None",
+      "text": "做语音识别（ASR，常用 16000 Hz）或高保真音乐分析（44100/48000 Hz）时，传 `sr=None` 保留原采样率，或直接传 `sr=16000` 一步转成 Whisper 所需格式！"
     }
   ],
   "modify": [
     {
-      "change": "sr",
-      "how": "16000"
+      "change": "只读取长音频里的第 10 秒到第 15 秒（省内存）",
+      "how": "调用 `y, sr = librosa.load(path, offset=10.0, duration=5.0)`，只解码需要的 5 秒片段。"
+    },
+    {
+      "change": "保留双声道立体声而不是默认合并成单声道",
+      "how": "传入 `mono=False`，此时返回的 `y` 形状会变成 `(2, N)`（左声道和右声道）。"
     }
   ],
-  "limits": "需 soundfile/audioread。",
+  "limits": "读写 WAV 依赖 `soundfile`（或回退到 `audioread`）；另外注意 `librosa.load` 默认会把任意采样率的音频偷偷重采样成 `22050` Hz，如果对原始采样率敏感务必显式指定 `sr=` 参数。",
   "refs": [
     "librosa"
   ],

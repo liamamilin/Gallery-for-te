@@ -3,10 +3,10 @@
   "domain": "cli",
   "group": "wheel",
   "level": "basic",
-  "title": "CLI：仅构建 wheel",
-  "goal": "执行 python -m build --wheel，断言 .whl 存在。",
+  "title": "用 python -m build --wheel 仅构建即装即用的 Wheel 包（.whl）",
+  "goal": "运行 python -m build --wheel 把示例包打成 .whl 格式并验证产物存在。",
   "result": {
-    "summary": "dist 下出现 wheel。",
+    "summary": "成功在目标目录产出 .whl 轮子包，pip install 时无需再现场编译。",
     "sample": "wheel ok\nPASS"
   },
   "setup": {
@@ -28,18 +28,15 @@
   "run": "python examples/cli_build_wheel.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "--wheel",
-      "text": "只构建二进制轮子（此处为纯 Python）。"
-    }
+    "Wheel（.whl）是 Python 官方推荐的预构建分发格式（本质上是带标准元数据目录的 ZIP 压缩包），用户 pip install 时直接解压即用，速度极快。",
+    "加上 --wheel 跳过 sdist 步骤，直接从源码目录构建 .whl，在本地快速验证打包或反复调试发布脚本时更省时间。",
+    "脚本检查子进程返回码并断言 out.glob('*.whl') 非空。"
   ],
   "modify": [
-    {
-      "change": "配置设置",
-      "how": "--config-setting=... 传给后端。"
-    }
+    "打好 wheel 后，在干净虚拟环境里运行 pip install dist/*.whl 并尝试 import 你的包，做最可靠的“安装冒烟验证”。",
+    "若包含 C/C++ 扩展模块，可在 CI 里配合 cibuildwheel 自动为 Linux/macOS/Windows 批量产出各平台 wheel。"
   ],
-  "limits": "隔离构建会临时装 backend；离线环境需 --no-isolation。",
+  "limits": "默认开启隔离构建，会临时新建虚拟环境安装构建后端；断网环境下请改用 --no-isolation。",
   "refs": [
     "build-docs"
   ],

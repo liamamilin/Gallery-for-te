@@ -3,10 +3,10 @@
   "domain": "resilience",
   "group": "retry",
   "level": "standard",
-  "title": "对 503 做有限次退避重试",
-  "goal": "应用层包装 get_with_retries，Mock 前两次 503、第三次成功。",
+  "title": "对方服务临时报 503 繁忙时，自动拉长间隔重试直到成功",
+  "goal": "网络抖动或上游服务重启时，经常会短暂返回 503（服务暂不可用），隔一两秒再试就能恢复。由于 httpx 默认只重试连接失败、不自动重试 503，本案例演示如何在应用层写一个带退避等待的重试包装函数。",
   "result": {
-    "summary": "重试后 200，总尝试 3 次。",
+    "summary": "前两次请求收到 503 后自动等待重试，第 3 次成功拿到 200 状态码。",
     "sample": "retry#1 status=503 sleep=0.010s\nretry#2 status=503 sleep=0.020s\nfinal status: 200 {'ok': True, 'n': 3}\nserver saw attempts: 3"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "MockTransport，无网络。",
   "explain": [
     {
-      "target": "应用层重试",
-      "text": "httpx 不内置通用重试；用循环+退避即可。"
+      "target": "应用层有限次重试循环",
+      "text": "明确限定最大重试次数，只对 502/503/504/429 等临时故障重试，避免遇到 404 或 401 时无意义死循环。"
     },
     {
-      "target": "MockTransport",
-      "text": "可控地模拟瞬时失败。"
+      "target": "退避等待（Backoff）",
+      "text": "每次失败后稍微多等一会儿再试，既给上游服务恢复时间，也防止把刚恢复的服务器瞬间打挂。"
+    },
+    {
+      "target": "用 MockTransport 稳定复现 503",
+      "text": "通过计数器让前两次固定吐 503、第三次吐 200，保证这段容错代码在本地随时可测。"
     }
   ],
   "modify": [
     {
-      "change": "只重试幂等",
-      "how": "限制方法为 GET/HEAD。"
+      "change": "限制只对安全的只读请求重试",
+      "how": "只在 `GET`/`HEAD` 等幂等请求上启用自动重试，防止重复提交订单或重复扣款。"
+    },
+    {
+      "change": "接入更专业的 tenacity 重试库",
+      "how": "需要指数退避 + 随机抖动 + 日志回调时，可用 `@retry` 装饰器替代手写循环。"
     }
   ],
-  "limits": "生产可接 tenacity；注意非幂等 POST 的重试风险。",
+  "limits": "对非幂等 `POST`（如创建订单、扣费）盲目重试可能造成重复操作，必须配合服务端幂等键（Idempotency-Key）才能安全重试。",
   "refs": [
     "transports",
     "quickstart"

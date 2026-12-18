@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "numpy",
   "level": "basic",
-  "title": "numpy 张量 save_file / load_file 往返",
-  "goal": "把 numpy 数组写入 .safetensors 再读回比对。",
+  "title": "把 NumPy 数组存成 .safetensors 再无损读回",
+  "goal": "将一个 2×3 的 float32 NumPy 数组写入 .safetensors 文件并重新读回，逐元素核对数值完全一致。",
   "result": {
-    "summary": "数组相等。",
+    "summary": "打印 equal=True，读回的数组形状、数据类型和每个元素与原数组完全相等。",
     "sample": "equal=True\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/save_load_numpy.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "save_file/load_file",
-      "text": "以名称→数组字典读写，格式无 pickle。"
-    }
+    "从 safetensors.numpy 导入 save_file 和 load_file：safetensors 原生支持把命名张量字典直接落盘，且文件只存纯二进制数据和 JSON 头部，不会执行任意 Python 代码（比 pickle 安全得多）。",
+    "调用 save_file({'weight': arr}, path) 把数组按名字 'weight' 写入临时文件，再用 load_file(path)['weight'] 一次性读回。",
+    "用 np.array_equal(arr, loaded) 校验全部元素完全一致，证明序列化与反序列化过程零精度损失。"
   ],
   "modify": [
-    {
-      "change": "多键",
-      "how": "tensors={'w':..., 'b':...}。"
-    }
+    "把非连续切片（例如 arr[:, ::2]）保存前先调 np.ascontiguousarray(...) 转成连续内存，避免 safetensors 拒绝写入非连续数组。",
+    "在不需要安装 PyTorch 的纯推理或数据预处理环境里，用 safetensors.numpy 直接读取大模型权重文件做权重分析。"
   ],
-  "limits": "需 numpy。",
+  "limits": "依赖已安装 numpy；safetensors 只接受键值映射到连续多维数组的字典，不支持直接保存普通 Python 列表、标量字符串或任意自定义类对象。",
   "refs": [
     "st"
   ],

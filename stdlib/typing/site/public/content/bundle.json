@@ -4,73 +4,73 @@
   "taxonomy": [
     {
       "id": "structures",
-      "name": "结构化类型",
-      "description": "TypedDict / Protocol / Literal 描述工具参数与客户端接口。",
+      "name": "约束字典字段、鸭子类型接口与固定白名单",
+      "description": "用 TypedDict 描述字典结构、用 Protocol 不靠继承也能约束对象接口、用 Literal 把字符串参数锁死在白名单里。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "typeddict",
-          "TypedDict"
+          "强类型字典（TypedDict）"
         ],
         [
           "protocol",
-          "Protocol"
+          "结构化接口（Protocol）"
         ],
         [
           "literal",
-          "Literal"
+          "字面量白名单（Literal）"
         ]
       ]
     },
     {
       "id": "generics",
-      "name": "泛型与别名",
-      "description": "Generic、TypeAlias、NewType、Callable。",
+      "name": "写出能装任意类型的泛型容器、类型别名与函数签名",
+      "description": "用 Generic[T] 打造通用的 Result[T] 包装盒，用 TypeAlias/NewType 防止同为 str 的业务 ID 传混，用 Callable 约束回调函数签名。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "generic",
-          "Generic"
+          "泛型容器（Generic / TypeVar）"
         ],
         [
           "alias",
-          "TypeAlias/NewType"
+          "类型别名与独立新类型（NewType）"
         ],
         [
           "callable",
-          "Callable"
+          "函数签名标注（Callable）"
         ]
       ]
     },
     {
       "id": "advanced",
-      "name": "重载与 Annotated",
-      "description": "@overload 与 Annotated 元数据。",
+      "name": "多形态函数重载与字段挂载元数据",
+      "description": "用 @overload 准确描述“传不同参数返回不同类型”的同一函数，用 Annotated 给类型贴上长度上限等运行时可读元数据。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "overload",
-          "overload"
+          "函数重载签名（@overload）"
         ],
         [
           "annotated",
-          "Annotated"
+          "附加元数据（Annotated）"
         ]
       ]
     },
     {
       "id": "runtime",
-      "name": "运行时检查辅助",
-      "description": "get_type_hints / get_args 做轻量运行时校验。",
+      "name": "在程序运行时动态读取并校验类型标注",
+      "description": "利用 get_origin、get_args 和 get_type_hints 在运行时把类型标注反解出来，自动生成校验规则或白名单集合。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "introspect",
-          "introspect"
+          "运行时类型自省（get_args）"
         ]
       ]
     }
@@ -99,10 +99,10 @@
       "domain": "advanced",
       "group": "annotated",
       "level": "standard",
-      "title": "Annotated：读取 max_len 元数据",
-      "goal": "Query=Annotated[str, 32]，用 get_type_hints(include_extras=True) 取出。",
+      "title": "用 Annotated 给类型贴上额外约束元数据并在运行时读出来",
+      "goal": "用 Annotated[str, 32] 在不改变底层 str 类型的前提下给字段挂上最大长度元数据，再在运行时提取出来做校验。",
       "result": {
-        "summary": "origin Annotated，元数据 32。",
+        "summary": "成功通过 get_type_hints(..., include_extras=True) 和 get_args() 读出了底层类型 str 与附加的 MaxLen=32。",
         "sample": "origin <class 'typing.Annotated'> args (...)\nPASS"
       },
       "setup": {
@@ -117,18 +117,15 @@
       "run": "python examples/annotated_tool_meta.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Annotated",
-          "text": "在类型上挂任意元数据，供校验库/框架读取。"
-        }
+        "Annotated[基础类型, 元数据1, 元数据2] 就像给类型贴便利贴：对静态类型检查器来说它就是普通 str，但 FastAPI、Pydantic 或你自己写的校验器能在运行时把贴纸上的信息读出来。",
+        "读取时务必给 get_type_hints(cls, include_extras=True) 加上 include_extras=True，否则默认会把 Annotated 外壳剥掉只剩裸 str。",
+        "再配合 get_origin() 确认是 Annotated、用 get_args() 取出元组里的 (str, 32)，就能在运行时自动执行长度截断或范围检查。"
       ],
       "modify": [
-        {
-          "change": "多元数据",
-          "how": "Annotated[str, MaxLen, 'query']。"
-        }
+        "把纯数字 32 升级成一个小 dataclass（如 MaxLen(32) 或 Range(min=0, max=100)），就能在一个字段上同时贴多种不冲突的规则元数据。",
+        "在写 Agent 工具声明时，用 Annotated[str, '搜索关键词'] 把字段说明直接和类型写在一起，自动生成 JSON Schema 给大模型看。"
       ],
-      "limits": "include_extras=True 需要 3.9+ 行为；3.10 可用。",
+      "limits": "Python 解释器本身不会自动执行 Annotated 里贴的规则，必须由你的框架（如 Pydantic/Typer）或你自己写的运行时检查函数去读取并执行。",
       "refs": [
         "py-typing"
       ],
@@ -151,10 +148,10 @@
       "domain": "generics",
       "group": "callable",
       "level": "basic",
-      "title": "Callable：工具注册表",
-      "goal": "dict[str, Callable[[str], dict]] 注册 echo 工具并调用。",
+      "title": "用 Callable 精准标注工具注册表里的函数入参与返回值",
+      "goal": "定义 ToolFn = Callable[[str], dict] 类型别名，用来约束注册进字典的所有工具函数都符合统一调用签名。",
       "result": {
-        "summary": "返回 q/n。",
+        "summary": "符合签名的 echo_tool 成功注册进工具表并通过键名调用返回了预期字典。",
         "sample": "{'q': 'agent', 'n': 5}\nPASS"
       },
       "setup": {
@@ -169,18 +166,15 @@
       "run": "python examples/callable_tool_signature.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Callable",
-          "text": "描述函数参数与返回值；复杂签名可用 Protocol。"
-        }
+        "Callable[[参数类型1, 参数类型2], 返回类型] 用来给“当作变量传递的函数”标明契约；比如 Callable[[str], dict] 表示“收一个 str，返回一个 dict”。",
+        "当你维护一个插件注册表 registry: dict[str, ToolFn] 时，静态检查器和 IDE 立刻能帮你揪出签错参数个数或返回错类型的函数。",
+        "把长签名起个短别名 ToolFn 后，函数参数和字典标注都变得清爽易读。"
       ],
       "modify": [
-        {
-          "change": "多参数",
-          "how": "Callable[[str, int], dict]。"
-        }
+        "如果不关心具体入参列表、只关心返回值类型，可以写成 Callable[..., dict]（用省略号代表任意参数）。",
+        "当回调函数需要支持可选参数、默认值或关键字参数（Callable 表达不了）时，改用定义带 __call__ 方法的 Protocol。"
       ],
-      "limits": "ParamSpec/Concatenate 可描述装饰器（进阶）。",
+      "limits": "Callable 无法表达带名字的关键字参数或默认参数；复杂函数签名需要升级到 Protocol。",
       "refs": [
         "py-typing"
       ],
@@ -203,10 +197,10 @@
       "domain": "generics",
       "group": "generic",
       "level": "standard",
-      "title": "Generic Result[T]：成功值或错误",
-      "goal": "Result[int] unwrap 成功；错误路径抛 RuntimeError。",
+      "title": "用 Generic[T] 写出能装任意数据类型的通用 Result[T] 返回盒",
+      "goal": "用 TypeVar('T') 和 Generic[T] 打造一个既能装成功值、又能装错误信息的通用盒子，放进去什么类型，取出来编辑器就知道是什么类型。",
       "result": {
-        "summary": "ok 7 / bad parse failed。",
+        "summary": "分别构造了装整数的成功 Result 和带错误信息的失败 Result，类型与运行行为均符合预期。",
         "sample": "ok 7\nbad parse failed\nPASS"
       },
       "setup": {
@@ -221,18 +215,15 @@
       "run": "python examples/generic_result_box.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "TypeVar / Generic",
-          "text": "参数化容器类型，保留值类型信息。"
-        }
+        "如果一个通用包装盒把 value 标成 Any，每次取出来都要丢掉类型提示；用 T = TypeVar('T') 配合 class Result(Generic[T]) 就能让类型原样穿透。",
+        "当你声明函数返回 Result[int] 时，编辑器立刻知道成功时的 .value 是 int；换成 Result[User] 时就自动变成 User，不用为每种类型重复抄写包装类。",
+        "这种“要么有值、要么有错误文本”的 Result 模式能把可预期的业务失败显式化，减少到处乱飞的未捕获异常。"
       ],
       "modify": [
-        {
-          "change": "加 map",
-          "how": "实现 map(fn) 转换 value。"
-        }
+        "在 Python 3.12+ 中，可以直接用更简洁的新泛型语法 class Result[T]:，连 TypeVar 和 Generic 导入都能省掉。",
+        "给 Result 加一个 .unwrap_or(default) 辅助方法，失败时优雅回退到默认值。"
       ],
-      "limits": "3.10 可用 X | Y；更旧用 Optional/Union。",
+      "limits": "Python 的泛型参数在运行时会被擦除（isinstance(box, Result[int]) 会报 TypeError），运行时只能做 isinstance(box, Result) 检查。",
       "refs": [
         "py-typing"
       ],
@@ -256,10 +247,10 @@
       "domain": "runtime",
       "group": "introspect",
       "level": "basic",
-      "title": "get_args：枚举 Literal 工具名",
-      "goal": "从 Literal 工具名取出集合；并演示 Union args。",
+      "title": "用 get_args() 在运行时把 Literal 里的允许值直接提取成白名单",
+      "goal": "在程序运行时通过 typing.get_args() 把 Literal['search', 'calc', 'retrieve'] 拆出元组，做到“类型声明和运行时白名单同源，只写一遍”。",
       "result": {
-        "summary": "tools 含 search/calc/retrieve。",
+        "summary": "get_origin() 与 get_args() 准确解析出了 Literal 类型及全部三个合法工具名。",
         "sample": "tools: ['calc', 'retrieve', 'search']\nPASS"
       },
       "setup": {
@@ -274,18 +265,15 @@
       "run": "python examples/get_args_union_tools.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_args / get_origin",
-          "text": "运行时拆开泛型/字面量，便于动态校验。"
-        }
+        "如果代码里既在类型标注写了 Literal['a', 'b']，又在校验逻辑里手抄了一遍 ALLOWED = {'a', 'b'}，日后新增选项时极易忘改其中一处。",
+        "typing.get_args(ToolName) 会在运行时直接返回 ('search', 'calc', 'retrieve') 元组，一份定义同时服务静态类型检查和运行时校验。",
+        "get_origin(tp) 则用来判断外层包装类型是什么（比如 Literal、Union、list 或 dict），写通用反射/序列化工具时必不可少。"
       ],
       "modify": [
-        {
-          "change": "校验输入",
-          "how": "if name not in get_args(ToolName): raise。"
-        }
+        "用 ALLOWED_TOOLS = frozenset(get_args(ToolName)) 缓存成不可变集合，之后在接口入口做 if name not in ALLOWED_TOOLS: 校验既快又稳。",
+        "处理嵌套的 Union[Literal['a'], Literal['b']] 时，递归展开 get_args() 即可收集所有叶子值。"
       ],
-      "limits": "对 TypedDict 要用 get_type_hints，不是 get_args。",
+      "limits": "如果在模块顶部写了 from __future__ import annotations，类属性上的标注会变成字符串，直接读 __annotations__ 拿不到真类型对象，必须通过 get_type_hints() 解析。",
       "refs": [
         "py-typing"
       ],
@@ -309,10 +297,10 @@
       "domain": "structures",
       "group": "literal",
       "level": "basic",
-      "title": "Literal：工具状态白名单",
-      "goal": "Status=Literal[...] 并在运行时用集合校验。",
+      "title": "用 Literal 把状态字符串参数锁死在几个合法字面量里",
+      "goal": "定义 Status = Literal['pending', 'running', 'done', 'error']，让编辑器在写代码时立刻标红拼写错误，并配合运行时白名单兜底。",
       "result": {
-        "summary": "done 通过，weird 拒绝。",
+        "summary": "合法状态值顺利通过并返回，非法状态字符串被明确拒绝拦截。",
         "sample": "done\n拒绝: weird\nPASS"
       },
       "setup": {
@@ -327,18 +315,15 @@
       "run": "python examples/literal_tool_status.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Literal",
-          "text": "把取值收窄到字面量集合，利于穷尽匹配。"
-        }
+        "很多接口只需要接收几个固定的状态词（如 'pending'、'done'），如果标成普通 str，调用方不小心拼成 'finished' 编辑器根本发现不了。",
+        "用 Literal[...] 列举全部合法取值后，IDE 不仅会自动弹出补全选项，静态检查工具（mypy/pyright）还会在传错词时立刻报错。",
+        "因为 Python 运行时不自动强制检查类型标注，示例在函数里额外配合 allowed 集合做了运行时校验，把静态提示和运行时防线都补齐了。"
       ],
       "modify": [
-        {
-          "change": "加 cancelled",
-          "how": "扩展 Literal 与 allowed 集合。"
-        }
+        "用 get_args(Status) 替代函数里手写的 allowed 集合字面量，以后增删状态只需改 Status 一处。",
+        "如果状态值不仅要校验、还想挂载中文描述或方法，可以进一步升级为 str Enum（Python 3.11+ 用 StrEnum）。"
       ],
-      "limits": "静态检查器能用 Literal；裸运行仍需自写校验。",
+      "limits": "Literal 只能放不可变的字面量（如 str、int、bool、bytes、Enum 成员或 None），不能放浮点数、列表或自定义对象实例。",
       "refs": [
         "py-typing"
       ],
@@ -361,10 +346,10 @@
       "domain": "advanced",
       "group": "overload",
       "level": "standard",
-      "title": "@overload：parse 的双形态签名",
-      "goal": "overload 声明 bool/int 两种返回，实现按 as_bool 分支。",
+      "title": "用 @overload 准确描述“根据开关参数返回不同类型”的同一函数",
+      "goal": "给既能返回 bool 又能返回 str 的 parse() 函数写上两条 @overload 签名，让静态检查器能根据传参精确推断返回值类型。",
       "result": {
-        "summary": "True 与 7。",
+        "summary": "不同参数形态调用同一份 parse 实现，分别准确返回了 bool 和 str。",
         "sample": "True 42\nPASS"
       },
       "setup": {
@@ -379,18 +364,15 @@
       "run": "python examples/overload_parse_value.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "@overload",
-          "text": "仅供类型检查器；运行时必须紧跟一个实现。"
-        }
+        "如果一个函数写成 def parse(flag: str, as_bool: bool = False) -> bool | str，调用方明明传了 as_bool=True，编辑器却只知道返回 bool | str，用起来非常憋屈。",
+        "@overload 允许你在真正实现函数上方写几条只有签名、函数体为 ... 的声明（通常搭配 Literal[True] / Literal[False]），精确告诉类型检查器“传什么就得什么”。",
+        "这些带 @overload 的声明只在类型检查时起作用，真正运行时执行的是最下面那一个不带 @overload 的真实函数实现。"
       ],
       "modify": [
-        {
-          "change": "加 float",
-          "how": "再加一条 overload。"
-        }
+        "把示例中的重载签名里 as_bool 进一步精细化为 Literal[True] -> bool 和 Literal[False] -> str，mypy/pyright 就能在调用点实现 100% 精确类型收窄。",
+        "给支持“传单个 ID 返回单条记录、传 ID 列表返回记录列表”的查询函数加上 @overload，调用体验会好很多。"
       ],
-      "limits": "overload 装饰的桩函数体应为 ...",
+      "limits": "@overload 块里绝对不要写业务代码，且必须有一个位于最底部、不带 @overload 装饰器的真实实现函数，否则运行时调用会报 NotImplementedError。",
       "refs": [
         "py-typing"
       ],
@@ -413,10 +395,10 @@
       "domain": "structures",
       "group": "protocol",
       "level": "basic",
-      "title": "Protocol：鸭子类型 LLMClient",
-      "goal": "runtime_checkable Protocol 检查 EchoClient 是否实现 complete。",
+      "title": "用 Protocol 写鸭子类型接口：不用继承基类也能通过类型约束",
+      "goal": "定义带 @runtime_checkable 的 LLMClient(Protocol)，只要任何类实现了 complete(prompt) 方法，哪怕没继承它也能直接当作 LLMClient 使用。",
       "result": {
-        "summary": "isinstance 通过且 echo:hi。",
+        "summary": "未显式继承 LLMClient 的自定义客户端类顺利通过了 isinstance 运行时协议检查并完成调用。",
         "sample": "echo:hi\nPASS"
       },
       "setup": {
@@ -431,18 +413,15 @@
       "run": "python examples/protocol_llm_client.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Protocol",
-          "text": "结构性子类型；@runtime_checkable 仅检查方法是否存在。"
-        }
+        "传统的抽象基类（ABC）要求所有实现类都必须显式继承它，但面对第三方 SDK（如 OpenAI、Anthropic）你根本没法去改人家源码加继承。",
+        "Protocol 体现了 Python 经典的“鸭子类型”（走起来像鸭子就是鸭子）：只要一个类拥有 complete(self, prompt: str) -> str 方法，静态检查器就认它是合格的 LLMClient。",
+        "加上 @runtime_checkable 装饰器后，你甚至可以在运行时用 isinstance(obj, LLMClient) 检查对象有没有实现规定方法。"
       ],
       "modify": [
-        {
-          "change": "加 async",
-          "how": "定义 async def complete 的 AsyncLLM Protocol。"
-        }
+        "写单元测试时，只需随手写一个 3 行代码的 FakeLLM 类实现 complete() 方法，不用任何继承或 mock 库就能直接传进业务函数里测。",
+        "把存储层（Storage）、嵌入模型（Embedder）等可插拔组件都抽象成 Protocol，换底层厂商时业务代码一行不用动。"
       ],
-      "limits": "runtime_checkable 不检查参数/返回类型。",
+      "limits": "@runtime_checkable 的 isinstance() 在运行时只检查方法名和属性名存不存在，并不会检查方法的参数个数或返回类型是否匹配（参数签名仍靠 mypy/pyright 静态把关）。",
       "refs": [
         "py-typing",
         "pep-544"
@@ -466,10 +445,10 @@
       "domain": "generics",
       "group": "alias",
       "level": "basic",
-      "title": "TypeAlias 与 NewType：RecordId",
-      "goal": "JsonDict 别名 + NewType RecordId 加载记录。",
+      "title": "用 TypeAlias 起可读别名，用 NewType 防止不同业务 ID 传混",
+      "goal": "区分 TypeAlias（纯起绰号，与原类型互通）和 NewType（造出独立逻辑类型，防止把普通字符串或用户 ID 误传成记录 ID）。",
       "result": {
-        "summary": "id=rec-1 且 RecordId 运行时是 str。",
+        "summary": "通过 RecordId('rec-1') 构造出带语义标识的记录 ID，运行时仍是零开销纯字符串。",
         "sample": "{'id': 'rec-1', 'ok': True}\nPASS"
       },
       "setup": {
@@ -484,18 +463,15 @@
       "run": "python examples/typealias_record_id.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "NewType",
-          "text": "静态上区分类型，运行时零成本（仍是底层类型）。"
-        }
+        "JsonDict: TypeAlias = dict[str, object] 只是给复杂类型起了个好读的短名，本质上和 dict[str, object] 完全互通。",
+        "而 RecordId = NewType('RecordId', str) 会在静态检查层面造出一个独立类型：如果函数要 RecordId，你直接传普通 str 或 UserId，静态检查器会立刻报错拦住你。",
+        "妙的是在程序真正运行时，RecordId('rec-1') 什么新对象都不建、直接原样返回字符串 'rec-1'，完全零性能损耗。"
       ],
       "modify": [
-        {
-          "change": "UserId",
-          "how": "再定义 NewType('UserId', str)。"
-        }
+        "在系统里同时存在 UserId、OrderId、TenantId（底层全是 str 或 int）时，全部用 NewType 区分开，彻底杜绝把 user_id 传进 order_id 参数的线上事故。",
+        "Python 3.12+ 可以使用内置 type 语句（如 type JsonDict = dict[str, object]）替代 TypeAlias，还自带延迟求值支持递归类型。"
       ],
-      "limits": "NewType 不能用于 isinstance 区分。",
+      "limits": "因为 NewType 在运行时就是原类型本身，不能写 isinstance(x, RecordId)（会报 TypeError），也无法从 RecordId 派生子类。",
       "refs": [
         "py-typing"
       ],
@@ -519,10 +495,10 @@
       "domain": "structures",
       "group": "typeddict",
       "level": "basic",
-      "title": "TypedDict：校验工具参数键",
-      "goal": "SearchArgs TypedDict + get_type_hints 检查缺字段。",
+      "title": "用 TypedDict 描述工具参数字典结构，并在运行时校验必填键",
+      "goal": "用 TypedDict 声明搜索工具参数字典的各个键名与类型，再借助 get_type_hints() 在运行时检查传入字典是否漏传了必填键。",
       "result": {
-        "summary": "合法参数通过；缺 top_k 抛 KeyError。",
+        "summary": "完整字典通过键校验，缺键的残缺字典被 validate_search 准确识别并拦截。",
         "sample": "{'query': ..., 'top_k': 3}\nPASS"
       },
       "setup": {
@@ -537,18 +513,15 @@
       "run": "python examples/typeddict_tool_args.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "TypedDict",
-          "text": "为字典键提供静态类型；运行时仍是 dict。"
-        }
+        "处理外部 JSON 或 Agent 工具调用入参时，数据往往天然就是普通 dict；TypedDict 让你不用把字典转成类实例，也能给每个键标上精确的类型提示。",
+        "编辑器在写 payload['query'] 时不仅会自动补全键名，写错拼写（如 payload['qurey']）还会立刻标红警告。",
+        "结合 get_type_hints(SearchArgs) 取出声明的全部字段名集合，就能在运行时顺手校验收到的 dict 有没有缺键，零第三方依赖实现轻量防线。"
       ],
       "modify": [
-        {
-          "change": "total=False",
-          "how": "部分可选键用 total=False 或 Required/NotRequired。"
-        }
+        "需要区分必填键和选填键时，在 Python 3.11+ 可以配合 Required[...] 和 NotRequired[...]（或在旧版本里拆成 total=True 与 total=False 两个继承类）。",
+        "如果除了检查键存在，还要自动校验嵌套值类型、做类型转换和生成 JSON Schema，直接升级到 Pydantic BaseModel。"
       ],
-      "limits": "TypedDict 不做深度运行时类型强制，需自写校验或用 pydantic。",
+      "limits": "TypedDict 实例在运行时依然是一个普通的 Python dict，直接写 SearchArgs(query='hi') 并不会在构造时拦截缺键或类型错误，必须配合静态检查或自定义校验函数。",
       "refs": [
         "py-typing",
         "pep-589"

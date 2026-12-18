@@ -3,10 +3,10 @@
   "domain": "modules",
   "group": "compose",
   "level": "standard",
-  "title": "自定义 Module 串联意图分类与回复草拟",
-  "goal": "继承 dspy.Module，在 forward 里先 Predict 意图再 Predict 回复，一次调用得到两段结果。",
+  "title": "自定义 dspy.Module 搭两段式客服管道：先判意图，再按意图草拟回复",
+  "goal": "像 PyTorch 用 `nn.Module` 搭神经网络一样，DSPy 用 `dspy.Module` 搭复杂的大模型程序：在 `__init__` 里声明子模块（意图分类器 + 回复起草器），在 `forward` 里把第一步算出的意图喂给第二步。这样整个多步管道既能当一个整体调用，以后还能一键联合优化！",
   "result": {
-    "summary": "打印 intent 与客服 reply。",
+    "summary": "一次调用自定义客服模块，依次产出识别出的 `intent` 意图类别以及贴合该意图的中文客服回复 `reply`。",
     "sample": "intent: shipping\nreply: 您好，我们已帮您登记查物流…"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "固定用户消息（查物流）。",
   "explain": [
     {
-      "target": "SupportPipeline(dspy.Module)",
-      "text": "在 __init__ 注册子模块，forward 里顺序调用并组装 dspy.Prediction。"
+      "target": "继承 dspy.Module（__init__ 装积木，forward 定流程）",
+      "text": "在 `__init__` 里创建 `self.classify = dspy.Predict(ClassifyIntent)` 和 `self.draft = dspy.Predict(DraftReply)`，在 `forward(self, message)` 里串起调用逻辑。"
     },
     {
-      "target": "组合可优化",
-      "text": "整条管道可交给 BootstrapFewShot 等优化器编译，demos 写入各 Predict。"
+      "target": "返回 dspy.Prediction(intent=..., reply=...)",
+      "text": "把中间意图和最终回复打包进同一个 `Prediction` 返回，调用方既能拿最终回复，又能把意图存进统计看板。"
+    },
+    {
+      "target": "为什么要封成 Module 而不是写两个散装函数？",
+      "text": "封成 `dspy.Module` 后，DSPy 优化器（如 `BootstrapFewShot`）能自动发现里面所有子预测器，一次性把两步的示范样例同时优化好。"
     }
   ],
   "modify": [
     {
-      "change": "加第三步",
-      "how": "例如再加语气润色 Predict，在 forward 末尾调用。"
+      "change": "在两步之间加入确定性 Python 业务判断",
+      "how": "在 `forward` 里写普通 `if c.intent == 'refund':` 去查一下本地退款规则字符串，再把规则一并传给 `self.draft`。"
     },
     {
-      "change": "分支",
-      "how": "按 intent 选择不同 Signature/提示，而不是单一 DraftReply。"
+      "change": "把第二步草拟回复换成思维链提升语气质量",
+      "how": "在 `__init__` 里把 `self.draft` 改成 `dspy.ChainOfThought(DraftReply)` 即可。"
     }
   ],
-  "limits": "两段各一次 LM 调用，延迟与费用叠加；错误会沿管道传播。",
+  "limits": "串联两段预测意味着每次请求会发两次大模型调用，延迟和费用累加；且如果第一步意图分类判错了，第二步回复也会跟着走偏。",
   "refs": [
     "modules",
     "dspy-home"

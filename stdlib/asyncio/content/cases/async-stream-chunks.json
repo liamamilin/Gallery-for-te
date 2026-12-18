@@ -3,10 +3,10 @@
   "domain": "bridge",
   "group": "stream",
   "level": "basic",
-  "title": "async for：拼装流式 LLM chunk",
-  "goal": "异步生成器 yield 文本片段，主协程 async for 拼接完整回答。",
+  "title": "用 async for 逐段接收并拼装大模型流式输出（打字机效果）",
+  "goal": "调用大模型接口开启流式输出（streaming）时，服务端不会等整段话说完才返回，而是每生成几个字就吐出一小块（chunk）。本案例演示如何写一个异步生成器模拟吐字，并在主流程里用 `async for` 边收边拼出完整回答。",
   "result": {
-    "summary": "全文 Hello, Agent!",
+    "summary": "依次收到 5 个文本片段，最终无缝拼接成完整字符串 `Hello, Agent!`。",
     "sample": "chunk: 'Hel'\n...\n全文: Hello, Agent!\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "async for",
-      "text": "迭代异步生成器；适合 SSE/websocket 流式 token。"
+      "target": "async def 搭配 yield（异步生成器）",
+      "text": "函数里既有 `await` 又有 `yield` 就是一个异步生成器：每等来一小段文本就立刻交出去，而不是攒齐整个列表再返回。"
+    },
+    {
+      "target": "async for c in stream_answer('Agent'):",
+      "text": "普通 `for` 只能在同步循环里跑，`async for` 会在等下一段文本的间隙把控制权让给事件循环，让其他任务也能同时推进。"
+    },
+    {
+      "target": "边收边用 + 最后 ''.join(chunks)",
+      "text": "收到每个片段时可以立刻推给前端展示打字机效果，同时存进 `chunks` 列表，结束后用 `''.join` 高效拼成完整文本用于存档。"
     }
   ],
   "modify": [
     {
-      "change": "提前中止",
-      "how": "在循环里 break，并取消上游任务。"
+      "change": "在终端实时打出像 ChatGPT 一样的打字机效果",
+      "how": "把 `print('chunk:', repr(c))` 改成 `print(c, end='', flush=True)`。"
+    },
+    {
+      "change": "在收到特定关键词时提前中止流式读取",
+      "how": "在 `async for` 循环内判断条件后直接 `break`，就能提前停止消费后续片段。"
     }
   ],
-  "limits": "真实 SDK 可能用回调而非 async generator，需自行适配。",
+  "limits": "部分第三方 SDK 采用回调函数而非异步生成器来推送流式片段；遇到回调式接口时，通常要配合 `asyncio.Queue` 把回调里收到的片段转成 `async for` 流。",
   "refs": [
     "py-asyncio"
   ],

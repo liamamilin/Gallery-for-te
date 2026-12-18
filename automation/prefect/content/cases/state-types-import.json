@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "state",
   "level": "basic",
-  "title": "State 类型导入",
-  "goal": "导入 Completed/Failed 等。",
+  "title": "认识 Prefect 的核心任务状态类型（Completed / Failed / Cancelled）",
+  "goal": "导入 prefect.states 中的 Completed、Failed、Cancelled 等状态类，理解 Prefect 如何用显式状态机追踪每步成败。",
   "result": {
-    "summary": "类型存在。",
+    "summary": "成功导入 Completed、Failed、Cancelled 三大核心状态类型。",
     "sample": "Completed"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/state_types_import.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "prefect.states",
-      "text": "运行状态。"
-    }
+    "在 Prefect 里，每个 @task 和 @flow 运行完不仅有返回值，还有明确的 State（状态对象）：成功是 Completed，抛错是 Failed，被手动中止是 Cancelled。",
+    "调用任务时如果加上 return_state=True（如 state = my_task(x, return_state=True)），就算任务内部抛了异常也不会直接炸断整个 Flow，你可以检查 state.is_failed() 后决定走降级分支。",
+    "你甚至可以在任务里主动 return Completed(message='今日无新增数据，跳过写入')，让监控面板上的状态说明清清楚楚。"
   ],
   "modify": [
-    {
-      "change": "判断",
-      "how": "is_completed"
-    }
+    "在重要数据入库流程里，用 state = load_data(return_state=True) 接住状态，失败时发一条告警通知并写入补偿表，而不是默默崩溃。",
+    "通过 state.result() 可以从 Completed 状态里把真实业务返回值取出来。"
   ],
-  "limits": "版本路径可能变化。",
+  "limits": "如果用 return_state=True 接住了 Failed 状态却忘了检查或重新抛出，外层 @flow 可能会误以为一切正常而标成 Completed。",
   "refs": [
     "prefect-docs"
   ],

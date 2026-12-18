@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "models",
   "level": "basic",
-  "title": "Container 模型属性文档化",
-  "goal": "列出 Container 公共方法名片段。",
+  "title": "盘点 Container 容器对象的常用生命周期与诊断方法",
+  "goal": "通过离线反射列出 docker.models.containers.Container 类的公开方法，快速摸清拿到容器对象后能做哪些操作。",
   "result": {
-    "summary": "含 start/stop/logs 等名。",
+    "summary": "离线列出了 Container 的核心控制与诊断方法（start/stop/restart/logs/exec_run/stats/remove 等）。",
     "sample": "methods=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/container_model_attrs_doc.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "models.containers.Container",
-      "text": "资源对象。"
-    }
+    "当你通过 client.containers.get(name) 或 list() 拿到一个 Container 对象后，不需要记命令行参数——所有运维动作都是直观的对象方法。",
+    "最常用的几个方法：c.logs(tail=100) 看最近日志、c.exec_run('ls -la') 进容器跑命令、c.reload() 刷新最新状态、c.stop() 与 c.remove(force=True) 清理容器。",
+    "c.attrs 字典里还保存了完整的 docker inspect 原始 JSON，能查 IP 地址、挂载卷和环境变量。"
   ],
   "modify": [
-    {
-      "change": "Image",
-      "how": "同样 dir(Image)"
-    }
+    "检查容器有没有异常退出时，先调一次 c.reload() 再读 c.status（如 'running' / 'exited'），否则看到的仍是刚拿到对象时的旧缓存快照。",
+    "给容器做监控采集时，调 c.stats(stream=False) 即可拿回该容器实时的 CPU 和内存占用快照字典。"
   ],
-  "limits": "仅结构。",
+  "limits": "Container 对象的 .status 和 .attrs 属性不会自动实时刷新，在等待容器启动或退出循环里必须反复调用 c.reload() 才会更新。",
   "refs": [
     "docker-py"
   ],

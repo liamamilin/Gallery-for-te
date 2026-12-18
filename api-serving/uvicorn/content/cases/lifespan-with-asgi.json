@@ -3,10 +3,10 @@
   "domain": "lifecycle",
   "group": "lifespan",
   "level": "standard",
-  "title": "短生命周期 Server 触发 ASGI lifespan",
-  "goal": "观察 startup/shutdown 事件序列与请求中的 app.state。",
+  "title": "用 ASGI lifespan 在服务启动时加载资源、退出时自动清理连接",
+  "goal": "数据库连接池、HTTP 客户端或本地 AI 模型不能每次来请求都现建现关，也不能写死在模块导入时。用 `@asynccontextmanager async def lifespan(app):` 在 `yield` 前初始化挂载到 `app.state`，在 `yield` 后优雅释放，Uvicorn 会严格按顺序触发！",
   "result": {
-    "summary": "请求时已 startup；退出后 events 含 shutdown。",
+    "summary": "服务启动后请求接口验证 `startup` 已执行且 `app.state` 可用；通过 `should_exit` 退出后验证 `events` 中完整记录了 `shutdown`。",
     "sample": "during : {'marker': 'ready', 'events': ['startup']}\nevents : ['startup', 'shutdown']"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "本机回环。",
   "explain": [
     {
-      "target": "lifespan",
-      "text": "Starlette/FastAPI 的启动关闭钩子，由 ASGI server 驱动。"
+      "target": "yield 之前是 startup，yield 之后是 shutdown",
+      "text": "Uvicorn 在开始接客（接收第一个 HTTP 请求）之前会先跑完 `yield` 前的代码；收到退出信号处理完请求后，会执行 `yield` 后的清理代码。"
+    },
+    {
+      "target": "把共享资源挂在 app.state 上供所有路由读取",
+      "text": "比如 `app.state.db_pool = ...`，各个接口通过 `request.app.state.db_pool` 直接复用同一个连接池，既干净又免去全局变量的测试污染。"
+    },
+    {
+      "target": "用 try ... finally 包住 yield 更稳妥",
+      "text": "即使运行期间出现意外错误，`finally` 里的关闭连接、刷盘日志代码也保证被执行。"
     }
   ],
   "modify": [
     {
-      "change": "初始化连接池",
-      "how": "在 yield 前创建，后关闭。"
+      "change": "在 FastAPI 里接入同样的 lifespan 管理 httpx.AsyncClient",
+      "how": "在 `lifespan` 中 `async with httpx.AsyncClient() as client: app.state.http = client; yield`，连手动 close 都省了。"
+    },
+    {
+      "change": "在测试中使用 `with TestClient(app) as client:` 触发 lifespan",
+      "how": "记住 `TestClient(app)` 必须用 `with` 上下文打开才会触发 `startup` 和 `shutdown`，直接 `client = TestClient(app)` 不会跑 lifespan。"
     }
   ],
-  "limits": "daemon 线程若强杀可能看不到 shutdown；案例用 should_exit。",
+  "limits": "如果把 Uvicorn 塞进 `daemon=True` 守护线程里并且主进程直接硬退出，进程被强杀时可能来不及跑完 `shutdown` 清理代码；正确做法是先设 `should_exit = True` 再 `thread.join()` 等待退出。",
   "refs": [
     "server-behavior",
     "asgi"

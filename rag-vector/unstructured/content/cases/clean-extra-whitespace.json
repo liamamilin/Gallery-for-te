@@ -3,10 +3,10 @@
   "domain": "elements",
   "group": "clean",
   "level": "basic",
-  "title": "清洗多余空白",
-  "goal": "clean_extra_whitespace",
+  "title": "一键压缩乱七八糟的多余空格、制表符和连续空行",
+  "goal": "从网页、PDF 或老文档里抽出来的文字经常夹杂着一长串空格、`\\t` 制表符和连续空行，不仅看着别扭，还会白白浪费大模型的 Token 额度。用 `clean_extra_whitespace` 一行就能把所有连续空白压缩成单个标准空格。",
   "result": {
-    "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+    "summary": "将 `'Hello   world\\n\\n\\tGallery'` 清洗为 `'Hello world Gallery'`，断言不再包含双空格且保留核心词。",
     "sample": "PASS"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "fixtures",
   "explain": [
     {
-      "target": "clean_extra_whitespace",
-      "text": "clean_extra_whitespace"
+      "target": "clean_extra_whitespace(raw) 的压缩规则",
+      "text": "它会把文本中所有连续的空格、换行符（`\\n`）和制表符（`\\t`）统一折叠成一个普通的半角空格，并去掉首尾多余空白。"
+    },
+    {
+      "target": "为什么在向量化之前做空白清洗？",
+      "text": "多余的空白和换行既会稀释文本块的有效字数，也可能影响 Embedding 模型和关键词匹配；清洗后同样预算下能塞进更多有效信息。"
+    },
+    {
+      "target": "属于 unstructured.cleaners 独立清洗工具箱",
+      "text": "不需要走完整的 `partition` 流程，任何从别处拿到的脏字符串都可以直接调用它做轻量清洗。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的文件",
-      "how": "改 filename= 路径。"
+      "change": "把整个清洗流水线串起来（去项目符号、去尾随标点、去多余空白）",
+      "how": "引入 `from unstructured.cleaners.core import clean`，调用 `clean(text, extra_whitespace=True, dashes=True, bullets=True)` 一次性做多项清洗。"
+    },
+    {
+      "change": "直接原地清洗已解析出的 Element 对象",
+      "how": "每个元素都自带 `.apply()` 方法，循环 `for e in elements: e.apply(clean_extra_whitespace)` 就能直接更新元素里的文字。"
     }
   ],
-  "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+  "limits": "`clean_extra_whitespace` 会把所有换行符也变成空格，因此如果你需要保留段落换行结构或 Markdown 代码块缩进，请不要直接对整篇文档使用它，而应只对单个段落或摘要调用。",
   "refs": [
     "un-cleaning"
   ],

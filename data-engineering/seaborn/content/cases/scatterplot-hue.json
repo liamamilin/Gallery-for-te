@@ -3,10 +3,10 @@
   "domain": "rel",
   "group": "scatter",
   "level": "basic",
-  "title": "scatterplot 按 hue 着色",
-  "goal": "两类点着色散点并保存。",
+  "title": "用 scatterplot 按分类列（hue）自动配色画散点图",
+  "goal": "把包含 x、y 和分类列 cat 的 DataFrame 交给 sns.scatterplot(..., hue='cat')，自动按组上色并带图例导出为 PNG。",
   "result": {
-    "summary": "PNG。",
+    "summary": "无头模式成功渲染并导出分组散点图 PNG 后清理临时文件。",
     "sample": "PASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/scatterplot_hue.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "scatterplot",
-      "text": "hue 映射类别颜色。"
-    }
+    "开头先设 matplotlib.use('Agg') 切换到无界面渲染后端，确保在终端或服务器上直接 savefig 不报错。",
+    "sns.scatterplot(data=df, x='x', y='y', hue='cat') 直接吃整张 pandas DataFrame，只需指定列名就会自动分配区分度高的调色板、绘制图例并标好坐标轴名。",
+    "画完后调用 plt.close('all') 及时释放图形内存，防止批量循环出图时内存泄露。"
   ],
   "modify": [
-    {
-      "change": "style",
-      "how": "style='cat'。"
-    }
+    "加上 style='cat' 和 size='value'，同时用颜色、点形（圆点/叉号）和点大小表达更多维度，对色弱读者也更友好。",
+    "当样本数上万导致点全糊成一团时，加上 alpha=0.25 调低透明度或改用 sns.kdeplot / hexbin。"
   ],
-  "limits": "点过多需抽样。",
+  "limits": "当数据点超过几万个时，普通散点图会出现严重重叠遮挡且渲染变慢，需要先抽样或改用二维密度等高线图。",
   "refs": [
     "sns"
   ],

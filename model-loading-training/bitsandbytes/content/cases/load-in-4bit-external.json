@@ -3,10 +3,10 @@
   "domain": "quant",
   "group": "4bit",
   "level": "basic",
-  "title": "from_pretrained 4bit NF4（完整示例，需 CUDA）",
-  "goal": "完整 4bit 加载代码；无 CUDA 跳过。",
+  "title": "以 4 位 NF4 模式加载语言模型（完整示例，需 CUDA）",
+  "goal": "组合 4 位 NF4 量化与 float16 计算精度，通过 from_pretrained 自动切分到 GPU 加载，无 GPU 时优雅跳过。",
   "result": {
-    "summary": "SKIP 或加载成功。",
+    "summary": "具备 CUDA 时完成 4bit 模型加载并打印类名；无 CUDA 时输出 SKIP_EXTERNAL 提示。",
     "sample": "SKIP_EXTERNAL\\nPASS"
   },
   "setup": {
@@ -26,18 +26,15 @@
   "run": "python examples/load_in_4bit_external.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "load_in_4bit",
-      "text": "QLoRA 基座加载方式。"
-    }
+    "先用 torch.cuda.is_available() 做前置守卫，避免在无卡机器上触发 CUDA 库加载失败。",
+    "配置里同时指定了存储精度（load_in_4bit=True, nf4）和计算精度（bnb_4bit_compute_dtype=torch.float16）：权重以 4 位省显存存放，前向计算时按层实时反量化成 fp16 运算。",
+    "配合 device_map='auto' 加载后，即可在此基础上直接挂载 PEFT LoRA 适配器进行 QLoRA 低显存微调。"
   ],
   "modify": [
-    {
-      "change": "compute dtype",
-      "how": "bnb_4bit_compute_dtype=torch.float16。"
-    }
+    "在支持 bfloat16 的显卡（如 RTX 30/40 系、A100/H100）上，把 bnb_4bit_compute_dtype 改成 torch.bfloat16，数值更不易溢出。",
+    "将加载后的模型传给 peft.prepare_model_for_kbit_training(model)，做好梯度检查点与层归一化精度保护，准备微调。"
   ],
-  "limits": "强依赖 GPU。",
+  "limits": "强依赖 NVIDIA CUDA 显卡与网络/本地模型缓存；4bit 量化虽然能把显存降到约原来的四分之一，但频繁反量化会带来一定推理吞吐损耗。",
   "refs": [
     "bnb"
   ],

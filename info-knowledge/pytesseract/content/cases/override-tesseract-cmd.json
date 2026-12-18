@@ -3,10 +3,10 @@
   "domain": "config",
   "group": "path",
   "level": "basic",
-  "title": "覆盖 tesseract_cmd 路径属性",
-  "goal": "读写 pytesseract.pytesseract.tesseract_cmd，演示自定义二进制路径的方式。",
+  "title": "通过 tesseract_cmd 指定自定义路径下的 tesseract 可执行程序",
+  "goal": "演示如何读取、临时覆写并安全恢复 pytesseract.pytesseract.tesseract_cmd 属性，解决 Windows 或便携目录里找不到 tesseract 的问题。",
   "result": {
-    "summary": "属性可读写并恢复。",
+    "summary": "成功将 tesseract_cmd 切换为自定义路径并验证生效，随后安全还原为原始配置。",
     "sample": "overridden=True\nrestored=True\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/override_tesseract_cmd.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "pytesseract.tesseract_cmd",
-      "text": "指向 tesseract 可执行文件的路径字符串。"
-    }
+    "在 Windows 上安装完 Tesseract 后，安装程序常常不会自动把它加进系统 PATH，导致直接跑代码就报 TesseractNotFoundError。",
+    "只需在导入后加一行 pytesseract.pytesseract.tesseract_cmd = r'C:\\Program Files\\Tesseract-OCR\\tesseract.exe'（或 macOS Homebrew 路径 /opt/homebrew/bin/tesseract），就能精准指路。",
+    "示例演示了覆写后用 try/finally 还原原值的规范写法，方便在单元测试或配置切换中不留副作用。"
   ],
   "modify": [
-    {
-      "change": "Windows",
-      "how": "设为 r'C:\\Program Files\\Tesseract-OCR\\tesseract.exe'。"
-    }
+    "正式项目里把路径放进环境变量 TESSERACT_CMD，启动时写 if p := os.getenv('TESSERACT_CMD'): pytesseract.pytesseract.tesseract_cmd = p，一套代码无缝跑在 Mac、Linux 和 Windows 上。",
+    "配合 shutil.which('tesseract') 自动探测，找不到时再按常见默认安装路径逐一兜底。"
   ],
-  "limits": "错误路径只会在真正调用 OCR 时失败。",
+  "limits": "tesseract_cmd 是模块级全局属性，多线程并发修改它会导致互相覆盖，应在应用启动初始化阶段一次性设好。",
   "refs": [
     "pytess-pypi"
   ],

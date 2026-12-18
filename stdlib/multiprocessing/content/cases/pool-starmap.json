@@ -3,10 +3,10 @@
   "domain": "process",
   "group": "pool",
   "level": "basic",
-  "title": "Pool.starmap：多参数元组解包映射",
-  "goal": "用 starmap 对 (a,b) 元组做 a+b，适合多参 worker。",
+  "title": "用 Pool.starmap 把多参数元组自动解包传给多进程函数",
+  "goal": "当目标函数需要接收多个参数（如 add(a, b)）时，用 Pool.starmap 自动解包元组列表并行计算。",
   "result": {
-    "summary": "各对求和正确。",
+    "summary": "三组二元参数在进程池中并行求和完毕，按原顺序返回了全部结果。",
     "sample": "[3, 7, 11]\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/pool_starmap.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Pool.starmap",
-      "text": "每个元素是参数元组，等价于 map(lambda args: f(*args), iterable)。"
-    }
+    "普通的 Pool.map(fn, items) 只能把每个元素当作单个参数传给 fn；如果函数签名为 def add(a, b)，直接用 map 会报缺少参数。",
+    "Pool.starmap(add, [(1, 2), (3, 4), ...]) 会自动把列表里的每个元组解包成 add(*pair) 再交给子进程执行，省去了自己写一层包装函数。",
+    "它同样严格保证输出列表的顺序和输入参数列表一一对应。"
   ],
   "modify": [
-    {
-      "change": "改成乘法",
-      "how": "worker 改为 return a * b。"
-    }
+    "需要异步提交不阻塞主流程时，改用 pool.starmap_async()，拿到 AsyncResult 后可以在主线程先干别的活再调 .get()。",
+    "如果其中某几个参数在整批任务里都相同，也可以用 functools.partial(fn, fixed=...) 固定下来再继续用普通 Pool.map。"
   ],
-  "limits": "参数必须可 pickle。",
+  "limits": "传入 starmap 的参数元组里的每一个元素都必须支持 pickle 序列化，且目标函数必须是模块顶层函数。",
   "refs": [
     "py-mp-pool"
   ],

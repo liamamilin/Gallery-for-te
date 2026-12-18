@@ -3,10 +3,10 @@
   "domain": "widgets",
   "group": "list",
   "level": "basic",
-  "title": "QListWidget：添加与选中项",
-  "goal": "添加三项并选中第二项，读 currentText。",
+  "title": "用 QListWidget 批量添加列表项并切换当前选中项",
+  "goal": "向列表控件添加 alpha、beta、gamma 三项，用代码选中第 2 项（索引 1）并读出当前选中文本。",
   "result": {
-    "summary": "当前项为 beta。",
+    "summary": "列表总数 count() 为 3，当前选中项文本准确为 'beta'。",
     "sample": "current=beta\nPASS"
   },
   "setup": {
@@ -25,22 +25,15 @@
   "run": "python examples/list_widget_items.py",
   "input": "不 show。",
   "explain": [
-    {
-      "target": "addItems",
-      "text": "批量添加字符串项。"
-    },
-    {
-      "target": "setCurrentRow",
-      "text": "按行选中。"
-    }
+    "QListWidget 是开箱即用的便捷列表控件，直接调用 lst.addItems([...]) 就能批量插入多条字符串选项，省去手写复杂 Model/View 的门槛。",
+    "lst.setCurrentRow(1) 按 0-based 下标把焦点切到第二项 'beta'，随后通过 lst.currentItem().text() 即可取出当前选中的文字。",
+    "同时断言总数等于 3 且当前项为 'beta'，确保增删选逻辑可靠。"
   ],
   "modify": [
-    {
-      "change": "清空",
-      "how": "lst.clear()。"
-    }
+    "连接 lst.currentTextChanged.connect(on_select) 监听用户用鼠标或上下方向键切换选中项的事件。",
+    "当列表数据超过几万条时，改用基于模型视图架构的 QListView + QAbstractListModel 避免一次性创建海量控件卡顿。"
   ],
-  "limits": "形式验证。",
+  "limits": "如果列表为空或尚未选中任何行，lst.currentItem() 会返回 None，生产代码取值前务必先判空。",
   "refs": [
     "qt-widgets"
   ],

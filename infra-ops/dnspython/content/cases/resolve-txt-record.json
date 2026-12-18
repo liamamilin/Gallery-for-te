@@ -3,10 +3,10 @@
   "domain": "query",
   "group": "txt",
   "level": "basic",
-  "title": "解析 TXT",
-  "goal": "example.com TXT。",
+  "title": "读取域名的 TXT 记录（核验 SPF、DKIM、DMARC 与所有权）",
+  "goal": "查询域名的 TXT 文本记录，用于检查邮件反垃圾防伪配置（SPF/DMARC）或云服务商域名所有权验证串。",
   "result": {
-    "summary": "TXT 或 SKIP。",
+    "summary": "成功获取域名的 TXT 文本记录内容并截断展示（离线环境优雅跳过）。",
     "sample": "TXT=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/resolve_txt_record.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "TXT",
-      "text": "可能多字符串。"
-    }
+    "TXT 记录允许域名管理员在 DNS 里挂载任意短文本，如今广泛用于站长所有权验证（如 google-site-verification=...）和邮件安全策略（v=spf1 ...）。",
+    "用 dns.resolver.resolve(domain, 'TXT') 可以把所有 TXT 条目一次性拉下来，自动化核验域名上线前的安全配置有没有漏配。",
+    "注意单条超过 255 字节的 TXT 记录在 DNS 里会被拆成多段字节串，用 b''.join(r.strings).decode() 就能无缝拼回完整字符串。"
   ],
   "modify": [
-    {
-      "change": "类型",
-      "how": "试 SPF 域"
-    }
+    "巡检企业域名邮件安全时，分别查 domain 的 TXT（找 v=spf1）和 _dmarc.<domain> 的 TXT（找 v=DMARC1），一键生成安全体检报告。",
+    "把解析器 nameservers 显式设为 ['8.8.8.8', '1.1.1.1']，可以绕过本地缓存第一时间确认刚加的域名验证记录是否已全球生效。"
   ],
-  "limits": "需出网。",
+  "limits": "新添加或修改的 TXT 记录在全球 DNS 节点生效存在 TTL 传播延迟（几分钟到几小时不等），刚改完立刻查可能还会拿到旧缓存。",
   "refs": [
     "dns-resolver"
   ],

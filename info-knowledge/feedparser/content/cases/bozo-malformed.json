@@ -3,10 +3,10 @@
   "domain": "robust",
   "group": "bozo",
   "level": "intermediate",
-  "title": "处理畸形 XML 时的 bozo 标记",
-  "goal": "解析不严格 XML，观察 bozo/bozo_exception，并尽量读取已恢复内容。",
+  "title": "面对格式残缺的坏 RSS 源，用 bozo 标记识别并优雅容错",
+  "goal": "解析一段标签未闭合的畸形 XML 订阅源，观察 feedparser 不会直接崩溃，而是置位 d.bozo=True 并保留异常原因与抢救出的数据。",
   "result": {
-    "summary": "bozo 为真但仍可能有部分字段。",
+    "summary": "畸形 XML 未导致程序崩溃，d.bozo 准确置为 True 且 d.bozo_exception 记录了具体解析错误。",
     "sample": "bozo=True\nexc_type=SAXParseException\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/bozo_malformed.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "bozo",
-      "text": "为 True 表示检测到格式问题。"
-    },
-    {
-      "target": "bozo_exception",
-      "text": "具体异常对象。"
-    }
+    "互联网上充斥着缺少闭合标签、非法控制字符或声明编码错误的“野路子”RSS 源；普通 XML 解析器遇到就直接抛异常中断。",
+    "feedparser 的设计哲学是“永不轻易崩溃”：遇到坏源时会尽力抢救能读出来的频道和文章，同时把 d.bozo 设为 True、把具体错误放进 d.bozo_exception。",
+    "实战中不要一看到 d.bozo == True 就把整份源丢掉，而是先看 len(d.entries) 有没有抢救出文章，同时把 d.bozo_exception 记进警告日志。"
   ],
   "modify": [
-    {
-      "change": "严格失败",
-      "how": "生产中可在 bozo 时拒绝入库。"
-    }
+    "在订阅抓取器里写：if d.bozo and not d.entries: 才判定为彻底抓取失败，这样既能容忍轻微格式瑕疵，又能拦截真正的死链/404 页面。",
+    "针对常见编码告警（CharacterEncodingOverride）可以降级为 DEBUG 日志，不必每次都触发告警。"
   ],
-  "limits": "容错结果不保证完整正确。",
+  "limits": "如果源站返回的根本不是 XML（例如被 Cloudflare 拦截返回了一页 HTML 登录页），d.bozo 会为 True 且 d.entries 为空，需要结合 HTTP 状态码进一步排查。",
   "refs": [
     "fp-docs"
   ],

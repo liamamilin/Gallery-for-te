@@ -3,10 +3,10 @@
   "domain": "structure",
   "group": "xor",
   "level": "intermediate",
-  "title": "互斥组 --json/--plain",
-  "goal": "required 互斥组只允许其一。",
+  "title": "用互斥组强制 --json 与 --plain 只能二选一",
+  "goal": "创建 required=True 的互斥参数组，保证用户必须且只能传入 --json 或 --plain 中的一个，同时传两个时报错退出。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "单传 --json 解析成功；同时传 --json --plain 被自动拒绝并触发 SystemExit(2)。",
     "sample": "json=True plain=False\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/mutually_exclusive_group.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "add_mutually_exclusive_group",
-      "text": "同时传两个选项会失败。"
-    }
+    "命令行工具经常有互相冲突的输出格式或运行模式（比如 --quiet 与 --verbose、--json 与 --plain）。",
+    "p.add_mutually_exclusive_group(required=True) 让 argparse 自动保证冲突校验：required=True 要求至少选一个，互斥组机制保证最多选一个，合起来就是严格的“二选一”。",
+    "测试用例同时验证了合法单选与非法双选两种边界，确保约束严密生效。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "如果允许两个都不选（走默认表格输出），把 required=True 改成 required=False。",
+    "当输出格式增加到三种以上时，直接改用 --format choices=['json', 'plain', 'table'] 通常比堆很多互斥布尔开关更清爽。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "标准库 argparse 的互斥组目前不支持添加标题和描述文字，且组内每个参数本身不能再单独设 required=True。",
   "refs": [
     "py-argparse"
   ],

@@ -3,10 +3,10 @@
   "domain": "tok",
   "group": "pad",
   "level": "basic",
-  "title": "tokenizer 批处理 padding 成张量",
-  "goal": "padding=True, return_tensors='pt' 得到矩形 batch。",
+  "title": "把长短不一的多条句子补齐成统一张量（padding）",
+  "goal": "同时把一短一长两条句子送进分词器，自动在短句末尾补齐占位符，输出可直接送进 PyTorch 模型的矩形张量（Tensor）和注意力掩码。",
   "result": {
-    "summary": "attention_mask shape 一致。",
+    "summary": "输出 batch['input_ids'] 形状为 [2, 6]（2 条样本），且 attention_mask 与 input_ids 形状完全一致。",
     "sample": "shape=[2, ...]\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/batch_padding_tensors.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "padding",
-      "text": "批内对齐到最长或 max_length。"
-    }
+    "向 tok(['a b', 'a b c d'], padding=True, return_tensors='pt') 同时传入两条长度不同的句子：神经网络按批次（batch）并行计算时，要求每条样本列数一致，padding=True 会按本批最长句自动补 [PAD]。",
+    "return_tensors='pt' 直接把 Python 列表转成 PyTorch 的二维张量，省去手动 torch.tensor(...) 的转换步骤。",
+    "断言 batch['input_ids'].shape == batch['attention_mask'].shape：attention_mask 用 1 标记真实词、用 0 标记补出来的 [PAD]，模型读到 0 就知道不需要关注这些占位符。"
   ],
   "modify": [
-    {
-      "change": "max_length",
-      "how": "truncation=True, max_length=16。"
-    }
+    "把 padding=True 改成 padding='max_length', max_length=16, truncation=True，将所有批次统一固定成 16 列，超长句自动截断。",
+    "改传 return_tensors='np' 生成 NumPy 数组，用于 ONNX Runtime 或非 PyTorch 推理引擎的输入准备。"
   ],
-  "limits": "需本地 vocab。",
+  "limits": "本例只演示小词表与短句补齐；如果批次里有一条极长文本而其余都很短，直接 padding=True 会产生大量无效计算，实际训练通常配合动态分桶或 truncation 截断。",
   "refs": [
     "hf"
   ],

@@ -3,10 +3,10 @@
   "domain": "traces",
   "group": "nested",
   "level": "basic",
-  "title": "父子嵌套 Span 共享 trace_id",
-  "goal": "parent 内开 child，断言同一 trace。",
+  "title": "父子嵌套 Span 自动共享同一 trace_id，串联完整调用树",
+  "goal": "一个接口内部依次调了数据库和缓存，怎么让监控系统知道它们属于“同一次用户请求”的子步骤？只要在 `parent` 的 `with` 块里面再开一个 `child` Span，OpenTelemetry 会自动继承同一个 `trace_id` 并记下 `parent_span_id`。",
   "result": {
-    "summary": "trace_id 一致。",
+    "summary": "在 `parent` Span 内嵌套创建 `child` Span，控制台导出并断言两者的 `trace_id` 完全一致且存在父子关系。",
     "sample": "parent/child span_id 不同"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "start_as_current_span",
-      "text": "当前上下文自动成为父 span。"
+      "target": "start_as_current_span() 自动维护当前活跃上下文",
+      "text": "底层用 Python 的 `contextvars` 悄悄记住“当前正在跑哪个 Span”；内层再调 `start_as_current_span('child')` 时会自动认外层当爸爸，完全不用手传 `parent` 对象。"
+    },
+    {
+      "target": "同一条链路共享 trace_id，每个步骤有独立 span_id",
+      "text": "排查慢请求时，拿 `trace_id` 一搜就能把整棵调用树全部捞出来，父子缩进和耗时占比一目了然。"
+    },
+    {
+      "target": "跨函数调用照样自动串联",
+      "text": "即使 `child` 写在另一个模块的子函数里，只要是在 `parent` 的 `with` 块内部被调用的，同样会自动挂到父 Span 下面。"
     }
   ],
   "modify": [
     {
-      "change": "多子 span",
-      "how": "循环创建 sibling"
+      "change": "在业务日志里顺手打印当前 `trace_id`，把日志和链路打通",
+      "how": "调用 `format(span.get_span_context().trace_id, '032x')` 拿到 32 位十六进制 Trace ID 写进日志前缀。"
+    },
+    {
+      "change": "并列记录两个兄弟步骤（如先检索再重排）",
+      "how": "在 `parent` 的 `with` 块内先后写两个平级的 `with tracer.start_as_current_span('retrieve'):` 和 `with tracer.start_as_current_span('rerank'):`。"
     }
   ],
-  "limits": "需 force_flush 才能看到控制台输出。",
+  "limits": "脚本结束前需调用 `provider.force_flush()` 才能确保控制台完整打印所有 Span；如果手动把子任务丢给新线程（`threading.Thread`），需显式传递 `context.get_current()` 才能保住父子关系。",
   "refs": [
     "otel-trace"
   ],

@@ -3,10 +3,10 @@
   "domain": "sql",
   "group": "basic",
   "level": "basic",
-  "title": "INNER JOIN 订单与维表",
-  "goal": "连接后得到 category。",
+  "title": "用 SQL INNER JOIN 把订单表和商品维表按编号拼在一起",
+  "goal": "订单流水里只记了商品编码 `sku`，商品属于哪个品类（`category`）存在另一张商品资料表里。本案例用标准 SQL `INNER JOIN` 将两张表关联，查出每笔订单对应的品类名称。",
   "result": {
-    "summary": "A->food。",
+    "summary": "两张表按 `sku` 精准关联，成功查出商品 `A` 对应的品类为 `food`。",
     "sample": "food\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "JOIN",
-      "text": "等值连接。"
+      "target": "INNER JOIN ... ON o.sku = p.sku",
+      "text": "按两张表共有的编号字段做等值匹配，只保留两边都能对得上号的记录。"
+    },
+    {
+      "target": "表别名（o / p）简化书写",
+      "text": "给长表名起单字母别名，避免两张表都有同名列时产生歧义报错。"
+    },
+    {
+      "target": "支持直接连磁盘文件与内存表",
+      "text": "在 DuckDB 里，你甚至可以把一张内存表直接 `JOIN` 到硬盘上的一个 CSV 或 Parquet 文件上。"
     }
   ],
   "modify": [
     {
-      "change": "LEFT",
-      "how": "LEFT JOIN 保留无匹配。"
+      "change": "保留所有订单，即使某些商品还没录进商品表",
+      "how": "把 `INNER JOIN` 改成 `LEFT JOIN`，未匹配的商品品类会显示为 `NULL`。"
+    },
+    {
+      "change": "同时把单价也拼进来顺便算每单金额",
+      "how": "在 `SELECT` 里加上 `o.qty * p.price AS amount`。"
     }
   ],
-  "limits": "类型需可比较。",
+  "limits": "用于连接的两个字段数据类型必须兼容（比如都是文本或都是整数）；若右表存在重复主键，关联后订单行数会被意外放大。",
   "refs": [
     "dd-docs"
   ],

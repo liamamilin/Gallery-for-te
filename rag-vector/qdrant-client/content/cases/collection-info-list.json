@@ -3,10 +3,10 @@
   "domain": "client-collection",
   "group": "collection",
   "level": "basic",
-  "title": "列出集合并读取距离度量",
-  "goal": "get_collections / get_collection",
+  "title": "列出 Qdrant 里的全部集合，并检查每个集合的向量维度和距离算法",
+  "goal": "在同一个 Qdrant 实例里通常会按业务建好几个集合（比如商品向量库、文档向量库），每个集合的向量维度和距离公式（余弦、欧氏、点积）可能不同。本案例演示如何列出全部集合名，并读取指定集合的底层配置参数。",
   "result": {
-    "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+    "summary": "创建使用欧氏距离（`EUCLID`）和点积（`DOT`）的两个集合，成功列出全部集合名并读出集合 `a` 的距离配置。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "get_collection",
-      "text": "get_collections / get_collection"
+      "target": "client.get_collections().collections",
+      "text": "返回当前实例里所有已存在集合的列表，常用来在启动脚本里检查某个集合是不是已经建好了（也可以直接调 `client.collection_exists('a')`）。"
+    },
+    {
+      "target": "client.get_collection('a') 读取详细体检信息",
+      "text": "能查到该集合的向量维度 `size`、距离度量 `distance`、当前点数 `points_count` 和健康状态 `status`，排查“向量维度不匹配”报错时非常好用。"
+    },
+    {
+      "target": "三种常见距离度量怎么选",
+      "text": "`COSINE`（余弦）最通用，适合绝大多数文本嵌入；`DOT`（点积）适合已经做过 L2 归一化的向量（算得更快）；`EUCLID`（欧氏距离）常用于图像或坐标空间。"
     }
   ],
   "modify": [
     {
-      "change": "改连远程",
-      "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+      "change": "判断集合不存在时才新建，避免重复建集合报错",
+      "how": "写成 `if not client.collection_exists('a'): client.create_collection(...)`。"
+    },
+    {
+      "change": "打印集合当前一共存了多少条向量点",
+      "how": "读取 `info.points_count` 或调用 `client.count('a', exact=True).count`。"
     }
   ],
-  "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+  "limits": "集合一旦创建完成，它的向量维度 `size` 和距离算法 `distance` 就不能原地修改；如果以后换了不同维度的嵌入模型，必须新建集合重新导入。",
   "refs": [
     "qdrant-docs"
   ],

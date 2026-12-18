@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "import",
   "level": "basic",
-  "title": "导入 deepeval",
-  "goal": "确认包可用。",
+  "title": "环境自检：确认 deepeval 版本与核心测试类可正常导入",
+  "goal": "`deepeval` 依赖链较长（涵盖 Pydantic、Rich、Pytest 插件及评估引擎），在新虚拟环境或容器里装完包后，先跑一遍最小导入探针，确认版本号和 `LLMTestCase` 都能无冲突加载，再开始写评测用例。",
   "result": {
-    "summary": "打印版本。",
+    "summary": "成功导入 `deepeval` 与 `LLMTestCase`，打印当前版本号并输出 `OK`。",
     "sample": "deepeval=..."
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "import deepeval",
-      "text": "评测框架入口。"
+      "target": "import deepeval + getattr(deepeval, '__version__', '?')",
+      "text": "快速确认当前 Python 环境里装的是哪个版本的 `deepeval`，排查因版本差异导致的 API 参数变动（如 v1/v2 接口微调）。"
+    },
+    {
+      "target": "from deepeval.test_case import LLMTestCase",
+      "text": "验证最核心的数据结构模块能顺利加载，没有出现依赖包版本冲突（例如 Pydantic v1/v2 冲突）。"
+    },
+    {
+      "target": "完全离线、零密钥即可验证安装健康度",
+      "text": "不发起任何网络请求，几百毫秒内就能确认环境底座没问题。"
     }
   ],
   "modify": [
     {
-      "change": "升级",
-      "how": "pip install -U deepeval"
+      "change": "顺手检查常用指标模块和 pytest 插件是否都就绪",
+      "how": "额外加上 `from deepeval.metrics import GEval, AnswerRelevancyMetric` 和 `from deepeval import evaluate, assert_test` 一起探测。"
+    },
+    {
+      "change": "在 CI 启动阶段关闭 DeepEval 的匿名遥测上报",
+      "how": "在运行命令前设置环境变量 `export DEEPEVAL_TELEMETRY_OPT_OUT=YES`，避免内网环境等待遥测超时。"
     }
   ],
-  "limits": "可能拉较多依赖。",
+  "limits": "`deepeval` 安装时会拉取较多第三方依赖，在极简容器镜像里可能增加镜像体积；另外纯导入成功只代表包已就绪，使用官方 LLM 指标仍需额外配置 API Key。",
   "refs": [
     "deepeval-docs"
   ],

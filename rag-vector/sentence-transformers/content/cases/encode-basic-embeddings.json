@@ -3,10 +3,10 @@
   "domain": "embed",
   "group": "basic",
   "level": "basic",
-  "title": "把两句文本编码为稠密向量",
-  "goal": "SentenceTransformer.encode",
+  "title": "两行代码把文本变成稠密浮点向量（SentenceTransformer 入门）",
+  "goal": "“词嵌入 / 句向量（Embedding）”听起来很玄乎，落到代码里其实就是把一句人话变成一串几百个浮点小数（比如 384 维的 NumPy 数组），让计算机能用几何距离来衡量两句话的意思有多近。本案例演示最基础的 `model.encode(...)`。",
   "result": {
-    "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+    "summary": "把两句话编码成形状为 `(2, 384)`、`float32` 类型的 NumPy 向量矩阵。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无（需可下载 Hugging Face 模型）",
   "explain": [
     {
-      "target": "encode",
-      "text": "SentenceTransformer.encode"
+      "target": "SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')",
+      "text": "自动从 Hugging Face 下载并缓存业界最经典的轻量级句向量模型（仅 ~90MB，输出 384 维向量），几秒就能跑起来。"
+    },
+    {
+      "target": "model.encode(texts, convert_to_numpy=True)",
+      "text": "接收句子列表，直接吐出标准二维 `numpy.ndarray`，每一行对应一句话的语义指纹，可以直接存进 ChromaDB、Qdrant、Milvus 或 NumPy 文件。"
+    },
+    {
+      "target": "shape=(句子数, 向量维度)",
+      "text": "这里的 `emb.shape` 第一维是句子条数 `2`，第二维是模型固定的向量维度 `384`，跟句子长短无关——不管是 5 个字还是 100 个字，编码出来永远都是 384 维。"
     }
   ],
   "modify": [
     {
-      "change": "换更小/更大模型",
-      "how": "改脚本顶部 MODEL 常量。"
+      "change": "换用中文表现极佳的开源模型",
+      "how": "把 `MODEL` 改成 `'BAAI/bge-small-zh-v1.5'`（512 维，轻量）或 `'BAAI/bge-m3'`（1024 维，多语言全能）。"
+    },
+    {
+      "change": "直接输出普通 Python 列表方便写进 JSON 或 Qdrant",
+      "how": "对结果调用 `emb.tolist()` 即可变成纯 Python 嵌套浮点列表。"
     }
   ],
-  "limits": "依赖网络下载模型；本库统一 device=cpu。",
+  "limits": "每个嵌入模型都有最大输入长度限制（`all-MiniLM-L6-v2` 约 256 个词元），超过长度的末尾文字会被静默截断，所以长文章编码前务必先做切块（Chunking）。",
   "refs": [
     "st-usage"
   ],

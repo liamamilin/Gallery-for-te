@@ -3,10 +3,10 @@
   "domain": "routing",
   "group": "fallback",
   "level": "standard",
-  "title": "主模型失败时 Fallback 到本机模型",
-  "goal": "primary 使用不存在的 ollama 模型，fallbacks 切到可用模型。",
+  "title": "配置备用模型（Fallbacks）：主模型挂掉或限流时自动无缝切备胎",
+  "goal": "线上调单一模型服务最怕遇到对方临时宕机、配额用光或模型名下线。LiteLLM 允许你在调用时直接传一个 `fallbacks=[...]` 备胎列表：主模型一报错，它会自动用同一份消息无缝重试备用模型，用户几乎无感知。",
   "result": {
-    "summary": "fallback 后非空回复。",
+    "summary": "主模型故意填了一个不存在的假名字，LiteLLM 检测到失败后自动切到本机可用 Ollama 模型并返回 `fallback-ok`。",
     "sample": "reply: fallback-ok"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "只输出 fallback-ok",
   "explain": [
     {
-      "target": "fallbacks",
-      "text": "completion(..., fallbacks=[...]) 在主调用失败后尝试列表。"
+      "target": "主模型故意写错（bad）验证容错真的生效",
+      "text": "把 `model` 设成一个肯定报错的 `ollama/this-model-does-not-exist-xyz`，能亲眼确认故障切换逻辑确实跑通了，而不是摆设。"
+    },
+    {
+      "target": "fallbacks=[good] 自动接管",
+      "text": "当主模型抛出连接错误、限流（429）或模型不存在错误时，LiteLLM 会按顺序把同样的 `messages` 自动发给列表里的下一个备用模型。"
+    },
+    {
+      "target": "跨厂商灾备（如 OpenAI → Anthropic → 本地模型）",
+      "text": "因为 LiteLLM 统一了所有厂商的输入输出格式，主模型和备用模型完全可以是不同公司的模型，业务层拿到手的依然是同一个 OpenAI 风格响应体。"
     }
   ],
   "modify": [
     {
-      "change": "多级 fallback",
-      "how": "fallbacks 里放多个 model 字符串。"
+      "change": "配置两级云端+本地三层灾备",
+      "how": "把列表扩成 `fallbacks=['anthropic/claude-3-5-haiku-latest', 'ollama/qwen2.5:7b']`。"
+    },
+    {
+      "change": "在大型服务里集中管理全局 Fallback 策略",
+      "how": "改用 `litellm.Router(..., fallbacks=[{'primary': ['backup1', 'backup2']}])`，这样业务代码只需传别名 `'primary'`。"
     }
   ],
-  "limits": "不同 litellm 版本对 fallback 与 Router 行为略有差异。",
+  "limits": "不同版本的 LiteLLM 对 `completion(..., fallbacks=...)` 和 `Router` 的参数细节略有差异；另外切到备用模型后会增加总延迟，建议同时配合合理的单次 `timeout` 上限。",
   "refs": [
     "litellm-fallback",
     "litellm-completion"

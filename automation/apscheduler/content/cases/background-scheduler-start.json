@@ -3,10 +3,10 @@
   "domain": "sched",
   "group": "bg",
   "level": "basic",
-  "title": "BackgroundScheduler 启停",
-  "goal": "start 后 shutdown。",
+  "title": "在后台线程启动与安全关闭 BackgroundScheduler",
+  "goal": "演示 BackgroundScheduler 的最小生命周期：实例化 -> start() 启动 -> 核对 running 状态 -> shutdown() 关闭。",
   "result": {
-    "summary": "状态变化。",
+    "summary": "BackgroundScheduler 正常在后台启动（running=True）并在主流程结束后干净关闭。",
     "sample": "running"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/background_scheduler_start.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "BackgroundScheduler",
-      "text": "线程后台。"
-    }
+    "APScheduler 提供多种调度器：BlockingScheduler 会独占卡住主线程（适合独立常驻定时脚本），而 BackgroundScheduler 跑在后台线程里，非常适合嵌进 FastAPI、Flask 或桌面应用里。",
+    "start() 会拉起后台调度循环并把 sched.running 置为 True，主程序可以继续自由处理其他逻辑。",
+    "程序退出前调用 sched.shutdown() 回收后台线程，避免解释器退出时挂起或报线程残留警告。"
   ],
   "modify": [
-    {
-      "change": "BlockingScheduler",
-      "how": "阻塞主线程"
-    }
+    "在 FastAPI 等异步框架里，更推荐使用 AsyncIOScheduler 直接复用同一个事件循环，避免混用线程和协程带来的坑。",
+    "如果部署了多进程 Gunicorn/Uvicorn（如 4 个 worker），切忌每个 worker 都起一个独立的 BackgroundScheduler，否则同一任务会被重复跑 4 次；应拆成独立单进程调度服务或加分布式锁。"
   ],
-  "limits": "进程退出需 shutdown。",
+  "limits": "BackgroundScheduler 仅在当前 Python 进程存活期间有效，进程崩溃或退出后定时调度随之停止。",
   "refs": [
     "aps-docs"
   ],

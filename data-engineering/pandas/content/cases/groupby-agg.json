@@ -3,10 +3,10 @@
   "domain": "agg",
   "group": "groupby",
   "level": "basic",
-  "title": "groupby：按 SKU 求销量与均价",
-  "goal": "按 sku 聚合 qty 求和与 price 均值。",
+  "title": "按商品分类汇总订单：一次算出每种商品的总销量和平均单价",
+  "goal": "老板问“每个商品一共卖了多少件、平均卖多少钱”时，你不需要把表拆开一个个算。本案例用 `groupby` 搭配 `agg`，一次分组就能给不同列指定不同的统计方式（数量求和、价格求均值）。",
   "result": {
-    "summary": "A/B 聚合。",
+    "summary": "按商品编号（sku）分组输出汇总表，清晰得到商品 A 总销量 7 件及各商品对应的平均单价。",
     "sample": "A qty=7\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "agg",
-      "text": "不同列不同聚合。"
+      "target": "df.groupby('sku')",
+      "text": "像把一叠订单按商品名字分堆摆放，接下来所有的计算都会在每一堆内部独立进行。"
+    },
+    {
+      "target": ".agg(total_qty=('qty', 'sum'), avg_price=('price', 'mean'))",
+      "text": "“命名聚合”写法：同时指定新列名、要算的原列名以及统计方式（sum 求和 / mean 求均值），结果表头干净明了。"
+    },
+    {
+      "target": "一次扫描算多指标",
+      "text": "比起分别算完销量再算均价最后拼表，单次 `agg` 既省代码又跑得更快。"
     }
   ],
   "modify": [
     {
-      "change": "多级",
-      "how": "groupby(['sku','region'])。"
+      "change": "按“地区 + 商品”两级维度细分统计",
+      "how": "把分组字段改成列表：`df.groupby(['region', 'sku']).agg(...)`。"
+    },
+    {
+      "change": "加一列订单笔数或最高单价",
+      "how": "在 `agg(...)` 里继续追加 `orders=('qty', 'count')` 或 `max_price=('price', 'max')`。"
     }
   ],
-  "limits": "样本过少均值不稳。",
+  "limits": "当某个分组样本极少（比如只有 1–2 单）时，平均值很容易受异常单价干扰，建议同时输出订单数 `count` 或中位数 `median` 一起看。",
   "refs": [
     "pd-docs"
   ],

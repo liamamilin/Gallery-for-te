@@ -3,10 +3,10 @@
   "domain": "name",
   "group": "parse",
   "level": "basic",
-  "title": "dns.name.from_text",
-  "goal": "解析名称并看 labels。",
+  "title": "用 dns.name.from_text() 把域名拆成规范标签并识别层级",
+  "goal": "将域名字符串 'www.example.com' 解析为 dns.name.Name 对象，查看其 labels 标签元组与完整根点表示。",
   "result": {
-    "summary": "labels 可打印。",
+    "summary": "成功解析域名对象并提取出规范标签列表 [b'www', b'example', b'com', b'']。",
     "sample": "labels=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/dns_name_parse.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "from_text",
-      "text": "不需网络。"
-    }
+    "普通字符串按点 split('.') 处理域名时，经常在大小写、末尾根点（example.com.）和中文/多语种国际化域名（Punycode）上翻车。",
+    "dns.name.from_text() 严格遵循 DNS 协议规范，把域名转为 Name 对象：不仅自动补全末尾空根标签，还能直接调 n.is_subdomain(parent) 安全判断子域名归属。",
+    "整个过程完全在本地离线计算，不发出任何网络包。"
   ],
   "modify": [
-    {
-      "change": "相对名",
-      "how": "origin 参数"
-    }
+    "校验用户输入的回调域名是否属于公司主域名时，用 dns.name.from_text(user_host).is_subdomain(dns.name.from_text('company.com'))，彻底防 evilcompany.com 绕过。",
+    "处理含中文的域名时，Name 对象内置 .to_unicode() 和 .to_text() 方便在 Punycode 和可读文字之间互转。"
   ],
-  "limits": "非法标签抛异常。",
+  "limits": "dns.name.from_text() 只做语法和标签规范化解析，不会联网检查该域名是否真的在互联网上注册或存在。",
   "refs": [
     "dns-docs"
   ],

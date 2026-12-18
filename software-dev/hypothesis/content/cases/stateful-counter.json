@@ -3,10 +3,10 @@
   "domain": "runner",
   "group": "state",
   "level": "intermediate",
-  "title": "stateful（轻量）：计数器 RuleBasedStateMachine",
-  "goal": "用 RuleBasedStateMachine 测 Counter 不变量。",
+  "title": "用 RuleBasedStateMachine 自动编排操作序列测状态机不变量",
+  "goal": "针对有状态的 Counter 计数器类定义初始化、加减规则（@rule）和全局不变量（@invariant），让 Hypothesis 自动随机组合多步操作找状态 Bug。",
   "result": {
-    "summary": "状态机规则测试通过。",
+    "summary": "状态机规则测试自动生成多步随机操作序列并全部通过不变量校验。",
     "sample": "stateful ok\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/stateful_counter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "RuleBasedStateMachine",
-      "text": "声明式规则驱动状态迁移。"
-    },
-    {
-      "target": "run_state_machine_as_test",
-      "text": "把状态机当作一次属性测试运行。"
-    }
+    "很多隐蔽 Bug 不会在单次函数调用里出现，而是要“先登录→加购物车→改数量→取消→再结算”连续几步才触发；RuleBasedStateMachine 专门自动化测试这类有状态系统。",
+    "@initialize() 定义初始状态，@rule(n=integers(-5, 5)) 定义允许执行的动作，@invariant() 定义每执行完一步都必须永远成立的底线约束。",
+    "run_state_machine_as_test(CounterMachine) 会自动随机拼接各种长短操作链；一旦发现崩坏，还会自动剪掉无关步骤，给出最短复现步骤清单。"
   ],
   "modify": [
-    {
-      "change": "新规则",
-      "how": "增加 reset rule。"
-    }
+    "在状态机里维护一个极简的“参考模型”（如用普通 Python 整数 self.model_val 模拟复杂缓存/数据库），每步操作同时作用于真实系统和参考模型，在 @invariant 里断言两者永远相等（差分测试）。",
+    "用 @precondition(lambda self: self.c.value > 0) 限制某些规则（如删除/出队）只在满足前置状态时才触发。"
   ],
-  "limits": "状态机搜索空间大；先写少而强的不变量。",
+  "limits": "状态机组合搜索空间呈指数级增长，建议先从少量清晰规则和强不变量起步，并合理控制 settings(stateful_step_count=...) 避免运行过慢。",
   "refs": [
     "hyp-docs"
   ],

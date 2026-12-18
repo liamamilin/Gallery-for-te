@@ -3,10 +3,10 @@
   "domain": "given",
   "group": "scalars",
   "level": "basic",
-  "title": "@given(integers)：加法交换律",
-  "goal": "对随机整数断言 a+b == b+a。",
+  "title": "用 @given(integers()) 自动测试整数加法交换律",
+  "goal": "用属性测试（Property-Based Testing）替代手写样例，让 Hypothesis 自动生成 50 组含 0、负数和极大数的整数对验证 a + b == b + a。",
   "result": {
-    "summary": "属性测试通过。",
+    "summary": "50 组自动生成的随机与边界整数对全部通过交换律断言。",
     "sample": "examples_run ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/given_integers.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "@given",
-      "text": "为测试函数注入策略生成的参数。"
-    }
+    "传统单元测试只能测你手动想到的几个值（如 1+2）；@given(integers(), integers()) 会自动生成 0、-1、超大整数等各种刁钻组合，专门帮你找漏网的边界 Bug。",
+    "@settings(max_examples=50, deadline=None) 把生成轮数设为 50 并关闭单次超时限制，确保演示脚本秒级跑完。",
+    "如果将来某条属性真的失败了，Hypothesis 会自动把触发失败的复杂输入“缩小（Shrink）”成最简反例（比如把 9834712 缩成 0 或 -1），排错极轻松。"
   ],
   "modify": [
-    {
-      "change": "范围",
-      "how": "integers(min_value=0, max_value=100)。"
-    }
+    "限制整数范围 integers(min_value=0, max_value=1000)，精准贴合业务字段（如年龄、端口号、百分数）的合法区间。",
+    "用来测试成对互逆函数（Round-trip 属性），例如 assert decode(encode(x)) == x，最容易抓出序列化边界 Bug。"
   ],
-  "limits": "失败时 Hypothesis 会缩小用例；需根据报错修正属性或实现。",
+  "limits": "属性测试发现反例后会通过缩减找到最小失败输入，但若属性本身写得不够强（比如只断言结果非空），同样漏掉深层逻辑错误。",
   "refs": [
     "hyp-docs",
     "hyp-strategies"

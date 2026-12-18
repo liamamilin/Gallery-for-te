@@ -3,10 +3,10 @@
   "domain": "viz",
   "group": "html",
   "level": "basic",
-  "title": "displaCy 渲染依赖树 HTML（无弧也可）",
-  "goal": "对 blank Doc 调 render(style=dep) 得 HTML 片段。",
+  "title": "用 displaCy 把 Doc 渲染成可嵌入网页的依存树 HTML",
+  "goal": "对空白管线生成的 Doc 调用 displacy.render(doc, style='dep', jupyter=False)，拿到可直接保存或嵌进网页的 SVG/HTML 字符串。",
   "result": {
-    "summary": "返回 HTML 字符串。",
+    "summary": "成功返回非空 HTML/SVG 字符串片段，即便没有句法解析弧也能生成完整的展示骨架。",
     "sample": "<div..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/displacy_html_blank.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "displacy.render",
-      "text": "jupyter=False 返回 str。"
-    }
+    "displacy.render(doc, style='dep', jupyter=False) 是 spaCy 自带的可视化引擎：传 jupyter=False 让它直接返回 HTML 字符串而不是尝试在 Notebook 里渲染，适合后端服务和静态网页生成。",
+    "即便在没有安装统计句法解析器的 blank 管线下，displaCy 依然会按词元序列画出干净的 SVG 骨架（只是上方没有依存关系连弧）。",
+    "断言返回类型为 str 且长度大于 10，确认拿到了可直接落盘为 .html 文件的网页片段。"
   ],
   "modify": [
-    {
-      "change": "style",
-      "how": "ent 需有 ents"
-    }
+    "配合 EntityRuler 或预训练模型，把 style='dep' 改成 style='ent'，生成带彩色底纹标签的命名实体高亮 HTML。",
+    "加上 page=True 参数生成带完整 <html><body> 标签的独立网页，写入文件后直接用浏览器打开查看。"
   ],
-  "limits": "无解析器时依赖弧为空仍可出骨架。",
+  "limits": "在 blank 管线下没有依存句法解析器（parser），渲染出来的 dep 图不包含词间箭头弧；要看到完整语法树需先加载带 parser 的预训练语言模型。",
   "refs": [
     "spacy-displacy"
   ],

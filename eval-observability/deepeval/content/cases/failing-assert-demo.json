@@ -3,10 +3,10 @@
   "domain": "assert",
   "group": "assert",
   "level": "basic",
-  "title": "断言失败演示",
-  "goal": "阈值过高导致 assert_test 失败。",
+  "title": "看一眼断言失败长什么样：阈值卡死不达标回答，防止烂回复溜进线上",
+  "goal": "好的评测测试不仅要看“通过时绿灯”，更要亲自验证“答非所问时确实会红灯拦截”！本案例故意传入毫不相干的回答 `'zzz'` 并设 `threshold=0.9`，演示 `assert_test` 捕获失败的完整行为。",
   "result": {
-    "summary": "捕获异常。",
+    "summary": "模型回答 `'zzz'` 远低于期望 `'apple banana'` 的 `0.9` 阈值，`assert_test` 按预期抛出异常并被成功捕获验证。",
     "sample": "caught=..."
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "assert_test 失败",
-      "text": "用于理解失败输出。"
+      "target": "反例测试（Negative Test）的意义",
+      "text": "很多自写评测脚本因为逻辑 Bug 永远返回通过；专门跑一条明显答错的用例确认 `assert_test` 真的会抛错，才能放心把它当质量门禁。"
+    },
+    {
+      "target": "threshold 阈值决定严格程度",
+      "text": "阈值从 0.5 提到 0.9 后，只有几乎覆盖全部期望关键词的回答才能过关，适合根据不同业务容忍度灵活调节。"
+    },
+    {
+      "target": "失败异常里自带 metric.reason 诊断信息",
+      "text": "抛出 `AssertionError` 时会把具体得分、阈值和 `reason` 一并打出来，在 CI 日志里一眼就能定位哪条用例挂了、为什么挂。"
     }
   ],
   "modify": [
     {
-      "change": "阈值",
-      "how": "降低 threshold 可变通过"
+      "change": "在 pytest 里用 `pytest.raises(AssertionError)` 验证自定义指标的拦错能力",
+      "how": "写 `with pytest.raises(AssertionError): assert_test(bad_tc, [metric])`，把指标本身的单元测试也完善起来。"
+    },
+    {
+      "change": "失败时顺手把 `tc.input` 和 `tc.actual_output` 记录到错题本",
+      "how": "在 `except AssertionError` 里把失败样本追加写入 `failed_cases.jsonl`，方便后续集中做 Bad Case 分析。"
     }
   ],
-  "limits": "故意失败案例。",
+  "limits": "本案例是故意构造的失败演示；真实业务中请避免把阈值盲目设到 `1.0`（尤其是带语义波动的大模型指标），否则极易造成 CI 频繁误报。",
   "refs": [
     "deepeval-docs"
   ],

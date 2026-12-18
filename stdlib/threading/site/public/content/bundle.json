@@ -4,64 +4,64 @@
   "taxonomy": [
     {
       "id": "basic",
-      "name": "线程启停",
-      "description": "Thread 启动、join、Timer。",
+      "name": "启动后台线程、等待回收与延迟定时执行",
+      "description": "掌握 Thread 的 start/join 基础用法，以及用 Timer 在指定延迟后触发一次性后台回调。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "start",
-          "start/join"
+          "启动线程与 join 回收"
         ],
         [
           "timer",
-          "Timer"
+          "延迟触发一次性定时器"
         ]
       ]
     },
     {
       "id": "sync",
-      "name": "同步原语",
-      "description": "Lock、RLock、Event、Condition、Semaphore、Barrier。",
+      "name": "六大线程同步工具：锁、信号、条件、限流与集结",
+      "description": "应对多线程共享数据与协作的全部核心原语：Lock 互斥、RLock 可重入、Event 发就绪信号、Condition 生产消费、Semaphore 并发限流、Barrier 集结齐步走。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "lock",
-          "Lock"
+          "互斥锁保护共享数据（Lock）"
         ],
         [
           "rlock",
-          "RLock"
+          "同线程可重入锁（RLock）"
         ],
         [
           "event",
-          "Event"
+          "一次性就绪信号（Event）"
         ],
         [
           "condition",
-          "Condition"
+          "条件变量生产消费（Condition）"
         ],
         [
           "semaphore",
-          "Semaphore"
+          "信号量控制并发上限（Semaphore）"
         ],
         [
           "barrier",
-          "Barrier"
+          "多线程集结同步点（Barrier）"
         ]
       ]
     },
     {
       "id": "tls",
-      "name": "线程局部",
-      "description": "threading.local 存每线程状态。",
+      "name": "给每个线程各自配一份互不干扰的私有变量",
+      "description": "用 threading.local() 存线程局部状态（如独立数据库连接或请求上下文），同名属性在不同线程里各用各的绝不串台。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "local",
-          "local"
+          "线程局部存储（threading.local）"
         ]
       ]
     }
@@ -82,10 +82,10 @@
       "domain": "sync",
       "group": "barrier",
       "level": "basic",
-      "title": "Barrier：N 个线程到齐后再继续",
-      "goal": "3 个线程 wait Barrier，全部到达后各自记录通过。",
+      "title": "用 Barrier 让 N 个线程全部到齐后再一起迈向下一阶段",
+      "goal": "创建容量为 3 的 Barrier（栅栏），让 3 个并发线程在 barrier.wait() 处互相等待，凑齐 3 个后瞬间同时放行。",
       "result": {
-        "summary": "3 个线程都通过屏障。",
+        "summary": "3 个线程在栅栏处全部会合后同步越过，最终计数准确为 3。",
         "sample": "passed=3\nPASS"
       },
       "setup": {
@@ -100,18 +100,15 @@
       "run": "python examples/barrier_sync.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Barrier",
-          "text": "parties 个 wait 调用齐了才放行；可用于阶段同步。"
-        }
+        "Barrier(3) 就像接力赛或并发压测里的“起跑发令枪”：先跑到的线程调用 barrier.wait() 会原地停住，直到第 3 个线程也调用 wait()，三者才同时被唤醒继续跑。",
+        "这在“先并发各自加载数据，等所有分片都就绪后再统一开测”或“多阶段并行仿真”里非常实用。",
+        "栅栏被冲破后会自动重置，可以直接复用于下一阶段的同步集结。"
       ],
       "modify": [
-        {
-          "change": "超时",
-          "how": "wait(timeout=...) 超时抛 BrokenBarrierError。"
-        }
+        "给 barrier.wait(timeout=5.0) 加上超时保护，防止万一某个线程半路崩溃导致其他线程永远死等在栅栏前。",
+        "在 Barrier(3, action=on_all_ready) 里传一个 action 回调，每当 3 个线程刚好凑齐准备放行前，会由其中一个线程自动执行一次阶段汇总。"
       ],
-      "limits": "一方崩溃可能导致 Barrier 破坏。",
+      "limits": "只要有一个等待线程超时或调用了 barrier.abort()，整个栅栏会进入“损坏（broken）”状态，其余线程都会立刻收到 BrokenBarrierError，需要显式 reset() 才能再用。",
       "refs": [
         "py-th"
       ],
@@ -134,10 +131,10 @@
       "domain": "sync",
       "group": "condition",
       "level": "basic",
-      "title": "Condition：队列不满/不空时通知等待方",
-      "goal": "生产者 put、消费者 get，用 Condition 等待与 notify。",
+      "title": "用 Condition 让生产者和消费者在队列空/满时精准互相唤醒",
+      "goal": "使用 Condition 条件变量协调共享缓冲区：没数据时消费者休眠等待，生产者放入数据后 notify() 叫醒消费者。",
       "result": {
-        "summary": "消费到全部产物。",
+        "summary": "生产者放进缓冲区的所有元素都被消费者按顺序完整取走，全程无忙等空转。",
         "sample": "got=['a', 'b']\nPASS"
       },
       "setup": {
@@ -152,18 +149,15 @@
       "run": "python examples/condition_producer_consumer.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Condition",
-          "text": "结合锁的等待队列；wait/notify/notify_all。"
-        }
+        "如果消费者写 while not buf: pass 来死等数据，会把 CPU 跑满 100%；用 with cv: 配合 cv.wait() 会自动释放锁并让线程安静休眠，不耗一丝 CPU。",
+        "生产者往 buf 塞进数据后调用 cv.notify()（或 notify_all()），操作系统就会把正在休眠的消费者叫醒重新拿锁取数据。",
+        "等待条件务必写在 while not buf: 循环里而不是 if not buf:，以防出现“虚假唤醒”或被其他消费者抢先一步取空。"
       ],
       "modify": [
-        {
-          "change": "有界队列",
-          "how": "容量满时生产者 wait，消费者 notify。"
-        }
+        "用 cv.wait_for(lambda: len(buf) > 0, timeout=2.0) 可以把 while 循环和超时控制合并成更简洁的一行。",
+        "实际业务里如果只是标准生产者-消费者队列，优先直接用内置封装好的 queue.Queue，它底层正是基于 Condition 实现的。"
       ],
-      "limits": "wait 必须在持锁时调用；注意虚假唤醒用 while 循环。",
+      "limits": "Condition 的锁和 notify 逻辑稍不注意容易漏唤醒或写反等待条件；除非需要自定义复杂的复合条件，常规任务排队应优先用 queue.Queue。",
       "refs": [
         "py-th"
       ],
@@ -186,10 +180,10 @@
       "domain": "sync",
       "group": "event",
       "level": "basic",
-      "title": "Event：等待就绪信号后再开工",
-      "goal": "工作线程 wait Event；主线程 set 后工作继续。",
+      "title": "用 Event 实现“等主线程发就绪信号，工作线程再开工”",
+      "goal": "创建一个初始未触发的 threading.Event()，让工作线程在 ready.wait() 处等待，主线程初始化完成后调用 ready.set() 一键放行。",
       "result": {
-        "summary": "工作在 set 之后执行。",
+        "summary": "工作线程严格在主线程发出 ready.set() 信号之后才执行后续任务，先后顺序完全可控。",
         "sample": "order=['set', 'work']\nPASS"
       },
       "setup": {
@@ -204,18 +198,15 @@
       "run": "python examples/event_wait_set.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Event",
-          "text": "wait() 阻塞直到 set()；clear() 可再次等待。"
-        }
+        "Event 就像一盏只有红绿两种状态的信号灯：默认是红灯（未设置），任何调 ready.wait() 的线程都会原地暂停；主线程调 ready.set() 变绿灯后，所有等待线程立刻放行。",
+        "相比用 time.sleep() 瞎猜“初始化大概要等几秒”，用 Event 既不会多等浪费时间，也不会等太短撞上未就绪状态。",
+        "给 ready.wait(timeout=2) 加上超时参数是好习惯，避免主线程万一异常没发信号导致子线程永久挂起。"
       ],
       "modify": [
-        {
-          "change": "多等待者",
-          "how": "多个线程 wait 同一 Event，一次 set 全部唤醒。"
-        }
+        "把 Event 用来做“优雅停机开关（stop_event）”：后台轮询线程写成 while not stop_event.is_set(): stop_event.wait(5.0)，停机时调 stop_event.set() 即可毫秒级唤醒并安全退出。",
+        "如果需要重复发多次信号，放行后再调用 ready.clear() 把灯重新切回红灯。"
       ],
-      "limits": "set 前的竞态需结合初始状态设计。",
+      "limits": "Event 是无参数的纯布尔开关，不能顺带传递消息内容；如果既要唤醒又要传数据，应使用 queue.Queue。",
       "refs": [
         "py-th"
       ],
@@ -238,10 +229,10 @@
       "domain": "sync",
       "group": "lock",
       "level": "basic",
-      "title": "Lock：保护共享计数器临界区",
-      "goal": "多线程在 Lock 下对 counter += 1，验证最终值正确。",
+      "title": "用 Lock 互斥锁保护共享计数器，杜绝多线程竞态丢数",
+      "goal": "让多个线程并发对同一个全局计数器执行大量递增操作，通过 with lock: 确保每次“读-加-写”不被打断。",
       "result": {
-        "summary": "counter == 线程数 × 次数。",
+        "summary": "所有线程并发递增完毕后，最终计数器值严格等于线程数乘以单线程次数，零误差。",
         "sample": "counter=1000\nPASS"
       },
       "setup": {
@@ -256,18 +247,15 @@
       "run": "python examples/lock_critical_section.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Lock",
-          "text": "非重入互斥锁；with lock 获取/释放。"
-        }
+        "哪怕在有 GIL 的 Python 里，counter += 1 在字节码层面也可能在“读取旧值”和“写回新值”之间被切换线程，导致两次加 1 只生效一次。",
+        "with lock: 划出了一段“临界区”：同一时刻只允许一个线程拿着这把锁进入修改 counter，其他线程自动排队等锁释放。",
+        "务必用 with lock: 而不是手写 lock.acquire() / lock.release()，确保即使临界区里抛异常也能自动解锁，绝不造成死锁。"
       ],
       "modify": [
-        {
-          "change": "去掉锁看竞态",
-          "how": "注释 with lock（演示用，结果可能不稳定）。"
-        }
+        "需要控制临界区里只包真正读写共享变量的那一两行，把耗时的网络请求或复杂计算放在锁外面，才能最大化并发吞吐。",
+        "如果想尝试抢锁但不愿死等，可以用 acquired = lock.acquire(blocking=False) 或 timeout=0.5 做非阻塞试探。"
       ],
-      "limits": "锁粒度过大损害吞吐。",
+      "limits": "如果两段代码以相反顺序同时申请两把锁（A 拿锁1等锁2、B 拿锁2等锁1），就会发生经典的永久死锁；多锁场景必须约定全局一致的加锁顺序。",
       "refs": [
         "py-th"
       ],
@@ -290,10 +278,10 @@
       "domain": "sync",
       "group": "rlock",
       "level": "basic",
-      "title": "RLock：同一线程可重入加锁",
-      "goal": "在持有 RLock 时再次 with 同一锁调用嵌套函数，证明不会自死锁。",
+      "title": "用 RLock 可重入锁，让同一线程嵌套调用加锁函数不自锁死",
+      "goal": "当外层函数 outer() 已经持锁、又调用了同样需要加锁的内层函数 inner() 时，用 RLock 允许同一线程安全重入。",
       "result": {
-        "summary": "嵌套调用成功完成。",
+        "summary": "outer() 持锁期间顺利调用 inner() 完成二次加锁和累加，未发生自死锁。",
         "sample": "value=3\nPASS"
       },
       "setup": {
@@ -308,18 +296,15 @@
       "run": "python examples/rlock_reentrant.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "RLock",
-          "text": "可重入锁：同一线程可多次 acquire，需同样次数 release。"
-        }
+        "普通 Lock 不认“是不是自己人”：如果一个线程已经拿着 Lock 又再次 with lock:，它会傻傻地等自己释放锁，程序当场永久卡死。",
+        "RLock（Reentrant Lock，可重入锁）会记住当前持锁的线程 ID 和加锁次数：同一线程再次进入时直接放行并把计数加 1，退出相应次数后才真正释放给别的线程。",
+        "这在面向对象类里特别常见——一个加锁的公开方法需要复用另一个也加了同一把锁的内部方法，用 RLock 就能两全其美。"
       ],
       "modify": [
-        {
-          "change": "换成 Lock",
-          "how": "会自死锁；仅作对比理解。"
-        }
+        "写递归函数且每层都要保护共享状态时，把锁类型从 Lock 换成 RLock 即可避免第二层递归直接死锁。",
+        "若不涉及嵌套或递归持锁，优先继续用更轻量、性能稍高的普通 Lock。"
       ],
-      "limits": "跨线程仍互斥。",
+      "limits": "RLock 只能由加锁的那个线程自己解锁，不能在 A 线程加锁、B 线程解锁；且如果代码中过度依赖重入锁，往往提示类的方法边界可以进一步拆清“对外加锁入口 + 对内无锁实现”。",
       "refs": [
         "py-th"
       ],
@@ -342,10 +327,10 @@
       "domain": "sync",
       "group": "semaphore",
       "level": "basic",
-      "title": "Semaphore：限制同时进入临界区的线程数",
-      "goal": "Semaphore(2) 下启动 5 个线程，记录峰值并发 ≤ 2。",
+      "title": "用 Semaphore 信号量限制同时干活的线程并发上限",
+      "goal": "使用 Semaphore(2) 充当“只有 2 张通行证的闸机”，允许多个线程启动但同一瞬间最多只有 2 个进入受限区。",
       "result": {
-        "summary": "峰值并发为 2。",
+        "summary": "多路线程并发运行期间，实测同时在临界区内的峰值线程数严格不超过 2。",
         "sample": "peak=2\nPASS"
       },
       "setup": {
@@ -360,18 +345,15 @@
       "run": "python examples/semaphore_limit.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Semaphore",
-          "text": "计数信号量；acquire 减一，release 加一。"
-        }
+        "Lock 相当于只能进 1 个人的单间，而 Semaphore(N) 相当于最多同时进 N 个人的通行证池：每进一个线程领一张证（计数减 1），离开时归还（计数加 1）。",
+        "当通行证领光（计数归 0）时，后来线程会在 with sem: 处自动排队等待，直到有人离开还回通行证。",
+        "这是控制并发数据库连接数、限制同时调用第三方限流 API 路数的最经典原语。"
       ],
       "modify": [
-        {
-          "change": "改成互斥",
-          "how": "Semaphore(1) 等价于锁。"
-        }
+        "为了防止不小心多调用了一次 release() 把通行证上限悄悄变大，实战更推荐使用 BoundedSemaphore(2)，多还证时会立刻报错提醒。",
+        "把 Semaphore(5) 包在爬虫下载函数里，即使队列里有 100 个线程也能稳稳把同时在飞的请求压在 5 个以内。"
       ],
-      "limits": "不区分读写；读写锁需自行实现或用第三方。",
+      "limits": "Semaphore 只限制“同时在跑的数量”，不限制“每分钟总请求次数”；如果需要按时间窗口限速（如每秒 10 次），要配合令牌桶或专门的限流器。",
       "refs": [
         "py-th"
       ],
@@ -394,10 +376,10 @@
       "domain": "tls",
       "group": "local",
       "level": "basic",
-      "title": "threading.local：每线程独立属性",
-      "goal": "两线程对 local.x 写入不同值，互不覆盖。",
+      "title": "用 threading.local 给每个线程配一份互不干扰的私有变量",
+      "goal": "把线程专属状态存在同一个全局 threading.local() 对象上，验证不同线程读写同名属性 tls.x 时彼此完全隔离。",
       "result": {
-        "summary": "各线程读到自己的值。",
+        "summary": "两个并发线程各自写入并读回 tls.x，得到的是彼此独立的数值，没有互相覆盖。",
         "sample": "vals={'A': 1, 'B': 2}\nPASS"
       },
       "setup": {
@@ -412,18 +394,15 @@
       "run": "python examples/thread_local_storage.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "local",
-          "text": "属性按线程隔离，常用于请求上下文、DB 连接。"
-        }
+        "多线程编程里最头疼的就是全局变量被各个线程互相踩踏，但把每个上下文参数一路透传过十层函数调用又太啰嗦。",
+        "threading.local() 创建的容器虽然是个全局对象，但底层按当前线程 ID 自动隔开了独立命名空间：线程 A 改 tls.x 完全不影响线程 B 的 tls.x。",
+        "Web 框架（如 Flask）和数据库连接池常用它来保存“当前请求对象”或“当前线程专属的 SQLite 连接”。"
       ],
       "modify": [
-        {
-          "change": "存 dict",
-          "how": "local.ctx = {}。"
-        }
+        "把每个线程的 requests.Session() 懒加载挂到 tls.session 上，既能复用 TCP 连接池提速，又不用担心 Session 跨线程共享的隐患。",
+        "如果切到 asyncio 异步协程模型，多个协程跑在同一个线程里，threading.local 会失效，必须改用标准库 contextvars.ContextVar。"
       ],
-      "limits": "不要在线程间传递 local 对象当共享状态。",
+      "limits": "在线程池（如 ThreadPoolExecutor）里线程是会被复用的！如果上一条任务往 tls 上塞了用户身份信息却忘了在任务结束时清理，下一条复用该线程的任务可能会误读到上一个用户的残留数据。",
       "refs": [
         "py-th"
       ],
@@ -446,10 +425,10 @@
       "domain": "basic",
       "group": "start",
       "level": "basic",
-      "title": "Thread 启动与 join：后台计算后回收",
-      "goal": "启动线程写共享列表，主线程 join 后读取结果。",
+      "title": "用 Thread 启动后台线程并在主线程用 join 等待它干完活",
+      "goal": "创建最基础的 Thread(target=work, args=(...)) 在后台执行函数，再用 t.join() 等它结束再读取结果。",
       "result": {
-        "summary": "结果列表含线程写入值。",
+        "summary": "后台线程顺利算出结果写入共享列表，主线程 join() 后准确拿到了预期值。",
         "sample": "out=[42]\nPASS"
       },
       "setup": {
@@ -464,18 +443,15 @@
       "run": "python examples/thread_start_join.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Thread",
-          "text": "target 为可调用对象；daemon=False 时主进程会等其结束（仍建议显式 join）。"
-        }
+        "创建 Thread 时把要跑的函数传给 target、位置参数以元组形式传给 args（注意单元素元组必须带逗号，如 (21,)）。",
+        "调用 t.start() 才会真正启动新线程去跑 target（千万别错写成 t.run()，那会在当前主线程里同步跑完）。",
+        "调用 t.join() 让主线程停下来等该线程执行完毕，保证主线程去读 out 列表时后台计算已经全部落袋。"
       ],
       "modify": [
-        {
-          "change": "传参",
-          "how": "args=(...) 或 kwargs={...}。"
-        }
+        "同时起多个线程时，先把所有线程放进列表统一 start()，再写第二个循环统一 join()，切忌在同一个循环里 start 完立刻 join（那样就退化成串行了）。",
+        "如果是拿计算结果并且要处理异常，日常开发更推荐使用更高层的 concurrent.futures.ThreadPoolExecutor。"
       ],
-      "limits": "CPython GIL 下 CPU 密集并行受限。",
+      "limits": "原生的 Thread.start() 不会把子线程里抛出的异常传回主线程（只会在终端打印一条异常提示），主线程无法直接靠 try/except 捕获。",
       "refs": [
         "py-th"
       ],
@@ -498,10 +474,10 @@
       "domain": "basic",
       "group": "timer",
       "level": "basic",
-      "title": "Timer：延迟执行一次性回调",
-      "goal": "Timer(0.05, callback) 延迟追加标记。",
+      "title": "用 Timer 在指定延迟后异步触发一次后台回调",
+      "goal": "创建 threading.Timer(0.05, callback, args=(...))，让回调函数在 50 毫秒后于独立线程中自动执行一次。",
       "result": {
-        "summary": "回调在 delay 后执行。",
+        "summary": "延迟到期后回调准时把 'tick' 写入记录列表，主线程无需阻塞干等。",
         "sample": "flags=['tick']\nPASS"
       },
       "setup": {
@@ -516,18 +492,15 @@
       "run": "python examples/timer_delay.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Timer",
-          "text": "Thread 子类；start 后等待 interval 再跑函数；cancel 可取消。"
-        }
+        "Timer 本质上是 Thread 的子类：调用 t.start() 后它会在后台安静等待指定秒数，时间一到就自动执行传入的函数，然后线程自然结束。",
+        "它非常适合做轻量级的延迟触发（比如延迟 3 秒自动清理缓存、超时发送心跳提醒），且不会卡住主线程继续响应其他操作。",
+        "如果在倒计时还没结束前你改变主意了，随时可以调用 t.cancel() 干净取消这次计划执行。"
       ],
       "modify": [
-        {
-          "change": "取消",
-          "how": "start 后立刻 cancel，flags 应仍为空。"
-        }
+        "做防抖（debounce）功能时，每次新事件到来先 cancel() 上一个 Timer，再重新 start() 一个新的，就能实现“停止操作 0.5 秒后再真正执行保存”。",
+        "如果需要按固定周期反复运行或复杂日历调度（如每天凌晨 3 点），应换用 APScheduler 或系统定时任务，不要靠 Timer 自己递归套娃。"
       ],
-      "limits": "不是高精度实时定时器。",
+      "limits": "Timer 的触发精度受操作系统线程调度影响，通常误差在几毫秒到几十毫秒，不适合做高精度实时定时；且 t.cancel() 只能取消尚未开始执行的回调。",
       "refs": [
         "py-th"
       ],

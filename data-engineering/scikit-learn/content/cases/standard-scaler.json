@@ -3,10 +3,10 @@
   "domain": "prep",
   "group": "scale",
   "level": "basic",
-  "title": "StandardScaler 零均值单位方差",
-  "goal": "fit_transform 后均值≈0。",
+  "title": "用 StandardScaler 把各列特征拉到同一尺码（均值 0、标准差 1）",
+  "goal": "如果表格里一列是“房屋面积（100）”、另一列是“卧室数（3）”，距离类算法（KNN、SVM、逻辑回归、神经网络）会被大数值那一列带偏。本案例用 `StandardScaler` 把每列统一标准化成零均值、单位方差。",
   "result": {
-    "summary": "均值接近 0。",
+    "summary": "经过 `fit_transform` 标准化后，各列均值均接近 0、标准差接近 1。",
     "sample": "mean≈0\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "StandardScaler",
-      "text": "按列标准化。"
+      "target": "StandardScaler（Z-score 标准化）",
+      "text": "对每一列减去该列均值再除以标准差，把不同单位的特征全部换算成“偏离平均值几个标准差”的统一尺码。"
+    },
+    {
+      "target": "fit_transform vs transform 铁律",
+      "text": "在训练集上调 `fit_transform(X_train)` 学出均值和标准差，在测试集上只能调 `transform(X_test)` 套用训练集的标尺，绝不能对测试集重新 `fit`。"
+    },
+    {
+      "target": "加速梯度下降收敛",
+      "text": "缩放后损失函数的等高线更圆润，逻辑回归和神经网络迭代收敛更快、也更不容易数值不稳定。"
     }
   ],
   "modify": [
     {
-      "change": "MinMax",
-      "how": "换 MinMaxScaler。"
+      "change": "想把所有数值严格压进 [0, 1] 区间",
+      "how": "把 `StandardScaler()` 换成 `MinMaxScaler()`。"
+    },
+    {
+      "change": "数据里混着极端离群点（如极高收入）",
+      "how": "改用 `RobustScaler()`，它用中位数和四分位距缩放，不会被极端大值拉偏。"
     }
   ],
-  "limits": "含异常值可改 RobustScaler。",
+  "limits": "包含严重极端异常值的数据用 `StandardScaler` 时，均值和标准差会被异常值拉歪，此时应先截断异常值或换用 `RobustScaler`。",
   "refs": [
     "sk-docs"
   ],

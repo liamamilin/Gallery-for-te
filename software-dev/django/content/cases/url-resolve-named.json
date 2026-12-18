@@ -3,10 +3,10 @@
   "domain": "http",
   "group": "urls",
   "level": "basic",
-  "title": "URL：path + reverse / resolve",
-  "goal": "注册命名路由并用 reverse/resolve 互相解析。",
+  "title": "用 path、reverse 和 resolve 做命名路由的正反向解析",
+  "goal": "注册带整数路径参数的命名路由 'items/<int:pk>/'，先用 reverse 由名字生成 URL '/items/7/'，再用 resolve 反查回视图名。",
   "result": {
-    "summary": "reverse 得到 /items/7/，resolve 回到 item_detail。",
+    "summary": "reverse 生成 '/items/7/'，resolve 精准反查回 url_name == 'item_detail'。",
     "sample": "/items/7/\nitem_detail\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/url_resolve_named.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "reverse",
-      "text": "按 name 与参数生成 path。"
-    },
-    {
-      "target": "resolve",
-      "text": "path → ResolverMatch。"
-    }
+    "path('items/<int:pk>/', item_detail, name='item_detail') 不仅把路径里的数字自动转成 int 传给视图，还给这条路由起了唯一别名 'item_detail'。",
+    "reverse('item_detail', kwargs={'pk': 7}) 根据别名动态拼出 '/items/7/'：在模板和重定向代码里永远用 reverse 而不是手写硬编码路径，以后改 URL 结构只需改 urlpatterns 一处。",
+    "resolve(url) 则执行相反过程，检查某个路径到底会命中哪个视图函数和路由名，非常适合给路由规则写单元测试。"
   ],
   "modify": [
-    {
-      "change": "加 namespace",
-      "how": "include(..., namespace='api') 后 reverse('api:item_detail', ...)。"
-    }
+    "尝试把 <int:pk> 换成 <slug:slug> 匹配文章短链接（如 /posts/hello-world/），并用 reverse('post_detail', kwargs={'slug': 'hello-world'}) 生成。",
+    "当一个项目有多个子应用时，给应用设 app_name = 'shop' 并通过 reverse('shop:item_detail', ...) 避免路由重名冲突。"
   ],
-  "limits": "形式验证；未起 HTTP 服务。",
+  "limits": "示例仅验证路由正反向解析，未真正启动 HTTP 监听服务处理网络请求。",
   "refs": [
     "django-urls"
   ],

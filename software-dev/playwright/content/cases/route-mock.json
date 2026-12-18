@@ -3,19 +3,64 @@
   "domain": "network-context",
   "group": "route",
   "level": "intermediate",
-  "title": "route：Mock API 响应",
-  "goal": "拦截 /api/ping，fulfill JSON，页面 dataset 为 pong。",
-  "result": {"summary": "msg=pong。", "sample": "msg='pong'\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": []},
-  "packages": ["playwright"],
+  "title": "拦截浏览器发出的 API 请求并返回假数据，不连真后端也能测前端",
+  "goal": "前端页面加载时会发 `/api/ping` 找后端要数据；如果后端还没开发好、或者你想稳定测试“接口返回异常时页面怎么提示”，可以用 Playwright 的路由拦截（`page.route`）直接替浏览器造一份假响应。",
+  "result": {
+    "summary": "浏览器请求 `/api/ping` 被成功拦截并收到假 JSON，页面据此把结果更新为 `msg=pong`。",
+    "sample": "msg='pong'\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/route_mock.py",
   "input": "脚本内启动本地 HTTPServer。",
-  "explain": [{"target": "page.route + fulfill", "text": "不改后端即可固定前端依赖的 API。"}],
-  "modify": [{"change": "继续真实请求", "how": "route.continue_() 或 fetch 改写。"}],
-  "limits": "模式需匹配实际请求 URL。",
-  "refs": ["pw-network"],
-  "tags": ["route", "mock"],
+  "explain": [
+    {
+      "target": "page.route('**/api/ping', handler)",
+      "text": "在浏览器发出网络请求前设一道关卡，凡是网址匹配 `/api/ping` 的请求都会交给你写的处理函数。"
+    },
+    {
+      "target": "route.fulfill(status=200, json={...})",
+      "text": "直接原地回给页面一份预设的 HTTP 状态码和 JSON，请求根本不会发到真实服务器，又快又 100% 稳定。"
+    },
+    {
+      "target": "前后端解耦验收",
+      "text": "非常适合在 CI 里稳定验收复杂前端交互，或者复现生产环境里偶发的 500 报错画面。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "放行请求但只偷偷改掉返回里的某个字段",
+      "how": "在 handler 里先 `resp = route.fetch()` 拿到真实响应，改完 JSON 再 `route.fulfill(response=resp, json=modified)`。"
+    },
+    {
+      "change": "屏蔽图片和字体加载大幅提速爬虫",
+      "how": "拦截 `**/*.{png,jpg,woff2}` 并调用 `route.abort()`，省带宽又提速。"
+    }
+  ],
+  "limits": "URL 匹配模式（如 `**/api/ping`）必须覆盖页面实际发出的请求路径，且 `page.route()` 要在触发该请求的 `goto` 或点击之前注册好。",
+  "refs": [
+    "pw-network"
+  ],
+  "tags": [
+    "route",
+    "mock"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["context-cookies"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "context-cookies"
+  ]
 }

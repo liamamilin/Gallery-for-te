@@ -4,78 +4,78 @@
   "taxonomy": [
     {
       "id": "data",
-      "name": "评测样本",
-      "description": "构造 SingleTurnSample / EvaluationDataset。",
+      "name": "组装 RAG 评测样本与数据集",
+      "description": "把单轮问答（提问、模型回答、参考答案、检索上下文）装进 `SingleTurnSample`，再打包成 `EvaluationDataset` 供批量评测。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "sample",
-          "单轮样本"
+          "构造单轮样本"
         ],
         [
           "dataset",
-          "数据集"
+          "打包评测数据集"
         ]
       ]
     },
     {
       "id": "nonllm",
-      "name": "非 LLM 指标",
-      "description": "字符串相似度、精确匹配等，无需模型密钥。",
+      "name": "零 API 费的本地非 LLM 打分指标",
+      "description": "不花一分钱模型费、断网也能毫秒级跑完：字符相似度、精确匹配和关键信息子串存在性检查。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "sim",
-          "相似度"
+          "字符串相似度"
         ],
         [
           "exact",
-          "精确匹配"
+          "完全精确匹配"
         ],
         [
           "presence",
-          "子串存在"
+          "关键答案子串检测"
         ]
       ]
     },
     {
       "id": "batch",
-      "name": "批量评分",
-      "description": "对多样本循环或 evaluate 风格批跑。",
+      "name": "批量对比多条样本得分",
+      "description": "循环给多组问答打分并做高低对比，快速搭建离线回归基线。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "loop",
-          "批量循环"
+          "批量打分与对比"
         ]
       ]
     },
     {
       "id": "llm-metrics",
-      "name": "LLM 指标（需密钥）",
-      "description": "Faithfulness 等依赖 LLM 的指标；无密钥时标记 external。",
+      "name": "大模型裁判指标（Faithfulness 等，需密钥）",
+      "description": "了解 RAGAS 招牌的忠实度（Faithfulness）等 LLM 指标的环境要求，以及无密钥时的诚实跳过做法。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "faith",
-          "Faithfulness 说明"
+          "忠实度指标与密钥要求"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "依赖与导入探活。",
+      "name": "环境导入与版本自检",
+      "description": "确认 `ragas` 版本与新版数据结构（v0.4+）可正常加载。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "import",
-          "导入探活"
+          "版本与核心类探活"
         ]
       ]
     }
@@ -105,10 +105,10 @@
       "domain": "batch",
       "group": "loop",
       "level": "basic",
-      "title": "批量非 LLM 评分比较",
-      "goal": "两对文本打分并比较高低。",
+      "title": "批量给多组问答跑非 LLM 评分，横向比较相似句与无关句的区分度",
+      "goal": "单个分数孤零零看不出好坏，真正写评测时总要把一批正例和反例放在一起批量跑分，确认指标确实能把“靠谱回答”和“乱答”拉开明显差距。",
       "result": {
-        "summary": "相似句分数更高。",
+        "summary": "对两对中文样本批量运行 `NonLLMStringSimilarity`，断言相近句（巴黎首都）的分数明显高于无关句（`'xyz'`）。",
         "sample": "scores[0]>scores[1]"
       },
       "setup": {
@@ -126,17 +126,29 @@
       "input": "",
       "explain": [
         {
-          "target": "score 循环",
-          "text": "无 LLM 时可本地 CI。"
+          "target": "复用同一个 scorer 实例批量循环打分",
+          "text": "只需初始化一次 `NonLLMStringSimilarity()`，就可以在循环里高速给成百上千条样本打分，零重复初始化开销。"
+        },
+        {
+          "target": "用正反例对照检验指标区分度",
+          "text": "「巴黎是法国首都」vs「巴黎是法国的首都」拿到高分，「完全不同的句子」vs「xyz」拿到极低分，证明打分管线和排序方向完全正确。"
+        },
+        {
+          "target": "轻松接入 CI 回归对比",
+          "text": "把每次改 Prompt 后的整批平均分存下来，新版本平均分若大幅下跌就能在上线前及时叫停。"
         }
       ],
       "modify": [
         {
-          "change": "写 CSV",
-          "how": "把 scores 落盘"
+          "change": "把每条样本的打分结果汇总成 Pandas 表格并按低分排序抓 Bad Case",
+          "how": "把 `(resp, ref, score)` 收集进 `pd.DataFrame` 后执行 `df.sort_values('score').head(10)`，最差的 10 条立现眼前。"
+        },
+        {
+          "change": "同时跑 `ExactMatch`、`StringPresence` 和 `NonLLMStringSimilarity` 三个指标",
+          "how": "在一个字典里放三个 scorer，循环每条样本同时记下三列分数，一表看清字面精确度与包含度。"
         }
       ],
-      "limits": "LLM 指标需另配密钥。",
+      "limits": "非 LLM 指标批量跑分虽然极快且免费，但仅反映字面接近度；要评估 RAG 是否存在幻觉或上下文召回遗漏，仍需配置密钥启用 LLM 指标。",
       "refs": [
         "ragas-traditional"
       ],
@@ -158,10 +170,10 @@
       "domain": "data",
       "group": "dataset",
       "level": "basic",
-      "title": "EvaluationDataset 包装样本列表",
-      "goal": "两行样本组成数据集。",
+      "title": "用 EvaluationDataset 把多条问答样本打包成标准评测集",
+      "goal": "真实项目里动辄几十上百条评测问答，一条条手传太散乱。把 `SingleTurnSample` 列表塞进 `EvaluationDataset(samples=rows)`，它既能像列表一样遍历和取长度，还能一键转成 Pandas DataFrame 或 HuggingFace Dataset。",
       "result": {
-        "summary": "len=2。",
+        "summary": "用 2 条 `SingleTurnSample` 成功构造 `EvaluationDataset`，验证数据集长度 `len == 2` 且样本完整。",
         "sample": "len=2"
       },
       "setup": {
@@ -179,17 +191,29 @@
       "input": "",
       "explain": [
         {
-          "target": "EvaluationDataset",
-          "text": "批评测容器。"
+          "target": "EvaluationDataset(samples=rows) 统一容器",
+          "text": "直接接收 `SingleTurnSample` 列表，自动校验每条样本的字段结构一致性，避免跑到第 80 条才发现某条数据缺字段。"
+        },
+        {
+          "target": "天然打通 Pandas 与 HuggingFace datasets",
+          "text": "内置 `ds.to_pandas()`、`ds.to_hf_dataset()` 和 `EvaluationDataset.from_list(dict_list)`，导入导出 CSV/JSONL/Parquet 非常顺滑。"
+        },
+        {
+          "target": "作为 ragas.evaluate() 的标准输入",
+          "text": "组装好 `EvaluationDataset` 后，后续想换 10 套不同的打分指标复跑，只需复用这同一份数据集对象。"
         }
       ],
       "modify": [
         {
-          "change": "从磁盘",
-          "how": "EvaluationDataset.from_list / from_hf"
+          "change": "直接从纯字典列表（比如刚从 JSON 文件读出来的）构造数据集",
+          "how": "调用 `ds = EvaluationDataset.from_list([{'user_input': '...', 'response': '...', 'reference': '...'}])`，省去手写 `SingleTurnSample`。"
+        },
+        {
+          "change": "导出成表格发给产品经理一起审阅",
+          "how": "调用 `ds.to_pandas().to_csv('eval_samples.csv', index=False)`。"
         }
       ],
-      "limits": "与 HuggingFace datasets 可互通。",
+      "limits": "所有样本打包进 `EvaluationDataset` 时会驻留在内存里；如果评测集高达数十万条，建议分批切分成多个小 Dataset 跑，防止内存占用过高。",
       "refs": [
         "ragas-docs"
       ],
@@ -211,10 +235,10 @@
       "domain": "nonllm",
       "group": "exact",
       "level": "basic",
-      "title": "ExactMatch 精确匹配",
-      "goal": "相同→1，不同→0。",
+      "title": "用 ExactMatch 做“一字不差”精确匹配：专治分类标签、实体名与选择题评测",
+      "goal": "如果任务是抽取股票代码、判断工单分类（`billing`/`technical`）或者回答“中国首都是哪座城市”这种标准短答，回答对就是 `1.0`、差一个字就是 `0.0`。用 `ExactMatch` 一行就能给出干脆利落的 0/1 准确率。",
       "result": {
-        "summary": "ok=1 bad=0。",
+        "summary": "`'北京'` 匹配 `'北京'` 得 `1.0`，不相等样本得 `0.0`，验证二值打分准确无误。",
         "sample": "exact_ok=1.0"
       },
       "setup": {
@@ -232,17 +256,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ExactMatch",
-          "text": "严格字符串相等。"
+          "target": "ExactMatch().score(response=..., reference=...)",
+          "text": "完全相等返回 `1.0`，只要多一个空格、标点或大小写不同就返回 `0.0`，是最严苛的零误差准星。"
+        },
+        {
+          "target": "非常适合结构化抽取与封闭式分类评测",
+          "text": "当你用 Instructor 或 JSON Schema 抽出了确定字段（币种、邮编、状态码）时，用 `ExactMatch` 算整集准确率最直接可信。"
+        },
+        {
+          "target": "零依赖、零延迟",
+          "text": "纯本地比对，完全不需要 LLM 或额外重型包。"
         }
       ],
       "modify": [
         {
-          "change": "归一化",
-          "how": "先 lower/strip 再比"
+          "change": "忽略前后空格与英文字母大小写差异",
+          "how": "传入前做一次轻度归一化：`scorer.score(response=resp.strip().lower(), reference=ref.strip().lower())`。"
+        },
+        {
+          "change": "算出整套测试集的精确匹配准确率（EM Accuracy）",
+          "how": "对所有样本求 `sum(float(scorer.score(response=r, reference=ref).value) for r, ref in pairs) / len(pairs)`。"
         }
       ],
-      "limits": "对生成式答案过严。",
+      "limits": "对开放式生成回答过于严苛（比如标准答案是 `'北京'`，模型答 `'中国的首都是北京。'` 会直接得 `0.0`）；这类场景请改用 `StringPresence` 或大模型语义指标。",
       "refs": [
         "ragas-traditional"
       ],
@@ -264,10 +300,10 @@
       "domain": "llm-metrics",
       "group": "faith",
       "level": "basic",
-      "title": "Faithfulness 需 LLM（诚实外部）",
-      "goal": "无密钥则打印环境要求并 OK 退出；有密钥则实跑。",
+      "title": "RAG 招牌指标 Faithfulness（忠实度）的密钥门控与诚实跳过示范",
+      "goal": "RAG 系统最怕大模型“放飞自我”——明明参考文档没写，它却靠记忆瞎编了一堆听起来很像真的话。RAGAS 的 `Faithfulness` 专门用大模型逐句核对回答有没有脱离 `retrieved_contexts`；本案例演示如何检查密钥，没配密钥时诚实跳过而不是伪造假分。",
       "result": {
-        "summary": "无密钥：明确 EXTERNAL 说明。",
+        "summary": "检测到未设置 `OPENAI_API_KEY` / `RAGAS_LLM_API_KEY` 时，清晰打印 `EXTERNAL` 环境要求说明并正常退出；配好密钥后可直接实跑。",
         "sample": "SKIP/EXTERNAL 提示"
       },
       "setup": {
@@ -285,17 +321,29 @@
       "input": "",
       "explain": [
         {
-          "target": "Faithfulness",
-          "text": "用 LLM 判断回答是否忠于上下文。"
+          "target": "Faithfulness（忠实度）到底怎么算？",
+          "text": "裁判大模型会先把 `response` 拆成若干独立陈述句，再逐句比对 `retrieved_contexts` 看能不能推出这句话，最后算出“有据可查的句子数 ÷ 总句子数”。"
+        },
+        {
+          "target": "先检查 OPENAI_API_KEY / RAGAS_LLM_API_KEY 再启动",
+          "text": "避免在离线或无密钥环境里直接撞进一堆冗长的网络超时堆栈，而是用一句人话直接告诉开发者需要配置哪个环境变量。"
+        },
+        {
+          "target": "诚实标注 external，绝不编造虚假高分",
+          "text": "评测系统的生命线是诚实：没调到裁判模型就明确标 `EXTERNAL/SKIP`，绝不用随机数凑一个 `0.95` 糊弄报表。"
         }
       ],
       "modify": [
         {
-          "change": "换后端",
-          "how": "llm_factory 指向兼容网关"
+          "change": "配置密钥后把裁判模型换成便宜快速的 `gpt-4o-mini` 或 DeepSeek",
+          "how": "使用 `ragas.llms.llm_factory('gpt-4o-mini', client=OpenAI(...))` 注入自定义 OpenAI 兼容客户端，大幅降低评测账单。"
+        },
+        {
+          "change": "搭配 `ContextPrecision` 和 `AnswerRelevancy` 组成完整 RAG 体检三件套",
+          "how": "在 `ragas.evaluate(dataset, metrics=[Faithfulness(), ResponseRelevancy(), LLMContextPrecisionWithoutReference()])` 里一次跑全。"
         }
       ],
-      "limits": "本仓库验证默认无云端密钥。",
+      "limits": "本仓库本地验证默认不带云端密钥，因此无密钥时会诚实走 `EXTERNAL` 说明分支；真正运行 `Faithfulness` 需要有效 LLM API 密钥与外网访问，且单条样本会触发多次内部裁判调用。",
       "refs": [
         "ragas-docs"
       ],
@@ -318,10 +366,10 @@
       "domain": "common",
       "group": "import",
       "level": "basic",
-      "title": "导入 ragas 与 SingleTurnSample",
-      "goal": "确认包可导入。",
+      "title": "环境自检：确认 ragas 版本与 SingleTurnSample 可正常导入",
+      "goal": "RAGAS 从 0.1/0.2 演进到 0.3/0.4 经历了较大的模块路径调整（如引入 `SingleTurnSample` 和 `metrics.collections`）。写评测脚本前先跑一遍导入探针，确认当前装的是哪个版本、核心类能顺利加载。",
       "result": {
-        "summary": "打印版本。",
+        "summary": "成功导入 `ragas` 与 `SingleTurnSample`，打印当前版本号并验证核心数据结构就绪。",
         "sample": "ragas=x.y"
       },
       "setup": {
@@ -339,17 +387,29 @@
       "input": "",
       "explain": [
         {
-          "target": "import ragas",
-          "text": "依赖 extras 可能含 datasets 等。"
+          "target": "ragas.dataset_schema.SingleTurnSample",
+          "text": "这是新版 RAGAS 用来表达“一轮 RAG 问答”的标准 Pydantic 数据模型，替代了早期松散的字典格式。"
+        },
+        {
+          "target": "打印 __version__ 确认 API 世代",
+          "text": "网上的旧教程代码经常因为版本跨代（0.2 vs 0.4）而 `ImportError`；先看清版本号就能立刻对应查对口的文档。"
+        },
+        {
+          "target": "完全离线零密钥即可完成环境体检",
+          "text": "不触发任何模型下载或网络请求，适合放进环境初始化检查脚本。"
         }
       ],
       "modify": [
         {
-          "change": "升级",
-          "how": "pip install -U ragas"
+          "change": "顺便探测本地非 LLM 指标集合是否可用",
+          "how": "追加 `from ragas.metrics.collections import ExactMatch, StringPresence, NonLLMStringSimilarity` 一起校验。"
+        },
+        {
+          "change": "检查是否装了 `rapidfuzz`（字符串相似度指标的底层依赖）",
+          "how": "加一句 `import rapidfuzz; print(rapidfuzz.__version__)` 提前排除缺包问题。"
         }
       ],
-      "limits": "API 在 0.3→0.4 有破坏性变更。",
+      "limits": "RAGAS 在 0.3 → 0.4 之间存在破坏性 API 变更（例如 `metrics.collections` 路径和字段名调整），复制旧版网文代码时请务必对照本机实际版本号。",
       "refs": [
         "ragas-docs"
       ],
@@ -371,10 +431,10 @@
       "domain": "nonllm",
       "group": "sim",
       "level": "basic",
-      "title": "NonLLMStringSimilarity 打分",
-      "goal": "Levenshtein 相似度，无需 LLM。",
+      "title": "零 API 费打分：用 NonLLMStringSimilarity 算模型回答与参考答案的编辑相似度",
+      "goal": "想快速验证改完 Prompt 后答案有没有偏离参考答案，但不想每次本地调试都花钱调大模型？用 RAGAS 内置的 `NonLLMStringSimilarity`（底层基于 Levenshtein 编辑距离），离线、零成本、毫秒级给出 0～1 的相似度分数。",
       "result": {
-        "summary": "分数∈[0,1] 且偏高。",
+        "summary": "使用 `NonLLMStringSimilarity` 对相似中文句打分，输出落在 `[0, 1]` 区间内且偏高的连续相似度分数。",
         "sample": "similarity≈0.89"
       },
       "setup": {
@@ -393,17 +453,29 @@
       "input": "",
       "explain": [
         {
-          "target": "NonLLMStringSimilarity",
-          "text": "collections API 的 score()。"
+          "target": "NonLLMStringSimilarity + DistanceMeasure.LEVENSHTEIN",
+          "text": "属于 `ragas.metrics.collections` 的新一代同步指标，直接调 `scorer.score(response=..., reference=...).value` 就能拿到 0～1 分数，无需配置任何 LLM 客户端。"
+        },
+        {
+          "target": "为什么在评测流水线里保留非 LLM 指标？",
+          "text": "它 100% 确定、不随模型波动、不花钱，非常适合作为快速冒烟基线，先把明显答偏或空回复筛掉，再把通过的样本交给昂贵的大模型裁判精评。"
+        },
+        {
+          "target": "底层由 RapidFuzz C++ 引擎驱动",
+          "text": "计算速度极快，几千条问答样本一秒内就能全部算完。"
         }
       ],
       "modify": [
         {
-          "change": "距离",
-          "how": "DistanceMeasure.JARO"
+          "change": "切换不同的距离算法（如 Hamming 或 Jaro-Winkler）",
+          "how": "把 `distance_measure=DistanceMeasure.LEVENSHTEIN` 替换成 `DistanceMeasure.JARO_WINKLER`（对开头相同的短词更友好）。"
+        },
+        {
+          "change": "先做标点和空白清洗再打分，减少纯排版差异扣分",
+          "how": "打分前把 `response` 和 `reference` 都用 `.strip()` 去掉多余换行和句末标点。"
         }
       ],
-      "limits": "需 rapidfuzz。",
+      "limits": "需要环境中安装 `rapidfuzz`；且字符相似度不懂同义改写（例如「巴黎是法国首都」和「法国的首都位于巴黎」字序变了分数就会明显下降），语义等价评估仍需 LLM 指标。",
       "refs": [
         "ragas-traditional"
       ],
@@ -425,10 +497,10 @@
       "domain": "data",
       "group": "sample",
       "level": "basic",
-      "title": "构造 SingleTurnSample",
-      "goal": "填 user_input/response/reference/contexts。",
+      "title": "构造 SingleTurnSample：把提问、回答、参考答案和召回文档整齐打包",
+      "goal": "做 RAG（检索增强生成）评测，光看问题和答案不够，还得把“当时向量库召回了哪几段参考资料”一并带上。用 `SingleTurnSample` 把 `user_input`、`response`、`reference` 和 `retrieved_contexts` 规范地装在一起。",
       "result": {
-        "summary": "字段可读。",
+        "summary": "成功构造包含提问「埃菲尔铁塔在哪？」、回答、参考答案与召回上下文的 `SingleTurnSample`，验证所有字段完整可读。",
         "sample": "response=在巴黎。"
       },
       "setup": {
@@ -446,17 +518,29 @@
       "input": "",
       "explain": [
         {
-          "target": "SingleTurnSample",
-          "text": "单轮 RAG 评测行。"
+          "target": "user_input 与 response（一问一答核心）",
+          "text": "分别对应用户发来的问题和你的 RAG 系统最终生成的回复文本。"
+        },
+        {
+          "target": "retrieved_contexts（检索召回的文档片段列表）",
+          "text": "必须是 `list[str]`；后续评判“回答有没有胡编乱造（Faithfulness）”和“检索找得准不准（Context Precision）”全靠它。"
+        },
+        {
+          "target": "reference（人工标准参考答案，单字符串）",
+          "text": "在新版 RAGAS（v0.4）中，`reference` 统一为单个字符串（不再像极早期那样叫 `ground_truths` 列表），用来做答案正确性和相似度比对。"
         }
       ],
       "modify": [
         {
-          "change": "多轮",
-          "how": "看 MultiTurnSample"
+          "change": "导出成字典存成 JSONL 评测集文件方便团队协同维护",
+          "how": "调用 `s.model_dump()`（或 `s.to_dict()`）直接序列化为标准 JSON 字典。"
+        },
+        {
+          "change": "如果要评测多轮聊天对话而不是单轮问答",
+          "how": "改用同模块下的 `MultiTurnSample`，把多轮 `HumanMessage`/`AIMessage` 列表传给 `user_input`。"
         }
       ],
-      "limits": "reference 在 v0.4 为单字符串。",
+      "limits": "在 v0.4 中 `reference` 是单字符串类型，不能再传列表；如果某些指标只需要部分字段，未填字段默认为 `None`，但若漏填了目标指标必需的字段会在打分阶段报错。",
       "refs": [
         "ragas-docs"
       ],
@@ -478,10 +562,10 @@
       "domain": "nonllm",
       "group": "presence",
       "level": "basic",
-      "title": "StringPresence 子串检测",
-      "goal": "reference 是否出现在 response。",
+      "title": "用 StringPresence 检查模型长回答里有没有包含关键标准答案",
+      "goal": "大模型往往很客气，标准答案只是 `'巴黎'`，它偏要答 `'根据资料，法国的首都是巴黎。'`——用 `ExactMatch` 会冤枉它得 0 分！用 `StringPresence` 只要确认参考关键词确实出现在回答里就给 `1.0`。",
       "result": {
-        "summary": "hit=1 miss=0。",
+        "summary": "包含参考关键词的回答命中得 `1.0`，未包含的回答得 `0.0`，验证子串检测生效。",
         "sample": "hit=1.0"
       },
       "setup": {
@@ -499,17 +583,29 @@
       "input": "",
       "explain": [
         {
-          "target": "StringPresence",
-          "text": "关键词是否出现。"
+          "target": "StringPresence().score(response=..., reference=...)",
+          "text": "检查 `reference` 是否作为子串出现在 `response` 之中：出现记 `1.0`，没出现记 `0.0`，比精确匹配更契合大模型自然语言回复的习惯。"
+        },
+        {
+          "target": "适合事实型短答的快速离线筛选",
+          "text": "比如查数字（`'2397.50'`）、查人名、查型号、查政策条文编号，只要核心事实词命中就算过关。"
+        },
+        {
+          "target": "注意防范“否定句误命中”",
+          "text": "如果模型回答「不是巴黎」，单纯子串匹配依然会命中 `'巴黎'`，因此它适合作为初筛，高风险场景需搭配语义裁判。"
         }
       ],
       "modify": [
         {
-          "change": "多词",
-          "how": "多次 score 或自定义"
+          "change": "检查回答是否同时包含多个必须提及的要点",
+          "how": "对要点列表循环调 `StringPresence`，计算命中要点的比例作为覆盖率得分。"
+        },
+        {
+          "change": "统一转小写以消除英文大小写敏感问题",
+          "how": "打分前传入 `response=resp.lower(), reference=ref.lower()`。"
         }
       ],
-      "limits": "大小写敏感与否取决于实现。",
+      "limits": "大小写是否敏感取决于具体实现版本；且它只看字面包含关系，无法识别否定句（“不是 X”）或同义词表达，复杂问答仍需结合 LLM 裁判。",
       "refs": [
         "ragas-traditional"
       ],

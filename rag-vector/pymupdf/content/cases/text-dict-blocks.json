@@ -3,10 +3,10 @@
   "domain": "metadata-structure",
   "group": "blocks",
   "level": "standard",
-  "title": "用 dict 模式解析文本块与图片块",
-  "goal": "get_text('dict') 区分 type 0/1。",
+  "title": "用 get_text('dict') 解析页面版面结构，精准区分文本块与图片块",
+  "goal": "纯文本抽取会丢掉字号、加粗和图文排版信息，导致你分不清哪行是“大标题”、哪行是“正文”、哪里插了一张图。调用 `page.get_text('dict')` 能拿到完整的页面结构树：每个块都标明了坐标框、类型（`type=0` 文字 / `type=1` 图片）以及每段文字的字体和字号！",
   "result": {
-    "summary": "脚本退出码 0 并打印 PASS。",
+    "summary": "解析首页 `dict` 结构树，分别统计出 `type=0` 的文本块数量和 `type=1` 的图片块数量。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "本地 PDF fixture",
   "explain": [
     {
-      "target": "get_text dict",
-      "text": "get_text('dict') 区分 type 0/1。"
+      "target": "type == 0（文本块）vs type == 1（图片块）",
+      "text": "`d['blocks']` 按版面区域拆成一个个块：文本块里层层嵌套着 `lines → spans`（包含 `text`、`size` 字号、`font` 字体、`color` 颜色），图片块里则带着图片坐标和宽高。"
+    },
+    {
+      "target": "做高质量 RAG 标题识别与去页眉页脚的利器",
+      "text": "有了字号 `size` 和纵坐标 `bbox[1]`，你可以轻松识别“字号 > 16 的是章节标题”，并把“紧贴页面最顶部/最底部的页眉页脚块”全部剔除干净！"
+    },
+    {
+      "target": "bbox 坐标还原多栏论文阅读顺序",
+      "text": "面对双栏学术论文，根据每个文本块的 `bbox` 横纵坐标先读左栏再读右栏，就不会出现左右两栏文字串行混在一起的乱码感。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的 PDF",
-      "how": "把 ensure_sample_pdf() 换成你的路径。"
+      "change": "筛选出本页字号 ≥ 14 的大标题文字",
+      "how": "遍历文本块的 `lines` 和 `spans`，收集满足 `span['size'] >= 14` 的 `span['text']`。"
+    },
+    {
+      "change": "过滤掉页面顶部 50pt 和底部 50pt 的页眉页脚",
+      "how": "只保留 `50 < b['bbox'][1] < page.rect.height - 50` 的文本块。"
     }
   ],
-  "limits": "复杂表单/数字签名未覆盖。",
+  "limits": "`get_text('dict')` 返回的嵌套字典在图文密集页面上体积较大（尤其当图片块内含原始字节时）；如果只需要文本块坐标和纯文字，改用更轻量的 `page.get_text('blocks')` 速度更快。",
   "refs": [
     "pymupdf-text"
   ],

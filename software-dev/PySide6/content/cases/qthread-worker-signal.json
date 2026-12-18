@@ -3,10 +3,10 @@
   "domain": "asyncui",
   "group": "thread",
   "level": "basic",
-  "title": "QThread：Worker 完成信号回主线程",
-  "goal": "把 QObject worker moveToThread，finished 带回结果。",
+  "title": "用 QThread + Worker 信号在后台算完并安全传回主线程",
+  "goal": "定义带 finished = Signal(int) 的 Worker 对象并 moveToThread 到后台线程，跑完发射结果 42 回主线程并优雅退出。",
   "result": {
-    "summary": "收到结果 42。",
+    "summary": "主线程安全接收到后台线程发回的结果 42，线程与事件循环均干净收尾。",
     "sample": "result=42\nPASS"
   },
   "setup": {
@@ -25,22 +25,15 @@
   "run": "python examples/qthread_worker_signal.py",
   "input": "短事件循环。",
   "explain": [
-    {
-      "target": "moveToThread",
-      "text": "让 worker 槽在子线程运行。"
-    },
-    {
-      "target": "Signal",
-      "text": "跨线程排队到接收者线程。"
-    }
+    "桌面程序最忌讳在主线程直接做网络请求或大文件计算（会导致窗口转圈无响应）；Qt 官方推荐的现代写法是把继承 QObject 的 Worker 通过 worker.moveToThread(thread) 移到 QThread，而不是子类化 QThread.run。",
+    "三条信号连线串起完整生命周期：thread.started → worker.run（启动干活）、worker.finished → on_done（把 42 跨线程安全送回主线程并调 thread.quit()）、thread.finished → app.quit（收尾退出）。",
+    "Qt 的排队连接（QueuedConnection）会自动保证 on_done 在主线程里安全执行，可以直接更新界面控件而不引发多线程竞态崩溃。"
   ],
   "modify": [
-    {
-      "change": "进度",
-      "how": "增加 progress = Signal(int) 并 emit。"
-    }
+    "在真实窗口程序里，把 thread.finished 改成同时连接 worker.deleteLater 和 thread.deleteLater，防止反复启停后台任务造成内存泄露。",
+    "给 Worker 增加 progress = Signal(int) 信号，在循环里定期发射百分比去驱动主界面的 QProgressBar。"
   ],
-  "limits": "形式验证；需事件循环收信号。",
+  "limits": "必须保持对 thread 和 worker 的引用直到线程结束（局部变量提前被回收会直接崩溃）；同时千万不要在后台 Worker 里直接操作任何 QWidget 界面控件，所有 UI 更新必须通过 Signal 发回主线程。",
   "refs": [
     "qt-thread",
     "qt-signals"

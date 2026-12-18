@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "agg",
   "level": "basic",
-  "title": "groupBy 聚合求和",
-  "goal": "按 sku 求 qty 和。",
+  "title": "用 groupBy + agg 按商品分组求和",
+  "goal": "按 sku 分组，使用 F.sum('qty').alias('s') 统计每个商品的总数量，验证商品 A 的合计数为 7。",
   "result": {
-    "summary": "A=7。",
+    "summary": "汇总得到 {'A': 7, 'B': 1}，断言 A 组总和等于 7。",
     "sample": "7"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/groupby_agg.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "groupBy.agg",
-      "text": "分布式聚合。"
-    }
+    "df.groupBy('sku').agg(F.sum('qty').alias('s')) 先按分组键触发 Shuffle 重分区，再用内置 C/JVM 优化函数 F.sum 求和，并用 .alias('s') 给结果列起干净的新名字。",
+    "将 collect() 回来的 Row 对象转成字典 {r['sku']: r['s'] for r in ...}，方便在断言里按键名直观取值，不依赖返回行顺序。",
+    "使用 pyspark.sql.functions（F）内置函数而不是 Python UDF，能让 Spark 全程在 JVM 原生高速执行。"
   ],
   "modify": [
-    {
-      "change": "多指标",
-      "how": "avg/max。"
-    }
+    "在同一个 .agg(...) 里一次算多个指标：.agg(F.sum('qty').alias('total_qty'), F.count('*').alias('orders'), F.avg('qty').alias('avg_qty'))。",
+    "聚合后紧接 .orderBy(F.col('s').desc()) 按销量从高到低排序。"
   ],
-  "limits": "倾斜键需盐化。",
+  "limits": "在真实集群海量数据上，如果某一个热门 sku 占了 90% 订单（数据倾斜），groupBy 会把大量数据压到单个 Task 上拖慢整任务，通常需要开启 AQE（自适应查询执行）或加盐打散两阶段聚合。",
   "refs": [
     "sql"
   ],

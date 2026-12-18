@@ -3,10 +3,10 @@
   "domain": "entries",
   "group": "fields",
   "level": "basic",
-  "title": "读取条目 title/link/summary 字段",
-  "goal": "遍历 entries，抽取标题、链接与摘要组成字典列表。",
+  "title": "提取每篇文章最核心的标题、原文链接与摘要三件套",
+  "goal": "从解析后的 d.entries[0] 中安全读取 title、link 和 summary 字段，满足绝大多数资讯聚合与早报推送需求。",
   "result": {
-    "summary": "得到规范化条目列表。",
+    "summary": "准确抽取了条目的标题、原文 URL 与摘要文本。",
     "sample": "items=[{'title': 'T', 'link': 'https://example.com/t', 'summary': 'S'}]\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/entry_title_link.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "entry.link",
-      "text": "主链接；多链接时见 entry.links。"
-    },
-    {
-      "target": "entry.summary",
-      "text": "摘要或描述映射。"
-    }
+    "不管源站是 RSS 0.9/1.0/2.0 还是 Atom，feedparser 都把每篇文章的标题、链接和摘要统一映射成了 entry.title、entry.link 和 entry.summary。",
+    "虽然 feedparser 支持点号属性访问（entry.title），但生产代码里更推荐用 entry.get('title', '')，防止某条缺字段的奇葩条目抛 AttributeError。",
+    "同时还可以读取 entry.get('id') 或 entry.get('guid') 作为文章全局唯一去重键，避免定时抓取时重复推送同一篇文章。"
   ],
   "modify": [
-    {
-      "change": "取 guid",
-      "how": "entry.get('id') 或 entry.guid。"
-    }
+    "做每日资讯简报时，把每条整理成 {'id': entry.get('id') or entry.get('link'), 'title': entry.get('title', ''), 'url': entry.get('link', ''), 'summary': entry.get('summary', '')}。",
+    "如果 summary 里夹杂了 HTML 标签（如 <p>、<img>），先用 BeautifulSoup 剥离标签再截断前 120 字展示。"
   ],
-  "limits": "缺字段时可能 AttributeKeyError，宜用 .get。",
+  "limits": "极少数播客或微动态源的条目可能没有 title 或 link（例如只有音频 enclosure 附件），字段读取务必带默认值。",
   "refs": [
     "fp-docs"
   ],

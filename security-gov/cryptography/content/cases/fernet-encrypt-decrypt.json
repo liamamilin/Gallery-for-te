@@ -2,10 +2,10 @@
   "id": "fernet-encrypt-decrypt",
   "domain": "symmetric",
   "group": "fernet",
-  "title": "Fernet 加密解密",
-  "goal": "generate_key 后 encrypt/decrypt。",
+  "title": "用 Fernet 三行代码实现带时间戳与防篡改的对称加密",
+  "goal": "用 Fernet.generate_key() 生成密钥，加密一段机密字节串得到 URL 安全密文 token，再解密还原原文。",
   "result": {
-    "summary": "明文还原。",
+    "summary": "明文经 Fernet 加密成可读 Base64 token 后成功无损还原。",
     "sample": "b'gallery-secret'\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/fernet_encrypt_decrypt.py",
   "input": "脚本内明文。",
   "explain": [
-    {
-      "target": "Fernet",
-      "text": "高层对称 API：AES-CBC+HMAC。"
-    }
+    "如果你不是密码学专家、只是想安全地把数据库里的用户 API Key 或本地配置文件加密起来，Fernet 就是 cryptography 官方最推荐的“防呆首选”。",
+    "它把 AES-128-CBC 加密、HMAC-SHA256 完整性认证、自动生成随机 IV 和时间戳全部打包好了，你完全不用担心填错模式或复用随机数。",
+    "密文 token 本身就是 URL 安全的 Base64 字节串，可以直接塞进数据库文本列、环境变量或 HTTP Cookie。"
   ],
   "modify": [
-    {
-      "change": "TTL",
-      "how": "decrypt(token, ttl=60)。"
-    }
+    "需要给密文设有效期（如 10 分钟后自动作废的邮箱验证链接）时，解密时传 f.decrypt(token, ttl=600)，超时会自动抛 InvalidToken。",
+    "线上定期轮换密钥时，把多个密钥放进 MultiFernet([new_f, old_f])，新数据自动用新密钥加密、旧密文仍能无缝解密并可调 rotate() 迁移。"
   ],
-  "limits": "密钥丢失不可恢复。",
+  "limits": "Fernet 会把整个待加密消息一次性读进内存，不适合流式加密几百 MB 的大视频或数据库备份文件；同时务必妥善保管密钥，弄丢密钥数据将永久无法恢复。",
   "refs": [
     "cryptography-fernet"
   ],

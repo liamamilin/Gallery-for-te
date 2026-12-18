@@ -3,10 +3,10 @@
   "domain": "canvas-basic",
   "group": "text",
   "level": "basic",
-  "title": "用 Canvas 写标题生成 PDF",
-  "goal": "drawString 后 save。",
+  "title": "用 Canvas 画布三行代码写字生成最小 PDF",
+  "goal": "创建 reportlab.pdfgen.canvas.Canvas，用 drawString(x, y, text) 在指定坐标写标题并保存成有效 PDF 文件。",
   "result": {
-    "summary": "PDF 文件非空。",
+    "summary": "成功生成合法的 hello.pdf 文件（以 %PDF- 开头），标题文本准确写入指定坐标。",
     "sample": "wrote pdf\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/canvas_hello_pdf.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "Canvas",
-      "text": "底层画布 API。"
-    },
-    {
-      "target": "drawString",
-      "text": "基点绘制字符串。"
-    }
+    "Canvas 是 ReportLab 最直接的底层绘图接口，就像一张白纸，你可以用 drawString(x, y, '...') 在任意坐标落笔。",
+    "特别留意 PDF 的坐标系与屏幕相反：**原点 (0, 0) 在页面左下角**，x 向右增大、y 向上增大，单位是磅（pt，1 英寸 = 72 pt）。",
+    "画完后必须调用 c.save() 才会真正把 PDF 字节流刷进磁盘；适合做固定版式的证书、发票、快递面单等精确套打场景。"
   ],
   "modify": [
-    {
-      "change": "改坐标",
-      "how": "调 x,y。"
-    }
+    "想让标题水平居中，把 drawString 换成 c.drawCentredString(page_width / 2, y, '标题')，不用自己算文字宽度。",
+    "配合 io.BytesIO() 把缓冲区传给 Canvas(buf)，可以在 Web 后端直接返回内存生成的 PDF 下载流。"
   ],
-  "limits": "默认 Helvetica 对中文支持有限。",
+  "limits": "Canvas.drawString() 不会自动换行也不会自动翻页，长文本会直接冲出右边界；正文排版应改用高级流式引擎 Platypus。",
   "refs": [
     "rl-canvas"
   ],

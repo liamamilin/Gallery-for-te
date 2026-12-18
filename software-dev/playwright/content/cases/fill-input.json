@@ -3,19 +3,65 @@
   "domain": "interact",
   "group": "fill",
   "level": "basic",
-  "title": "fill：填写输入框",
-  "goal": "fill #name 为张三并 input_value 校验。",
-  "result": {"summary": "value=张三。", "sample": "value='张三'\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": ["fixtures/sample.html"]},
-  "packages": ["playwright"],
+  "title": "自动往网页输入框填写中文姓名，并读回核对输入值",
+  "goal": "做自动填表、搜索查询或表单回归测试时，经常需要把文字稳妥地填进输入框。本案例用 `page.fill()` 给 `#name` 填入“张三”，再用 `input_value()` 确认输入框里的值准确无误。",
+  "result": {
+    "summary": "成功填入并从输入框读回 `value=张三`。",
+    "sample": "value='张三'\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": [
+      "fixtures/sample.html"
+    ]
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/fill_input.py",
   "input": "fixtures/sample.html",
-  "explain": [{"target": "page.fill", "text": "清空后填入；逐键可用 type/press_sequentially。"}],
-  "modify": [{"change": "清空", "how": "locator.clear()。"}],
-  "limits": "contenteditable 用 locator.fill 或 evaluate。",
-  "refs": ["pw-locators"],
-  "tags": ["fill"],
+  "explain": [
+    {
+      "target": "page.fill('#name', '张三')",
+      "text": "自动先清空输入框里原有的文字，再一次性填入新内容，并触发网页的 `input`/`change` 事件（兼容 React/Vue 表单）。"
+    },
+    {
+      "target": "locator.input_value()",
+      "text": "专门读取 `<input>`/`<textarea>` 当前实际的值；注意不要用 `text_content()`，因为输入框的值不在标签正文中。"
+    },
+    {
+      "target": "原生支持中文与特殊字符",
+      "text": "`fill` 直接设置值而不依赖系统输入法，填中文非常稳定且极快。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "需要模拟真人逐字敲键盘（触发联想下拉框）",
+      "how": "把 `fill` 换成 `page.locator('#name').press_sequentially('张三', delay=80)`。"
+    },
+    {
+      "change": "只清空输入框不填新内容",
+      "how": "直接调用 `page.locator('#name').clear()`。"
+    }
+  ],
+  "limits": "遇到富文本编辑器（`contenteditable` 区域）时，部分复杂编辑器需改用 `locator.click()` 后配合 `keyboard.type()` 或 `evaluate` 写入。",
+  "refs": [
+    "pw-locators"
+  ],
+  "tags": [
+    "fill"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["click-button"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "click-button"
+  ]
 }

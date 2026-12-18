@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "settings",
   "level": "basic",
-  "title": "配置 MockEmbedding 并取向量",
-  "goal": "Settings.embed_model",
+  "title": "用全局 Settings 配好嵌入模型，并用 MockEmbedding 零依赖测通向量生成",
+  "goal": "新版 LlamaIndex 废除了老旧繁琐的 `ServiceContext`，所有全局默认模型（聊天模型、嵌入模型、切块大小）现在全收拢在 `Settings` 单例里。本案例展示如何显式配置 `Settings.embed_model = MockEmbedding(embed_dim=16)` 并验证生成的向量维度。",
   "result": {
-    "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+    "summary": "成功设置 16 维 `MockEmbedding`，把测试句子编成长度为 16 的浮点向量并打印前 4 维数值。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "MockEmbedding",
-      "text": "Settings.embed_model"
+      "target": "Settings.embed_model 全局默认嵌入模型",
+      "text": "只要在这里设好一次，后面建索引（`VectorStoreIndex`）、检索和查询都会自动共用它，避免不配置时默认去找 OpenAI 而报缺 Key 错误。"
     },
     {
-      "target": "MockEmbedding / MockLLM",
-      "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+      "target": "MockEmbedding(embed_dim=16)（单元测试神器）",
+      "text": "无需联网、无需下载几百 MB 权重文件，瞬间吐出指定维度的确定性假向量，非常适合放在 CI 流水线里跑管线回归测试。"
+    },
+    {
+      "target": "emb.get_text_embedding('...') 单独调用编码",
+      "text": "你也可以随时直接调用嵌入模型把任意一句话变成浮点数列表，检查维度或送入其他向量库。"
     }
   ],
   "modify": [
     {
-      "change": "接 Ollama embedding",
-      "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+      "change": "顺手全局调整默认文档切块大小",
+      "how": "加上 `Settings.chunk_size = 512` 和 `Settings.chunk_overlap = 50`。"
+    },
+    {
+      "change": "一键切换成真实本机 HuggingFace 或 Ollama 嵌入模型",
+      "how": "安装对应扩展包后把 `Settings.embed_model` 换成 `HuggingFaceEmbedding(model_name='BAAI/bge-small-zh-v1.5')` 或 `OllamaEmbedding(...)`。"
     }
   ],
-  "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+  "limits": "`MockEmbedding` 生成的向量没有真实语义含义，只用来验证代码逻辑、维度对齐和离线 CI 冒烟，绝不可用于真实生产检索。",
   "refs": [
     "li-embeddings"
   ],

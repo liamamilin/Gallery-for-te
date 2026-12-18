@@ -3,10 +3,10 @@
   "domain": "trace",
   "group": "trace",
   "level": "basic",
-  "title": "创建 Trace 与 Span",
-  "goal": "mock 或真实 SDK 记录 retrieve span。",
+  "title": "创建一条 Trace 和子步骤 Span，把一次 RAG 检索的输入输出记清楚",
+  "goal": "用户反映“刚才问答特别慢还不准”，但你日志里只有一堆散乱的 `print` 根本对不上号？在 Langfuse 里给整次请求建一条 `Trace`（如 `rag-query`），再给里面的向量检索步骤开一个 `Span`（如 `retrieve`），输入、输出和耗时自动串联成时间轴。",
   "result": {
-    "summary": "observations 非空或 flush 成功。",
+    "summary": "创建 `rag-query` Trace 及其子 `retrieve` Span，记录输入 `{'q': '巴黎'}` 与输出 `{'docs': 2}` 并完成 `flush`，断言观测记录非空。",
     "sample": "span retrieve"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "trace/span",
-      "text": "一次请求一条 trace。"
+      "target": "Trace（整次请求）vs Span（其中一个耗时步骤）",
+      "text": "把一次用户提问看成一趟快递：`Trace` 是整张运单，`Span` 是其中的每一个中转站（检索、重排、后处理），每个 Span 都有开始和结束时间。"
+    },
+    {
+      "target": "tr.span(name=..., input=...) + sp.end(output=...)",
+      "text": "开始干活前记下入参 `input`，干完活调用 `sp.end(output=...)` 自动封口并计算该步骤耗时，看板上直接画出瀑布耗时图。"
+    },
+    {
+      "target": "兼容 Langfuse SDK v2 与 v3",
+      "text": "案例里同时照顾了 Mock 模式与真实 SDK（`@observe` / `start_as_current_span`）的差异，迁移到真实环境时平滑衔接。"
     }
   ],
   "modify": [
     {
-      "change": "真实云",
-      "how": "配置密钥与 LANGFUSE_HOST"
+      "change": "在 Trace 上挂上 `user_id` 和 `session_id`，按用户回看多轮聊天",
+      "how": "建 Trace 时传 `client.trace(name='rag-query', user_id='u_1024', session_id='sess_99', tags=['prod'])`。"
+    },
+    {
+      "change": "记录步骤里抛出的异常级别和报错信息",
+      "how": "在 `except Exception as e:` 里调用 `sp.end(level='ERROR', status_message=str(e))`，看板里会自动标红高亮故障步骤。"
     }
   ],
-  "limits": "SDK v2/v3 API 有差异，案例兼容两侧。",
+  "limits": "Langfuse Python SDK v2（`client.trace()`）与 v3（基于 OpenTelemetry 的 `start_as_current_span`）接口有较大变化，真实项目请以你安装的 SDK 大版本官方文档为准。",
   "refs": [
     "langfuse-tracing"
   ],

@@ -3,10 +3,10 @@
   "domain": "draw-filter",
   "group": "compose",
   "level": "basic",
-  "title": "半透明色块叠到背景图",
-  "goal": "RGBA paste 带 mask。",
+  "title": "把半透明色块平滑叠加到背景图上（Alpha 合成）",
+  "goal": "将背景图和半透明前景都转为 RGBA 模式，用 Image.alpha_composite() 做出带透明度的遮罩叠加效果。",
   "result": {
-    "summary": "输出为 RGB 图。",
+    "summary": "半透明前景与底图按 Alpha 通道正确融合并输出为 composite.png。",
     "sample": "composite ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/composite_overlay.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "paste",
-      "text": "可贴图并可选 mask。"
-    }
+    "RGBA 颜色的第四个数值就是不透明度（Alpha，0 表示全透明，255 表示完全不透明，128 表示半透明）。",
+    "Image.alpha_composite(bg, fg) 严格按照标准 Porter-Duff 透明混合公式把两张同尺寸 RGBA 图片融在一起，边缘过渡干净无黑边。",
+    "这是给封面图压一层半透明暗色渐变遮罩（让白色大标题更醒目）或叠加半透明水印的标准做法。"
   ],
   "modify": [
-    {
-      "change": "改透明度",
-      "how": "改 alpha 通道。"
-    }
+    "如果前景 Logo 比背景图小，不需要硬把 Logo 拉伸到全屏——先建一张和背景一样大的全透明画布 Image.new('RGBA', bg.size, (0, 0, 0, 0))，把 Logo 贴到角落后再 alpha_composite。",
+    "最终如果只需要保存成不支持透明的 JPEG，合成完后再补一步 .convert('RGB') 即可。"
   ],
-  "limits": "模式需兼容。",
+  "limits": "Image.alpha_composite() 强要求两张图必须都是 'RGBA' 模式且尺寸（size）完全一致，否则会直接抛出 ValueError。",
   "refs": [
     "pil-image"
   ],

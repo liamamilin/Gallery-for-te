@@ -3,10 +3,10 @@
   "domain": "data",
   "group": "dataset",
   "level": "basic",
-  "title": "EvaluationDataset 包装样本列表",
-  "goal": "两行样本组成数据集。",
+  "title": "用 EvaluationDataset 把多条问答样本打包成标准评测集",
+  "goal": "真实项目里动辄几十上百条评测问答，一条条手传太散乱。把 `SingleTurnSample` 列表塞进 `EvaluationDataset(samples=rows)`，它既能像列表一样遍历和取长度，还能一键转成 Pandas DataFrame 或 HuggingFace Dataset。",
   "result": {
-    "summary": "len=2。",
+    "summary": "用 2 条 `SingleTurnSample` 成功构造 `EvaluationDataset`，验证数据集长度 `len == 2` 且样本完整。",
     "sample": "len=2"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "EvaluationDataset",
-      "text": "批评测容器。"
+      "target": "EvaluationDataset(samples=rows) 统一容器",
+      "text": "直接接收 `SingleTurnSample` 列表，自动校验每条样本的字段结构一致性，避免跑到第 80 条才发现某条数据缺字段。"
+    },
+    {
+      "target": "天然打通 Pandas 与 HuggingFace datasets",
+      "text": "内置 `ds.to_pandas()`、`ds.to_hf_dataset()` 和 `EvaluationDataset.from_list(dict_list)`，导入导出 CSV/JSONL/Parquet 非常顺滑。"
+    },
+    {
+      "target": "作为 ragas.evaluate() 的标准输入",
+      "text": "组装好 `EvaluationDataset` 后，后续想换 10 套不同的打分指标复跑，只需复用这同一份数据集对象。"
     }
   ],
   "modify": [
     {
-      "change": "从磁盘",
-      "how": "EvaluationDataset.from_list / from_hf"
+      "change": "直接从纯字典列表（比如刚从 JSON 文件读出来的）构造数据集",
+      "how": "调用 `ds = EvaluationDataset.from_list([{'user_input': '...', 'response': '...', 'reference': '...'}])`，省去手写 `SingleTurnSample`。"
+    },
+    {
+      "change": "导出成表格发给产品经理一起审阅",
+      "how": "调用 `ds.to_pandas().to_csv('eval_samples.csv', index=False)`。"
     }
   ],
-  "limits": "与 HuggingFace datasets 可互通。",
+  "limits": "所有样本打包进 `EvaluationDataset` 时会驻留在内存里；如果评测集高达数十万条，建议分批切分成多个小 Dataset 跑，防止内存占用过高。",
   "refs": [
     "ragas-docs"
   ],

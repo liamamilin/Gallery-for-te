@@ -3,10 +3,10 @@
   "domain": "proc",
   "group": "list",
   "level": "intermediate",
-  "title": "process_iter 取前几进程",
-  "goal": "列出最多 5 个 pid+name。",
+  "title": "用 process_iter(attrs=...) 安全高效地枚举系统运行中的进程",
+  "goal": "使用 psutil.process_iter(attrs=['pid', 'name']) 批量遍历当前系统进程，避免因进程中途退出触发 NoSuchProcess 异常。",
   "result": {
-    "summary": "可迭代。",
+    "summary": "安全枚举并打印了系统前若干个运行中进程的 PID 与名称，未出现权限或瞬态进程报错。",
     "sample": "pid=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/process_iter_top.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "process_iter",
-      "text": "attrs 减少调用。"
-    }
+    "系统里每毫秒都有短命子进程诞生和消失；如果手动遍历 pid 再逐个调 Process(pid).name()，极易撞上 NoSuchProcess 或 AccessDenied 异常。",
+    "psutil.process_iter(attrs=['pid', 'name']) 是官方推荐的高效安全写法：它一次性批量抓取指定属性塞进 p.info 字典，且内部自动吞掉瞬态消失或无权限的进程字段（设为 None）。",
+    "只把真正需要的字段放进 attrs 列表（比如 ['pid', 'name', 'memory_percent']），比默认全抓所有属性快好几倍。"
   ],
   "modify": [
-    {
-      "change": "过滤",
-      "how": "按 name 过滤"
-    }
+    "排查机器卡顿时，用 attrs=['pid', 'name', 'memory_info'] 收集全部进程后按 p.info['memory_info'].rss 倒序取 Top 10 内存大户。",
+    "检查某个后台服务（如 nginx 或 redis-server）是不是活着，只需遍历判断 any(p.info['name'] == 'redis-server' for p in psutil.process_iter(['name']))。"
   ],
-  "limits": "无权限进程会 AccessDenied。",
+  "limits": "普通非管理员用户枚举其他用户或系统内核进程时，部分敏感属性（如 cmdline、open_files）可能因权限受限返回 None。",
   "refs": [
     "psutil-proc"
   ],

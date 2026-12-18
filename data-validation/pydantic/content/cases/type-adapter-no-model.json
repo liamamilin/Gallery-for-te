@@ -3,10 +3,10 @@
   "domain": "define-parse",
   "group": "adapter",
   "level": "standard",
-  "title": "用 TypeAdapter 校验 list / dict / TypedDict / dataclass",
-  "goal": "不定义 BaseModel，直接对任意类型标注做校验、JSON 解析、序列化与 schema 导出。",
+  "title": "不想专门建类？用 TypeAdapter 直接校验列表、字典或 dataclass",
+  "goal": "有时候你只想校验一个 JSON 数组（比如 `[1, 2, '3']`），或者校验已有代码里的 `dataclass`/`TypedDict`，专门为它套一层 `BaseModel` 显得很啰嗦。本案例用 `TypeAdapter` 直接给任意 Python 类型加上校验和序列化能力。",
   "result": {
-    "summary": "list[int]、dict[str, float]、TypedDict、dataclass 都被校验并转换。",
+    "summary": "`list[int]`、`dict[str, float]`、`TypedDict` 和普通 `dataclass` 全部成功完成类型校验、自动转换与导出。",
     "sample": "list[int]      : [1, 2, 3]\ndict[str,float]: {'a': 1.5, 'b': 2.0}\nTypedDict      : [{'x': 1, 'y': 2}]\ndataclass      : Rect(w=3.0, h=4.0)"
   },
   "setup": {
@@ -25,24 +25,28 @@
   "explain": [
     {
       "target": "TypeAdapter(T)",
-      "text": "为类型 T 构建校验器，建议只创建一次并复用。"
+      "text": "为任意类型标注（列表、字典、联合类型、dataclass 等）单独构建一套 Pydantic 校验器，无需继承 `BaseModel`。"
     },
     {
       "target": "validate_python / validate_json",
-      "text": "分别接收 Python 对象与 JSON。"
+      "text": "分别校验内存里的 Python 对象和原始 JSON 文本，接口风格与 `BaseModel` 保持一致。"
     },
     {
       "target": "dump_json / json_schema",
-      "text": "同样可用于序列化与 schema。"
+      "text": "校验完同样支持高速导出 JSON 字节串和生成 JSON Schema，能力一点不缩水。"
     }
   ],
   "modify": [
     {
-      "change": "校验接口返回的列表",
-      "how": "TypeAdapter(list[MyModel]).validate_json(...)。"
+      "change": "直接解析接口返回的对象数组",
+      "how": "在模块顶层创建 `UsersAdapter = TypeAdapter(list[User])`，每次收到列表 JSON 直接调 `UsersAdapter.validate_json(raw)`。"
+    },
+    {
+      "change": "校验带约束的字典映射",
+      "how": "传入 `TypeAdapter(dict[str, Annotated[float, Field(ge=0)]])`，确保字典里所有值都是非负数。"
     }
   ],
-  "limits": "TypeAdapter 构建有开销，不要在热路径内反复创建。",
+  "limits": "创建 `TypeAdapter` 对象本身有初始化开销，应该在模块级创建一次后反复复用，不要写在循环或接口函数内部每次重建。",
   "refs": [
     "type-adapter",
     "types"

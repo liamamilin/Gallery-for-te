@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "rw",
   "level": "basic",
-  "title": "imwrite/imread 往返",
-  "goal": "写 PNG 再读回。",
+  "title": "图片读写往返：把 NumPy 图像保存成 PNG，再用 imread 完整读回",
+  "goal": "用 `cv2.imwrite` 把代码画出来或处理好的图像存到磁盘，再用 `cv2.imread` 读回来核对尺寸 `(高, 宽, 3)` 和像素值，掌握 OpenCV 最基础的文件输入输出闭环。",
   "result": {
-    "summary": "shape 一致。",
+    "summary": "构造 `32×48` 三通道纯色图写入临时 PNG，再用 `cv2.imread` 读回，断言 `shape == (32, 48, 3)` 且像素值一致。",
     "sample": "(H,W,3)"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "imwrite/imread",
-      "text": "BGR 数组。"
+      "target": "OpenCV 的第一大铁律：通道顺序是 BGR 而不是 RGB！",
+      "text": "普通图库（PIL、Matplotlib）按红绿蓝（RGB）排通道，而 OpenCV 历史原因按蓝绿红（BGR）排：`(255, 0, 0)` 是纯蓝，`(0, 0, 255)` 才是纯红！"
+    },
+    {
+      "target": "cv2.imread 找不到文件时不会报错，而是静默返回 None",
+      "text": "这是新手最高频踩的坑：路径写错后 `imread` 返回 `None`，直到下一行取 `img.shape` 才报 `AttributeError`。务必养成读完立刻 `assert img is not None` 的习惯。"
+    },
+    {
+      "target": "PNG 无损保存确保像素一字不差",
+      "text": "保存为 `.png` 是无损压缩，读回来的每个像素值与写入前完全相等；若存 `.jpg` 则会有有损压缩偏差。"
     }
   ],
   "modify": [
     {
-      "change": "质量",
-      "how": "JPEG params"
+      "change": "解决 Windows / 部分环境下 `cv2.imread` 遇到中文文件路径返回 `None` 的坑",
+      "how": "读取改用 `cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)`，写入改用 `cv2.imencode('.png', img)[1].tofile(path)`。"
+    },
+    {
+      "change": "保存带透明背景的 4 通道 PNG（BGRA）",
+      "how": "构造 4 通道数组并在读取时传 `cv2.imread(path, cv2.IMREAD_UNCHANGED)` 保留 Alpha 透明通道。"
     }
   ],
-  "limits": "路径中文需注意。",
+  "limits": "`cv2.imread` 与 `cv2.imwrite` 底层在部分平台（尤其是 Windows）对含中文字符的路径支持不佳，跨平台项目处理中文路径时请优先使用 `np.fromfile` + `cv2.imdecode` 方案。",
   "refs": [
     "opencv"
   ],

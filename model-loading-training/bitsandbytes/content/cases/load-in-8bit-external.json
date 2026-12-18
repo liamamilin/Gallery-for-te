@@ -3,10 +3,10 @@
   "domain": "quant",
   "group": "8bit",
   "level": "basic",
-  "title": "from_pretrained load_in_8bit（完整示例，需 CUDA+下载）",
-  "goal": "给出完整加载代码；无 CUDA 时跳过并说明。",
+  "title": "以 8 位量化模式加载语言模型（需 CUDA，离线优雅跳过）",
+  "goal": "展示结合 BitsAndBytesConfig(load_in_8bit=True) 与 device_map='auto' 加载因果语言模型的完整代码，无 CUDA 时诚实跳过。",
   "result": {
-    "summary": "有 CUDA 则尝试；否则 SKIP_EXTERNAL。",
+    "summary": "有 NVIDIA GPU 且可访问模型时输出加载后的模型类名；无 CUDA 环境则打印 SKIP_EXTERNAL 并正常退出。",
     "sample": "SKIP_EXTERNAL 或 ok\\nPASS"
   },
   "setup": {
@@ -26,18 +26,15 @@
   "run": "python examples/load_in_8bit_external.py",
   "input": "需要 CUDA 与模型权重（Hub 或本地）。",
   "explain": [
-    {
-      "target": "load_in_8bit",
-      "text": "量化加载大模型减显存。"
-    }
+    "入口先检查 torch.cuda.is_available()：8 位量化内核依赖 CUDA，检测到没有显卡时直接打印 SKIP_EXTERNAL 返回，不抛出难懂的底层报错。",
+    "有显卡时构造 load_in_8bit=True 配置，并传入 AutoModelForCausalLM.from_pretrained('sshleifer/tiny-gpt2', quantization_config=cfg, device_map='auto')。",
+    "device_map='auto' 会自动把量化后的各层分配到可用显卡上，避免先全量加载到内存再搬运导致的 OOM。"
   ],
   "modify": [
-    {
-      "change": "换模型",
-      "how": "model_id 改本地路径。"
-    }
+    "把示例模型名 'sshleifer/tiny-gpt2' 替换成你本地已下载的 7B/8B 模型目录路径，即可直接用于真实低显存推理。",
+    "加载后打印 model.get_memory_footprint()，直观对比 8bit 与原生 fp16 的显存字节数差距。"
   ],
-  "limits": "需 NVIDIA GPU、bnb、磁盘与可能下载。",
+  "limits": "强依赖 NVIDIA GPU、bitsandbytes 和可用模型文件（首次使用远程模型名需联网下载）；macOS MPS 与纯 CPU 环境无法执行此路径。",
   "refs": [
     "bnb"
   ],

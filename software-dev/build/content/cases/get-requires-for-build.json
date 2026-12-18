@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "requires",
   "level": "basic",
-  "title": "build_system_requires / get_requires：查询构建依赖",
-  "goal": "读取 ProjectBuilder.build_system_requires（含 setuptools）并打印 get_requires_for_build。",
+  "title": "用 ProjectBuilder 提前查询项目的静态与动态构建依赖",
+  "goal": "读取 builder.build_system_requires 以及 wheel/sdist 的动态依赖列表 get_requires_for_build，确认包含 setuptools。",
   "result": {
-    "summary": "build_system_requires 含 setuptools；动态 requires 可为空。",
+    "summary": "成功读出 build_system_requires 包含 setuptools，且动态构建依赖查询返回合法列表。",
     "sample": "requires ok\nPASS"
   },
   "setup": {
@@ -28,22 +28,15 @@
   "run": "python examples/get_requires_for_build.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "build_system_requires",
-      "text": "来自 pyproject [build-system].requires，创建 builder 即需满足。"
-    },
-    {
-      "target": "get_requires_for_build",
-      "text": "询问后端构建某一产物前的额外动态依赖（本 fixture 常为空）。"
-    }
+    "PEP 517 把构建依赖分成两层：写在 pyproject.toml [build-system].requires 里的静态基础依赖（通过 builder.build_system_requires 读取），以及由构建后端按需额外要求的动态依赖（通过 builder.get_requires_for_build('wheel'/'sdist') 查询）。",
+    "在离线构建机或安全审计流水线中，先查出这些依赖清单就能提前预装或核对白名单，避免真正打包时临时失败。",
+    "脚本验证静态依赖里确实包含 setuptools，且两个动态查询接口均正常返回列表。"
   ],
   "modify": [
-    {
-      "change": "对比",
-      "how": "分别查 wheel 与 sdist 的 get_requires_for_build。"
-    }
+    "把静态依赖和动态依赖合并去重，生成一份 build-requirements.txt 交给内网镜像同步工具提前缓存。",
+    "对使用 Cython 或 Rust（maturin）的复杂项目运行这段脚本，直观看到不同构建后端声明的构建工具链差异。"
   ],
-  "limits": "返回的是需求字符串集合，不是已安装保证；动态 requires 可能为空。",
+  "limits": "返回的只是 PEP 508 依赖需求字符串集合（如 'setuptools>=61'），并不代表这些包已经在当前机器上安装好了；简单纯 Python 包的动态 requires 通常为空列表。",
   "refs": [
     "build-api"
   ],

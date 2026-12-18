@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "extend",
   "level": "basic",
-  "title": "tojson：把 dict 安全嵌入脚本",
-  "goal": "用 |tojson 输出 JSON，断言可被 json.loads。",
+  "title": "用 |tojson 过滤器把 Python 字典安全序列化成 JSON 文本",
+  "goal": "在模板里通过 {{ data|tojson }} 将 {'n': 1, 'ok': True} 渲染为合法 JSON 字符串，并用 json.loads 还原验证。",
   "result": {
-    "summary": "tojson 产出合法 JSON 文本。",
+    "summary": "成功输出合法 JSON 字符串，json.loads 解析回与原字典完全一致的对象。",
     "sample": "{\"n\": 1, \"ok\": true}\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/tojson_filter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "|tojson",
-      "text": "序列化为 JSON，适合嵌入 <script>。"
-    }
+    "如果直接在模板里写 {{ data }}，Python 会输出单引号和首字母大写的 True（{'n': 1, 'ok': True}），前端 JavaScript 根本无法当 JSON 解析。",
+    "内置过滤器 |tojson 会严格输出双引号、小写 true/false 的标准 JSON，还会自动把 </script> 中的尖括号转义成 Unicode 编码（\\u003c），防止嵌入网页 <script> 标签时提前闭合引发脚本注入。",
+    "断言 json.loads(out) == {'n': 1, 'ok': True} 确认输出 100% 合法。"
   ],
   "modify": [
-    {
-      "change": "缩进",
-      "how": "tojson(indent=2)（视版本参数支持）。"
-    }
+    "在网页前端把后端配置传给 JS 时，推荐写进 <script id='cfg' type='application/json'>{{ data|tojson }}</script>，再由前端 JSON.parse 读取，既安全又整洁。",
+    "调试接口模板时可传缩进参数 {{ data|tojson(indent=2) }} 输出易读的多行 JSON。"
   ],
-  "limits": "tojson 关注嵌入安全；仍需配合正确的 HTML/JS 上下文。",
+  "limits": "默认 |tojson 基于标准 json.dumps，遇到 datetime、Decimal 或自定义对象会报错，需提前转成基础类型或配置 env.policies['json.dumps_kwargs']。",
   "refs": [
     "jinja2-templates"
   ],

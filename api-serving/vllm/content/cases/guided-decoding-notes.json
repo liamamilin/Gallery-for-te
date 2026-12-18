@@ -3,10 +3,10 @@
   "domain": "offline",
   "group": "sampling",
   "level": "intermediate",
-  "title": "Guided decoding JSON 示例",
-  "goal": "有 GPU 尝试；否则打印完整代码。",
+  "title": "用 Guided Decoding（引导解码）在采样层强迫开源模型 100% 吐出合法 JSON",
+  "goal": "很多开源小模型你哪怕在 Prompt 里哀求十遍“只输出 JSON”，它还是会在开头加一句“好的，以下是 JSON：”把程序搞崩！vLLM 的 Guided Decoding 直接在底层词表采样阶段屏蔽非法字符，从数学上保证模型吐出来的每个字都严格符合你的 JSON Schema。",
   "result": {
-    "summary": "不伪造 JSON 成功。",
+    "summary": "具备 vLLM 环境时尝试带 JSON Schema 约束的引导解码；无 GPU 时打印完整可复制参数代码而不伪造成功。",
     "sample": "GuidedDecodingParams 示例"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "GuidedDecodingParams",
-      "text": "约束解码。"
+      "target": "为什么 Guided Decoding 比“写 Prompt 祈祷”靠谱得多？",
+      "text": "它在生成每一个 Token 前，根据 JSON Schema 状态机把所有不合法的候选 Token 概率直接清零（Logits Masking），模型压根没有机会吐出多余废话或错字段名。"
+    },
+    {
+      "target": "无缝对接 Pydantic 模型的 .model_json_schema()",
+      "text": "写好 Pydantic 类后直接调用 `MyModel.model_json_schema()` 就能生成标准约束 Schema 喂给 vLLM，零手写 JSON Schema。"
+    },
+    {
+      "target": "除了 JSON，还支持正则表达式和固定枚举选项",
+      "text": "同样支持 `guided_choice=['positive', 'negative', 'neutral']` 或 `guided_regex`，做分类打标极快极稳。"
     }
   ],
   "modify": [
     {
-      "change": "regex",
-      "how": "GuidedDecodingParams(regex=...)"
+      "change": "在 `vllm serve` 的 OpenAI 兼容接口里通过 HTTP 触发 Guided Decoding",
+      "how": "用 OpenAI SDK 调用时传 `extra_body={'guided_json': MyModel.model_json_schema()}`（或新版 `response_format={'type': 'json_schema', ...}`）。"
+    },
+    {
+      "change": "限制模型只输出指定的几个分类标签之一",
+      "how": "把 `guided_json` 换成 `guided_choice=['billing', 'technical', 'account']`。"
     }
   ],
-  "limits": "API 名随版本可能调整。",
+  "limits": "Guided Decoding 在 vLLM 0.5 → 0.6 → 0.8 之间经历过参数名演进（如 `GuidedDecodingParams` vs `StructuredOutputsParams`），实际部署请以当前安装版本的参数签名为准。",
   "refs": [
     "vllm-sampling"
   ],

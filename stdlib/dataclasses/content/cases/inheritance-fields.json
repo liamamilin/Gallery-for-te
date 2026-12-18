@@ -3,10 +3,10 @@
   "domain": "inherit",
   "group": "inherit",
   "level": "basic",
-  "title": "继承：基类字段 + 子类新字段",
-  "goal": "Animal 基类加 Dog.breed，验证 init 参数顺序。",
+  "title": "通过继承复用基类字段，在子类里只写新增属性",
+  "goal": "定义基类 Animal 和子类 Dog，让子类自动继承基类字段并合并生成统一的构造函数。",
   "result": {
-    "summary": "子类实例字段齐全。",
+    "summary": "Dog('Rex', 'Corgi') 自动按“基类字段在前、子类字段在后”的顺序完成初始化。",
     "sample": "Dog(name='n', breed='lab')\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/inheritance_fields.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "继承",
-      "text": "字段按基类→子类顺序进入 __init__。"
-    }
+    "当子类也加上 @dataclass 时，Python 会按继承顺序把基类字段排在前面、子类新增字段接在后面，自动合成完整的 __init__。",
+    "这让你可以把 id、created_at 这类所有实体都有的公共字段收进 BaseRecord，各个业务子类只需关注自己的特色字段。",
+    "注意继承层级里的所有数据类都要各自显式写上 @dataclass 装饰器，不能只给父类写而不给子类写。"
   ],
   "modify": [
-    {
-      "change": "多级继承",
-      "how": "再加一层 Puppy。"
-    }
+    "如果基类里已经有了带默认值的字段、而子类又想加无默认值的必填字段，给双方加上 kw_only=True（Python 3.10+）就能彻底解决参数顺序冲突。",
+    "把通用的序列化或校验方法写在基类里，所有子类实例都能直接复用。"
   ],
-  "limits": "与非 dataclass 混继要小心。",
+  "limits": "不使用 kw_only=True 时，只要父类出现带默认值的字段，子类后面就再也不能声明不带默认值的必填字段，否则会在类定义阶段直接报 TypeError。",
   "refs": [
     "py-dc"
   ],

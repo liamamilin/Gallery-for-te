@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "probe",
   "level": "basic",
-  "title": "import celery",
-  "goal": "打印版本。",
+  "title": "探测当前 Python 环境是否已安装 Celery 及具体版本号",
+  "goal": "导入 celery 模块并打印 __version__，在搭建分布式任务队列前做最小环境健康体检。",
   "result": {
-    "summary": "可导入。",
+    "summary": "成功导入 celery 并输出了当前安装的版本号。",
     "sample": "celery=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/celery_import_probe.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "import celery",
-      "text": "先确认安装。"
-    }
+    "Celery 5.x 在命令行参数顺序（如 celery -A proj worker）和配置键名（全小写蛇形命名）上与老旧的 3.x/4.x 差异很大，先确认版本号能少走很多弯路。",
+    "在自动化部署或镜像构建验证里，先跑一行 import probe 能第一时间确认依赖已装进正确的虚拟环境。",
+    "同时确认 celery 可执行命令也在当前虚拟环境的 bin 目录下，后续才能拉起后台 Worker。"
   ],
   "modify": [
-    {
-      "change": "升级",
-      "how": "pip install -U celery"
-    }
+    "如果计划用 Redis 作为消息队列，一并测试 import redis；如果用 RabbitMQ，确认 kombu/amqp 可用。",
+    "在项目 pyproject.toml 里直接声明 celery[redis] 额外依赖组，一次装齐队列和客户端驱动。"
   ],
-  "limits": "不含 broker。",
+  "limits": "仅验证 Python 客户端库已安装，不代表系统里已经启动了 Redis/RabbitMQ 服务或后台 Celery Worker 进程。",
   "refs": [
     "celery-docs"
   ],

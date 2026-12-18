@@ -3,10 +3,10 @@
   "domain": "stop-wait",
   "group": "backoff",
   "level": "basic",
-  "title": "指数退避：用注入的 sleep 精确看到每次等待多久",
-  "goal": "用 wait_exponential(multiplier, max) 实现 0.5s、1s、2s、封顶 3s 的退避，并通过 sleep= 注入记录而不真睡。",
+  "title": "指数退避（越失败等越久）+ 注入假 sleep 让单元测试毫秒级跑完",
+  "goal": "对方服务暂时过载时，疯狂连发重试只会雪上加霜。用 `wait_exponential` 可以让等待时间按 0.5s → 1s → 2s → 封顶 3s 逐次翻倍，给服务端喘息空间；再配合 `sleep=` 注入记录函数，写单元测试时不用真的干等十几秒。",
   "result": {
-    "summary": "函数前 5 次超时，第 6 次成功；记录到的等待序列为 [0.5, 1.0, 2.0, 3.0, 3.0]，后两次被 max=3 截断。",
+    "summary": "函数前 5 次超时、第 6 次成功；通过注入的记录器验证等待序列精确为 `[0.5, 1.0, 2.0, 3.0, 3.0]`，后两次稳稳被 `max=3` 封顶。",
     "sample": "第 6 次成功\n各次重试前的等待秒数: [0.5, 1.0, 2.0, 3.0, 3.0]\nPASS"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "无；超时由计数器触发。",
   "explain": [
     {
-      "target": "wait_exponential(multiplier=0.5, max=3)",
-      "text": "第 n 次失败后的等待为 multiplier * 2**(n-1)，再被 [min, max] 夹住：0.5、1、2、4→3、8→3。"
+      "target": "wait_exponential(multiplier=0.5, max=3) 退避公式",
+      "text": "第 n 次失败后的等待时间按 `multiplier * 2^(n-1)` 翻倍增长（0.5 → 1 → 2 → 4），但绝不会超过 `max=3` 秒封顶，防止后面一等就是几十分钟。"
     },
     {
-      "target": "sleep=fake_sleep",
-      "text": "tenacity 允许替换 sleep 函数。测试或演示时只记录不睡眠，既快又能断言等待序列；官方 API 文档也说明默认 sleep 可被 mock。"
+      "target": "sleep=recorder.append 依赖注入妙招",
+      "text": "Tenacity 允许替换底层的 `sleep` 函数；测试时传一个只记录秒数不真睡的函数，几毫秒就能精确断言退避序列对不对。"
+    },
+    {
+      "target": "不传 min 时按公式起步，传 min 可设保底等待",
+      "text": "如果担心第一次重试太快，可以额外传 `min=1`，确保哪怕第 1 次失败也至少等满 1 秒。"
     }
   ],
   "modify": [
     {
-      "change": "加最小等待",
-      "how": "wait_exponential(multiplier=1, min=4, max=10) 与官方文档示例一致：从 4 秒起步，封顶 10 秒。"
+      "change": "加上随机抖动（Jitter），防止成千上万客户端同一秒齐刷刷重连",
+      "how": "把 `wait_exponential(...)` 换成 `wait_random_exponential(multiplier=0.5, max=10)`，每次等待会在区间内随机打散。"
     },
     {
-      "change": "防惊群",
-      "how": "换成 wait_random_exponential(multiplier=1, max=60)，见 LLM 限流案例。"
+      "change": "固定退避 + 少量随机微调（既可预测又能错峰）",
+      "how": "用加号组合：`wait=wait_exponential(multiplier=1, max=10) + wait_random(0, 0.5)`。"
     }
   ],
-  "limits": "纯指数退避无随机性，大量客户端同步重试可能冲击服务端；多客户端场景建议加 jitter。",
+  "limits": "纯指数退避没有任何随机性：如果上游故障导致 1000 个客户端同时报错，它们会在 0.5s、1s、2s 整点齐刷刷发起“惊群冲击”；多客户端并发场景务必叠加随机抖动（Jitter）。",
   "refs": [
     "tenacity-docs",
     "tenacity-api",

@@ -5,73 +5,73 @@
   "taxonomy": [
     {
       "id": "kv",
-      "name": "键值与过期",
-      "description": "GET/SET、EXPIRE/TTL。",
+      "name": "基础键值存取与自动过期（TTL）",
+      "description": "用 SET/GET 读写字符串缓存，以及给键设置生存时间（EXPIRE）并查询剩余有效秒数（TTL）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "string",
-          "字符串"
+          "字符串读写 SET/GET"
         ],
         [
           "ttl",
-          "过期"
+          "设置与查询过期时间"
         ]
       ]
     },
     {
       "id": "structs",
-      "name": "数据结构",
-      "description": "Hash、List、Set、Sorted Set。",
+      "name": "四大核心数据结构（Hash / List / Set / ZSet）",
+      "description": "按场景选用哈希表存对象属性、列表做消息队列、集合去重打标签，以及有序集合做实时排行榜。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "hash",
-          "Hash"
+          "Hash 存对象字段"
         ],
         [
           "list",
-          "List"
+          "List 队列压入与读取"
         ],
         [
           "set",
-          "Set"
+          "Set 自动去重集合"
         ],
         [
           "zset",
-          "Sorted Set"
+          "Sorted Set 分数排行榜"
         ]
       ]
     },
     {
       "id": "batch",
-      "name": "批量与扫描",
-      "description": "Pipeline 与 SCAN 迭代。",
+      "name": "批量提速（Pipeline）与安全遍历（SCAN）",
+      "description": "用 Pipeline 把多次网络往返打包成一次发送，以及用 scan_iter 渐进式扫描匹配键避免阻塞线上服务。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "pipe",
-          "Pipeline"
+          "Pipeline 批量打包执行"
         ],
         [
           "scan",
-          "SCAN"
+          "SCAN 安全渐进扫描"
         ]
       ]
     },
     {
       "id": "messaging",
-      "name": "消息",
-      "description": "Pub/Sub 草图。",
+      "name": "实时发布订阅（Pub/Sub）",
+      "description": "用订阅线程监听频道、主线程发布广播消息，演示轻量实时消息总线用法。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "pubsub",
-          "Pub/Sub"
+          "频道发布与订阅"
         ]
       ]
     }
@@ -108,10 +108,10 @@
       "domain": "kv",
       "group": "ttl",
       "level": "basic",
-      "title": "过期：EXPIRE / TTL",
-      "goal": "给键设置 TTL 并断言剩余秒数在合理范围。",
+      "title": "给缓存键设置过期时间（EXPIRE）并检查剩余寿命（TTL）",
+      "goal": "写入临时键后调用 r.expire(key, 60) 设定 60 秒自动销毁，再通过 r.ttl(key) 确认剩余秒数落在 1..60 之间。",
       "result": {
-        "summary": "TTL 介于 1..60。",
+        "summary": "expire 返回 True，查询 TTL 准确落在 1 到 60 秒合理区间。",
         "sample": "ttl=60\nPASS"
       },
       "setup": {
@@ -130,22 +130,15 @@
       "run": "python examples/expire_ttl.py",
       "input": "需 Redis。",
       "explain": [
-        {
-          "target": "expire",
-          "text": "设置剩余存活秒数。"
-        },
-        {
-          "target": "ttl",
-          "text": "查询剩余 TTL；-1 永不过期，-2 不存在。"
-        }
+        "Redis 内存宝贵，验证码、短期会话和接口缓存都必须设过期时间；r.expire(key, 60) 让 Redis 到点自动回收键，无需写定时任务手动删。",
+        "r.ttl(key) 返回剩余有效秒数（特殊返回值：-1 表示永不过期，-2 表示键已不存在），断言 1 <= ttl <= 60 确认计时已启动。",
+        "验证完毕后主动 delete 清理测试键。"
       ],
       "modify": [
-        {
-          "change": "setex",
-          "how": "r.setex(key, 30, 'v') 一步写入带过期。"
-        }
+        "更推荐在写入时原子化一步到位：r.set(key, 'temp', ex=60)（或 r.setex(key, 60, 'temp')），避免 set 成功了但进程崩溃没来得及 expire 导致永久残留键。",
+        "需要毫秒级精确过期时改用 r.pexpire(key, 500) 和 r.pttl(key)。"
       ],
-      "limits": "需 Redis；形式验证。",
+      "limits": "依赖运行中的 Redis 服务；注意如果后续对同一个键再次执行普通 r.set(key, new_val) 而不带 ex/keepttl=True，会悄悄把原先设好的过期时间清除变成永不过期。",
       "refs": [
         "redis-commands"
       ],
@@ -169,10 +162,10 @@
       "domain": "structs",
       "group": "hash",
       "level": "basic",
-      "title": "Hash：HSET / HGETALL",
-      "goal": "把用户资料写入 Hash 并整表读回。",
+      "title": "用 Hash（HSET / HGETALL）把用户信息按字段存成结构化字典",
+      "goal": "将 {'name': 'Ada', 'role': 'admin'} 写入 Redis Hash 键并整表读回，验证所有字段与值原样匹配。",
       "result": {
-        "summary": "hgetall 含 name/role。",
+        "summary": "r.hgetall(key) 完整读回 {'name': 'Ada', 'role': 'admin'}。",
         "sample": "{'name': 'Ada', 'role': 'admin'}\nPASS"
       },
       "setup": {
@@ -191,18 +184,15 @@
       "run": "python examples/hash_hset_hgetall.py",
       "input": "需 Redis。",
       "explain": [
-        {
-          "target": "hset mapping=",
-          "text": "一次写入多个 field。"
-        }
+        "相比把整个用户对象转成一大段 JSON 字符串存进 String（每次改一个字段都要整串读出再覆写），Redis Hash 就像服务器里的微型字典，支持单独读写某一个字段（hget/hset/hincrby）。",
+        "r.hset(key, mapping={'name': 'Ada', 'role': 'admin'}) 一次批量写入多个字段，r.hgetall(key) 整表读回 Python dict。",
+        "适合存放用户资料、商品基础属性和计数器集合。"
       ],
       "modify": [
-        {
-          "change": "单字段",
-          "how": "用 hget(key, 'name')。"
-        }
+        "只需要读取个别字段时，用 r.hmget(key, 'name', 'role') 避免把包含几十个大字段的整张 Hash 全拉回来。",
+        "对数值型字段（如余额、登录次数）直接用 r.hincrby(key, 'login_count', 1) 做原子自增，高并发下零竞态。"
       ],
-      "limits": "需 Redis；形式验证。",
+      "limits": "需要运行中的 Redis 服务；Hash 的所有字段值在 Redis 中本质仍是字符串，嵌套多层字典或列表无法直接存入，需展开或存成 JSON；另外传统 Redis 只能对整个 Hash 键设过期（Redis 7.4+ 才支持单字段 HEXPIRE）。",
       "refs": [
         "redis-data-types",
         "redis-py"
@@ -227,10 +217,10 @@
       "domain": "structs",
       "group": "list",
       "level": "basic",
-      "title": "List：LPUSH / LRANGE",
-      "goal": "左侧压入任务 ID，按范围读出队列快照。",
+      "title": "用 List（LPUSH / LRANGE）把任务压入队列并读取快照",
+      "goal": "依次从列表左侧压入 'a'、'b'、'c'，用 lrange(key, 0, -1) 读出整个队列快照，验证顺序为 ['c', 'b', 'a']。",
       "result": {
-        "summary": "列表为 [c,b,a]。",
+        "summary": "成功读出队列快照 ['c', 'b', 'a']，直观验证头插法后进先出顺序。",
         "sample": "['c', 'b', 'a']\nPASS"
       },
       "setup": {
@@ -249,18 +239,15 @@
       "run": "python examples/list_lpush_lrange.py",
       "input": "需 Redis。",
       "explain": [
-        {
-          "target": "lpush",
-          "text": "左侧插入，后进在前。"
-        }
+        "r.lpush(key, 'a', 'b', 'c') 会按参数顺序依次从列表最左端（头部）插入，因此最后插进去的 'c' 排在第 0 位，形成 ['c', 'b', 'a']。",
+        "r.lrange(key, 0, -1) 按闭区间下标读取元素（-1 代表最后一个元素），适合查看队列积压或最近动态列表。",
+        "搭配右侧弹出 rpop/brpop 就构成经典的先进先出（FIFO）轻量任务队列。"
       ],
       "modify": [
-        {
-          "change": "阻塞弹出",
-          "how": "改用 blpop(key, timeout=1)。"
-        }
+        "想让元素按传入顺序排成 ['a', 'b', 'c'] 时改用 r.rpush(key, 'a', 'b', 'c') 从尾部追加。",
+        "用列表维护“最近 100 条访问日志”时，每次 lpush 后紧跟 r.ltrim(key, 0, 99) 自动截断旧记录，内存占用恒定。"
       ],
-      "limits": "需 Redis；形式验证。",
+      "limits": "依赖运行中的 Redis 服务；List 做消息队列没有消息确认（ACK）机制，消费者拿到任务后若崩溃消息会丢失，可靠性要求高时应改用 Redis Streams（XADD/XREADGROUP）。",
       "refs": [
         "redis-data-types"
       ],
@@ -284,10 +271,10 @@
       "domain": "batch",
       "group": "pipe",
       "level": "basic",
-      "title": "Pipeline：批量 SET 一次往返",
-      "goal": "用 pipeline 批量写入多个键并 execute。",
+      "title": "用 Pipeline 把多条命令打包成一次网络往返批量执行",
+      "goal": "通过 r.pipeline() 缓冲两条 SET 命令，调用 pipe.execute() 一次性发给 Redis 并校验两个键均写入成功。",
       "result": {
-        "summary": "两键均写成功。",
+        "summary": "pipe.execute() 返回 [True, True]，k1 与 k2 均准确落库。",
         "sample": "[True, True]\nk1=v1 k2=v2\nPASS"
       },
       "setup": {
@@ -306,18 +293,15 @@
       "run": "python examples/pipeline_multi_set.py",
       "input": "需 Redis。",
       "explain": [
-        {
-          "target": "pipeline",
-          "text": "缓冲命令，execute 时一次发送，降低 RTT。"
-        }
+        "Redis 单条命令本身极快（微秒级），但如果在循环里逐条发 1000 次 r.set()，就会产生 1000 次 TCP 网络往返延迟（RTT），性能大部分都浪费在网络路上。",
+        "r.pipeline() 把多条命令先攒在客户端缓冲区里，调用 pipe.execute() 时一次性打包发出并按顺序收回结果列表，吞吐量常常能提升 5～20 倍。",
+        "验证返回值 [True, True] 以及两个键读回值均正确。"
       ],
       "modify": [
-        {
-          "change": "事务",
-          "how": "pipeline(transaction=True)。"
-        }
+        "如果只需要批量提速而不要求事务原子性（MULTI/EXEC），初始化时传 r.pipeline(transaction=False) 可再省一点服务端开销。",
+        "大批量导入十万条数据时，每 500～1000 条 execute() 一次，既吃满吞吐又不会让单次数据包过大。"
       ],
-      "limits": "需 Redis；形式验证。",
+      "limits": "依赖运行中的 Redis 服务；Pipeline 内某条命令语法合法但运行期类型冲突（如对 String 键执行 LPUSH）时，Redis 不会回滚前面已经成功的命令，它不是传统关系型数据库的 ACID 回滚事务。",
       "refs": [
         "redis-pipelining",
         "redis-py"
@@ -341,10 +325,10 @@
       "domain": "messaging",
       "group": "pubsub",
       "level": "basic",
-      "title": "Pub/Sub：订阅频道并发布消息",
-      "goal": "subscribe 后 publish，读到一条消息。",
+      "title": "用 Pub/Sub 在后台线程订阅频道并实时接收广播消息",
+      "goal": "在后台守护线程订阅 'gallery:demo:bus' 频道监听消息，主线程向该频道发布消息，验证订阅端实时收到负载。",
       "result": {
-        "summary": "收到 payload hello-bus。",
+        "summary": "订阅线程成功收到发布的广播消息 payload 后关闭连接并退出。",
         "sample": "msg hello-bus\nPASS"
       },
       "setup": {
@@ -363,18 +347,15 @@
       "run": "python examples/pubsub_publish_subscribe.py",
       "input": "需 Redis。",
       "explain": [
-        {
-          "target": "pubsub.subscribe",
-          "text": "订阅频道；listen 迭代消息。"
-        }
+        "Redis Pub/Sub 提供极轻量的实时广播能力：订阅者通过 client.pubsub(ignore_subscribe_messages=True) 并 ps.subscribe(channel) 挂起监听（ignore_subscribe_messages=True 会过滤掉初始订阅成功的系统回执，只看真实业务消息）。",
+        "因为 ps.listen() 是阻塞循环，示例专门开了个后台守护线程跑订阅者，主线程稍等 0.2 秒后用另一个连接 publish 发消息。",
+        "非常适合多节点之间的缓存失效广播、配置热刷新通知和实时聊天室推送。"
       ],
       "modify": [
-        {
-          "change": "模式订阅",
-          "how": "psubscribe('gallery:*')。"
-        }
+        "使用 ps.psubscribe('gallery:demo:*') 按通配符同时订阅一整类频道。",
+        "如果不想让订阅线程死等卡住，改用非阻塞轮询 ps.get_message(timeout=1.0) 配合退出标志位实现优雅停机。"
       ],
-      "limits": "阻塞 listen；需服务。形式验证。",
+      "limits": "Redis Pub/Sub 是“发后即忘（Fire-and-Forget）”模式，不持久化任何历史消息——如果发布时订阅者正好掉线重连，这条消息就永久丢了；需要消息持久化和离线补消费请改用 Redis Streams。",
       "refs": [
         "redis-pubsub"
       ],
@@ -398,10 +379,10 @@
       "domain": "batch",
       "group": "scan",
       "level": "basic",
-      "title": "SCAN：scan_iter 遍历匹配键",
-      "goal": "写入若干前缀键，用 scan_iter 收集匹配结果。",
+      "title": "用 scan_iter 安全渐进式遍历匹配前缀的键（绝不用 KEYS *）",
+      "goal": "写入 3 个带统一前缀的演示键，用 r.scan_iter(match='gallery:demo:scan:*') 迭代收集所有匹配键并核对完整。",
       "result": {
-        "summary": "扫到 3 个 gallery:demo:scan:* 键。",
+        "summary": "安全扫出全部 3 个匹配前缀的键并统一清理。",
         "sample": "n=3\nPASS"
       },
       "setup": {
@@ -420,18 +401,15 @@
       "run": "python examples/scan_iter_keys.py",
       "input": "需 Redis。",
       "explain": [
-        {
-          "target": "scan_iter",
-          "text": "基于 SCAN 的游标迭代，避免 KEYS * 阻塞。"
-        }
+        "线上 Redis 最著名的事故之一就是在几百万键的库里执行 KEYS *——它是单线程全表阻塞命令，会瞬间把整个线上服务卡死几秒钟。",
+        "r.scan_iter(match=f'{prefix}*') 底层采用基于游标（cursor）的分批渐进式 SCAN，每次只扫描一小批，把 CPU 让给其他正常请求，是生产环境遍历键的唯一推荐做法。",
+        "收集结果排序后断言与写入的 3 个键完全一致，再一次性 r.delete(*keys) 清理。"
       ],
       "modify": [
-        {
-          "change": "count",
-          "how": "scan_iter(..., count=100) 提示每批数量。"
-        }
+        "传入 count=500 提示每次往返多扫一些桶位，减少遍历大库时的网络来回次数。",
+        "在集群或大库里批量清理匹配前缀的键时，边迭代 scan_iter 边每攒 200 个键用 pipeline 调用 unlink（异步非阻塞删除）释放内存。"
       ],
-      "limits": "需 Redis；形式验证。可选 fakeredis 仅作本地替代说明。",
+      "limits": "依赖运行中的 Redis 服务；SCAN 迭代期间如果其他客户端正在增删键，可能出现个别键重复返回或遗漏（因此结果常放进 set 去重），且不保证返回顺序。",
       "refs": [
         "redis-commands",
         "redis-py"
@@ -456,10 +434,10 @@
       "domain": "structs",
       "group": "set",
       "level": "basic",
-      "title": "Set：SADD / SMEMBERS",
-      "goal": "维护标签集合并读出全部成员。",
+      "title": "用 Set（SADD / SMEMBERS）自动去重维护标签集合",
+      "goal": "向集合重复写入 'a'、'b'、'a'，调用 smembers 读出全部成员，验证重复项已被自动合并去重。",
       "result": {
-        "summary": "集合含 a,b。",
+        "summary": "读回集合 {'a', 'b'}，重复插入的 'a' 被天然去重。",
         "sample": "{'a', 'b'}\nPASS"
       },
       "setup": {
@@ -478,18 +456,15 @@
       "run": "python examples/set_sadd_smembers.py",
       "input": "需 Redis。",
       "explain": [
-        {
-          "target": "sadd",
-          "text": "集合去重；重复添加无效。"
-        }
+        "Redis Set 是无序、不可重复的字符串集合，插入、删除和判断存在（sismember）都是 O(1) 常数时间。",
+        "r.sadd(key, 'a', 'b', 'a') 自动忽略重复的 'a'，r.smembers(key) 直接返回 Python set {'a', 'b'}。",
+        "非常适合存文章标签、每日活跃用户去重（UV）、抽奖池和好友关系（支持 sinter 交集求共同好友）。"
       ],
       "modify": [
-        {
-          "change": "交集",
-          "how": "sinter(key1, key2)。"
-        }
+        "判断某个元素是否在集合里用 r.sismember(key, 'a')，统计总数用 r.scard(key)，比把整个集合全拉回 Python 内存快得多。",
+        "用 r.sinter(key1, key2) 求两个用户的共同关注，或用 r.srandmember(key, 3) 随机抽取 3 名幸运用户。"
       ],
-      "limits": "需 Redis；形式验证。",
+      "limits": "依赖运行中的 Redis 服务；对包含上百万成员的超大 Set 千万不要直接调 smembers()（会长时间阻塞单线程 Redis），应改用 sscan_iter 分批迭代。",
       "refs": [
         "redis-data-types"
       ],
@@ -513,10 +488,10 @@
       "domain": "structs",
       "group": "zset",
       "level": "basic",
-      "title": "Sorted Set：ZADD / ZRANGE WITHSCORES",
-      "goal": "按分数写入排行榜并按升序读出。",
+      "title": "用 Sorted Set（ZADD / ZRANGE）构建实时自动排序排行榜",
+      "goal": "按分数写入 {'alice': 20, 'bob': 10}，通过 zrange(..., withscores=True) 按分数升序读出成员和分值。",
       "result": {
-        "summary": "bob 在前 alice 在后。",
+        "summary": "准确按分值升序读出 [('bob', 10.0), ('alice', 20.0)]。",
         "sample": "[('bob', 10.0), ('alice', 20.0)]\nPASS"
       },
       "setup": {
@@ -535,22 +510,15 @@
       "run": "python examples/sorted_set_zadd_zrange.py",
       "input": "需 Redis。",
       "explain": [
-        {
-          "target": "zadd",
-          "text": "member → score 映射。"
-        },
-        {
-          "target": "withscores",
-          "text": "一并返回分数。"
-        }
+        "Sorted Set（有序集合，ZSet）给每个唯一成员绑定一个浮点分数（score），Redis 底层用跳表自动维护有序状态，随时都能毫秒级查出 Top-N 或某人的当前排名。",
+        "r.zadd(key, {'alice': 20, 'bob': 10}) 写入成员及分数，r.zrange(key, 0, -1, withscores=True) 默认按分数从低到高返回 (成员, 分数) 列表。",
+        "除了游戏积分榜，它还广泛用于带时间戳的延迟任务队列和滑动窗口限流器。"
       ],
       "modify": [
-        {
-          "change": "倒序",
-          "how": "zrevrange(key, 0, -1, withscores=True)。"
-        }
+        "要做“高分排第一”的排行榜 Top 10，调用 r.zrevrange(key, 0, 9, withscores=True)（或 zrange(..., desc=True)）。",
+        "给某玩家实时加 5 分用 r.zincrby(key, 5, 'bob')，查某人的倒序排名用 r.zrevrank(key, 'alice')。"
       ],
-      "limits": "需 Redis；形式验证。",
+      "limits": "依赖运行中的 Redis 服务；分数在底层以 IEEE 754 双精度浮点数存储，整数超过 2^53（约 9×10^15）时会丢失精确尾数。",
       "refs": [
         "redis-data-types"
       ],
@@ -574,10 +542,10 @@
       "domain": "kv",
       "group": "string",
       "level": "basic",
-      "title": "StrictRedis：SET / GET 字符串",
-      "goal": "连接本地 Redis，写入并读回字符串键。",
+      "title": "用 StrictRedis.from_url 连接 Redis 读写字符串键",
+      "goal": "从环境变量 REDIS_URL（默认本机 6379）创建自动解码字符串的客户端，写入 'hello' 后读回校验并清理演示键。",
       "result": {
-        "summary": "读回 hello。",
+        "summary": "成功写入并读回字符串 'hello'，最后删除临时键保持干净。",
         "sample": "hello\nPASS"
       },
       "setup": {
@@ -596,18 +564,15 @@
       "run": "python examples/strict_get_set.py",
       "input": "需 Redis Server 监听 6379（或改 URL）。",
       "explain": [
-        {
-          "target": "StrictRedis.from_url",
-          "text": "从 URL 创建客户端（decode_responses=True 返回 str）。"
-        }
+        "redis.StrictRedis.from_url(url, decode_responses=True) 是最简洁的连接方式：设置 decode_responses=True 后，读回的值会自动从原始 bytes 解码成 Python str，省去到处写 .decode('utf-8')。",
+        "键名采用带命名空间前缀的 'gallery:demo:greeting' 约定，既方便按模块归类排查，又避免和业务键冲突。",
+        "验证 r.get(key) == 'hello' 后立即 r.delete(key) 清理，不留脏数据。"
       ],
       "modify": [
-        {
-          "change": "NX",
-          "how": "set(key, val, nx=True) 仅当键不存在。"
-        }
+        "给缓存写入顺带加上过期时间：r.set(key, 'hello', ex=300)（300 秒后自动过期），或用 nx=True 实现简单的分布式互斥锁。",
+        "生产连接建议加上 socket_connect_timeout=2, socket_timeout=2，防止 Redis 网络抖动把接口线程无限卡死。"
       ],
-      "limits": "需 Redis；limits 可提 fakeredis 但不切换目标。形式验证。",
+      "limits": "实际运行需要本机或网络可达的 Redis 服务；本地无服务写单元测试时可参考 fakeredis 替代，但真实网络超时和持久化特性仍需真 Redis 验证。",
       "refs": [
         "redis-py",
         "redis-commands"

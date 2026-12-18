@@ -3,10 +3,10 @@
   "domain": "metrics",
   "group": "geval",
   "level": "basic",
-  "title": "GEval 需 LLM（诚实外部）",
-  "goal": "无 Key 打印要求；有 Key 实跑。",
+  "title": "用 GEval 定义中文自然语言评分标准（需配置大模型 API Key）",
+  "goal": "想评判“回答是不是够专业、有没有跑题、逻辑清不清晰”这类没法写死规则的软标准？`GEval` 让你直接用一句自然语言（如「答案是否正确」）当评分标准，由大模型充当裁判给出 0～1 分和打分理由；无密钥时脚本诚实跳过，绝不伪造分数。",
   "result": {
-    "summary": "无 Key：EXTERNAL 说明。",
+    "summary": "未配置 `OPENAI_API_KEY` 时打印清晰的 `SKIP/EXTERNAL` 环境要求说明并安全退出；配置密钥后实跑 `GEval` 对 `1+1? → 2` 打分断言。",
     "sample": "SKIP/EXTERNAL"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "GEval",
-      "text": "用准则文本让 LLM 打分。"
+      "target": "GEval(name=..., criteria=..., evaluation_params=...)",
+      "text": "只需用大白话写清 `criteria`（评分标准），再告诉它评审时要看哪些字段（如 `input`、`actual_output`、`expected_output`），GEval 会自动生成思维链评分步骤（CoT）来打分。"
+    },
+    {
+      "target": "为什么无密钥时选择诚实 SKIP 而不是 Mock 一个假分数？",
+      "text": "大模型裁判的分数反映真实语义质量，编造假分数毫无意义；脚本先检查 `OPENAI_API_KEY`，缺密钥时明确提示需要什么环境变量。"
+    },
+    {
+      "target": "适合评测开放式生成任务",
+      "text": "摘要质量、客服语气礼貌度、代码解释易懂度这类“没有唯一标准答案”的任务，正是 GEval 最擅长的主场。"
     }
   ],
   "modify": [
     {
-      "change": "准则",
-      "how": "改 criteria"
+      "change": "把 GEval 的裁判模型换成便宜模型或本地 Ollama / DeepSeek",
+      "how": "传入 `model='gpt-4o-mini'`，或继承 `DeepEvalBaseLLM` 包装任意 OpenAI 兼容接口传给 `GEval(..., model=my_llm)`。"
+    },
+    {
+      "change": "把模糊的 `criteria` 换成明确的 `evaluation_steps` 提高打分稳定性",
+      "how": "用 `evaluation_steps=['1. 核对核心事实是否与参考答案一致', '2. 检查是否包含自相矛盾的表述']` 替代宽泛的一句话标准。"
     }
   ],
-  "limits": "默认走 OpenAI。",
+  "limits": "`GEval` 默认调用 OpenAI 模型，需要配置有效 `OPENAI_API_KEY`、外网访问并会产生 Token 费用；且大模型当裁判存在轻微非确定性波动，建议对关键指标多次抽样或固定低温。",
   "refs": [
     "deepeval-metrics"
   ],

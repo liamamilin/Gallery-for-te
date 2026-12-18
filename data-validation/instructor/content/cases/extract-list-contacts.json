@@ -3,56 +3,75 @@
   "domain": "extract",
   "group": "multi",
   "level": "basic",
-  "title": "一段纪要抽出多个联系人：List[Contact] 与包装模型",
-  "goal": "演示两种多实体写法：response_model=List[Contact]（instructor 自动包一层），以及自定义 Directory(contacts=[...])；并确认「无人」时得到空列表。",
+  "title": "从一段会议纪要里一次抽出多个联系人（List 写法 vs 包装模型对比）",
+  "goal": "一段文字里往往不止出现一个人或一件事，甚至可能“一个人也没有”。本案例对比两种抽取多条记录的写法：`response_model=list[Contact]`（省事快捷）和自定义包装类 `Directory(contacts=...)`（字段可控），并验证空文本会稳稳返回空列表 `[]`。",
   "result": {
-    "summary": "两种写法都得到王芳/陈伟/刘洋；空文本返回 []；List 写法的 tool 名为 IterableContact。",
+    "summary": "两种写法均成功抽出王芳、陈伟、刘洋 3 位联系人，无联系人文本均返回 `[]`；`list[Contact]` 写法底层自动生成的工具名为 `IterableContact`。",
     "sample": "[List[Contact]] 共 3 人: ['王芳', '陈伟', '刘洋']\n[Directory]     共 3 人: ['王芳', '陈伟', '刘洋']\n[无联系人文本] 结果: []\n三次请求的 tool 名: ['IterableContact', 'Directory', 'IterableContact']\nOK: List[Contact] 与包装模型都能抽全；空列表不报错"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install instructor openai pydantic"],
+    "install": [
+      "pip install instructor openai pydantic"
+    ],
     "env": [
       "OPENAI_API_KEY（可选；未设置则走 Mock）",
       "OPENAI_API_BASE / OPENAI_MODEL（可选）"
     ],
     "files": []
   },
-  "packages": ["instructor", "openai", "pydantic"],
+  "packages": [
+    "instructor",
+    "openai",
+    "pydantic"
+  ],
   "run": "python examples/extract_list_contacts.py",
   "input": "脚本内置会议纪要参会人段落；另有一段「今天天气不错」测空列表。",
   "explain": [
     {
-      "target": "List[Contact]",
-      "text": "instructor 内部会包成带 tasks 字段的可迭代 schema（tool 名常为 IterableContact）；调用方拿到的仍是 list[Contact]。"
+      "target": "response_model=list[Contact] 快捷写法",
+      "text": "因为 JSON Schema 顶层通常需要是对象（Object）而不是数组，Instructor 在背后悄悄帮你包了一层 `IterableContact` 模型，拿到结果后再自动拆回普通 Python 列表。"
     },
     {
-      "target": "Directory 包装模型",
-      "text": "自己定义 contacts: List[Contact] 时，字段名由你决定，还可以并行带上会议主题等额外字段。"
+      "target": "自定义包装模型 Directory(contacts: list[Contact])",
+      "text": "自己显式定义一个外层容器类，字段名、描述和附带字段（比如顺便抽出 `meeting_topic` 会议主题）全由你掌控，可读性和稳定性更好。"
     },
     {
-      "target": "空列表",
-      "text": "合法业务结果；不要把「抽不到」当成异常，除非你用 min_length 强制至少一人。"
+      "target": "空文本边界测试（不编造幻觉数据）",
+      "text": "当原文里根本没提任何人时，确认返回空列表 `[]` 而不是让模型硬编一个“张三”，这是多实体抽取上线前必测的边界用例。"
     }
   ],
   "modify": [
     {
-      "change": "只要有邮箱的人",
-      "how": "抽完后用 [c for c in people if c.email]，或在模型加 field_validator。"
+      "change": "顺手在包装模型里加一个 `total_found` 或 `summary` 字段",
+      "how": "在 `Directory` 类里多加一个 `summary: str = Field(description='一句话概括纪要内容')`，一次调用同时完成摘要和人名抽取。"
     },
     {
-      "change": "改成流式逐条产出",
-      "how": "见 stream-iterable-users：用 create_iterable 而不是一次返回整表。"
+      "change": "限制最多只抽取前 10 条重要联系人",
+      "how": "把字段写成 `contacts: list[Contact] = Field(max_length=10)`，超出数量时 Pydantic 会自动拦下。"
     }
   ],
-  "limits": "List 写法的内部包装字段名（tasks）是实现细节；若要稳定 schema 字段名，优先自定义包装模型。",
-  "refs": ["instructor-lists", "instructor-quickstart"],
-  "tags": ["List", "多实体", "Directory", "空列表", "IterableContact"],
+  "limits": "`list[Contact]` 快捷写法内部自动包装的字段名（如 `tasks`）属于库的实现细节，不同版本可能变动；如果需要长期稳定可控的 Schema 契约，优先用自定义包装模型。",
+  "refs": [
+    "instructor-lists",
+    "instructor-quickstart"
+  ],
+  "tags": [
+    "List",
+    "多实体",
+    "Directory",
+    "空列表",
+    "IterableContact"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "partial",
     "note": "2026-12-14 Mock 下三种调用均通过；tool 名 IterableContact / Directory / IterableContact。无真实 LLM。",
     "evidence": "reports/logs/extract_list_contacts.log"
   },
-  "related": ["stream-iterable-users", "extract-basic-user-info", "extract-nested-invoice"]
+  "related": [
+    "stream-iterable-users",
+    "extract-basic-user-info",
+    "extract-nested-invoice"
+  ]
 }

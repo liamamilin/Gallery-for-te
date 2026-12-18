@@ -4,65 +4,65 @@
   "taxonomy": [
     {
       "id": "tracking",
-      "name": "实验跟踪",
-      "description": "用 Tracking URI（本地 file store）记录 run、参数与指标。",
+      "name": "实验记录基础（存储路径、运行与指标）",
+      "description": "不用搭复杂服务器，直接用本地文件夹做实验记录本：指定存储位置、开启一次实验运行（Run）、记下超参数、指标和分类标签。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "uri",
-          "Tracking URI"
+          "本地文件存储路径"
         ],
         [
           "run",
-          "Run 生命周期"
+          "打标签与结束 Run"
         ],
         [
           "params",
-          "参数与指标"
+          "记录参数与指标"
         ]
       ]
     },
     {
       "id": "artifacts",
-      "name": "产物与模型",
-      "description": "把文件、指标图或模型 artifact 写入 run。",
+      "name": "归档实验产物与一键自动记录模型",
+      "description": "把某次实验用到的文本说明、Prompt 配置字典（JSON）打包存成产物（Artifact），以及用 `autolog` 一行自动记录 scikit-learn 训练指标。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "files",
-          "Artifact 文件"
+          "保存文本与配置产物"
         ],
         [
           "model",
-          "log_model"
+          "sklearn 一键自动记录"
         ]
       ]
     },
     {
       "id": "query",
-      "name": "查询与比较",
-      "description": "按 experiment 搜索 run、读回指标。",
+      "name": "按指标排序检索历史最优实验",
+      "description": "跑了几十次调参实验后，不再翻 Excel：直接用 `search_runs` 按准确率降序一键捞出冠军实验。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "search",
-          "search_runs"
+          "搜索与排序最优 Run"
         ]
       ]
     },
     {
       "id": "nested",
-      "name": "嵌套 Run",
-      "description": "父/子 run 组织超参网格或分阶段训练。",
+      "name": "父子嵌套 Run 管理网格调参",
+      "description": "做超参数网格搜索或交叉验证时，把多组尝试归拢到同一个父 Run 下面，让实验看板整洁不刷屏。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "child",
-          "nested runs"
+          "父子嵌套超参实验"
         ]
       ]
     }
@@ -100,10 +100,10 @@
       "domain": "artifacts",
       "group": "files",
       "level": "basic",
-      "title": "log_artifact 上传文本文件",
-      "goal": "把 fixtures 文本挂到 notes/ 产物路径。",
+      "title": "用 log_artifact() 把任意本地文件（报告、日志、图片）挂进实验产物库",
+      "goal": "除了冷冰冰的数字指标，一次实验往往还会产出混淆矩阵图、错误案例列表或运行日志。用 `mlflow.log_artifact(file_path, artifact_path='notes')` 把这些文件随手挂在当前 Run 下面，以后点开这条 Run 就能直接下载核对。",
       "result": {
-        "summary": "list_artifacts 可见 tmp_note.txt。",
+        "summary": "将本地 `tmp_note.txt` 上传到当前 Run 的 `notes/` 产物目录，并通过 `list_artifacts` 验证文件已在产物列表中可见。",
         "sample": "artifacts=['notes/tmp_note.txt']"
       },
       "setup": {
@@ -123,17 +123,29 @@
       "input": "",
       "explain": [
         {
-          "target": "mlflow.log_artifact",
-          "text": "本地路径 → run artifact store。"
+          "target": "log_artifact(local_path, artifact_path='notes')",
+          "text": "把本地任意文件（文本、PNG 图表、CSV、权重文件）原样拷贝/上传到当前 Run 专属的产物目录中；`artifact_path` 用来在里面建子文件夹分类存放。"
+        },
+        {
+          "target": "mlflow.artifacts.list_artifacts(...) 核验归档结果",
+          "text": "传入 `run_id` 和子路径即可列出已经成功存档的产物文件清单，确认没有漏传。"
+        },
+        {
+          "target": "让“指标数字”和“现场证据”绑定在一起",
+          "text": "把错题 CSV、可视化图表和当次指标绑在同一个 `run_id` 下，几个月后复盘再也不会出现“有分数但找不到当时图和日志”的窘境。"
         }
       ],
       "modify": [
         {
-          "change": "子目录",
-          "how": "改 artifact_path"
+          "change": "一次性把整个输出文件夹里的所有图表和报告打包归档",
+          "how": "把 `log_artifact` 换成 `mlflow.log_artifacts('output_dir/', artifact_path='reports')`（注意多了复数 `s`）。"
+        },
+        {
+          "change": "把历史某次 Run 里存的产物文件下载回本地继续分析",
+          "how": "调用 `local_path = mlflow.artifacts.download_artifacts(run_id=rid, artifact_path='notes/tmp_note.txt')`。"
         }
       ],
-      "limits": "大文件会占磁盘。",
+      "limits": "本地 file store 会直接把产物文件完整拷贝一份存进 `mlruns` 目录，如果频繁上传几百 MB 的大数据集或大模型权重，本地磁盘很快会被撑爆。",
       "refs": [
         "mlflow-artifacts"
       ],
@@ -155,10 +167,10 @@
       "domain": "artifacts",
       "group": "files",
       "level": "basic",
-      "title": "log_dict 写成 JSON 产物",
-      "goal": "把 prompt 配置字典落成 config.json。",
+      "title": "用 log_dict() 直接把 Prompt 模板或配置字典存成 JSON 产物（不用先写临时文件）",
+      "goal": "做大模型应用调优时，最想留档的往往是当次用的 Prompt 模板、温度参数、模型配置字典。不用先自己手动写一个临时 `.json` 文件再上传，直接 `mlflow.log_dict(cfg, 'config.json')`，一行就把内存字典直接归档成漂亮的 JSON 产物！",
       "result": {
-        "summary": "artifact 列表含 config.json。",
+        "summary": "在 `dict-json` Run 中将 `{'prompt': '你好', 'temp': 0.2}` 直接落盘为 `config.json` 产物，并在 `list_artifacts` 中验证存在。",
         "sample": "config.json"
       },
       "setup": {
@@ -178,17 +190,29 @@
       "input": "",
       "explain": [
         {
-          "target": "mlflow.log_dict",
-          "text": "字典 → JSON artifact。"
+          "target": "mlflow.log_dict(dictionary, 'config.json') 零临时文件",
+          "text": "直接接收内存里的 Python 字典，按文件名后缀自动序列化成 JSON（如果是 `.yaml`/`.yml` 后缀则自动存成 YAML），省去手动创建和清理临时文件的麻烦。"
+        },
+        {
+          "target": "突破 log_param 的字符长度限制",
+          "text": "`log_param` 对长字符串（如几千字的 System Prompt）有长度上限且看板里不好看；把完整 Prompt 和复杂嵌套配置用 `log_dict` 存成 `config.json` 最清爽。"
+        },
+        {
+          "target": "支持直接带子路径命名",
+          "text": "传 `'prompts/v2_config.json'` 会自动在产物目录里建好 `prompts/` 文件夹并存放文件。"
         }
       ],
       "modify": [
         {
-          "change": "yaml",
-          "how": "改用 log_dict(..., 'cfg.yaml') 视版本支持"
+          "change": "把一大段纯文本 Prompt 或 Markdown 报告直接存成产物（同样免建临时文件）",
+          "how": "使用同系列的 `mlflow.log_text(prompt_str, 'prompts/system.txt')` 一行搞定。"
+        },
+        {
+          "change": "事后直接把存档的 `config.json` 读回成 Python 字典复现实验",
+          "how": "调用 `cfg = mlflow.artifacts.load_dict(f'runs:/{run_id}/config.json')`。"
         }
       ],
-      "limits": "键需可 JSON 序列化。",
+      "limits": "传入 `log_dict` 的字典所有键值必须能被标准 JSON（或 YAML）序列化；如果里面混入了 `Path`、`datetime` 或自定义类实例，请先转成字符串或普通基础类型。",
       "refs": [
         "mlflow-artifacts"
       ],
@@ -210,10 +234,10 @@
       "domain": "nested",
       "group": "child",
       "level": "basic",
-      "title": "嵌套子 Run 扫超参",
-      "goal": "父 run 下开两个 nested child 记不同 lr。",
+      "title": "用父子嵌套 Run（nested=True）把一组超参网格搜索整整齐齐归成一叠",
+      "goal": "跑一次学习率网格搜索（试 0.1、0.01、0.001）或者 5 折交叉验证时，如果每组都平铺成顶层 Run，看板很快就会被几百行杂乱记录淹没。开一个父 Run，里面用 `nested=True` 开子 Run，看板里自动折叠成可展开的树形分组！",
       "result": {
-        "summary": "children 长度=2。",
+        "summary": "在 `parent` Run 下以 `nested=True` 创建 2 个不同学习率（`0.1`、`0.01`）的子 Run 并分别记录指标，断言子 Run 数量为 `2`。",
         "sample": "children=[id1,id2]"
       },
       "setup": {
@@ -233,17 +257,29 @@
       "input": "",
       "explain": [
         {
-          "target": "nested=True",
-          "text": "子 run 挂在父 run 树下。"
+          "target": "mlflow.start_run(run_name=..., nested=True)",
+          "text": "在已有活跃父 Run 的 `with` 块内部，加上 `nested=True` 开启子 Run；MLflow 会自动给子 Run 打上 `mlflow.parentRunId` 标签建立父子关联。"
+        },
+        {
+          "target": "父 Run 放汇总信息，子 Run 放单次尝试明细",
+          "text": "外层父 Run 记录本次扫描的名称（如 `grid='lr'`）和最终最优分，每个子 Run 记录具体的 `lr` 和当次 `score`，层次分明。"
+        },
+        {
+          "target": "为什么必须传 nested=True？",
+          "text": "如果不传 `nested=True`，在父 Run 还没结束时直接再次调用 `start_run()` 会立刻报错（防止误操作嵌套）。"
         }
       ],
       "modify": [
         {
-          "change": "更多 lr",
-          "how": "扩展循环"
+          "change": "所有子 Run 跑完后，把最优子 Run 的得分同步记到父 Run 上",
+          "how": "在 `for` 循环外维护 `best_score = max(...)`，等循环结束（回到父 Run 上下文）后调用 `mlflow.log_metric('best_score', best_score)`。"
+        },
+        {
+          "change": "通过 `search_runs` 一次性查出某个父 Run 底下的全部子 Run",
+          "how": "传入 `filter_string=f\"tags.mlflow.parentRunId = '{parent.info.run_id}'\"` 即可精准捞出该组所有子实验。"
         }
       ],
-      "limits": "结束父 run 前勿手动结束子 run。",
+      "limits": "务必用 `with` 语句管理父子 Run 的生命周期，不要在父 Run 内部提前手动调用 `mlflow.end_run()` 把父 Run 误关掉，否则后续子 Run 会脱离归属关系。",
       "refs": [
         "mlflow-tracking"
       ],
@@ -265,10 +301,10 @@
       "domain": "query",
       "group": "search",
       "level": "basic",
-      "title": "search_runs 按指标排序",
-      "goal": "写入多条 acc 后 DESC 排序取最优。",
+      "title": "用 search_runs() 按指标降序排列历史实验，一行捞出冠军 Run",
+      "goal": "做完 20 轮实验后，想让自动化脚本直接挑出准确率最高的那一次并把它的超参数打印出来？`mlflow.search_runs()` 直接返回一个 Pandas DataFrame，支持 SQL 风格过滤条件和 `order_by=['metrics.acc DESC']` 排序。",
       "result": {
-        "summary": "第一条 acc≥0.9。",
+        "summary": "在 `gallery-mlflow-search` 实验中写入 3 条不同 `acc` 的 Run，按 `metrics.acc DESC` 查询前 3 名，断言榜首 `acc ≥ 0.9`。",
         "sample": "metrics.acc 降序"
       },
       "setup": {
@@ -288,17 +324,29 @@
       "input": "",
       "explain": [
         {
-          "target": "mlflow.search_runs",
-          "text": "返回 DataFrame，可 order_by metrics.*。"
+          "target": "mlflow.search_runs(experiment_ids=[...], order_by=[...])",
+          "text": "返回值是一张熟悉的 Pandas 表格，包含 `run_id`、`status`、`metrics.xxx`、`params.xxx`、`tags.xxx` 等所有列，后续画对比图或挑冠军极其顺手。"
+        },
+        {
+          "target": "order_by=['metrics.acc DESC'] 降序排冠军",
+          "text": "用 `DESC` 让高分排在最前面（如果是 `loss` 越小越好就用 `ASC`），配合 `max_results=3` 只捞前几名，大实验库下查询飞快。"
+        },
+        {
+          "target": "按 experiment 隔离不同项目的实验",
+          "text": "先用 `get_experiment_by_name` 拿到目标实验 ID 再查，不会把别的项目里的同名指标混在一起排。"
         }
       ],
       "modify": [
         {
-          "change": "过滤",
-          "how": "filter_string=\"metrics.acc > 0.8\""
+          "change": "加上过滤条件：只看准确率高于 0.85 且状态成功的实验",
+          "how": "传入 `filter_string=\"metrics.acc > 0.85 AND attributes.status = 'FINISHED'\"`。"
+        },
+        {
+          "change": "不依赖 Pandas，直接拿原生 Python 对象列表",
+          "how": "传 `output_format='list'`，会返回 `Run` 对象列表，适合没装 Pandas 的轻量脚本。"
         }
       ],
-      "limits": "需 pandas。",
+      "limits": "默认返回格式依赖环境中已安装 `pandas`；此外如果实验名下一次 Run 也没写入某项指标，该行对应的 `metrics.xxx` 列会是 `NaN`。",
       "refs": [
         "mlflow-search"
       ],
@@ -320,10 +368,10 @@
       "domain": "artifacts",
       "group": "model",
       "level": "intermediate",
-      "title": "sklearn.autolog 自动记指标",
-      "goal": "Iris 上 LogisticRegression + autolog（不存大模型文件）。",
+      "title": "开启 mlflow.sklearn.autolog()：一行代码自动记完模型训练全部参数和指标",
+      "goal": "用 `scikit-learn` 训练模型时，手动把每个超参数和训练集/测试集分数一条条 `log_param`、`log_metric` 太繁琐了。在训练前加一句 `mlflow.sklearn.autolog(log_models=False)`，调用 `clf.fit()` 的瞬间 MLflow 自动帮你把参数、分数和指标全记齐！",
       "result": {
-        "summary": "test score>0.8。",
+        "summary": "在鸢尾花（Iris）数据集上训练 `LogisticRegression` 并开启 `autolog(log_models=False)`，自动记录完整训练参数与指标，验证测试集得分 > 0.8。",
         "sample": "score≈0.9+"
       },
       "setup": {
@@ -344,17 +392,29 @@
       "input": "",
       "explain": [
         {
-          "target": "mlflow.sklearn.autolog",
-          "text": "拟合过程自动 log 参数/指标。"
+          "target": "mlflow.sklearn.autolog(log_models=False) 无感接管",
+          "text": "它会在后台给 `sklearn` 的 `fit()` 挂上钩子：你照常写 `clf.fit(Xtr, ytr)`，超参数（如 `C`、`max_iter`）、训练准确率、F1、精确率全会自动写进当前 Run。"
+        },
+        {
+          "target": "log_models=False 轻量提速技巧",
+          "text": "关闭自动序列化保存整个模型文件后，既能享受全自动指标记录，又能避免每次小实验都往磁盘塞一堆模型文件和环境依赖清单，跑得飞快。"
+        },
+        {
+          "target": "不仅支持 sklearn，生态框架几乎全覆盖",
+          "text": "同样的 `autolog()` 思路还原生支持 PyTorch Lightning、XGBoost、LightGBM、Keras 等主流机器学习框架。"
         }
       ],
       "modify": [
         {
-          "change": "log_models=True",
-          "how": "会写入 model artifact，体积更大"
+          "change": "需要把训练好的最优模型一起存档供线上推理加载",
+          "how": "把 `log_models=False` 改回默认的 `log_models=True`（或只在最终冠军 Run 里手动调用 `mlflow.sklearn.log_model(clf, 'model')`）。"
+        },
+        {
+          "change": "在 `autolog` 之外顺手补记你自己的自定义业务测试指标",
+          "how": "在同一个 `with mlflow.start_run():` 块里，等 `fit()` 跑完再补一句 `mlflow.log_metric('test_acc', test_score)` 即可，自动与手动记录完美共存。"
         }
       ],
-      "limits": "需 sklearn；关闭 log_models 以加快演示。",
+      "limits": "需要环境中已安装 `scikit-learn`；本案例刻意关闭了 `log_models` 以加快本地演示速度并节省磁盘，如需部署模型文件请开启它或显式调用 `log_model`。",
       "refs": [
         "mlflow-models"
       ],
@@ -377,10 +437,10 @@
       "domain": "tracking",
       "group": "params",
       "level": "basic",
-      "title": "start_run 记录 param/metric",
-      "goal": "一次 run 写入学习率与 loss/acc。",
+      "title": "开启一次实验 Run，把超参数（param）和评估指标（metric）完整记下来",
+      "goal": "调模型或调 Prompt 最痛苦的事，就是上周跑出一个 0.91 的好结果，今天却忘了当时学习率和 batch size 设的是多少。用 `with mlflow.start_run():` 包住实验，随手 `log_param` 和 `log_metric`，每一次尝试都永久留档。",
       "result": {
-        "summary": "run_id 非空且 params 可读回。",
+        "summary": "创建 `log-params` Run，成功写入 `lr=0.01`、`batch=32` 与 `loss=0.42`、`acc=0.91 (step=1)`，并通过 `get_run` 读回校验一致。",
         "sample": "params={'lr':'0.01','batch':'32'}"
       },
       "setup": {
@@ -400,17 +460,29 @@
       "input": "",
       "explain": [
         {
-          "target": "mlflow.log_param",
-          "text": "参数以字符串形式持久化。"
+          "target": "param（实验配置，不变）vs metric（实验结果，可随步数变化）",
+          "text": "`log_param` 记的是你设定的超参数（学习率、模型名、温度，一次 Run 内固定不变）；`log_metric` 记的是跑出来的数字结果（loss、准确率），支持传 `step=` 画训练曲线。"
+        },
+        {
+          "target": "with mlflow.start_run(run_name=...) 上下文管理器",
+          "text": "用 `with` 块开启 Run 最稳妥：代码块正常跑完自动标记为 `FINISHED`，中途报错崩溃自动标记为 `FAILED`，绝不会留下僵尸 Run。"
+        },
+        {
+          "target": "mlflow.get_run(run_id).data 随时回读核验",
+          "text": "每个 Run 都会分配唯一 `run_id`，后续任何脚本都能凭它把当时存进去的参数和指标原样读回来。"
         }
       ],
       "modify": [
         {
-          "change": "多 step",
-          "how": "对 log_metric 传入不同 step"
+          "change": "一次性批量写入整套超参数字典，省得写十行 `log_param`",
+          "how": "直接调用 `mlflow.log_params({'lr': 0.01, 'batch': 32, 'epochs': 10})` 和 `mlflow.log_metrics({'loss': 0.42, 'acc': 0.91})`。"
+        },
+        {
+          "change": "在训练循环里每个 Epoch 记录一次曲线点",
+          "how": "在 `for epoch in range(1, 11):` 循环里调用 `mlflow.log_metric('val_acc', acc, step=epoch)`，看板会自动画出折线图。"
         }
       ],
-      "limits": "metric 名勿含空格。",
+      "limits": "`metric` 指标名请只用字母、数字、下划线或连字符，不要包含空格或特殊符号（否则在 `search_runs` 过滤语句里容易出错）；另外同一个 `param` 键在一次 Run 里不能被修改成不同值。",
       "refs": [
         "mlflow-tracking"
       ],
@@ -433,10 +505,10 @@
       "domain": "tracking",
       "group": "run",
       "level": "basic",
-      "title": "set_tags 并正常结束 Run",
-      "goal": "给 run 打 stage/owner 标签后退出 with 块。",
+      "title": "给实验 Run 打业务标签（stage/owner）并优雅结束，方便团队筛选",
+      "goal": "团队多人共用一个实验看板时，满屏的 Run 根本分不清哪条是自己跑的、哪条只是开发调试、哪条准备上线。用 `mlflow.set_tags({'stage': 'dev', 'owner': 'gallery'})` 给 Run 贴上自由标签，筛选和归档瞬间清爽。",
       "result": {
-        "summary": "tags.stage=dev。",
+        "summary": "为 `tags` Run 写入 `stage='dev'` 和 `owner='gallery'` 标签并正常退出 `with` 块，通过 `MlflowClient` 读回断言 `tags['stage'] == 'dev'`。",
         "sample": "tags={'stage':'dev',...}"
       },
       "setup": {
@@ -456,17 +528,29 @@
       "input": "",
       "explain": [
         {
-          "target": "mlflow.set_tags",
-          "text": "标签便于 UI 过滤。"
+          "target": "tags（标签）vs params（参数）的用法分工",
+          "text": "`params` 专放影响实验结果的算法配置（且写入后不可改）；`tags` 放管理类元数据（如负责人、阶段、Git 分支、备注），实验结束后也随时可以修改补充。"
+        },
+        {
+          "target": "退出 with 块自动完成 end_run()",
+          "text": "离开 `with mlflow.start_run():` 时会自动调用 `mlflow.end_run()` 写下结束时间戳并关闭当前活跃 Run。"
+        },
+        {
+          "target": "MlflowClient().get_run(rid).data.tags 读取标签",
+          "text": "通过 `MlflowClient` 可以在 Run 已经结束后随时查询（甚至事后用 `client.set_tag` 把 `stage` 从 `dev` 改成 `prod`）。"
         }
       ],
       "modify": [
         {
-          "change": "动态标签",
-          "how": "按 git sha 写入"
+          "change": "自动把当前 Git Commit 号打成标签，保证任何实验都能 100% 回到当时的代码",
+          "how": "用 `subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).decode().strip()` 获取提交号，写入 `mlflow.set_tag('git_sha', sha)`。"
+        },
+        {
+          "change": "用标签精准筛出自己负责的开发实验",
+          "how": "在 `search_runs` 里传 `filter_string=\"tags.owner = 'gallery' AND tags.stage = 'dev'\"`。"
         }
       ],
-      "limits": "系统标签以 mlflow. 开头勿覆盖。",
+      "limits": "以 `mlflow.` 开头的标签键（如 `mlflow.runName`、`mlflow.source.name`）属于 MLflow 系统保留标签，切勿随意覆盖，以免破坏 UI 展示。",
       "refs": [
         "mlflow-tracking"
       ],
@@ -488,10 +572,10 @@
       "domain": "tracking",
       "group": "uri",
       "level": "basic",
-      "title": "设置本地 file store Tracking URI",
-      "goal": "MLFLOW_ALLOW_FILE_STORE=true + file:///fixtures/mlruns（MLflow 3）。",
+      "title": "免搭服务器：配置本地文件夹（file store）作为 MLflow 实验记录库",
+      "goal": "刚上手 MLflow 时，完全不需要先装数据库或起远程服务器。只要把 Tracking URI 指向本地一个 `file:///...` 文件夹（MLflow 3 需配合 `MLFLOW_ALLOW_FILE_STORE=true`），所有实验参数、指标和文件都会整整齐齐存在本机磁盘里。",
       "result": {
-        "summary": "uri 以 file: 开头。",
+        "summary": "成功配置本地 `file:` Tracking URI 与目录，断言 `mlflow.get_tracking_uri()` 以 `file:` 开头且存储目录就绪。",
         "sample": "tracking_uri=file:///.../mlruns"
       },
       "setup": {
@@ -511,21 +595,29 @@
       "input": "",
       "explain": [
         {
-          "target": "MLFLOW_ALLOW_FILE_STORE",
-          "text": "MLflow 3 默认禁用 FileStore，需显式允许。"
+          "target": "Tracking URI 决定了实验数据存在哪",
+          "text": "它可以是本地文件夹（`file:///...`）、本地 SQLite 数据库（`sqlite:///mlflow.db`），也可以是团队共享的远程 HTTP 服务；代码里其他 `log_*` 调用全都不受影响。"
         },
         {
-          "target": "mlflow.set_tracking_uri",
-          "text": "file URI 本地落盘，无需 Tracking Server。"
+          "target": "MLFLOW_ALLOW_FILE_STORE=true（MLflow 3 兼容要点）",
+          "text": "MLflow 3 起默认更推荐数据库后端，显式开启此环境变量才能继续无障碍使用纯本地文件夹存储，避免版本升级后突然报权限/弃用错。"
+        },
+        {
+          "target": "STORE_DIR.exists() 确保存储底座可写",
+          "text": "把所有样例实验集中落到项目内的 `fixtures/mlruns`，既不会污染系统主目录，跑完也能随时清空重来。"
         }
       ],
       "modify": [
         {
-          "change": "改用 sqlite",
-          "how": "export MLFLOW_GALLERY_BACKEND=sqlite"
+          "change": "切换到单文件 SQLite 后端（查询更快、也免搭服务器）",
+          "how": "调用 `mlflow.set_tracking_uri('sqlite:///mlflow.db')`，本地单机就能支持更快的实验搜索与模型注册表。"
+        },
+        {
+          "change": "切到团队共用的远程 MLflow Tracking Server",
+          "how": "只需设置环境变量 `export MLFLOW_TRACKING_URI=http://mlflow.internal:5000`，业务训练脚本一行都不用改。"
         }
       ],
-      "limits": "不启动 mlflow ui。",
+      "limits": "本案例仅演示配置本地存储路径，不会自动启动 `mlflow ui` 网页看板；如需可视化浏览，可在终端手动运行 `mlflow ui --backend-store-uri <你的路径>`。",
       "refs": [
         "mlflow-tracking"
       ],

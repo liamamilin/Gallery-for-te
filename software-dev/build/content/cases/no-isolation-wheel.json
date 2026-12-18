@@ -3,10 +3,10 @@
   "domain": "isolation",
   "group": "inplace",
   "level": "intermediate",
-  "title": "--no-isolation：使用当前环境构建",
-  "goal": "在已安装 setuptools/wheel 的环境用 --no-isolation 构建。",
+  "title": "用 --no-isolation 复用当前环境极速离线构建 Wheel",
+  "goal": "在已预装 setuptools 的当前环境中运行 python -m build --wheel --no-isolation，跳过虚拟环境创建直接产出 .whl。",
   "result": {
-    "summary": "非隔离构建成功。",
+    "summary": "非隔离模式下快速生成 .whl 轮子包，无需联网拉取构建后端。",
     "sample": "no-isolation ok\nPASS"
   },
   "setup": {
@@ -28,18 +28,15 @@
   "run": "python examples/no_isolation_wheel.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "--no-isolation",
-      "text": "不创建临时 env，直接用当前解释器环境。"
-    }
+    "默认情况下 python -m build 每次都会新建一个干净临时虚拟环境并用 pip 下载安装构建后端，在内网、断网或反复本地调试时既慢又容易因网络超时失败。",
+    "加上 --no-isolation（简写 -n）后，直接复用当前激活的 Python 环境里的 setuptools/wheel 进行打包，秒级完成且 100% 离线可用。",
+    "断言目标目录生成了 .whl 产物确认构建通过。"
   ],
   "modify": [
-    {
-      "change": "对比隔离",
-      "how": "去掉该旗标，观察临时依赖安装。"
-    }
+    "在本地开发迭代时用 python -m build -w -n 秒打测试包；而在最终发版 CI 里去掉 -n 恢复默认隔离模式，确保不依赖本机残留包。",
+    "搭配 --skip-dependency-check（-x）可在特殊内网版本环境下跳过构建依赖版本检查（需自行保证兼容）。"
   ],
-  "limits": "当前环境缺少 backend 时会失败；CI 常用隔离保证可复现。",
+  "limits": "如果当前环境缺少 pyproject.toml 声明的构建后端，--no-isolation 会直接失败；此外它可能隐藏“忘在 pyproject.toml 里声明构建依赖”的隐患，正式发版前仍应跑一次隔离构建。",
   "refs": [
     "build-docs"
   ],

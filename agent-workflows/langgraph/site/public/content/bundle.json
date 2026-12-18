@@ -4,100 +4,100 @@
   "taxonomy": [
     {
       "id": "graphs",
-      "name": "StateGraph 基础",
-      "description": "用 StateGraph 定义状态、节点与固定边，搭出可 invoke 的线性或可扩展流水线。",
+      "name": "搭建最简流程图（StateGraph 入门）",
+      "description": "用一张共享“状态表”把几个处理步骤按固定顺序串起来，一口气跑完拿到最终结果。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "basics",
-          "线性图与节点"
+          "顺序步骤流水线"
         ]
       ]
     },
     {
       "id": "routing",
-      "name": "条件边与路由",
-      "description": "按状态字段或规则在运行时选择下一条边，含意图路由、循环与 Command 跳转。",
+      "name": "按条件分岔、循环与跳转",
+      "description": "在运行过程中根据当前结果动态决定下一步走哪条分支、打回重写，或直接跳到指定步骤。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "conditional",
-          "条件边"
+          "条件分支与打回循环"
         ],
         [
           "command",
-          "Command 路由"
+          "一步更新并跳转（Command）"
         ]
       ]
     },
     {
       "id": "parallel",
-      "name": "并行与聚合",
-      "description": "固定多出边 fan-out/join，或用 Send 动态 map-reduce 再 reducer 合并结果。",
+      "name": "多路同时并行再汇总结果",
+      "description": "把互不依赖的步骤拆出去同时跑（固定多分支，或按列表长度动态派发），最后自动汇总成一条结论。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "fanout",
-          "固定并行 join"
+          "固定多路并行汇总"
         ],
         [
           "mapreduce",
-          "Send map-reduce"
+          "按列表动态分发并选优"
         ]
       ]
     },
     {
       "id": "persistence",
-      "name": "Checkpoint 与记忆",
-      "description": "用 checkpointer 与 thread_id 跨多次 invoke 保留状态，支持恢复与多轮上下文。",
+      "name": "跨多轮对话记住上下文（存档点）",
+      "description": "给每次会话分配一个房间号（thread_id）并挂上存档器，多次调用之间自动记住历史记录。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "memory",
-          "线程记忆"
+          "同一会话多轮记忆"
         ]
       ]
     },
     {
       "id": "hitl",
-      "name": "人工介入 HITL",
-      "description": "用 interrupt 暂停图执行，经人工决策后用 Command(resume=…) 继续并触发副作用。",
+      "name": "运行到一半暂停等人工审批（HITL）",
+      "description": "遇到退款、发邮件等高风险动作时先自动暂停，把待审信息亮出来，等人类批准后再接着往下跑。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "approve",
-          "审批后执行"
+          "暂停审批再继续执行"
         ]
       ]
     },
     {
       "id": "tools",
-      "name": "ToolNode 与工具循环",
-      "description": "把工具绑到 ToolNode，与模型/决策节点组成调用→执行→结束的工具循环。",
+      "name": "让节点自动调用外部工具并循环",
+      "description": "把 Python 函数注册成工具交给 `ToolNode` 执行，跑通“做决策 → 调工具 → 看结果再答复”的闭环。",
       "color": "lime",
       "kind": "outcome",
       "groups": [
         [
           "toolnode",
-          "ToolNode 模式"
+          "工具调用闭环（ToolNode）"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "跨域复用的完整操作：流式更新、错误与重试边界等。",
+      "name": "通用可观测与流式进度",
+      "description": "不干等整个流程跑完，每完成一个步骤就立刻实时吐出这一步改了什么。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "streaming",
-          "流式输出"
+          "逐步流式查看每步产出"
         ]
       ]
     }
@@ -156,10 +156,10 @@
       "domain": "graphs",
       "group": "basics",
       "level": "basic",
-      "title": "搭一条三节点订单处理流水线并打印最终摘要",
-      "goal": "从零用 StateGraph 串起 validate → enrich → summarize，理解节点只返回增量、固定边与一次 invoke。",
+      "title": "从零搭一条 3 步订单处理流水线（检验 → 补全 → 汇总）",
+      "goal": "刚接触 LangGraph 最容易被“状态图（StateGraph）”这个词吓住。其实它就像一张公用的“订单流转单”：每个步骤（节点）从单子上读自己需要的字段，只写回自己新增的字段，最后一次调用 `invoke` 就能走完全程。本案例不依赖大模型，用 3 步订单流水线带你跑通第一个图。",
       "result": {
-        "summary": "合法订单输出 OK|#订单号|等级；非法订单输出 FAIL 摘要。",
+        "summary": "合法订单输出 `OK|#订单号|等级` 格式摘要，非法订单输出 `FAIL` 提示。",
         "sample": "OK|#42|VIP"
       },
       "setup": {
@@ -177,25 +177,29 @@
       "input": "默认 order_id=42、raw_tier=vip；无交互输入。",
       "explain": [
         {
-          "target": "StateGraph + TypedDict",
-          "text": "OrderState 声明通道；每个节点函数只返回要更新的字段字典。"
+          "target": "OrderState(TypedDict) 共享流转单",
+          "text": "先定义整条流程里会用到的所有字段（订单号、等级、是否合法、摘要）；后面每个节点函数收到的 `state` 就是这张单子的当前版本。"
         },
         {
-          "target": "add_edge 线性链",
-          "text": "START→validate→enrich→summarize→END，同 super-step 内顺序推进。"
+          "target": "节点函数只返回“改动的字段”",
+          "text": "比如 `validate` 只返回 `{'valid': ok}`，不用把没改动的字段原样抄一遍，LangGraph 会自动把返回值合并进总状态里。"
+        },
+        {
+          "target": "START → validate → enrich → summarize → END",
+          "text": "用 `add_edge` 把起点、三个步骤和终点依次连成一条线，再 `compile()` 编译成可执行应用，最后一次 `invoke(...)` 跑完全程。"
         }
       ],
       "modify": [
         {
-          "change": "增加计费节点",
-          "how": "在 enrich 与 summarize 之间 add_node('bill', ...)，并改边串联。"
+          "change": "在 `enrich` 和 `summarize` 之间再插一步“计算折扣”",
+          "how": "在 `OrderState` 里加个 `discount: float` 字段，写个新节点函数并用 `add_node` + `add_edge` 接进流水线。"
         },
         {
-          "change": "校验失败提前结束",
-          "how": "在 validate 后用 add_conditional_edges：valid 为假直接 END。"
+          "change": "把整个订单处理流程导成流程图图片看一眼",
+          "how": "对编译后的图调用 `app.get_graph().draw_mermaid()`，就能打印出可直接渲染的 Mermaid 流程图代码。"
         }
       ],
-      "limits": "纯规则演示，不含 LLM、checkpoint 或分支；适合作为第一个 StateGraph 入口。",
+      "limits": "本案例是纯规则的直线流程，不包含大模型、分支判断或历史存档；真正复杂的工作流会在此基础上叠加条件边和存档器。",
       "refs": [
         "langgraph",
         "graph-api"
@@ -223,10 +227,10 @@
       "domain": "persistence",
       "group": "memory",
       "level": "basic",
-      "title": "用 InMemorySaver 在同一 thread 跨两次 invoke 记住笔记",
-      "goal": "演示 checkpointer + thread_id：第一次写入事实，第二次「回忆」读到累加的 notes。",
+      "title": "给工作流挂上“记忆存档器”，同一会话多次调用自动记住历史笔记",
+      "goal": "普通工作流跑完一次就把状态丢了，第二次调用完全不记得刚才聊过什么。只要在编译图时挂上存档器（Checkpointer），并在每次调用时传入同一个会话编号（`thread_id`），图就会像游戏存档一样自动续接上次的记忆。",
       "result": {
-        "summary": "第一行确认记住；第二行回忆出已存事实；notes 列表含该事实。",
+        "summary": "第一次调用记住一条事实，第二次在同一会话里提问“回忆”时，成功读回之前累加的笔记列表。",
         "sample": "已记住:用户叫林沫\\n回忆:用户叫林沫\\nnotes=['用户叫林沫']"
       },
       "setup": {
@@ -244,25 +248,29 @@
       "input": "固定两轮：记住:用户叫林沫 → 请回忆；同一 thread_id。",
       "explain": [
         {
-          "target": "InMemorySaver",
-          "text": "compile(checkpointer=InMemorySaver()) 后，状态按 thread_id 持久在进程内。"
+          "target": "InMemorySaver() 存档器",
+          "text": "在 `compile(checkpointer=InMemorySaver())` 里挂上内存存档器，每跑完一步它都会把当前状态自动拍一张快照存下来。"
         },
         {
-          "target": "Annotated + operator.add",
-          "text": "notes 用 reducer 累加；第二次 invoke 传入 notes=[] 不会抹掉 checkpoint 中已有列表。"
+          "target": "config={'configurable': {'thread_id': ...}}",
+          "text": "`thread_id` 就像聊天窗口的房间号：两次 `invoke` 传同一个 `thread_id`，就会接着上一轮的状态往下走；换一个 `thread_id` 则是全新独立会话。"
+        },
+        {
+          "target": "Annotated[list[str], operator.add] 追加而非覆盖",
+          "text": "普通字段第二次返回会直接覆盖旧值；加上 `operator.add` 这个合并规则（reducer）后，新笔记会自动拼接到旧笔记列表后面，不会把历史覆盖掉。"
         }
       ],
       "modify": [
         {
-          "change": "跨进程持久化",
-          "how": "换成 SqliteSaver / PostgresSaver，并固定同一 thread_id。"
+          "change": "同时模拟两个互不干扰的用户会话",
+          "how": "用 `thread_id='user-a'` 和 `thread_id='user-b'` 分别调用，会发现两边的笔记完全隔离。"
         },
         {
-          "change": "对话消息记忆",
-          "how": "状态改为 messages + add_messages，节点追加 Human/AI 消息。"
+          "change": "重启程序后依然保留记忆（不丢数据）",
+          "how": "把 `InMemorySaver` 换成持久化的 `SqliteSaver` 或 `PostgresSaver`，把存档写进真实数据库。"
         }
       ],
-      "limits": "InMemorySaver 仅进程内有效，重启即丢；本例无 LLM。",
+      "limits": "`InMemorySaver` 只存在当前进程内存里，脚本退出或服务重启后所有记忆都会清空，仅适合本地开发、演示与单元测试。",
       "refs": [
         "langgraph",
         "persistence"
@@ -290,10 +298,10 @@
       "domain": "routing",
       "group": "command",
       "level": "standard",
-      "title": "在节点内用 Command(goto, update) 跳转高低分路径",
-      "goal": "triage 节点根据 score 返回 Command：同时更新 tag 并 goto high_path 或 low_path。",
+      "title": "在节点内部用 Command 一步完成“更新数据 + 决定跳去哪一步”",
+      "goal": "传统做法是节点函数只负责算数据，还要在外面再写一个路由函数判断下一步去哪。LangGraph 的 `Command(goto=..., update=...)` 允许节点在自己的代码里一口气同时改状态并指明下一站，特别适合“先分类打标、再分流”的场景。",
       "result": {
-        "summary": "高分走 HIGH，低分走 LOW，两行结果。",
+        "summary": "分数 ≥ 80 自动打上 `high` 标签并跳到高分路径，低于 80 打上 `low` 标签并跳到低分路径。",
         "sample": "HIGH|high|92\\nLOW|low|40"
       },
       "setup": {
@@ -311,25 +319,29 @@
       "input": "两次 invoke：score=92 与 score=40。",
       "explain": [
         {
-          "target": "Command(goto=..., update=...)",
-          "text": "节点可不经静态条件边，直接声明下一跳并附带状态增量。"
+          "target": "Command(goto='high_path', update={'tag': 'high'})",
+          "text": "把“修改状态字段”和“跳转到目标节点”合成一个返回值，不用在图外再额外写 `add_conditional_edges`。"
         },
         {
-          "target": "无 triage 出边",
-          "text": "triage 只靠 Command.goto；high_path/low_path 再连到 END。"
+          "target": "返回类型注解 Command[Literal['high_path', 'low_path']]",
+          "text": "这个类型注解不只是给编辑器看的——LangGraph 在画流程图和校验拓扑时，正是靠它知道这个节点可能会跳去哪两个目标。"
+        },
+        {
+          "target": "何时选 Command vs 条件边",
+          "text": "如果路由决策和状态更新紧密绑在一起（或者跨子图跳转），用 `Command` 更利落；如果希望图的连线全集中在 `build_graph()` 一目了然，传统条件边更清晰。"
         }
       ],
       "modify": [
         {
-          "change": "增加中档路径",
-          "how": "score 区间再分 mid_path，扩展 Command Literal。"
+          "change": "增加一档“中等分数（60–79）”分支",
+          "how": "新增 `mid_path` 节点，把 `Literal` 加上 `'mid_path'`，并在 `triage` 里补上对应的 `elif score >= 60:` 返回。"
         },
         {
-          "change": "与 interrupt 组合",
-          "how": "高分路径前先 interrupt 审批，再 Command(resume) 继续。"
+          "change": "某些情况下直接提前结束整条流程",
+          "how": "返回 `Command(goto=END, update={'result': '直接跳过'})` 即可直达终点。"
         }
       ],
-      "limits": "goto 目标必须是已注册节点名；复杂图仍可用条件边与 Command 混用。",
+      "limits": "`goto` 指定的节点名必须是图里已经用 `add_node` 注册过的名字（或 `END`），写错名字会在运行期直接报错。",
       "refs": [
         "langgraph",
         "send-command",
@@ -358,10 +370,10 @@
       "domain": "routing",
       "group": "conditional",
       "level": "basic",
-      "title": "按关键字意图路由到 FAQ 或人工工单并打印结果",
-      "goal": "用 add_conditional_edges 根据用户文本选择 faq 或 ticket 节点，无需 LLM。",
+      "title": "按用户问题意图自动分流：问政策进 FAQ，其余转人工工单",
+      "goal": "客服机器人不能把所有问题都丢给同一套逻辑处理。本案例用 `add_conditional_edges`（条件分支边）实现一个意图路由器：检查用户消息里有没有“政策”二字，命中就走自助 FAQ，没命中就转人工工单。",
       "result": {
-        "summary": "含「政策」走 FAQ；否则创建人工工单。两次 invoke 各打一行。",
+        "summary": "两次调用分别命中“退货政策”走 FAQ 节点，以及普通求助走人工工单节点，各打印对应处理结果。",
         "sample": "FAQ: 签收后 30 天可退货\\nTICKET: 已创建人工工单"
       },
       "setup": {
@@ -379,25 +391,29 @@
       "input": "两路固定文本：「退货政策是什么？」与「我要投诉」。",
       "explain": [
         {
-          "target": "add_conditional_edges",
-          "text": "从 START 出发，route_intent 返回路径名，映射表把名字接到具体节点。"
+          "target": "route_intent(state) 路由裁判函数",
+          "text": "它不修改任何状态数据，只负责看一眼当前状态，然后返回一个字符串标签（`'faq'` 或 `'ticket'`）告诉图下一步走哪条路。"
         },
         {
-          "target": "route_intent",
-          "text": "纯规则：文本含「政策」→ faq，否则 → ticket。"
+          "target": "add_conditional_edges(START, route_intent, ...)",
+          "text": "把裁判函数挂在入口 `START` 后面，根据裁判返回的字符串把流程动态导向 `faq_node` 或 `ticket_node`。"
+        },
+        {
+          "target": "两条分支各自收口到 END",
+          "text": "无论走哪条岔路，处理完后都连向 `END`，确保无论输入什么内容都能正常结束并返回 `result`。"
         }
       ],
       "modify": [
         {
-          "change": "增加第三路意图",
-          "how": "扩展 Literal 与映射，例如含「物流」→ shipping 节点。"
+          "change": "把关键词判断升级成大模型意图分类",
+          "how": "在 `route_intent` 前加一个 LLM 分类节点把意图写进 `state['intent']`，路由函数只读取 `state['intent']` 做分流。"
         },
         {
-          "change": "换成模型分类",
-          "how": "在路由前加 classify 节点写入 intent 字段，路由函数读该字段。"
+          "change": "新增第三条“查物流”分支",
+          "how": "在 `route_intent` 里多判断 `'物流' in state['text']`，并注册 `shipping_node` 接进条件映射表。"
         }
       ],
-      "limits": "关键字路由仅适合演示；生产意图分类需模型或更完整规则表。",
+      "limits": "关键词匹配仅用于演示条件路由机制，面对同义词（比如“怎么退钱”没写“政策”二字）会误判，生产环境建议改用小模型分类或结构化规则表。",
       "refs": [
         "langgraph",
         "graph-api",
@@ -426,10 +442,10 @@
       "domain": "hitl",
       "group": "approve",
       "level": "standard",
-      "title": "用 interrupt 暂停退款审批并用 Command(resume) 继续执行",
-      "goal": "第一次 invoke 在 ask_approval 暂停并暴露 payload；人工批准后 resume 进入 execute 写退款状态。",
+      "title": "高风险操作先暂停等人工审批（interrupt），批准后再真正执行退款",
+      "goal": "让 AI 自动帮客户退款听起来很酷，但真在生产环境里直接扣款没人敢放心。LangGraph 的 `interrupt()` 能让流程跑到退款前自动“刹车暂停”，把金额和动作抛给人工审核，等人类确认后再用 `Command(resume='approve')` 从断点无缝继续。",
       "result": {
-        "summary": "先打印 paused_payload，再打印最终 status=refunded:金额。",
+        "summary": "第一次运行在审批节点暂停并亮出待审金额，传入人工批准指令恢复后，顺利执行退款并输出 `status=refunded:金额`。",
         "sample": "paused_payload {'action': 'refund', 'amount': 500}\\n{'amount': 500, 'status': 'refunded:500'}"
       },
       "setup": {
@@ -447,29 +463,29 @@
       "input": "amount=500；脚本内自动 Command(resume='approve')，无人工键盘输入。",
       "explain": [
         {
-          "target": "interrupt(...)",
-          "text": "节点内调用 interrupt 抛出可恢复中断；返回值出现在 state['__interrupt__']。"
+          "target": "decision = interrupt({'action': 'refund', ...})",
+          "text": "程序一执行到 `interrupt(...)` 就会立刻暂停并存档，把括号里的待审信息打包放进返回结果的 `__interrupt__` 字段里，供前端弹窗给人工看。"
         },
         {
-          "target": "Command(resume=...)",
-          "text": "同一 thread_id 再次 invoke(Command(resume='approve'))，interrupt 调用点得到该值。"
+          "target": "Command(resume='approve') 恢复续跑",
+          "text": "人工点下“同意”后，程序拿着同一个 `thread_id` 再次 `invoke(Command(resume='approve'), config)`，之前传进去的 `'approve'` 就会变成 `decision` 的返回值，流程继续往下走。"
         },
         {
-          "target": "副作用位置",
-          "text": "resume 后中断节点会从头重跑；真正退款放在后续 execute 节点并保持幂等。"
+          "target": "必须挂 Checkpointer 且把副作用放后续节点",
+          "text": "`interrupt` 恢复时会从被中断那个节点的开头重新执行一遍，所以真正的扣款/发邮件等副作用一定要放在后面的 `execute_refund` 节点里，防止重复执行。"
         }
       ],
       "modify": [
         {
-          "change": "拒绝路径",
-          "how": "resume='reject'，execute 返回 rejected。"
+          "change": "测试人工“拒绝退款”分支",
+          "how": "把恢复指令改成 `Command(resume='reject')`，观察后续节点跳过退款并记录拒绝状态。"
         },
         {
-          "change": "真实审批通道",
-          "how": "把 payload 推到 UI/工单，用户点击后再 resume；换 SqliteSaver 跨进程。"
+          "change": "只对超过 500 元的大额退款才暂停人工审批",
+          "how": "在 `ask_approval` 里加上 `if state['amount'] <= 500: return {'status': 'approve'}`，小额直接自动放行。"
         }
       ],
-      "limits": "演示用 InMemorySaver，进程退出后不可恢复；真实审批需鉴权与幂等副作用。",
+      "limits": "本例用 `InMemorySaver` 演示，进程退出后断点就丢了；真实业务审批通常跨几小时甚至几天，必须换用持久化数据库存档器，并做好审批人鉴权和退款接口幂等防重。",
       "refs": [
         "langgraph",
         "interrupts",
@@ -498,10 +514,10 @@
       "domain": "parallel",
       "group": "mapreduce",
       "level": "standard",
-      "title": "对主题列表动态 Send 并行生成并用 reducer 合并后选优",
-      "goal": "运行时按 topics 长度 fan-out 多个 worker；Annotated list + operator.add 合并 jokes，再选出 best_joke。",
+      "title": "按列表长度动态派发并行任务（Send），再自动汇总并挑出最佳结果",
+      "goal": "如果你要给一批数量不固定的主题（比如这次 3 个、下次 10 个）分别生成内容，最后再挑出最好的一条，没法提前把图画死成固定几条线。本案例用 `Send` 在运行时按列表长度动态派发并行工人，汇总后再统一评优。",
       "result": {
-        "summary": "jokes 长度等于主题数，并打印一条 best_joke。",
+        "summary": "为“猫、狗、鱼”三个主题动态并行生成 3 条笑话，自动汇总进 `jokes` 列表后选出一条 `best_joke`。",
         "sample": "jokes_len=3\\n- 猫为什么上网？因为抓包。\\n- 狗写代码总过不了 review：太爱咬人。\\n- 鱼学游泳？它说：我已经在生产环境了。\\nbest_joke=猫为什么上网？因为抓包。"
       },
       "setup": {
@@ -519,29 +535,29 @@
       "input": "默认 topics=['猫','狗','鱼']；无交互、无 Key。",
       "explain": [
         {
-          "target": "Send",
-          "text": "条件边函数返回 [Send('generate_joke', {topic})] 列表，在同一 super-step 动态启动多个 worker。"
+          "target": "Send('worker_node', {'topic': t}) 动态派单",
+          "text": "路由函数返回一个 `Send` 列表，输入有几个主题就瞬间派生出几个并行运行的工人实例，每个工人只拿自己分到的那一个主题干活。"
         },
         {
-          "target": "reducer",
-          "text": "jokes: Annotated[list[str], operator.add]；并行写同一 key 必须 reducer，否则 InvalidUpdateError。"
+          "target": "Annotated[list[str], operator.add] 自动汇流（Reduce）",
+          "text": "多个并行工人同时返回 `{'jokes': [一条笑话]}`，LangGraph 通过 `operator.add` 把它们安全拼接成一个完整列表，不会互相覆盖。"
         },
         {
-          "target": "WorkerState",
-          "text": "Send 的 payload 可以是局部 schema（仅 topic），不必等于 OverallState。"
+          "target": "全部工人完工后再进入评优节点",
+          "text": "汇聚节点会自动等所有 `Send` 出去的工人都交卷后才启动，一次性拿到全部候选挑出最佳结果。"
         }
       ],
       "modify": [
         {
-          "change": "换成真实生成模型",
-          "how": "在 generate_joke 内调用 chat model；保留 Send + reducer 结构。"
+          "change": "把查表笑话换成真实大模型并行写多版文案",
+          "how": "在工人节点里调用 LLM 接口为每个角度生成文案，汇聚节点再让大模型打分选出最佳版本。"
         },
         {
-          "change": "改选优规则",
-          "how": "pick_best 改为按评分字段或外部评委节点。"
+          "change": "给列表多加两个主题看动态扩展效果",
+          "how": "往 `JOKE_TABLE` 和输入 `topics` 里再添两个词，图结构一行代码都不用改就会自动并行跑 5 路。"
         }
       ],
-      "limits": "本例用查表 mock 笑话，不冒充模型端到端；固定边并行见 parallel-fan-out-join。",
+      "limits": "如果输入列表有几百项，全部同时 `Send` 出去可能瞬间触发外部大模型 API 限流，实际使用时建议分批或配合限流器；如果分支数是固定已知的（如固定查 2 项），用固定并行边更简单。",
       "refs": [
         "langgraph",
         "graph-api",
@@ -571,10 +587,10 @@
       "domain": "parallel",
       "group": "fanout",
       "level": "basic",
-      "title": "并行检查库存与配送后合并成一条摘要",
-      "goal": "用 StateGraph 固定多出边让 stock 与 delivery 同超步并行，再多入边 join 合并笔记。",
+      "title": "同时并行检查“库存”和“配送时效”，两路汇总后再输出一条结论",
+      "goal": "下单前既要查仓库有没有货，又要算快递几天能到——这两件事互不依赖，如果串行等完一个再查另一个白白浪费时间。本案例用多条固定边让两个节点同时起跑（fan-out），都完成后自动汇合到 `join` 节点（fan-in）拼出最终摘要。",
       "result": {
-        "summary": "合并后的 summary 同时含库存与配送结论。",
+        "summary": "库存检查与配送检查在同一轮并行完成，汇合节点输出同时包含两项结论的完整摘要。",
         "sample": "缺货；配送较慢"
       },
       "setup": {
@@ -592,25 +608,29 @@
       "input": "stock=0、days=7；无交互。",
       "explain": [
         {
-          "target": "START 多出边",
-          "text": "对 stock 与 delivery 各 add_edge(START, ...)，同一 super-step 并行执行。"
+          "target": "从 START 同时连出两条边（扇出 fan-out）",
+          "text": "`add_edge(START, 'check_stock')` 和 `add_edge(START, 'check_delivery')` 让两个检查节点在同一个执行步里同时启动。"
         },
         {
-          "target": "多入边 join",
-          "text": "add_edge(['stock','delivery'], 'join') 等待两边都完成后进入 join。"
+          "target": "两个节点各自写不同字段，避免写冲突",
+          "text": "`check_stock` 只更新 `stock_note`，`check_delivery` 只更新 `shipping_note`，互不踩脚；如果需要写同一个列表字段，则要给它配 `operator.add` 合并器。"
+        },
+        {
+          "target": "多路汇入同一个 join 节点（扇入 fan-in）",
+          "text": "把两条分支都连向 `join` 节点，LangGraph 会自动等两边都跑完才触发 `join`，保证汇总时两个字段都已经就位。"
         }
       ],
       "modify": [
         {
-          "change": "增加第三路并行检查",
-          "how": "新增 risk 节点，START 再连一条边，join 入边列表加上 risk。"
+          "change": "再并行加一路“优惠券可用性检查”",
+          "how": "新增 `check_coupon` 节点与 `coupon_note` 状态字段，从 `START` 连过去再连进 `join` 即可。"
         },
         {
-          "change": "动态数量并行",
-          "how": "改用 Send map-reduce（见 map-reduce-send），不要硬编码多出边。"
+          "change": "处理分支数量不固定的动态列表",
+          "how": "固定边只适合已知几个分支；数量随输入变化时改用 `Send` 案例里的 map-reduce 模式。"
         }
       ],
-      "limits": "固定并行边适合已知分支数；动态列表请用 Send。勿用 RunnableParallel 冒充图并行。",
+      "limits": "并行节点如果同时返回了同一个没有合并器（reducer）的普通字段，LangGraph 会报并发写冲突错误；务必让并行分支写不同字段或显式定义合并规则。",
       "refs": [
         "langgraph",
         "graph-api",
@@ -639,10 +659,10 @@
       "domain": "routing",
       "group": "conditional",
       "level": "standard",
-      "title": "用条件边在生成与评审之间循环直到通过或达上限",
-      "goal": "generate→evaluate→条件边：未通过且未达 max_attempts 则回到 generate，否则 END。",
+      "title": "搭建“生成 → 评审 → 不合格打回重写”的自动纠错循环（带上限防死循环）",
+      "goal": "AI 写文案、写代码时第一版往往不够完善，常见套路是让另一个评审步骤打分，不过关就退回去改。本案例用条件边把 `generate` 和 `evaluate` 连成回路，并设置最大重试次数（`MAX_ATTEMPTS = 4`），防止永远达不到要求卡死在死循环里。",
       "result": {
-        "summary": "打印最终 draft、attempts、passed、critique。",
+        "summary": "草稿经过几轮自动改进后达到质量标准（含“完成”且长度 ≥ 8），打印最终草稿、尝试次数与评审意见。",
         "sample": "draft=草稿1草稿2完成\\nattempts=3\\npassed=True\\ncritique=pass"
       },
       "setup": {
@@ -660,25 +680,29 @@
       "input": "空草稿起步；无交互。",
       "explain": [
         {
-          "target": "有限循环",
-          "text": "route_after_eval 在 passed 或 attempts>=MAX 时返回 __end__，防止无限循环。"
+          "target": "generate → evaluate → 条件边回跳",
+          "text": "每次生成完草稿交给评审节点检查；条件边看 `passed` 为 `False` 且还没超次，就把箭头指回 `generate` 再改一版。"
         },
         {
-          "target": "质量门",
-          "text": "草稿须含「完成」且长度≥8；第 3 次 generate 才追加「完成」。"
+          "target": "MAX_ATTEMPTS = 4 硬性熔断上限",
+          "text": "凡是带循环的 Agent 图，都必须有明确的退出上限（或在 `invoke` 时配 `recursion_limit`），否则模型一旦反复改不对就会无限烧 Token。"
+        },
+        {
+          "target": "把评审意见（critique）传回下一轮",
+          "text": "评审节点把“哪里不合格”写进 `state['critique']`，下一轮生成就能照着意见定向修改，而不是盲目重抽。"
         }
       ],
       "modify": [
         {
-          "change": "换成模型生成与评审",
-          "how": "generate/evaluate 内调用 LLM；保留 attempts 与条件边结构。"
+          "change": "把规则检查换成真实大模型评审或代码单测",
+          "how": "在 `evaluate` 里跑 `pytest` 或让 LLM 按评分标准返回是否通过，把报错日志写进 `critique` 喂回 `generate`。"
         },
         {
-          "change": "调整上限",
-          "how": "修改 MAX_ATTEMPTS 与质量门条件。"
+          "change": "模拟达到最大次数仍未通过时的兜底退出",
+          "how": "把 `MAX_ATTEMPTS` 调小成 `2`，观察循环在 2 次后安全停止而不会死循环。"
         }
       ],
-      "limits": "规则版质量门仅演示循环控制；真实评审需模型或外部校验器。",
+      "limits": "本例用简单字符串规则演示循环控制结构；在真实大模型循环里，除了次数上限，通常还要加总耗时或 Token 预算上限。",
       "refs": [
         "langgraph",
         "graph-api",
@@ -707,10 +731,10 @@
       "domain": "common",
       "group": "streaming",
       "level": "basic",
-      "title": "用 stream_mode=updates 逐步打印每个节点的状态增量",
-      "goal": "对线性三节点图调用 stream，观察每次节点完成后返回的 updates 字典，并对照最终 invoke。",
+      "title": "用 stream_mode='updates' 实时追踪每跑完一个节点改了哪些状态",
+      "goal": "当工作流有五六个耗时步骤时，直接调 `invoke()` 终端会干等好几秒毫无动静，既不利于前端展示“正在执行第 2 步…”，出问题也不好排查。改用 `stream(..., stream_mode='updates')`，每跑完一个节点就会立刻吐出这一步的增量结果。",
       "result": {
-        "summary": "依次打印 a/b/c 三个 updates 块，以及 final value/trace。",
+        "summary": "依次实时打印 `step_a`、`step_b`、`step_c` 三个节点的增量更新字典，最后与完整 `invoke` 结果对照一致。",
         "sample": "stream_mode=updates\\n{'a': {'value': 6, 'trace': 'A'}}\\n{'b': {'value': 12, 'trace': 'A→B'}}\\n{'c': {'value': 9, 'trace': 'A→B→C'}}\\nfinal={'value': 9, 'trace': 'A→B→C'}"
       },
       "setup": {
@@ -728,25 +752,29 @@
       "input": "初始 value=5；无交互。",
       "explain": [
         {
-          "target": "stream_mode=\"updates\"",
-          "text": "每个 chunk 是 {节点名: 该节点返回的增量}，适合调试图推进。"
+          "target": "stream_mode='updates'（只看每步改了啥）",
+          "text": "每完成一个节点就产出一个 `{节点名: 该节点返回的增量字典}`，体积小、定位清晰，最适合给前端推送“步骤进度条”。"
         },
         {
-          "target": "与 invoke 对照",
-          "text": "stream 只展示过程；最终状态仍可用 invoke 一次拿到。"
+          "target": "对比 stream_mode='values'（看每步后的全量状态）",
+          "text": "如果你想每步都拿到整张流转单的完整快照，只需把参数换成 `stream_mode='values'` 即可。"
+        },
+        {
+          "target": "同一张图同时支持 invoke 和 stream",
+          "text": "不需要为流式输出重写任何节点代码，编译好的同一个 `app` 既可以一次跑完 `invoke`，也可以逐步监听 `stream`。"
         }
       ],
       "modify": [
         {
-          "change": "同时看 values",
-          "how": "stream_mode=['updates','values']，对照完整状态快照。"
+          "change": "每步打印完整状态而不是只打印增量",
+          "how": "把 `stream_mode='updates'` 改成 `stream_mode='values'` 对比输出差异。"
         },
         {
-          "change": "流式消息 token",
-          "how": "接入聊天模型后用 stream_mode='messages' 收集 token。"
+          "change": "在 Web 后端把每个节点的完成事件推给前端 SSE",
+          "how": "在 FastAPI 的流式接口里遍历 `for chunk in app.stream(..., stream_mode='updates'): yield ...`。"
         }
       ],
-      "limits": "本例无 LLM token 流；仅演示图节点级 updates。",
+      "limits": "`stream_mode='updates'` 汇报的是“节点完成”级别的进度，不是大模型逐字吐字（token 级流式需改用 `stream_mode='messages'`）。",
       "refs": [
         "langgraph",
         "streaming"
@@ -774,10 +802,10 @@
       "domain": "tools",
       "group": "toolnode",
       "level": "standard",
-      "title": "用 ToolNode 执行天气工具并完成一轮工具循环",
-      "goal": "决策节点发出 AIMessage.tool_calls，ToolNode 调用 get_weather，再回到决策给出最终中文答复。",
+      "title": "用内置 ToolNode 跑通“决策 → 调天气工具 → 拿结果回答”的经典 Agent 循环",
+      "goal": "几乎所有能干活的 AI Agent 核心都是一个循环：模型决定要调什么工具 → 执行工具拿到真实数据 → 把结果塞回对话让模型整理出最终答复。本案例用 LangGraph 官方预置的 `ToolNode` 跑通这套标准回路（决策节点用确定性规则模拟，无需 API Key 即可本地跑通）。",
       "result": {
-        "summary": "最终消息含「天气结果：北京…」；并打印 tool 行。",
+        "summary": "决策节点发起查北京天气的工具调用，`ToolNode` 执行 `get_weather` 返回晴 15°C，最终回到决策节点输出完整中文答复。",
         "sample": "天气结果：晴，15°C\\ntool:get_weather=晴，15°C"
       },
       "setup": {
@@ -796,29 +824,29 @@
       "input": "HumanMessage：「帮我查一下北京的天气」。",
       "explain": [
         {
-          "target": "ToolNode(tools)",
-          "text": "prebuilt.ToolNode 根据 AIMessage.tool_calls 调用同名 @tool，写回 ToolMessage。"
+          "target": "ToolNode([get_weather]) 省去手写工具分发器",
+          "text": "以前需要自己写 `if/else` 解析 `tool_calls`、找对应函数、捕获报错再包成 `ToolMessage`；现在把工具列表丢给 `ToolNode`，它全自动帮你干完。"
         },
         {
-          "target": "decide 规则节点",
-          "text": "本例用规则「假模型」生成 tool_calls，诚实演示 ToolNode 循环，非真实 LLM。"
+          "target": "Annotated[list, add_messages] 对话历史累加",
+          "text": "用 `add_messages` 合并器管理消息列表，确保用户提问、模型发起的 `AIMessage(tool_calls=...)`、工具返回的 `ToolMessage` 按先后顺序完整串联。"
         },
         {
-          "target": "条件边",
-          "text": "有 tool_calls → tools；否则 END。tools 执行完再边回 decide。"
+          "target": "工具执行完必须指回决策节点",
+          "text": "图里有一条回边 `tools → agent`：工具查完数据后交回决策节点，决策节点看到工具结果已经齐了，就不再发 `tool_calls`，直接走 `END` 给出最终回答。"
         }
       ],
       "modify": [
         {
-          "change": "换成真实聊天模型",
-          "how": "用 ChatOpenAI(base_url=Ollama) bind_tools(tools) 替换 decide；见 LOCAL_MODEL.md。"
+          "change": "把模拟决策节点换成真实大模型（如 Ollama 或 OpenAI）",
+          "how": "用 `llm.bind_tools([get_weather])` 替换模拟决策逻辑，其余 `ToolNode` 和条件边连线完全不用改。"
         },
         {
-          "change": "增加第二个工具",
-          "how": "再定义 @tool，加入 tools 列表；决策逻辑或模型自行选择。"
+          "change": "再多挂一个工具（比如查汇率或计算器）",
+          "how": "用 `@tool` 再定义一个函数，一起放进 `ToolNode([get_weather, calc])` 列表中即可。"
         }
       ],
-      "limits": "决策节点为确定性 Mock，不冒充模型端到端；天气为查表。若改接 Ollama，需模型支持 tool calling。",
+      "limits": "本案例中的决策节点是确定性规则模拟、天气数据是内置字典，旨在零成本演示 `ToolNode` 循环架构；切换真实本地模型时需确保该模型支持原生 Tool Calling。",
       "refs": [
         "langgraph",
         "prebuilt-toolnode",

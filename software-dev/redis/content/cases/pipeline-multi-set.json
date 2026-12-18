@@ -3,10 +3,10 @@
   "domain": "batch",
   "group": "pipe",
   "level": "basic",
-  "title": "Pipeline：批量 SET 一次往返",
-  "goal": "用 pipeline 批量写入多个键并 execute。",
+  "title": "用 Pipeline 把多条命令打包成一次网络往返批量执行",
+  "goal": "通过 r.pipeline() 缓冲两条 SET 命令，调用 pipe.execute() 一次性发给 Redis 并校验两个键均写入成功。",
   "result": {
-    "summary": "两键均写成功。",
+    "summary": "pipe.execute() 返回 [True, True]，k1 与 k2 均准确落库。",
     "sample": "[True, True]\nk1=v1 k2=v2\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/pipeline_multi_set.py",
   "input": "需 Redis。",
   "explain": [
-    {
-      "target": "pipeline",
-      "text": "缓冲命令，execute 时一次发送，降低 RTT。"
-    }
+    "Redis 单条命令本身极快（微秒级），但如果在循环里逐条发 1000 次 r.set()，就会产生 1000 次 TCP 网络往返延迟（RTT），性能大部分都浪费在网络路上。",
+    "r.pipeline() 把多条命令先攒在客户端缓冲区里，调用 pipe.execute() 时一次性打包发出并按顺序收回结果列表，吞吐量常常能提升 5～20 倍。",
+    "验证返回值 [True, True] 以及两个键读回值均正确。"
   ],
   "modify": [
-    {
-      "change": "事务",
-      "how": "pipeline(transaction=True)。"
-    }
+    "如果只需要批量提速而不要求事务原子性（MULTI/EXEC），初始化时传 r.pipeline(transaction=False) 可再省一点服务端开销。",
+    "大批量导入十万条数据时，每 500～1000 条 execute() 一次，既吃满吞吐又不会让单次数据包过大。"
   ],
-  "limits": "需 Redis；形式验证。",
+  "limits": "依赖运行中的 Redis 服务；Pipeline 内某条命令语法合法但运行期类型冲突（如对 String 键执行 LPUSH）时，Redis 不会回滚前面已经成功的命令，它不是传统关系型数据库的 ACID 回滚事务。",
   "refs": [
     "redis-pipelining",
     "redis-py"

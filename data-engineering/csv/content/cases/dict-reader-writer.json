@@ -3,10 +3,10 @@
   "domain": "rw",
   "group": "dict",
   "level": "basic",
-  "title": "DictWriter/DictReader 按字段名",
-  "goal": "用字段名读写订单。",
+  "title": "用 DictWriter / DictReader 按表头列名读写订单",
+  "goal": "通过字段名列表 fieldnames 把字典写入带表头的 CSV，再用 DictReader 按列名直接读取 qty 字段值。",
   "result": {
-    "summary": "读回 qty=2。",
+    "summary": "成功写出表头与一条订单并按列名读回 row['qty'] == '2'。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/dict_reader_writer.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "DictReader",
-      "text": "每行变 dict。"
-    }
+    "csv.DictWriter(f, fieldnames=['sku', 'qty']) 先调 writeheader() 写出第一行表头，再调 writerow({'sku': 'A', 'qty': '2'}) 按列名对齐写入，不用死记每列排第几。",
+    "读取时用 next(csv.DictReader(f)) 自动把第一行当键名，后续每一行直接映射成字典，哪怕以后表头列顺序调整了，row['qty'] 依然准确。",
+    "相比按索引 row[1] 取值，字典写法代码自解释、极不易因插列而取错字段。"
   ],
   "modify": [
-    {
-      "change": "restval",
-      "how": "缺列默认值。"
-    }
+    "如果传入字典里多出不需要写入的字段，构造 DictWriter 时加 extrasaction='ignore' 自动忽略，避免报 ValueError。",
+    "如果源文件第一行不是表头，可以给 DictReader(f, fieldnames=['sku', 'qty']) 手动指定列名。"
   ],
-  "limits": "字段顺序由 fieldnames 决定。",
+  "limits": "DictWriter 写出列的先后顺序完全由 fieldnames 决定；此外 DictReader 每行都要构造一个字典对象，在千万行级超大文件上比普通 csv.reader 略慢。",
   "refs": [
     "csv-doc"
   ],

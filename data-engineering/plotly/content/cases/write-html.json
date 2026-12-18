@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "export",
   "level": "basic",
-  "title": "write_html 导出离线页面",
-  "goal": "散点导出 HTML 文件非空。",
+  "title": "用 write_html 把交互图表导出成可直接发人的网页文件",
+  "goal": "将散点图导出为独立 HTML 页面（通过 CDN 引用 Plotly.js 保持文件极小），确认生成文件非空并清理临时文件。",
   "result": {
-    "summary": "HTML 存在。",
+    "summary": "成功写出大于 100 字节的交互式 HTML 网页文件，浏览器打开即可缩放交互。",
     "sample": "PASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/write_html.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "write_html",
-      "text": "嵌入或 CDN 的交互页。"
-    }
+    "fig.write_html(p, include_plotlyjs='cdn') 把图表数据和配置封装成一份轻量网页：收件人不需要装 Python 或任何软件，双击用浏览器就能打开缩放、悬停看数。",
+    "include_plotlyjs='cdn' 让网页从公网 CDN 加载绘图引擎脚本，生成的 HTML 文件只有几 KB，非常适合发邮件或嵌进博客。",
+    "断言文件存在且体积大于 100 字节，确认导出内容有效。"
   ],
   "modify": [
-    {
-      "change": "include_plotlyjs",
-      "how": "True 离线完整。"
-    }
+    "如果收件人处于完全断网的内网环境，把 include_plotlyjs='cdn' 改成 include_plotlyjs=True，把完整 JS 引擎打进单个离线 HTML（文件约 3～4 MB，但 100% 离线可用）。",
+    "如果只需要嵌进已有网页的某个 div 里，加上 full_html=False 只输出片段。"
   ],
-  "limits": "完整 JS 体积大。",
+  "limits": "使用 include_plotlyjs='cdn' 在断网环境打开会白屏；而改用 include_plotlyjs=True 全量内嵌虽然能离线打开，但单个 HTML 文件体积会增至数 MB。",
   "refs": [
     "plotly"
   ],

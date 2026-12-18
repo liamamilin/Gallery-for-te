@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "deps",
   "level": "basic",
-  "title": "探测 text/html/pdf 等模块可导入性",
-  "goal": "importlib 探测",
+  "title": "启动前探测本机装齐了哪些文档解析模块（TXT/HTML/PDF/分块/清洗）",
+  "goal": "`unstructured` 是一个“按需装插件”的大工具箱：默认只装轻量文本/HTML 解析，PDF、Word、OCR 都要单独装 extras 扩展。上线或写脚本前先用 `importlib` 跑一遍能力自检，能提前知道这台机器支持哪些格式、缺什么依赖。",
   "result": {
-    "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+    "summary": "探测 `text`、`html`、`pdf`、`chunk`、`clean` 五个模块的可导入状态并打印字典，断言基础的 `text` 和 `html` 均正常可用。",
     "sample": "PASS"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "fixtures",
   "explain": [
     {
-      "target": "deps",
-      "text": "importlib 探测"
+      "target": "importlib.import_module(mod) 动态试探",
+      "text": "按模块路径字符串尝试导入，成功返回 `'ok'`，失败则捕获异常并返回 `'missing:异常类型'`，不会因为某个可选格式没装就让整个程序崩溃。"
+    },
+    {
+      "target": "核心能力 vs 重型可选能力",
+      "text": "`partition.text`、`partition.html`、`chunking.title`、`cleaners.core` 属于轻量核心；`partition.pdf` 则往往依赖额外的 `pdfminer`/`unstructured-inference` 等扩展。"
+    },
+    {
+      "target": "适合放在服务启动健康检查（Health Check）里",
+      "text": "在文件上传服务启动时跑一遍这个探测表，就能动态决定前端允许用户上传哪些格式，或者自动把 PDF 路由到备用解析器。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的文件",
-      "how": "改 filename= 路径。"
+      "change": "顺便探测 Word（docx）、PPT（pptx）和 Excel（xlsx）解析器是否可用",
+      "how": "在 `mods` 字典里追加 `'docx': 'unstructured.partition.docx'`、`'pptx': 'unstructured.partition.pptx'` 和 `'xlsx': 'unstructured.partition.xlsx'`。"
+    },
+    {
+      "change": "除了 Python 包，再检查系统是否安装了 PDF/OCR 命令行依赖",
+      "how": "用 `shutil.which('pdftoppm')` 和 `shutil.which('tesseract')` 检查 Poppler 与 Tesseract 是否在系统 PATH 中。"
     }
   ],
-  "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+  "limits": "模块能成功 `import` 只说明 Python 代码存在，并不绝对保证底层系统命令行工具（如 `poppler`、`tesseract`、`libreoffice`）也已就位；真正处理 PDF/OCR 前仍需配合一次小样例实测。",
   "refs": [
     "un-docs"
   ],

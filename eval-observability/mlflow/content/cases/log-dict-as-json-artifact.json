@@ -3,10 +3,10 @@
   "domain": "artifacts",
   "group": "files",
   "level": "basic",
-  "title": "log_dict 写成 JSON 产物",
-  "goal": "把 prompt 配置字典落成 config.json。",
+  "title": "用 log_dict() 直接把 Prompt 模板或配置字典存成 JSON 产物（不用先写临时文件）",
+  "goal": "做大模型应用调优时，最想留档的往往是当次用的 Prompt 模板、温度参数、模型配置字典。不用先自己手动写一个临时 `.json` 文件再上传，直接 `mlflow.log_dict(cfg, 'config.json')`，一行就把内存字典直接归档成漂亮的 JSON 产物！",
   "result": {
-    "summary": "artifact 列表含 config.json。",
+    "summary": "在 `dict-json` Run 中将 `{'prompt': '你好', 'temp': 0.2}` 直接落盘为 `config.json` 产物，并在 `list_artifacts` 中验证存在。",
     "sample": "config.json"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "mlflow.log_dict",
-      "text": "字典 → JSON artifact。"
+      "target": "mlflow.log_dict(dictionary, 'config.json') 零临时文件",
+      "text": "直接接收内存里的 Python 字典，按文件名后缀自动序列化成 JSON（如果是 `.yaml`/`.yml` 后缀则自动存成 YAML），省去手动创建和清理临时文件的麻烦。"
+    },
+    {
+      "target": "突破 log_param 的字符长度限制",
+      "text": "`log_param` 对长字符串（如几千字的 System Prompt）有长度上限且看板里不好看；把完整 Prompt 和复杂嵌套配置用 `log_dict` 存成 `config.json` 最清爽。"
+    },
+    {
+      "target": "支持直接带子路径命名",
+      "text": "传 `'prompts/v2_config.json'` 会自动在产物目录里建好 `prompts/` 文件夹并存放文件。"
     }
   ],
   "modify": [
     {
-      "change": "yaml",
-      "how": "改用 log_dict(..., 'cfg.yaml') 视版本支持"
+      "change": "把一大段纯文本 Prompt 或 Markdown 报告直接存成产物（同样免建临时文件）",
+      "how": "使用同系列的 `mlflow.log_text(prompt_str, 'prompts/system.txt')` 一行搞定。"
+    },
+    {
+      "change": "事后直接把存档的 `config.json` 读回成 Python 字典复现实验",
+      "how": "调用 `cfg = mlflow.artifacts.load_dict(f'runs:/{run_id}/config.json')`。"
     }
   ],
-  "limits": "键需可 JSON 序列化。",
+  "limits": "传入 `log_dict` 的字典所有键值必须能被标准 JSON（或 YAML）序列化；如果里面混入了 `Path`、`datetime` 或自定义类实例，请先转成字符串或普通基础类型。",
   "refs": [
     "mlflow-artifacts"
   ],

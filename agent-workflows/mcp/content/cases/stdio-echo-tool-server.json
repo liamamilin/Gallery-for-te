@@ -3,10 +3,10 @@
   "domain": "transport",
   "group": "stdio",
   "level": "basic",
-  "title": "用 stdio 启动 Echo Server 并调用 echo 工具",
-  "goal": "演示桌面 Host 最常见的本地连接方式：Client 以子进程启动 Server，通过 stdin/stdout 交换 JSON-RPC，再调用工具。",
+  "title": "像桌面 AI 客户端一样，通过 stdio 子进程启动本地 MCP 服务并调用工具",
+  "goal": "Claude Desktop、Cursor 等桌面端连接本地 Python MCP 工具时，并不是开一个 HTTP 端口，而是直接把你的 `.py` 文件当子进程启动，通过标准输入输出（stdin/stdout）互发 JSON-RPC 消息。本案例在本地完整复现这套真实链路。",
   "result": {
-    "summary": "打印 Server 名称、工具列表，以及 echo 返回的中文原文。",
+    "summary": "成功拉起独立子进程 `_servers/echo_server.py`，打印服务端名称、工具清单及 `echo` 返回的中文原文。",
     "sample": "server: EchoServer\ntools: ['echo']\necho: 你好，MCP\nis_error: False"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "固定调用 echo(message='你好，MCP')。",
   "explain": [
     {
-      "target": "StdioServerParameters",
-      "text": "描述如何启动 Server 子进程：command 为当前 Python，args 指向 echo_server.py。"
+      "target": "StdioServerParameters(command=sys.executable, args=[str(SERVER)])",
+      "text": "用 `sys.executable` 确保子进程和当前脚本用的是同一个 Python 虚拟环境（不会找不到 `mcp` 包），把服务端脚本路径放进 `args`。"
     },
     {
-      "target": "Client(params)",
-      "text": "async with 进入时 spawn 子进程并完成协议握手；退出时关闭 stdin 并回收进程。"
+      "target": "stdin / stdout 专供 MCP 协议通信",
+      "text": "客户端往子进程的 `stdin` 写请求、从 `stdout` 读响应——因此**绝对不能**在 stdio 服务端代码里随手写 `print('调试信息')`，否则会把协议数据流冲乱直接报错！"
     },
     {
-      "target": "mcp.run(transport='stdio')",
-      "text": "Server 侧默认/显式以 stdio 监听；不得向 stdout 打印调试信息，以免污染协议流。"
+      "target": "真实隔离测试",
+      "text": "相比进程内直连，这种启动方式能真实检验子进程的导入路径、依赖环境和退出回收是否健康。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的工具",
-      "how": "编辑 examples/_servers/echo_server.py，用 @mcp.tool() 注册新函数，再在主脚本 call_tool。"
+      "change": "在服务端代码里安全地打调试日志",
+      "how": "改成往标准错误输出写：`print('debug...', file=sys.stderr)`，或者配置 Python `logging` 输出到 `sys.stderr` / 日志文件。"
     },
     {
-      "change": "传入环境变量",
-      "how": "StdioServerParameters(..., env={'API_KEY': '...'})；子进程默认不继承完整父环境。"
+      "change": "给子进程传入专属环境变量（如 API Key 或数据目录）",
+      "how": "在 `StdioServerParameters` 里传入 `env={**os.environ, 'MY_DATA_DIR': '/tmp/data'}`。"
     }
   ],
-  "limits": "stdio Server 的 stdout 专供协议；调试请写 stderr。不涉及云端 LLM。",
+  "limits": "`stdio` 传输只适合“同一台电脑上的本机父子进程通信”；如果要跨机器部署给团队多人共用，需改用 MCP 的 Streamable HTTP 传输模式。",
   "refs": [
     "client-transports",
     "first-steps",

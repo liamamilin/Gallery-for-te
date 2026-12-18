@@ -3,10 +3,10 @@
   "domain": "meta",
   "group": "open",
   "level": "basic",
-  "title": "safe_open：列出键并按需 get_tensor",
-  "goal": "不一次 load 全部，按键取张量。",
+  "title": "用 safe_open 列出所有键名并按需只读单个张量",
+  "goal": "不一次性把整个文件读进内存，而是先用 safe_open 探测文件里有哪些权重键，再只取出需要的 'w' 张量进行计算。",
   "result": {
-    "summary": "keys 含 w/b。",
+    "summary": "探测到键名列表 ['b', 'w']，且只加载 'w' 就准确算出元素之和为 3。",
     "sample": "keys=['b', 'w']\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/safe_open_keys.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "safe_open",
-      "text": "惰性打开，适合大文件探查。"
-    }
+    "用 with safe_open(path, framework='np') as f: 以懒加载（memory-mapped）方式打开文件：此时只读了文件头，几乎不占内存。",
+    "调用 sorted(f.keys()) 列出全部张量名称，再用 f.get_tensor('w') 按字节偏移直接定位并只读出 'w'，完全跳过不需要的 'b'。",
+    "在处理几十 GB 的大模型权重、只需要抽查某一层参数或按层流式转换格式时，这种按需读取能省下绝大部分内存。"
   ],
   "modify": [
-    {
-      "change": "framework=pt",
-      "how": "framework='pt' 返回 torch 张量。"
-    }
+    "把 framework='np' 改成 framework='pt', device='cuda:0'，直接按需把指定层加载到指定显卡上，实现手工多卡切分加载。",
+    "在循环里按 f.keys() 逐个检查张量是否含 NaN/Inf，快速定位训练崩坏的异常层而不撑爆内存。"
   ],
-  "limits": "with 块外张量生命周期注意。",
+  "limits": "safe_open 依赖内存映射，部分框架下取出的张量生命周期与 with 上下文绑定；如果需要在 with 块外面长期持有或修改数据，建议做一次拷贝，且退出 with 后不能再调用 f.get_tensor。",
   "refs": [
     "st"
   ],

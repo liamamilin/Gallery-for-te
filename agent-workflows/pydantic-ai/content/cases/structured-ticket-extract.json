@@ -3,10 +3,10 @@
   "domain": "structured",
   "group": "extract",
   "level": "basic",
-  "title": "把客服文本抽出为 Pydantic 工单",
-  "goal": "用 output_type=SupportTicket 强制返回校验后的结构化字段。",
+  "title": "把一段杂乱的客服投诉，强制提取成带字段校验的 Pydantic 工单对象",
+  "goal": "以前让大模型输出 JSON，动不动就多包一层 Markdown 代码块、拼错字段名，或者把 `priority` 填成系统不认识的词。在 PydanticAI 里只要设好 `output_type=SupportTicket`，框架会自动校验返回结果——不合法还会自动让模型重改，直到给你一个 100% 合规的 Python 对象。",
   "result": {
-    "summary": "打印 SupportTicket 的 JSON（category/priority/summary/order_id）。",
+    "summary": "把非结构化客服文本精准提取成包含 `category`、`priority`、`summary`、`order_id` 的 `SupportTicket` JSON。",
     "sample": "{\n  \"category\": \"technical\",\n  \"priority\": \"high\",\n  \"summary\": \"付款成功但未发货\",\n  \"order_id\": \"ORD-88921\"\n}"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "固定客服文本，含订单号 ORD-88921 与发货投诉。",
   "explain": [
     {
-      "target": "output_type=SupportTicket",
-      "text": "Agent 保证 result.output 为 SupportTicket 实例，经 Pydantic 校验。"
+      "target": "class SupportTicket(BaseModel) 定义工单蓝图",
+      "text": "用 `Literal['low', 'medium', 'high']` 把优先级死死锁在三个合法选项里，用 `Field(description=...)` 告诉模型每个字段该填什么。"
     },
     {
-      "target": "Literal / Field",
-      "text": "枚举与描述进入 JSON Schema，约束模型填槽。"
+      "target": "Agent(..., output_type=SupportTicket)",
+      "text": "PydanticAI 会把模型类的 JSON Schema 交给大模型约束输出；拿回数据后自动跑 Pydantic 校验，任何类型不对或漏字段都会触发自动纠错重试。"
+    },
+    {
+      "target": "result.output 直接就是 SupportTicket 实例",
+      "text": "不用自己写 `json.loads()`，直接 `result.output.priority` 点属性取值，编辑器还有完整自动补全和类型检查。"
     }
   ],
   "modify": [
     {
-      "change": "增加字段",
-      "how": "在 SupportTicket 增加属性并更新 instructions。"
+      "change": "给工单加上自定义业务校验（比如订单号必须以 `ORD-` 开头）",
+      "how": "在 `SupportTicket` 里用 Pydantic 的 `@field_validator('order_id')` 校验格式，不满足就抛 `ValueError`，PydanticAI 会把报错喂回模型让它修正。"
     },
     {
-      "change": "使用 NativeOutput",
-      "how": "对本机较新 Ollama，可改用 NativeOutput(SupportTicket) 做语法约束解码（见官方 ollama 文档）。"
+      "change": "控制校验失败时最多自动重试几次",
+      "how": "在 `Agent(..., retries=3)` 里调整最大重试次数。"
     }
   ],
-  "limits": "小模型字段语义可能不准；TestModel 只保证 schema 形状，不保证业务语义。",
+  "limits": "结构化校验能保证“字段形状和枚举值合法”，但不能保证模型“业务判断一定准确”（比如把高优紧急故障误判为 medium）；此外 `TestModel` 模式下生成的字段值只是占位符，不代表真实语义提取效果。",
   "refs": [
     "output",
     "agents",

@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "output",
   "level": "standard",
-  "title": "客服 Agent 查单后返回结构化工单对象",
-  "goal": "用 create_agent 的 response_format/ToolStrategy，在工具查单后得到可校验的 TicketResult（order_id/status/summary）。",
+  "title": "客服 Agent 查完订单后，强制返回带字段校验的 Pydantic 工单对象",
+  "goal": "有些场景里，Agent 不仅要自己调用工具查数据，最后还得把结果按严格格式吐给下游系统（比如直接写入工单库或渲染前端卡片），而不是一段自由发挥的散文。本案例在 `create_agent` 里配置 `response_format=ToolStrategy(TicketResult)`，让查单和结构化输出一步到位。",
   "result": {
-    "summary": "打印 structured_response 的 repr 与 JSON；order_id=A100、status=shipped。",
+    "summary": "Agent 先调用查单工具拿到 `A100` 状态，最终在 `structured_response` 里产出合法的 `TicketResult`（`order_id='A100'`、`status='shipped'`）。",
     "sample": "TicketResult(order_id='A100', status='shipped', summary='订单已发货，商品为 coffee ×2。')"
   },
   "setup": {
@@ -33,25 +33,29 @@
   "input": "固定用户消息：请查订单 A100 并生成工单对象。",
   "explain": [
     {
-      "target": "response_format=ToolStrategy(TicketResult)",
-      "text": "Agent 级结构化输出走工具策略，最终状态键 structured_response 为校验后的 Pydantic 实例；比仅用模型 with_structured_output 多了工具循环。"
+      "target": "class TicketResult(BaseModel) 约定输出字段",
+      "text": "用 Pydantic 明确规定工单必须包含 `order_id`、`status`（封闭枚举）和 `summary`，省去事后自己写正则从自然语言里抠字段的痛苦。"
     },
     {
-      "target": "lookup_order",
-      "text": "本地演示订单表；Agent 必须先 tool call，再产出 TicketResult，避免编造状态。"
+      "target": "response_format=ToolStrategy(TicketResult)",
+      "text": "本地 Ollama 经 OpenAI 兼容层接入时，原生 JSON Schema 响应模式兼容性参差不齐；显式选用 `ToolStrategy` 会通过工具调用机制约束最终结构，在兼容端点上更稳。"
+    },
+    {
+      "target": "从 result['structured_response'] 直接拿对象",
+      "text": "运行完成后直接读取 `structured_response`，拿到的就是校验通过的 `TicketResult` 实例，字段类型和枚举值全部有保障。"
     }
   ],
   "modify": [
     {
-      "change": "换成 ProviderStrategy",
-      "how": "若模型原生支持 json_schema，可改 response_format=TicketResult 或 ProviderStrategy(TicketResult)。"
+      "change": "给工单增加“是否需要人工跟进”布尔字段",
+      "how": "在 `TicketResult` 里加上 `needs_human: bool = Field(description='是否需要转人工')`。"
     },
     {
-      "change": "扩展工单字段",
-      "how": "在 TicketResult 增加 priority/assignee 等 Field，并更新 system_prompt。"
+      "change": "在原生支持 Structured Outputs 的云端模型上使用更简洁写法",
+      "how": "对接 OpenAI / Gemini 官方接口时，可以直接传 `response_format=TicketResult` 让框架自动选最优策略。"
     }
   ],
-  "limits": "本地 Ollama 经 OpenAI 兼容层时优先 ToolStrategy；模型需支持 tool calling。structured_response 为空表示未成功产出 schema。",
+  "limits": "需要底层模型支持稳定的 Tool Calling；如果运行后 `structured_response` 为空，通常说明小模型没有按要求触发结构化收尾工具，需调优提示词或换更强模型。",
   "refs": [
     "create-agent",
     "structured-output",

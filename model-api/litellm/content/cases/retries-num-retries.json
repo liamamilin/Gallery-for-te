@@ -3,10 +3,10 @@
   "domain": "routing",
   "group": "retry",
   "level": "standard",
-  "title": "Router 配置 num_retries 完成补全",
-  "goal": "用 litellm.Router 设置 num_retries=2 调用别名模型。",
+  "title": "用 litellm.Router 配好别名与自动重试（num_retries），扛住网络抖动",
+  "goal": "调用远程大模型接口时，偶尔碰上网络闪断、网关 502 或短暂限流非常正常。与其自己在业务代码里到处写 `for i in range(3): try...`，不如交给 `litellm.Router`：统一给模型起个逻辑别名，并配置 `num_retries=2` 自动帮你在后台静默重试。",
   "result": {
-    "summary": "reply 非空。",
+    "summary": "通过 `Router` 调用逻辑别名 `local-chat`（配置重试次数 2），成功拿到非空回复。",
     "sample": "reply: retry-ok"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "只输出 retry-ok",
   "explain": [
     {
-      "target": "Router",
-      "text": "集中配置 model_list、重试与超时。"
+      "target": "model_name='local-chat'（逻辑别名解耦）",
+      "text": "业务代码里只写逻辑名字 `'local-chat'`，以后底层想从本地 Ollama 换成云端大模型，或者挂 3 台机器做负载均衡，只需要改 `model_list` 配置，业务代码一行不动。"
+    },
+    {
+      "target": "num_retries=2（瞬时故障自动重试）",
+      "text": "遇到可恢复的超时、连接重置或限流报错时，`Router` 会自动按退避策略重试最多 2 次，大大降低偶发报错率。"
+    },
+    {
+      "target": "适合中大型项目的统一调用入口",
+      "text": "相比散落在各处的裸 `litellm.completion(...)`，把配置收拢到一个全局 `Router` 对象里，同时支持重试、限流、多 Key 轮询和自动切备用。"
     }
   ],
   "modify": [
     {
-      "change": "加冷却",
-      "how": "配置 retry_after / allowed_fails 等。"
+      "change": "给同一个别名 `'local-chat'` 挂两台机器做负载均衡",
+      "how": "在 `model_list` 里放两条 `model_name` 都是 `'local-chat'`、但 `api_base` 指向不同机器的配置，`Router` 会自动分摊流量。"
+    },
+    {
+      "change": "同时限制每次请求超时时间避免重试等太久",
+      "how": "在 `Router(..., num_retries=2, timeout=15)` 里加上单次超时秒数。"
     }
   ],
-  "limits": "本例在健康后端上演示配置，不故意制造失败。",
+  "limits": "本案例在健康本机后端上演示配置方式，没有故意制造网络故障；注意自动重试不适合对“确定性参数错误（400）”盲目重发，且总耗时在最坏情况下会是单次超时的数倍。",
   "refs": [
     "litellm-router",
     "litellm-fallback"

@@ -3,10 +3,10 @@
   "domain": "geo",
   "group": "crs",
   "level": "basic",
-  "title": "读取 CRS 与 bounds",
-  "goal": "打开后检查 CRS EPSG 与 bounds。",
+  "title": "读取栅格的坐标系（CRS）与地理覆盖边界（bounds）",
+  "goal": "打开带 EPSG:4326 坐标系的 8×8 栅格，核对 EPSG 编号为 4326 且最左侧边界 left 等于起点经度 10。",
   "result": {
-    "summary": "EPSG:4326。",
+    "summary": "准确读出 ds.crs.to_epsg() == 4326 且 ds.bounds.left == 10。",
     "sample": "4326"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/crs_and_bounds.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ds.crs / bounds",
-      "text": "地理参考范围。"
-    }
+    "from_origin(10, 20, 1, 1) 把影像左上角定在 (10, 20)，宽 8 高 8、像元大小 1×1，因此覆盖的地理范围正好是西界 10、东界 18、南界 12、北界 20。",
+    "打开后直接访问 ds.crs.to_epsg() 校验坐标系编号，访问 ds.bounds 拿到命名元组 BoundingBox(left, bottom, right, top)。",
+    "把两幅遥感图拼图或与矢量多边形叠加前，先核对 CRS 和 bounds 是否有交集是最关键的防呆检查。"
   ],
   "modify": [
-    {
-      "change": "lc",
-      "how": "看 lc。"
-    }
+    "把 ds.bounds 传给 shapely.geometry.box(*ds.bounds) 转成 Shapely 矩形多边形，直接拿去和 GeoPandas 行政区做空间相交判断。",
+    "打印 ds.res 查看影像在 X/Y 两个方向上的像元分辨率。"
   ],
-  "limits": "无 CRS 时为 None。",
+  "limits": "如果普通图片（或未配准的扫描地图）没有写入地理参考，ds.crs 会返回 None，调用 .to_epsg() 前必须先判空。",
   "refs": [
     "rio"
   ],

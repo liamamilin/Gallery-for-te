@@ -3,10 +3,10 @@
   "domain": "routing",
   "group": "conditional",
   "level": "basic",
-  "title": "按关键字意图路由到 FAQ 或人工工单并打印结果",
-  "goal": "用 add_conditional_edges 根据用户文本选择 faq 或 ticket 节点，无需 LLM。",
+  "title": "按用户问题意图自动分流：问政策进 FAQ，其余转人工工单",
+  "goal": "客服机器人不能把所有问题都丢给同一套逻辑处理。本案例用 `add_conditional_edges`（条件分支边）实现一个意图路由器：检查用户消息里有没有“政策”二字，命中就走自助 FAQ，没命中就转人工工单。",
   "result": {
-    "summary": "含「政策」走 FAQ；否则创建人工工单。两次 invoke 各打一行。",
+    "summary": "两次调用分别命中“退货政策”走 FAQ 节点，以及普通求助走人工工单节点，各打印对应处理结果。",
     "sample": "FAQ: 签收后 30 天可退货\\nTICKET: 已创建人工工单"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "两路固定文本：「退货政策是什么？」与「我要投诉」。",
   "explain": [
     {
-      "target": "add_conditional_edges",
-      "text": "从 START 出发，route_intent 返回路径名，映射表把名字接到具体节点。"
+      "target": "route_intent(state) 路由裁判函数",
+      "text": "它不修改任何状态数据，只负责看一眼当前状态，然后返回一个字符串标签（`'faq'` 或 `'ticket'`）告诉图下一步走哪条路。"
     },
     {
-      "target": "route_intent",
-      "text": "纯规则：文本含「政策」→ faq，否则 → ticket。"
+      "target": "add_conditional_edges(START, route_intent, ...)",
+      "text": "把裁判函数挂在入口 `START` 后面，根据裁判返回的字符串把流程动态导向 `faq_node` 或 `ticket_node`。"
+    },
+    {
+      "target": "两条分支各自收口到 END",
+      "text": "无论走哪条岔路，处理完后都连向 `END`，确保无论输入什么内容都能正常结束并返回 `result`。"
     }
   ],
   "modify": [
     {
-      "change": "增加第三路意图",
-      "how": "扩展 Literal 与映射，例如含「物流」→ shipping 节点。"
+      "change": "把关键词判断升级成大模型意图分类",
+      "how": "在 `route_intent` 前加一个 LLM 分类节点把意图写进 `state['intent']`，路由函数只读取 `state['intent']` 做分流。"
     },
     {
-      "change": "换成模型分类",
-      "how": "在路由前加 classify 节点写入 intent 字段，路由函数读该字段。"
+      "change": "新增第三条“查物流”分支",
+      "how": "在 `route_intent` 里多判断 `'物流' in state['text']`，并注册 `shipping_node` 接进条件映射表。"
     }
   ],
-  "limits": "关键字路由仅适合演示；生产意图分类需模型或更完整规则表。",
+  "limits": "关键词匹配仅用于演示条件路由机制，面对同义词（比如“怎么退钱”没写“政策”二字）会误判，生产环境建议改用小模型分类或结构化规则表。",
   "refs": [
     "langgraph",
     "graph-api",

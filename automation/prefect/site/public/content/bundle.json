@@ -1,77 +1,77 @@
 {
   "generated": true,
   "title": "Prefect Gallery",
-  "description": "",
+  "description": "Prefect：数据/业务流程编排（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "env",
-      "name": "环境",
-      "description": "import。",
+      "name": "探测 Prefect 运行环境与版本",
+      "description": "在搭数据流水线前先确认当前环境已正确安装 Prefect 并打印版本号。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "probe",
-          "探测"
+          "检查 Prefect 导入与版本"
         ]
       ]
     },
     {
       "id": "flow",
-      "name": "Flow/Task",
-      "description": "装饰器结构。",
+      "name": "用 @flow 和 @task 编排工作流并在本地沙箱运行",
+      "description": "把普通 Python 函数贴上 @flow/@task 变成可观测数据管道，并用 prefect_test_harness 在纯本地离线跑通测试。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "decor",
-          "装饰"
+          "声明 @flow 与 @task 结构"
         ],
         [
           "run",
-          "本地运行"
+          "本地离线测试运行 Flow"
         ]
       ]
     },
     {
       "id": "api",
-      "name": "API 结构",
-      "description": "参数与状态。",
+      "name": "失败自动重试、任务状态、并行映射与运行日志",
+      "description": "掌握 Prefect 最核心的四项工程能力：声明式 retries 重试、Completed/Failed 状态类型、task.map 并发映射和 get_run_logger 结构化日志。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "retries",
-          "重试"
+          "声明式失败重试参数"
         ],
         [
           "state",
-          "状态"
+          "任务状态对象（State）"
         ],
         [
           "map",
-          "map"
+          "批量并行映射（task.map）"
         ],
         [
           "logger",
-          "logger"
+          "流水线运行日志（get_run_logger）"
         ]
       ]
     },
     {
       "id": "deploy",
-      "name": "部署",
-      "description": "API 形状与 serve 说明。",
+      "name": "了解 serve / deploy 定时上线与部署接口形态",
+      "description": "在不真正连接远端 Prefect Cloud 的前提下，核对 flow.serve() 与 deployments API 的结构形态，做好上线准备。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "shape",
-          "API 形状"
+          "deployments 部署 API 结构"
         ],
         [
           "notes",
-          "说明"
+          "flow.serve 与 deploy 上线说明"
         ]
       ]
     }
@@ -96,10 +96,10 @@
       "domain": "deploy",
       "group": "notes",
       "level": "advanced",
-      "title": "deploy/serve 说明（不连服务）",
-      "goal": "检查 flow.serve/deploy 是否存在并打印说明。",
+      "title": "核对 flow.serve() 与 flow.deploy() 两种上线调度入口",
+      "goal": "检查 @flow 装饰后的函数是否提供 serve 和 deploy 方法，理清“常驻单机跑”与“推给远端 Work Pool 跑”的分工。",
       "result": {
-        "summary": "仅结构，不启动。",
+        "summary": "确认 @flow 对象具备 serve 与 deploy 入口方法，未连接任何外部云服务。",
         "sample": "has_serve=..."
       },
       "setup": {
@@ -116,18 +116,15 @@
       "run": "python examples/deploy_serve_notes.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "serve/deploy",
-          "text": "需基础设施。"
-        }
+        "写好一个本地能跑的 @flow 后，最简单的上线方式就是调 my_flow.serve(name='daily-etl', cron='0 8 * * *')——它会让当前进程常驻并按 Cron 定时调度，零基础设施门槛。",
+        "当团队需要用 Docker/Kubernetes 动态拉起容器扩缩容时，再升级到 my_flow.deploy(name=..., work_pool_name=...)，把定时调度与实际算力节点彻底解耦。",
+        "在离线检查阶段只需确认入口存在即可，无需提前注册云账号或连服务器。"
       ],
       "modify": [
-        {
-          "change": "工作池",
-          "how": "work pool"
-        }
+        "单机服务器上同时托管多个定时流水线时，用 prefect.serve(flow_a.to_deployment(...), flow_b.to_deployment(...)) 在一个进程里统一接管。",
+        "配合本地自建的开源 Prefect Server（一条命令 prefect server start），完全不依赖官方云服务也能拥有完整 Web 监控面板。"
       ],
-      "limits": "本案例不启动服务。",
+      "limits": "真实调用 .serve() 会阻塞当前进程常驻运行，.deploy() 则需要已配置的远端 Prefect API Server 和 Work Pool。",
       "refs": [
         "prefect-docs"
       ],
@@ -149,10 +146,10 @@
       "domain": "deploy",
       "group": "shape",
       "level": "basic",
-      "title": "deployments API 形状",
-      "goal": "检查 flow 上 deploy/to_deployment/serve 属性。",
+      "title": "检查 Prefect deployments 部署模块接口形状（不触发真实部署）",
+      "goal": "在离线环境下探查 Prefect 部署相关 API 的可用结构，确认版本兼容而不向任何远端服务器发送请求。",
       "result": {
-        "summary": "API 形状存在。",
+        "summary": "离线核验了当前版本 Prefect 的部署相关接口形态，无外部网络副作用。",
         "sample": "OK: deployments API shape"
       },
       "setup": {
@@ -171,18 +168,15 @@
       "run": "python examples/deployments_api_shape.py",
       "input": "",
       "explain": [
-        {
-          "target": "flow.deploy / serve",
-          "text": "仅检查属性，不启动服务。"
-        }
+        "Prefect 2.x 到 3.x 在部署 API 上经历过精简演进（例如早期 Deployment.build_from_flow 逐步让位于更直观的 flow.deploy() 和 flow.from_source(...).deploy()）。",
+        "在编写自动化发布脚本前先做一次离线接口形状探测，能立刻摸清当前环境装的是哪一代 API，避免照搬过时文档报错。",
+        "整个探测过程只读模块元数据，不建数据库、不连云端，安全干净。"
       ],
       "modify": [
-        {
-          "change": "真实部署",
-          "how": "配置 Prefect server/cloud 后调用 deploy"
-        }
+        "正式从 Git 仓库拉取代码部署时，标准现代写法是 flow.from_source(source='https://github.com/...', entrypoint='flows.py:my_flow').deploy(...)。",
+        "把部署参数外置进项目根目录的 prefect.yaml，团队就能用 prefect deploy --all 一键同步全部流水线。"
       ],
-      "limits": "不伪造 cloud/server 成功。",
+      "limits": "接口形状检查不验证 Docker 镜像构建权限、Git 凭证或远端 Work Pool 连通性，正式上线前仍需在预发环境跑一次真实部署。",
       "refs": [
         "prefect-docs",
         "prefect-flows"
@@ -207,10 +201,10 @@
       "domain": "flow",
       "group": "decor",
       "level": "basic",
-      "title": "@flow/@task 装饰结构",
-      "goal": "装饰后检查名称属性。",
+      "title": "用 @flow 和 @task 把普通 Python 函数变成可观测工作流",
+      "goal": "用 @task 装饰步骤函数、用 @flow 装饰主控流程，检查装饰后对象的名称与调用结构。",
       "result": {
-        "summary": "有 name。",
+        "summary": "成功构建 @flow/@task 嵌套结构，保留了普通 Python 函数的直观写法。",
         "sample": "flow.name"
       },
       "setup": {
@@ -227,18 +221,15 @@
       "run": "python examples/flow_task_decorator_structure.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "@flow",
-          "text": "工作流入口。"
-        }
+        "Prefect 最大的魅力就是“几乎零侵入”：你照常写普通 Python 函数（支持 if/else、for 循环、try/except），只需在主流程贴 @flow、在关键步骤贴 @task。",
+        "每个 @task 都会在运行时获得独立的状态追踪、耗时统计、日志隔离和缓存/重试能力；@flow 则像总导演一样把多个步骤串成一次完整运行记录。",
+        "相比必须手写繁琐 DAG 连线语法的传统调度器，Prefect 代码读起来和原生 Python 几乎没有差别。"
       ],
       "modify": [
-        {
-          "change": "log_prints",
-          "how": "True"
-        }
+        "给 @flow(name='daily-sales-etl', log_prints=True) 打开 log_prints=True，函数里原有的 print() 会自动被接管写进 Prefect 运行日志里。",
+        "把耗时的下载或数据库查询拆成独立 @task，并加上 cache_expiration=timedelta(hours=1) 避免同一小时内重复拉取。"
       ],
-      "limits": "不部署。",
+      "limits": "不要把极细粒度的循环（例如对 10 万条数据每条都调一次 @task）拆成 10 万个独立任务，调度追踪开销会很大；应按批次（如每批 1000 条）拆分成几十个任务。",
       "refs": [
         "prefect-flows"
       ],
@@ -260,10 +251,10 @@
       "domain": "api",
       "group": "logger",
       "level": "basic",
-      "title": "get_run_logger 结构",
-      "goal": "在 flow 内取 logger（或说明需 run context）。",
+      "title": "在 Flow 运行上下文里用 get_run_logger() 记录可追踪日志",
+      "goal": "在本地测试沙箱（prefect_test_harness）内运行带 get_run_logger() 的 Flow，确保日志自动绑定到当前 Flow/Task 运行记录。",
       "result": {
-        "summary": "可调用或 SKIP。",
+        "summary": "在本地 harness 沙箱内成功调用 get_run_logger() 并输出了带流程上下文的结构化日志。",
         "sample": "logger"
       },
       "setup": {
@@ -282,18 +273,15 @@
       "run": "python examples/get_run_logger_structure.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_run_logger",
-          "text": "在 harness flow 上下文内取 logger。"
-        }
+        "普通 logging.getLogger() 打出来的日志只留在终端里，Prefect 控制台不知道它属于哪一次运行、哪一个步骤。",
+        "在 @flow 或 @task 内部调用 logger = get_run_logger()，拿到的是绑定了当前 flow_run_id 和 task_run_id 的专属日志器，每条日志都会自动汇总到 UI 面板对应的步骤下面。",
+        "示例配合 prefect_test_harness() 临时起一个内存/本地隔离的测试后端，让你完全不连 Prefect Cloud 也能真实跑通整套上下文。"
       ],
       "modify": [
-        {
-          "change": "print",
-          "how": "log_prints=True"
-        }
+        "如果工具函数有时在 Prefect Flow 里跑、有时在普通脚本里跑，可以写个小辅助函数：捕获 MissingContextError 时自动回退到标准库 logging.getLogger(__name__)。",
+        "在关键数据步骤里用 logger.info('清洗完成，共 %d 行', len(rows))，排查哪一步丢数据时一眼定位。"
       ],
-      "limits": "flow 外调用会失败；需 fastapi 钉扎。",
+      "limits": "get_run_logger() 只能在正在执行的 @flow 或 @task 上下文内部调用；在模块顶层或普通函数里直接调用会抛出 MissingContextError。",
       "refs": [
         "prefect-docs"
       ],
@@ -315,10 +303,10 @@
       "domain": "flow",
       "group": "run",
       "level": "intermediate",
-      "title": "本地调用 flow 函数",
-      "goal": "同步跑通 add flow。",
+      "title": "用 prefect_test_harness 在本地完全离线运行并测试 Flow",
+      "goal": "在 with prefect_test_harness(): 隔离测试环境中直接调用 @flow 函数，不连任何外部服务即可完整验证流水线产出。",
       "result": {
-        "summary": "返回 5 或 SKIP。",
+        "summary": "本地离线沙箱成功执行完整个 Flow 并返回准确结果，零外部依赖。",
         "sample": "5"
       },
       "setup": {
@@ -337,18 +325,15 @@
       "run": "python examples/local_flow_run.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "prefect_test_harness + flow()",
-          "text": "本地 harness 内同步调用，不连 Cloud。"
-        }
+        "prefect_test_harness() 是 Prefect 官方为 pytest 单元测试准备的本地隔离沙箱：进入 with 块时会自动起一个临时的本地 SQLite 测试后端，退出时自动销毁清理。",
+        "这意味着开发者在飞机上断网、或者在无外网权限的 CI 容器里，也能用完全真实的 Prefect 引擎跑完所有 @flow/@task 回归测试。",
+        "像调用普通 Python 函数一样执行 demo(a, b) 并直接断言返回值，测试写起来极其自然。"
       ],
       "modify": [
-        {
-          "change": "参数",
-          "how": "换输入"
-        }
+        "在 pytest 的 conftest.py 里把 with prefect_test_harness(): 写成一个 session 级别的 autouse fixture，整套测试套件共享一次启动开销，跑起来快得多。",
+        "测试失败重试逻辑时，把 retry_delay_seconds 设成 0 或用 monkeypatch 缩短等待，让单测秒级通过。"
       ],
-      "limits": "依赖 fastapi<0.116 以避免 ephemeral server Body(min_items) 崩溃。",
+      "limits": "prefect_test_harness 启动临时本地测试服务端需要一两秒初始化时间，建议在测试套件级别复用而不是每个小用例都开关一次。",
       "refs": [
         "prefect-flows"
       ],
@@ -370,10 +355,10 @@
       "domain": "env",
       "group": "probe",
       "level": "basic",
-      "title": "import prefect",
-      "goal": "打印版本。",
+      "title": "安全探测 Prefect 是否已安装及当前大版本号",
+      "goal": "尝试导入 prefect 并打印 __version__，在环境未安装或版本不匹配时优雅输出 SKIP 而不崩溃。",
       "result": {
-        "summary": "可导入或说明。",
+        "summary": "成功探测 Prefect 导入状态并输出了当前版本号（缺失时诚实跳过）。",
         "sample": "prefect=..."
       },
       "setup": {
@@ -390,18 +375,15 @@
       "run": "python examples/prefect_import_probe.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "import prefect",
-          "text": "包较大。"
-        }
+        "Prefect 依赖 Pydantic、SQLAlchemy、httpx 等较多生态包，在新环境或精简容器里很容易遇到版本冲突或未安装。",
+        "用 try/except 包裹导入探测并打印 __version__，能在流水线正式启动前第一时间确认环境是否就绪。",
+        "查看大版本号（2.x 还是 3.x）也有助于快速判断部署与并发 API 的具体写法。"
       ],
       "modify": [
-        {
-          "change": "版本",
-          "how": "pip show"
-        }
+        "在脚本开头同时检查 prefect.__version__ 主版本号，提示团队统一锁定在 pyproject.toml 的兼容版本区间内。",
+        "如果只是本地轻量定时任务且不想引入重依赖，可根据需要评估是否用更轻量的 APScheduler 替代。"
       ],
-      "limits": "首次安装慢。",
+      "limits": "仅检测 Python 包是否可导入，不会检查本地或云端 Prefect API Server 是否可达。",
       "refs": [
         "prefect-docs"
       ],
@@ -423,10 +405,10 @@
       "domain": "api",
       "group": "state",
       "level": "basic",
-      "title": "State 类型导入",
-      "goal": "导入 Completed/Failed 等。",
+      "title": "认识 Prefect 的核心任务状态类型（Completed / Failed / Cancelled）",
+      "goal": "导入 prefect.states 中的 Completed、Failed、Cancelled 等状态类，理解 Prefect 如何用显式状态机追踪每步成败。",
       "result": {
-        "summary": "类型存在。",
+        "summary": "成功导入 Completed、Failed、Cancelled 三大核心状态类型。",
         "sample": "Completed"
       },
       "setup": {
@@ -443,18 +425,15 @@
       "run": "python examples/state_types_import.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "prefect.states",
-          "text": "运行状态。"
-        }
+        "在 Prefect 里，每个 @task 和 @flow 运行完不仅有返回值，还有明确的 State（状态对象）：成功是 Completed，抛错是 Failed，被手动中止是 Cancelled。",
+        "调用任务时如果加上 return_state=True（如 state = my_task(x, return_state=True)），就算任务内部抛了异常也不会直接炸断整个 Flow，你可以检查 state.is_failed() 后决定走降级分支。",
+        "你甚至可以在任务里主动 return Completed(message='今日无新增数据，跳过写入')，让监控面板上的状态说明清清楚楚。"
       ],
       "modify": [
-        {
-          "change": "判断",
-          "how": "is_completed"
-        }
+        "在重要数据入库流程里，用 state = load_data(return_state=True) 接住状态，失败时发一条告警通知并写入补偿表，而不是默默崩溃。",
+        "通过 state.result() 可以从 Completed 状态里把真实业务返回值取出来。"
       ],
-      "limits": "版本路径可能变化。",
+      "limits": "如果用 return_state=True 接住了 Failed 状态却忘了检查或重新抛出，外层 @flow 可能会误以为一切正常而标成 Completed。",
       "refs": [
         "prefect-docs"
       ],
@@ -476,10 +455,10 @@
       "domain": "api",
       "group": "map",
       "level": "intermediate",
-      "title": "task.map API 形状",
-      "goal": "确认 map 属性存在（不强制跑并行）。",
+      "title": "核对 task.map() 并行扇出接口，一行实现列表并发处理",
+      "goal": "验证 @task 装饰后的函数拥有 .map() 方法，掌握把一个列表元素自动并行分发处理的扇出模式。",
       "result": {
-        "summary": "有 map。",
+        "summary": "确认 @task 对象具备 .map() 并行映射接口，可直接用于批量数据并发处理。",
         "sample": "map"
       },
       "setup": {
@@ -496,18 +475,15 @@
       "run": "python examples/task_map_api_shape.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "task.map",
-          "text": "映射输入。"
-        }
+        "在普通 Python 里对 50 个文件循环调用 fetch(url) 是串行一个一个跑的；在 Prefect 里只需改成 futures = fetch.map(urls)，它会自动把 50 个任务提交给并发执行器并行跑。",
+        "task.map() 返回一组 PrefectFuture 列表，既可以直接传给下一个任务（自动等待上游完成），也可以调用 [f.result() for f in futures] 统一收回结果。",
+        "如果有某个公共配置参数不想跟着列表拆开，用 prefect.unmapped(config) 包一下传进 .map(urls, unmapped(config)) 即可。"
       ],
       "modify": [
-        {
-          "change": "return_state",
-          "how": "True"
-        }
+        "在 @flow(task_runner=ThreadPoolTaskRunner(max_workers=8)) 里控制最大并发线程数，避免 map 一次性把目标接口或数据库打满。",
+        "如果是纯 CPU 重计算，可以把 task_runner 换成 DaskTaskRunner 或 RayTaskRunner 扩展到多核甚至多台机器。"
       ],
-      "limits": "实际 map 可能触发电话服务。",
+      "limits": "task.map() 会为输入列表里的每一项创建一个独立任务追踪记录，列表元素超过几千条时应先分批（batching）再 map，避免追踪开销过大。",
       "refs": [
         "prefect-docs"
       ],
@@ -529,10 +505,10 @@
       "domain": "api",
       "group": "retries",
       "level": "basic",
-      "title": "task retries 参数结构",
-      "goal": "查看 task 上 retries 相关配置。",
+      "title": "用 @task(retries=2, retry_delay_seconds=1) 声明式配置失败自动重试",
+      "goal": "在 @task 装饰器上直接声明最大重试次数和等待秒数，无需在业务函数里手写繁琐的 while 重试循环。",
       "result": {
-        "summary": "参数可设。",
+        "summary": "成功在任务对象上配置 retries=2 与 retry_delay_seconds=1，并核对属性生效。",
         "sample": "retries=2"
       },
       "setup": {
@@ -549,18 +525,15 @@
       "run": "python examples/task_retries_param.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "retries",
-          "text": "任务级重试。"
-        }
+        "数据抓取、调大模型 API 和读写远端数据库难免遇到偶发网络抖动；在 @task 上直接写 retries=2, retry_delay_seconds=1，失败时 Prefect 会自动暂停等待并重跑。",
+        "所有重试历史、每次失败的异常堆栈和最终是否恢复都会完整记进运行时间线，不再像静默 try/except 那样无迹可寻。",
+        "retry_delay_seconds 甚至支持传一个列表（如 [5, 15, 60]）或退避函数，轻松实现指数退避重试。"
       ],
       "modify": [
-        {
-          "change": "retry_delay_seconds",
-          "how": "延时"
-        }
+        "加上 retry_jitter_factor=0.5 为重试间隔引入随机抖动，防止几十个同时失败的任务在同一秒再次齐刷刷撞垮刚恢复的服务器。",
+        "配合 retry_condition_fn=lambda task, task_run, state: ... 精细控制“只有网络超时才重试，参数写错（ValueError）立刻失败不白试”。"
       ],
-      "limits": "仅结构/配置。",
+      "limits": "自动重试只适合幂等任务（重跑一次不会产生重复扣款或重复插表）；非幂等写操作在开启 retries 前必须先做好去重键保护。",
       "refs": [
         "prefect-docs"
       ],

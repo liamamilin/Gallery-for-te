@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "cpu",
   "level": "basic",
-  "title": "CPU 回退：无量化时用普通 Linear 对照",
-  "goal": "在 CPU 上用 nn.Linear 完成同等 shape 前向，作为无 bnb 时的对照路径。",
+  "title": "无显卡时的 CPU 常规 Linear 对照路径",
+  "goal": "在没有 bitsandbytes 和 CUDA 的环境下，用标准 PyTorch nn.Linear(16, 8) 跑通相同输入输出形状的前向计算，作为离线开发对照。",
   "result": {
-    "summary": "CPU Linear 可跑。",
+    "summary": "成功在 CPU 上输出形状 [2, 8] 的张量并通过断言，验证维度链路正确。",
     "sample": "torch.Size([2, 8])\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/cpu_fp32_fallback_note.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "回退",
-      "text": "无 GPU 时保持功能对照，不假装量化成功。"
-    }
+    "构造输入维度 16、输出维度 8 的标准 nn.Linear(16, 8)，与 Linear8bitLt 示例保持完全一致的张量形状。",
+    "喂入 (2, 16) 的随机浮点张量并验证输出形状为 [2, 8]：在笔记本电脑或 CI 环境中开发模型架构时，完全可以先用标准全连接层把维度、数据流和单元测试跑通。",
+    "等部署到 GPU 服务器时，再通过量化配置或层替换切换到 bitsandbytes，避免因本地无卡而阻塞开发。"
   ],
   "modify": [
-    {
-      "change": "换 dtype",
-      "how": "model.half() 仅 GPU 有意义。"
-    }
+    "在 CPU 上若真有轻量化需求，可尝试 PyTorch 自带的动态量化 torch.ao.quantization.quantize_dynamic(layer, {nn.Linear}, dtype=torch.qint8)。",
+    "将输入输出维度封装成配置变量，确保 CPU 调试版与 GPU 量化版共享完全相同的模型定义代码。"
   ],
-  "limits": "这不是 bitsandbytes 量化。",
+  "limits": "本例只是标准 fp32 线性层对照，并不执行任何 bitsandbytes 量化压缩，也不能减少大模型显存占用。",
   "refs": [
     "bnb"
   ],

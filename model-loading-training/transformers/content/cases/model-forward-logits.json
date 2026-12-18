@@ -3,10 +3,10 @@
   "domain": "model",
   "group": "forward",
   "level": "basic",
-  "title": "序列分类头 forward：输出 logits",
-  "goal": "BertForSequenceClassification 小配置，得到 (batch, labels)。",
+  "title": "用序列分类模型算出每个类别的原始得分（logits）",
+  "goal": "使用带分类头的 BertForSequenceClassification 迷你配置，输入 2 条样本，获取每个样本在 3 个候选类别上的未归一化打分（logits）。",
   "result": {
-    "summary": "logits shape=[2,3]。",
+    "summary": "输入 2 条长度为 5 的序列，成功输出形状为 [2, 3] 的分类 logits 矩阵。",
     "sample": "torch.Size([2, 3])\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/model_forward_logits.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "BertForSequenceClassification",
-      "text": "分类任务常用封装。"
-    }
+    "在 BertConfig 中显式设置 num_labels=3 并传给 BertForSequenceClassification：框架会在基础 BERT 编码器顶部自动接一层线性分类头，把隐藏向量投影到 3 个类别分数。",
+    "构造形状为 (2, 5) 的随机词编号张量喂给 model(input_ids=ids)，取出返回对象里的 .logits：logits 是还没经过 Softmax 转换的原始分数，数值越大代表模型越倾向该类别。",
+    "验证 logits.shape == torch.Size([2, 3])：第 0 维对应批次大小 2，第 1 维对应类别数 3，可直接配合 argmax 取预测类别或传给交叉熵损失计算训练误差。"
   ],
   "modify": [
-    {
-      "change": "算 loss",
-      "how": "传入 labels=... 使用内置 loss。"
-    }
+    "在 model(input_ids=ids, labels=torch.tensor([0, 2])) 中一并传入真实标签，模型内部会自动计算并返回交叉熵损失 out.loss。",
+    "对 logits 调用 torch.softmax(logits, dim=-1)，把原始分数转成加起来等于 100% 的各类别预测概率。"
   ],
-  "limits": "无预训练权重。",
+  "limits": "示例未传入 attention_mask 且使用随机权重，因此输出的分数没有语义意义；真实文本长度不一时务必同时传入 attention_mask，否则补齐位会影响池化结果。",
   "refs": [
     "hf"
   ],

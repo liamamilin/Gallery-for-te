@@ -3,10 +3,10 @@
   "domain": "layout",
   "group": "dialog",
   "level": "basic",
-  "title": "QFileDialog：构造与选项草图",
-  "goal": "构造 QFileDialog，设置文件模式与过滤器（不 exec 弹窗）。",
+  "title": "配置 QFileDialog 文件选择器的选择模式与后缀过滤",
+  "goal": "实例化 QFileDialog，设置只能选已存在的单个文件（ExistingFile）并限定过滤 'Python (*.py)'，在不弹窗的前提下核对配置。",
   "result": {
-    "summary": "过滤器含 Python。",
+    "summary": "模式确认为 ExistingFile，过滤器列表首项包含 'Python (*.py)'。",
     "sample": "mode=ExistingFile filter=Python (*.py)\nPASS"
   },
   "setup": {
@@ -25,22 +25,15 @@
   "run": "python examples/file_dialog_sketch.py",
   "input": "不调用 exec()。",
   "explain": [
-    {
-      "target": "setNameFilter",
-      "text": "限制可选文件类型。"
-    },
-    {
-      "target": "ExistingFile",
-      "text": "选择已存在文件。"
-    }
+    "QFileDialog 用来调起系统原生的“打开/保存文件”对话框；这里通过对象方式构造并设置 setFileMode(ExistingFile) 与 setNameFilter('Python (*.py)')。",
+    "在脚本和自动化测试中刻意不调用 dlg.exec()（否则会弹出模态系统窗口卡住进程），而是直接读取 dlg.fileMode() 和 dlg.nameFilters() 核对配置是否正确。",
+    "这种先断言配置再弹窗的拆分方式，让桌面软件的文件选择逻辑也能纳入 CI 回归测试。"
   ],
   "modify": [
-    {
-      "change": "多选",
-      "how": "setFileMode(QFileDialog.ExistingFiles)。"
-    }
+    "在真实界面交互中，最省事的一行写法是静态方法 path, _ = QFileDialog.getOpenFileName(win, '选择脚本', '', 'Python (*.py);;All (*)')。",
+    "需要让用户选整个文件夹而不是单个文件时，把模式改为 QFileDialog.FileMode.Directory 或直接用 getExistingDirectory。"
   ],
-  "limits": "形式验证；不弹系统对话框。",
+  "limits": "本例仅做对象配置的形式验证，不弹出真实操作系统文件选择器，也未模拟用户选中具体路径。",
   "refs": [
     "qt-widgets"
   ],

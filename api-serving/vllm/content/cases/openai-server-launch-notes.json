@@ -3,10 +3,10 @@
   "domain": "server",
   "group": "serve",
   "level": "basic",
-  "title": "OpenAI 兼容服务启动说明",
-  "goal": "打印 vllm serve 与客户端代码。",
+  "title": "一行 vllm serve 启动 OpenAI 兼容推理服务，现有代码零改动无缝切换",
+  "goal": "在公司 GPU 服务器上部署开源大模型给全团队用，最省事的姿势就是 `vllm serve <模型名>`！它直接暴露标准的 `/v1/chat/completions` 接口，团队里原来调 OpenAI SDK、LangChain、Instructor 的所有代码只要改一下 `base_url` 和 `model` 就能无缝接入。",
   "result": {
-    "summary": "完整命令可见。",
+    "summary": "打印当前环境探测状态、完整的 `vllm serve` 启动命令及标准 OpenAI Python SDK 对接代码示例（不后台强拉 GPU 服务）。",
     "sample": "vllm serve ..."
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "",
   "explain": [
     {
-      "target": "vllm serve",
-      "text": "OpenAI-compatible HTTP。"
+      "target": "vllm serve Qwen/Qwen2.5-7B-Instruct --port 8000",
+      "text": "一条命令就能拉起支持连续批处理（Continuous Batching）、流式输出、Function Calling 和多并发的高性能推理服务。"
+    },
+    {
+      "target": "客户端只需把 base_url 指向 http://host:8000/v1",
+      "text": "原生 `OpenAI(base_url='http://localhost:8000/v1', api_key='EMPTY')` 直接可用，完全不需要学习任何私有推理 SDK。"
+    },
+    {
+      "target": "生产上线记得配 --api-key 和 --served-model-name",
+      "text": "用 `--api-key` 加上访问鉴权防内网裸奔，用 `--served-model-name my-qwen` 给冗长的本地磁盘路径起个清爽的对外模型别名。"
     }
   ],
   "modify": [
     {
-      "change": "端口",
-      "how": "--port 8000"
+      "change": "在多卡服务器上启动并开启工具调用解析支持",
+      "how": "追加 `--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser hermes`（不同模型对应不同 parser）。"
+    },
+    {
+      "change": "给客户端代码加上环境变量切换，做到本地/云端一套代码通用",
+      "how": "通过 `OPENAI_BASE_URL` 和 `OPENAI_MODEL` 注入地址和模型名，切回云端 OpenAI 或自建 vLLM 一行代码不改。"
     }
   ],
-  "limits": "本案例不后台拉起 GPU server。",
+  "limits": "本案例不会在本地强行拉起后台 GPU 守护进程，仅输出完整可直接复制的部署命令与客户端调用示例；实际部署需具备兼容 GPU 环境。",
   "refs": [
     "vllm-openai"
   ],

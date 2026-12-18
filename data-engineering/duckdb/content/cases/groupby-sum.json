@@ -3,10 +3,10 @@
   "domain": "sql",
   "group": "analytics",
   "level": "basic",
-  "title": "GROUP BY 汇总销量",
-  "goal": "按 sku 求和 qty。",
+  "title": "用 SQL GROUP BY 按商品汇总总销量，一句话出报表",
+  "goal": "手里有一张订单流水表，想快速算出每种商品（`sku`）一共卖了多少件，DuckDB 让你在纯 Python 脚本里直接写出标准且极快的 SQL `GROUP BY` 汇总查询。",
   "result": {
-    "summary": "A=7。",
+    "summary": "按 `sku` 分组求和成功，核对商品 `A` 的总销量为 7。",
     "sample": "A 7\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "GROUP BY",
-      "text": "SQL 聚合。"
+      "target": "GROUP BY sku",
+      "text": "把所有相同商品编号的记录归成同一组，再对每组内部做求和（`SUM`）、计数（`COUNT`）或求均值（`AVG`）。"
+    },
+    {
+      "target": "列式向量化引擎提速",
+      "text": "DuckDB 底层是专门面向分析的列式数据库，算百万行 `GROUP BY` 通常只要几十毫秒，比传统行式数据库快一个数量级。"
+    },
+    {
+      "target": "直接返回 Python 列表或 DataFrame",
+      "text": "查完调用 `.fetchall()` 拿原生元组列表，或者调用 `.df()` 直接变回 pandas DataFrame 继续画图。"
     }
   ],
   "modify": [
     {
-      "change": "HAVING",
-      "how": "HAVING SUM(qty)>=5。"
+      "change": "只保留总销量达到 5 件以上的热销商品",
+      "how": "在 `GROUP BY sku` 后面追加 `HAVING SUM(qty) >= 5`。"
+    },
+    {
+      "change": "按总销量从高到低排个排行榜",
+      "how": "在末尾追加 `ORDER BY total_qty DESC` 即可。"
     }
   ],
-  "limits": "NULL 分组单独一桶。",
+  "limits": "分组列里如果存在空值（`NULL`），SQL 会把所有 `NULL` 归成单独一组输出；汇总前如需剔除应加 `WHERE sku IS NOT NULL`。",
   "refs": [
     "dd-docs"
   ],

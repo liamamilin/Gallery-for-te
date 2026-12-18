@@ -3,10 +3,10 @@
   "domain": "basics",
   "group": "chat",
   "level": "basic",
-  "title": "ChatInterface：轻量回复",
-  "goal": "构造 ChatInterface（Gradio 6 单参数 fn）并测 reply。",
+  "title": "用 gr.ChatInterface 一行搭出大模型风格对话窗",
+  "goal": "编写兼容双参签名的回复函数 reply(message, history=None)，交给 gr.ChatInterface 构造完整聊天界面并校验回复逻辑。",
   "result": {
-    "summary": "收到：ping。",
+    "summary": "成功构造 ChatInterface 实例，reply('ping') 返回 '收到：ping'。",
     "sample": "收到：ping\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/chat_interface_light.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "ChatInterface",
-      "text": "Gradio 6 默认 fn(message)->response。"
-    }
+    "gr.ChatInterface 是专为对话式 AI 封装的高层组件，自带聊天气泡记录、输入框、重试、撤回和清空对话按钮。",
+    "把函数写成 def reply(message: str, history=None) -> str: 既兼容 Gradio 回调传入 (message, history) 两个参数，又能直接单参调用 reply('ping') 做单元测试。",
+    "把里面的简单拼接换成 OpenAI/Anthropic/本地 Ollama 流式调用，立刻就能做出自己的 ChatGPT 风格前端。"
   ],
   "modify": [
-    {
-      "change": "多轮",
-      "how": "自行维护 history。"
-    }
+    "把 return 改成 yield 逐字吐出回复，并加上 retry_btn/undo_btn 或 multimodal=True 支持在聊天框里直接上传图片和文件。",
+    "利用 history 列表把历史对话拼进 messages 传给大模型，实现真正的多轮上下文记忆。"
   ],
-  "limits": "未启动聊天 UI。",
+  "limits": "不同 Gradio 大版本中 history 的默认数据结构有差异（旧版为 [[user, bot], ...] 二元组列表，新版支持 [{'role': ..., 'content': ...}] OpenAI 消息格式），上线前需核对当前 Gradio 版本。",
   "refs": [
     "gr-docs"
   ],

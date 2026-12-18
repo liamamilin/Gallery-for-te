@@ -3,10 +3,10 @@
   "domain": "structure-meta",
   "group": "pagebreak",
   "level": "standard",
-  "title": "在两段正文之间插入分页符",
-  "goal": "run.add_break(WD_BREAK.PAGE) 后保存，确认两段文本仍在。",
+  "title": "在两段正文之间插入硬分页符，让下一章稳稳从新的一页开始",
+  "goal": "用一连串空回车把文字“顶到下一页”是最容易翻车的排版方式——前面多写两行，后面整份文档的页码全乱了。用 `run.add_break(WD_BREAK.PAGE)` 插入真正的 Word 分页符，无论前面怎么增删文字，下一段永远稳居新页顶部。",
   "result": {
-    "summary": "文档含第一页/第二页内容；OOXML 含分页 break。",
+    "summary": "生成包含两页内容的 `fixtures/pagebreak.docx`，既验证两段文字完整保留，也解包底层 XML 确认写入了 `w:type=\"page\"` 分页标记。",
     "sample": "paragraphs: ['第一页内容', '第二页内容']\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "WD_BREAK.PAGE",
-      "text": "在 Run 内插入分页符，后续段落出现在下一页。"
+      "target": "run.add_break(WD_BREAK.PAGE) 插入硬分页符",
+      "text": "分页符属于 Run 级元素，挂在段落里的 `Run` 上即可强制换页（也可用快捷方法 `doc.add_page_break()`，底层效果等价）。"
+    },
+    {
+      "target": "用 zipfile 检查 word/document.xml",
+      "text": "`.docx` 本质上是一个 ZIP 压缩包，正文内容存在 `word/document.xml` 里；脚本直接解包检查 `w:type=\"page\"`，确凿验证分页符确实写入了文档。"
+    },
+    {
+      "target": "分页不影响 paragraphs 文本提取",
+      "text": "重新打开文档遍历 `paragraphs` 时，前后两页的正文文本依然按顺序完整读出，分页符不会破坏文字内容。"
     }
   ],
   "modify": [
     {
-      "change": "分节",
-      "how": "使用 add_section 而非简单 page break。"
+      "change": "更简洁地直接插入分页符",
+      "how": "如果不需要把分页符嵌在已有段落中间，直接调用 `doc.add_page_break()` 一行即可搞定。"
+    },
+    {
+      "change": "想让下一页改成横向页面（例如放宽表格）",
+      "how": "单纯分页符改不了纸张方向，需改用 `sec = doc.add_section()` 新建分节，再把新节的 `sec.orientation` 设为横向并互换宽高。"
     }
   ],
-  "limits": "本案例不分节，仅分页。",
+  "limits": "本案例只做“分页”而不“分节”，因此前后两页共用同一套页眉、页脚和纸张方向；如需独立页眉或横竖混排，必须使用分节符（`add_section`）。",
   "refs": [
     "python-docx-api"
   ],

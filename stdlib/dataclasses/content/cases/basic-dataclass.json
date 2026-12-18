@@ -3,10 +3,10 @@
   "domain": "define",
   "group": "basic",
   "level": "basic",
-  "title": "基本 dataclass：自动生成 init/repr/eq",
-  "goal": "定义 Point(x,y)，验证 repr 与相等比较。",
+  "title": "用 @dataclass 自动生成构造函数、打印格式和相等比较",
+  "goal": "只需写出字段名和类型标注，省去手写样板 __init__、__repr__ 和 __eq__ 方法，直接获得清晰易用的数据结构。",
   "result": {
-    "summary": "两同坐标点相等。",
+    "summary": "两个同坐标的 Point 实例自动判定相等（== 为 True），并打印出 Point(x=1, y=2) 的清晰格式。",
     "sample": "Point(x=1, y=2) equal=True\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/basic_dataclass.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "@dataclass",
-      "text": "生成 __init__/__repr__/__eq__ 等样板方法。"
-    }
+    "普通 Python 类如果不手写 __init__、__repr__ 和 __eq__，打印出来只会是一串看不懂的内存地址，且内容相同的两个实例用 == 比较还是 False。",
+    "加上 @dataclass 装饰器后，Python 会按你声明的字段自动补齐这三个方法，既减少 80% 样板代码，又让调试打印一目了然。",
+    "在 Python 3.10+ 还可以加上 slots=True，既节省内存又能防止拼错属性名时意外动态挂出新字段。"
   ],
   "modify": [
-    {
-      "change": "加 order=True",
-      "how": "可比较大小。"
-    }
+    "加上 @dataclass(order=True) 就能直接用 <、> 比较大小，或者把实例放进 list.sort() 里按字段顺序排序。",
+    "给不需要出现在打印日志里的敏感字段（如密码）设 field(repr=False)，防止日志意外泄露。"
   ],
-  "limits": "可变默认值必须用 default_factory。",
+  "limits": "@dataclass 里的类型标注（如 x: int）默认只供编辑器和静态检查工具参考，运行时并不会自动把字符串 '1' 强转成整数或拦截错误类型。",
   "refs": [
     "py-dc"
   ],

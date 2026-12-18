@@ -3,10 +3,10 @@
   "domain": "tok",
   "group": "basic",
   "level": "basic",
-  "title": "BertTokenizerFast 本地词表编码（自建 vocab）",
-  "goal": "写临时 vocab.txt，构造 BertTokenizerFast 编码文本。",
+  "title": "用本地词表把句子编成数字编号（BertTokenizerFast）",
+  "goal": "不依赖联网下载，自己写一份迷你词表文件（vocab.txt），初始化快速版 BERT 分词器并把英文句子转换成数字编号列表（input_ids）。",
   "result": {
-    "summary": "input_ids 非空。",
+    "summary": "成功打印非空的 input_ids 编号列表并通过长度断言，证明离线本地词表可直接驱动分词器。",
     "sample": "ids len>0\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/tokenizer_encode_plus.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "BertTokenizerFast",
-      "text": "WordPiece；可用本地 vocab 避免下载。"
-    }
+    "先在临时目录里写出包含 5 个特殊符号（[PAD]、[UNK]、[CLS]、[SEP]、[MASK]）和 3 个普通词的 vocab.txt：BERT 分词器依赖这些保留符号做补齐、未知词兜底和句首句尾标记。",
+    "用 BertTokenizerFast(vocab_file=..., do_lower_case=True) 加载词表：Fast 版本底层是 Rust 实现，切词速度远快于纯 Python 版，do_lower_case=True 会自动把大写字母转成小写再查表。",
+    "调用 tok('hello world') 后读取返回字典里的 input_ids：分词器会自动在句首补 [CLS]、句尾补 [SEP]，再把每个词查表映射成整数编号，方便直接喂给神经网络。"
   ],
   "modify": [
-    {
-      "change": "加特殊符",
-      "how": "扩展 vocab 文件。"
-    }
+    "把 do_lower_case=True 改成 False 并传入 'Hello World'，观察因为大小写不匹配而回退成 [UNK] 未知词编号的效果。",
+    "传入 return_offsets_mapping=True 或打印 tok.convert_ids_to_tokens(enc['input_ids'])，直观核对每个编号分别对应哪个切词片段。"
   ],
-  "limits": "自建 vocab 与预训练模型不兼容。",
+  "limits": "示例中自建的 8 词词表仅用于离线演示 API 流程，编号空间与官方预训练权重完全不对应，正式任务请加载与模型配套的预训练分词器。",
   "refs": [
     "hf"
   ],

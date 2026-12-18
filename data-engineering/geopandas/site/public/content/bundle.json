@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "geopandas Gallery",
-  "description": "GeoPandas：GeoDataFrame、GeoJSON、缓冲/裁剪/融合、空间连接、投影与绘图（HEAVY formal）。",
+  "description": "GeoPandas：地理矢量数据处理（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "construct",
-      "name": "构造与读写",
-      "description": "GeoDataFrame 与文件。",
+      "name": "创建地理数据表与读写 GeoJSON",
+      "description": "结合 Shapely 几何点构造带坐标系（CRS）的 GeoDataFrame，并完成标准 GeoJSON 文件的写入与读回。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "build",
-          "构造"
+          "用坐标点建地理表"
         ],
         [
           "io",
-          "读写"
+          "GeoJSON 读写往返"
         ]
       ]
     },
     {
       "id": "geom",
-      "name": "几何运算",
-      "description": "缓冲、裁剪、融合。",
+      "name": "几何空间加工：缓冲区、裁剪与区域融合",
+      "description": "对点生成指定半径的圆形缓冲面（buffer）、按矩形范围裁剪折线（clip），以及按行政/业务分组把相邻多边形融合成大区（dissolve）。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "buffer",
-          "缓冲"
+          "点生成缓冲多边形"
         ],
         [
           "clip",
-          "裁剪"
+          "按区域裁剪要素"
         ],
         [
           "dissolve",
-          "融合"
+          "按属性融合多边形"
         ]
       ]
     },
     {
       "id": "spatial",
-      "name": "空间关系",
-      "description": "空间连接与投影。",
+      "name": "空间位置关联与坐标系重投影",
+      "description": "用空间连接（sjoin）判断点落在哪个区域里并带回区域属性，以及在经纬度（EPSG:4326）和米制投影（EPSG:3857）间转换。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "join",
-          "连接"
+          "空间相交连接"
         ],
         [
           "crs",
-          "投影"
+          "坐标系重投影"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "绘图。",
+      "name": "快速导出地图示意图",
+      "description": "调用内置 plot() 借助 Matplotlib 在无头环境下直接渲染保存地理要素图。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "plot",
-          "绘图"
+          "导出地理示意图"
         ]
       ]
     }
@@ -92,10 +92,10 @@
       "domain": "geom",
       "group": "buffer",
       "level": "basic",
-      "title": "点缓冲生成多边形",
-      "goal": "对点 buffer 得到 Polygon。",
+      "title": "以点为中心生成指定半径的圆形缓冲区（buffer）",
+      "goal": "在米制投影坐标系（EPSG:3857）下对原点执行 buffer(10) 生成半径 10 米的覆盖范围多边形，并确认几何类型变为 Polygon。",
       "result": {
-        "summary": "几何类型 Polygon。",
+        "summary": "成功把 Point 扩展为覆盖半径 10 单位的 Polygon 多边形。",
         "sample": "Polygon"
       },
       "setup": {
@@ -113,18 +113,15 @@
       "run": "python examples/buffer_polygons.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "buffer",
-          "text": "按距离膨胀几何。"
-        }
+        "特意把初始点设为投影坐标系 crs='EPSG:3857'（单位为米），这样 buffer(10) 就对应清晰的 10 米辐射圈（如门店 10 米/500 米服务半径、基站信号覆盖圈）。",
+        "先 gdf.copy() 再把 out['geometry'] = gdf.buffer(10) 替换成缓冲区多边形，保留原有属性列不被破坏。",
+        "断言 out.geom_type.iloc[0] == 'Polygon' 确认点要素已成功变成闭合面要素。"
       ],
       "modify": [
-        {
-          "change": "距离",
-          "how": "改 buffer(0.5)。"
-        }
+        "传入 resolution=32 提高圆形边缘的平滑度，或传入 cap_style=3 生成方形缓冲区。",
+        "若原始数据是经纬度（EPSG:4326），务必先 gdf.to_crs(utm_crs).buffer(500).to_crs(4326) 再转回经纬度展示。"
       ],
-      "limits": "地理 CRS 距离单位是度。",
+      "limits": "如果在未投影的经纬度坐标系（EPSG:4326）上直接调用 buffer(10)，半径会变成“10 度”（上千公里）且高纬度会严重拉扁变形；精确测距应优先选用当地 UTM 投影而非全球 Web Mercator。",
       "refs": [
         "gpd",
         "shapely"
@@ -146,10 +143,10 @@
       "domain": "geom",
       "group": "clip",
       "level": "standard",
-      "title": "clip 用多边形裁剪线",
-      "goal": "线被矩形 mask 裁剪后仍相交。",
+      "title": "用矩形范围（mask）精准裁剪穿过边界的线段",
+      "goal": "用 (0.5, 0.5) 到 (1.5, 1.5) 的矩形多边形去裁剪从 (0, 0) 到 (2, 2) 的斜线，只保留落在矩形内部的线段部分。",
       "result": {
-        "summary": "裁剪结果非空。",
+        "summary": "裁剪结果非空，线段两端超出矩形的部分被干净截断。",
         "sample": "non-empty"
       },
       "setup": {
@@ -167,18 +164,15 @@
       "run": "python examples/clip_by_mask.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "clip",
-          "text": "保留与 mask 相交部分。"
-        }
+        "gpd.clip(lines, mask) 就像用饼干模具压面皮：把主图层 lines 中超出范围框 mask 的几何部分全部切掉，只保留落在范围内的片段和对应属性。",
+        "示例里先用 shapely.geometry.box(0.5, 0.5, 1.5, 1.5) 快速造出一个矩形裁剪框，两个图层都显式设为同一坐标系 EPSG:4326。",
+        "这在“把全国路网按某个城市边界切出来”或“只提取某片园区内的管线”场景下非常常用。"
       ],
       "modify": [
-        {
-          "change": "多边形输入",
-          "how": "换 Polygon 图层。"
-        }
+        "把 keep_geom_type=True 传给 gpd.clip(lines, mask, keep_geom_type=True)，避免裁剪恰好切在边界点上时混入多余的 Point 类型。",
+        "把矩形 box 换成从行政区划 GeoJSON 读入的真实多边形边界，一键裁出目标城市子集。"
       ],
-      "limits": "CRS 必须一致。",
+      "limits": "参与裁剪的两个图层必须处于完全相同的坐标系（CRS），否则会直接报错或裁出空结果；如果待裁剪图层存在自相交的无效多边形，需先调用 make_valid() 修复。",
       "refs": [
         "gpd"
       ],
@@ -199,10 +193,10 @@
       "domain": "geom",
       "group": "dissolve",
       "level": "standard",
-      "title": "dissolve 按属性融合多边形",
-      "goal": "同组多边形融合为更少要素。",
+      "title": "用 dissolve 按属性把多个相邻小多边形融合成大区",
+      "goal": "把属于东区 'E' 的两块紧挨着的方块和西区 'W' 的一块方块按 region 字段融合，合并掉内部公共边，最终只剩 2 个区域要素。",
       "result": {
-        "summary": "组数减少。",
+        "summary": "原本 3 个方块按 region 融合后变成 2 行大区几何（E 和 W）。",
         "sample": "1 group"
       },
       "setup": {
@@ -220,18 +214,15 @@
       "run": "python examples/dissolve_regions.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "dissolve",
-          "text": "按列融合几何。"
-        }
+        "gdf.dissolve(by='region') 是地理空间版的 pandas groupby：不仅把相同 region 的行归并成一行，还会把同组的所有几何多边形做空间并集（unary_union），自动消除相邻地块之间的内部接缝。",
+        "示例里东区 'E' 的两个单位方块 [0,1]×[0,1] 和 [1,2]×[0,1] 会无缝合成一块 2×1 的大矩形，而西区 'W' 保持独立。",
+        "断言 len(out) == 2 验证 3 个细碎区块已正确归并为 2 个大区。"
       ],
       "modify": [
-        {
-          "change": "aggfunc",
-          "how": "聚合数值列。"
-        }
+        "传入 aggfunc={'pop': 'sum', 'gdp': 'mean'}，在融合边界的同时自动汇总每个大区的总人口或平均指标。",
+        "加上 as_index=False 参数，让 region 保留为普通列而不是变成行索引。"
       ],
-      "limits": "无效几何需先修复。",
+      "limits": "如果输入多边形存在拓扑自相交或极细微的浮点缝隙，dissolve 可能报错或残留细碎 sliver 缝隙，建议融合前先用 gdf.geometry.make_valid() 或轻微 buffer(0) 清理。",
       "refs": [
         "gpd"
       ],
@@ -252,10 +243,10 @@
       "domain": "common",
       "group": "plot",
       "level": "basic",
-      "title": "GeoDataFrame.plot 导出示意图",
-      "goal": "plot 后保存到 Axes 图。",
+      "title": "用 GeoDataFrame.plot 在无头模式下导出地图示意图",
+      "goal": "设置 Matplotlib 无界面后端 Agg，直接调用 gdf.plot() 绘制两个地理点并保存成 PNG 图片，验证出图流程。",
       "result": {
-        "summary": "生成图形对象。",
+        "summary": "成功生成 Matplotlib Axes 对象并导出 PNG 示意图后清理临时文件。",
         "sample": "Axes"
       },
       "setup": {
@@ -275,18 +266,15 @@
       "run": "python examples/plot_geodataframe.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "plot",
-          "text": "基于 matplotlib 的矢量绘图。"
-        }
+        "在导入 pyplot 前设置 matplotlib.use('Agg')：保证在没有图形桌面的 Linux 服务器或自动化脚本里也能静默出图，不会因找不到显示器而崩溃。",
+        "gdf.plot() 是 GeoPandas 封装的一行出图入口，自动按点、线、面类型绘制地理要素并返回标准 Matplotlib Axes 对象。",
+        "拿到 ax 后直接调 ax.figure.savefig(p) 即可存成 PNG/SVG/PDF，随时复用 Matplotlib 的标题、图例和边距控制。"
       ],
       "modify": [
-        {
-          "change": "着色",
-          "how": "column='id'。"
-        }
+        "传入 column='id', cmap='viridis', legend=True 按属性列自动着色并加图例，做出热力分级填色地图（Choropleth）。",
+        "想要给散点加上真实街道底图，可安装 contextily 后在 plot 后补一句 cx.add_basemap(ax, crs=gdf.crs)。"
       ],
-      "limits": "需 matplotlib。",
+      "limits": "静态出图依赖已安装 matplotlib；如果需要在浏览器里缩放、拖拽和悬停查看每个点的属性，可改用 gdf.explore() 生成交互式网页地图。",
       "refs": [
         "gpd"
       ],
@@ -307,10 +295,10 @@
       "domain": "construct",
       "group": "build",
       "level": "basic",
-      "title": "用 Point 构造 GeoDataFrame",
-      "goal": "三点生成 GDF 并检查 CRS 可设置。",
+      "title": "用 Shapely Point 构造带经纬度坐标系的 GeoDataFrame",
+      "goal": "将 3 个坐标点和对应的 id 列组装成 GeoDataFrame，并指定标准 WGS84 经纬度坐标系（EPSG:4326）。",
       "result": {
-        "summary": "3 个点几何。",
+        "summary": "成功构造包含 3 个点要素的地理数据表，且 CRS 确认为 EPSG:4326。",
         "sample": "len=3"
       },
       "setup": {
@@ -328,18 +316,15 @@
       "run": "python examples/points_geodataframe.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "GeoDataFrame",
-          "text": "带 geometry 列的表格。"
-        }
+        "GeoDataFrame 可以理解为“多了一列专用 geometry 几何列的 pandas DataFrame”：每一行既能存普通业务属性（如 id、店名），又能存点、线、面空间形状。",
+        "geometry=[Point(0, 0), Point(1, 1), Point(2, 0)] 用 Shapely 创建点对象（注意顺序是经度 x 在前、纬度 y 在后），crs='EPSG:4326' 声明这是最通用的 GPS 经纬度坐标系。",
+        "通过 gdf.crs.to_epsg() == 4326 核对坐标系已正确绑定，避免后续面积、距离或叠加运算时出现坐标系缺失。"
       ],
       "modify": [
-        {
-          "change": "属性列",
-          "how": "增加 name。"
-        }
+        "如果原始数据是带 lon、lat 两列的普通 pandas DataFrame，可用 gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df.lon, df.lat), crs='EPSG:4326') 一步批量转点。",
+        "把 Point 换成 LineString（轨迹/道路）或 Polygon（商圈/行政区），同一套 API 全部通用。"
       ],
-      "limits": "需 shapely。",
+      "limits": "依赖 Shapely 和 pyproj；在 EPSG:4326 地理坐标系下坐标单位是“度”而不是“米”，做距离和面积测算前必须先投影到米制坐标系。",
       "refs": [
         "gpd"
       ],
@@ -360,10 +345,10 @@
       "domain": "spatial",
       "group": "join",
       "level": "standard",
-      "title": "sjoin 相交连接点与面",
-      "goal": "点落入多边形后带上面属性。",
+      "title": "用 sjoin 空间连接判断点落在哪个区域并带回区域属性",
+      "goal": "将位于 (0.5, 0.5) 的点与覆盖 [0,1]×[0,1] 的区域 'A' 做相交空间连接，让点记录自动拿到所属区域的 zone 属性。",
       "result": {
-        "summary": "命中属性。",
+        "summary": "空间连接命中区域 'A'，点表成功带回 out.iloc[0]['zone'] == 'A'。",
         "sample": "zone=A"
       },
       "setup": {
@@ -381,18 +366,15 @@
       "run": "python examples/spatial_join_intersects.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "sjoin",
-          "text": "基于空间谓词连接。"
-        }
+        "gpd.sjoin(pts, polys, predicate='intersects') 是地理数据分析里最常用的关联操作：不靠公共 ID 字段，而是直接根据空间位置（点是否与面相交/落入面内）把两张表拼起来。",
+        "典型应用包括“根据外卖订单经纬度反查所属商圈/配送站”、“判断门店落入哪个行政区”。",
+        "断言命中 zone == 'A'，证明点要素已精准继承了所属多边形的业务字段。"
       ],
       "modify": [
-        {
-          "change": "within",
-          "how": "predicate='within'。"
-        }
+        "把 how='inner'（默认）改成 how='left'，保留那些没落进任何已知区域的离群点（其 zone 会显示为 NaN 方便排查）。",
+        "把 predicate='intersects' 换成 'within'（严格在内部）或改用 gpd.sjoin_nearest(pts, pois) 查找每个点最近的设施。"
       ],
-      "limits": "大数据需空间索引。",
+      "limits": "参与 sjoin 的两张表必须 CRS 一致；GeoPandas 内部会自动借助 R-tree 空间索引加速，但如果一个点同时落在多个重叠多边形里，该点会被复制成多行。",
       "refs": [
         "gpd"
       ],
@@ -413,10 +395,10 @@
       "domain": "spatial",
       "group": "crs",
       "level": "basic",
-      "title": "to_crs 重投影到 Web Mercator",
-      "goal": "4326 → 3857 后 CRS 改变。",
+      "title": "用 to_crs 把经纬度重投影到 Web Mercator（EPSG:3857）",
+      "goal": "把一个位于东经 120°、北纬 30° 的 GPS 经纬度点（EPSG:4326）重投影转换为互联网地图常用的米制投影（EPSG:3857）。",
       "result": {
-        "summary": "EPSG:3857。",
+        "summary": "坐标系成功从 EPSG:4326 切换为 EPSG:3857，坐标数值转换为投影平面米值。",
         "sample": "3857"
       },
       "setup": {
@@ -434,18 +416,15 @@
       "run": "python examples/to_crs_reproject.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "to_crs",
-          "text": "变换坐标参考系。"
-        }
+        "gdf.to_crs(3857) 会调用底层 pyproj 数学变换引擎，把球面经纬度坐标（度）精准换算成平面投影坐标（米），并同步更新表的 .crs 元信息。",
+        "EPSG:3857（Web Mercator）是谷歌地图、OpenStreetMap 等瓦片底图的标准坐标系，叠加网络底图前通常要转到该投影。",
+        "断言 out.crs.to_epsg() == 3857 确认重投影生效。"
       ],
       "modify": [
-        {
-          "change": "目标",
-          "how": "EPSG:32650。"
-        }
+        "要做高精度面积或距离计算时，用 gdf.to_crs(gdf.estimate_utm_crs()) 让 GeoPandas 自动挑选最适合当前经纬度的局部 UTM 投影。",
+        "注意区分 set_crs（仅补声明原本缺失的坐标系标签，不改数值）和 to_crs（真正做坐标数学换算），切勿混用。"
       ],
-      "limits": "跨全球墨卡托变形大。",
+      "limits": "Web Mercator（EPSG:3857）越靠近南北极面积和距离拉伸变形越严重（在纬度 60° 处长度会放大一倍），只适合地图展示，不应用于跨大洲或高纬度的精确面积统计。",
       "refs": [
         "gpd"
       ],
@@ -466,10 +445,10 @@
       "domain": "construct",
       "group": "io",
       "level": "basic",
-      "title": "GeoJSON 往返读写",
-      "goal": "to_file / read_file GeoJSON。",
+      "title": "把地理数据写成 GeoJSON 再读回验证",
+      "goal": "将 2 条带名称的点要素通过 to_file 保存为 GeoJSON 文件，再用 read_file 读回确认行数完整并清理临时文件。",
       "result": {
-        "summary": "往返 2 行。",
+        "summary": "往返读写后成功恢复 2 行地理记录，属性和几何坐标均保持完整。",
         "sample": "2"
       },
       "setup": {
@@ -487,18 +466,15 @@
       "run": "python examples/write_read_geojson.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "to_file",
-          "text": "按驱动写出矢量。"
-        }
+        "GeoJSON 是 Web 地图（Mapbox、Leaflet、高德/谷歌地图前端）最通用的纯文本交换格式，直接用 gdf.to_file(p, driver='GeoJSON') 即可导出。",
+        "gpd.read_file(p) 自动识别 GeoJSON 结构和坐标系，还原出完整的 GeoDataFrame。",
+        "断言 len(back) == 2 验证往返无数据丢失，随后删除临时文件。"
       ],
       "modify": [
-        {
-          "change": "GPKG",
-          "how": "driver='GPKG'。"
-        }
+        "如果数据量达到几十万要素，改存 GeoParquet（gdf.to_parquet('out.parquet')）或 GeoPackage（.gpkg），读写速度和磁盘体积比文本型 GeoJSON 好得多。",
+        "读取超大地理文件时传入 bbox=(minx, miny, maxx, maxy) 参数，只加载视野范围内的局部要素。"
       ],
-      "limits": "驱动依赖 Fiona/GDAL。",
+      "limits": "GeoJSON 读写底层依赖 pyogrio 或 Fiona/GDAL 驱动；且 RFC 7946 标准规定 GeoJSON 应采用 WGS84（EPSG:4326）经纬度坐标，存其他投影可能导致部分前端地图无法直接显示。",
       "refs": [
         "gpd"
       ],

@@ -3,10 +3,10 @@
   "domain": "lora",
   "group": "params",
   "level": "basic",
-  "title": "print_trainable_parameters：可训练参数占比",
-  "goal": "附着 LoRA 后打印可训参数，确认远小于全量。",
+  "title": "统计挂载 LoRA 后的可训练参数量与占比",
+  "goal": "挂上 LoRA 适配器后，调用内置 print_trainable_parameters 并手动汇总 requires_grad 参数数量，验证只需训练极小比例参数。",
   "result": {
-    "summary": "可训参数 < 总参数。",
+    "summary": "打印可训练参数量与总参数量，断言 0 < trainable < total，直观体现 LoRA 的低成本优势。",
     "sample": "trainable < total\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/print_trainable_params.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "print_trainable_parameters",
-      "text": "快速确认只训适配器。"
-    }
+    "挂载 LoRA 后，PEFT 会把基座模型所有参数的 requires_grad 设为 False，只把新增的 lora_A、lora_B 旁路参数保持为 True。",
+    "脚本同时展示了两种查看方式：手动遍历 model.named_parameters() 累加 numel()，以及直接调用官方快捷方法 model.print_trainable_parameters()。",
+    "确认可训参数远小于总参数：训练时优化器只需为这一小撮参数维护梯度和动量，大幅降低显存占用与训练耗时。"
   ],
   "modify": [
-    {
-      "change": "bias=all",
-      "how": "LoraConfig(bias='all')。"
-    }
+    "把 target_modules 从 ['query', 'value'] 扩充到 ['query', 'key', 'value', 'dense']，对比可训练参数占比的变化。",
+    "在训练脚本启动日志里加上这段统计，防止误把基座参数也解冻导致显存暴涨。"
   ],
-  "limits": "统计方式随 peft 版本略有差异。",
+  "limits": "不同版本 PEFT 对内置 print_trainable_parameters() 的打印格式或 4bit 量化参数计数方式可能略有差异，精确审计时可结合手写循环核对。",
   "refs": [
     "peft"
   ],

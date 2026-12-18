@@ -3,10 +3,10 @@
   "domain": "archive",
   "group": "make",
   "level": "intermediate",
-  "title": "make_archive 打 zip",
-  "goal": "把目录打成 zip。",
+  "title": "用 shutil.make_archive() 一行把整个文件夹打包成 .zip 压缩包",
+  "goal": "调用 shutil.make_archive(base_name, 'zip', root_dir=...) 把目标目录一键压缩成标准 ZIP 包并验证文件生成。",
   "result": {
-    "summary": "文件存在。",
+    "summary": "成功将整个源目录递归压缩打包为 .zip 文件，无需手动遍历目录树。",
     "sample": "archive.zip"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/make_archive_zip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "make_archive",
-      "text": "format=zip。"
-    }
+    "如果只想把整个文件夹快速打包发给同事或做快照备份，完全不需要写几十行 zipfile.ZipFile + os.walk()——一行 shutil.make_archive() 就能搞定。",
+    "注意第一个参数 base_name **不要带 .zip 后缀**（比如传 'backup_2026'，它会自动加上 '.zip' 并返回最终完整路径 'backup_2026.zip'）。",
+    "除了 'zip'，第二个格式参数还原生支持 'gztar'（.tar.gz）、'bztar'、'xztar' 和 'tar'，换个字符串就能切归档格式。"
   ],
   "modify": [
-    {
-      "change": "gztar",
-      "how": "format='gztar'"
-    }
+    "同时指定 root_dir 和 base_dir 参数，可以精确控制压缩包解压出来时顶层带不带外层文件夹名（避免“解压炸弹”撒满一桌面文件）。",
+    "不要把生成的 zip 目标路径放在正在被压缩的 root_dir 文件夹里面，否则可能把压缩包自己也套娃压进去。"
   ],
-  "limits": "大目录耗时。",
+  "limits": "make_archive 不支持在打包时按规则排除特定文件（如排除 .git）或设置密码加密；需要精细过滤文件列表时应改用 zipfile 模块。",
   "refs": [
     "py-shutil"
   ],

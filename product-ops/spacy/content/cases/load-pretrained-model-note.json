@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "probe",
   "level": "advanced",
-  "title": "尝试 spacy.load 预训练模型（诚实 SKIP）",
-  "goal": "若无 en_core_web_sm 则说明获取方式，不伪造成功。",
+  "title": "检查并加载预训练英文模型（缺失时诚实 SKIP）",
+  "goal": "先用 spacy.util.is_package 检查本机是否装了 en_core_web_sm，有则运行实体识别抽取机构与地名，没有则打印下载指引并跳过。",
   "result": {
-    "summary": "有模型则跑；否则 SKIP。",
+    "summary": "装有 en_core_web_sm 时输出识别到的实体列表；未安装时打印 SKIP 与安装命令提示。",
     "sample": "SKIP or OK"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/load_pretrained_model_note.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "spacy.load",
-      "text": "需要已下载模型包。"
-    }
+    "spaCy 的框架包和语言模型包是分开安装的，直接调 spacy.load('en_core_web_sm') 在没下载模型的机器上会直接报 OSError。",
+    "先用 spacy.util.is_package(name) 做无副作用检测：缺失时打印清晰提示 python -m spacy download en_core_web_sm 并正常返回 0，不偷偷联网下载也不伪造结果。",
+    "若本机已安装，则真正加载模型解析 'Apple is looking at buying a U.K. startup.' 并提取 doc.ents 中的实体文本与类别标签。"
   ],
   "modify": [
-    {
-      "change": "模型",
-      "how": "spacy download en_core_web_sm"
-    }
+    "把 name 换成中文模型 'zh_core_web_sm'（安装命令 python -m spacy download zh_core_web_sm），测试中文分词与人名/机构名识别。",
+    "如果只需要命名实体识别而不需要依存句法分析，加载时传 spacy.load(name, disable=['parser', 'lemmatizer']) 可显著提速。"
   ],
-  "limits": "本案例不自动下载大模型。",
+  "limits": "本示例刻意不自动联网下载模型；若需要统计词性、词形还原和开箱即用的 NER 能力，必须先手动下载对应语言模型包。",
   "refs": [
     "spacy-docs"
   ],

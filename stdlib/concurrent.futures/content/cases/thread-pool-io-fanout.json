@@ -3,10 +3,10 @@
   "domain": "thread-io",
   "group": "submit",
   "level": "basic",
-  "title": "线程池 submit：8 路阻塞调用扇出",
-  "goal": "ThreadPoolExecutor + submit/as_completed 并发模拟阻塞 SDK。",
+  "title": "用线程池把 8 路耗时接口调用同时发出去（扇出并发）",
+  "goal": "用 ThreadPoolExecutor.submit 把多个模拟阻塞网络请求并发发出，把总耗时从“逐个叠加”压缩到“接近最慢单次”。",
   "result": {
-    "summary": "8 个结果，耗时远小于串行。",
+    "summary": "8 路阻塞调用并发执行完毕并全部收回结果，总耗时远低于串行累加时间。",
     "sample": "结果数: 8\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/thread_pool_io_fanout.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ThreadPoolExecutor",
-      "text": "适合阻塞 IO；受 GIL，不适合重 CPU。"
-    }
+    "面对 HTTP 请求、数据库查询或大模型 API 调用，CPU 大部分时间都在干等远端回包；用线程池把它们同时发出去，等待时间就能重叠在一起。",
+    "max_workers 控制最大并发路数，既能显著提速，又像一道闸门防止瞬间并发过高把远端接口或本机连接数打满。",
+    "示例通过 submit 批量派发后用 as_completed 收集结果，是写批量抓取、批量评测脚本最常用的“扇出-汇聚”模板。"
   ],
   "modify": [
-    {
-      "change": "改 workers",
-      "how": "max_workers=8。"
-    }
+    "把 blocking_call 替换成真实的 requests.get 或 OpenAI SDK 调用，并结合 tenacity 给单次请求加上自动重试。",
+    "如果希望最终输出仍然按请求 ID 排序，收集完列表后按 item['id'] 排一次序即可。"
   ],
-  "limits": "不要在已持锁时再 submit 同锁任务，易死锁。",
+  "limits": "线程数不是越多越好：开几百上千个线程会带来大量内存和上下文切换开销；超高并发纯 IO 场景更适合用 asyncio 异步协程。",
   "refs": [
     "py-cf"
   ],

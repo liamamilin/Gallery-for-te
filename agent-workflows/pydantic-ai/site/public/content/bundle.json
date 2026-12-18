@@ -4,104 +4,104 @@
   "taxonomy": [
     {
       "id": "agents",
-      "name": "基础 Agent",
-      "description": "从零创建 Agent，配置指令与运行入口，完成最小可观察问答。",
+      "name": "创建第一个 Agent 与动态提示词",
+      "description": "不写复杂样板代码，几行拉起一个带角色设定的 AI 助手，并按当前用户动态拼装系统提示词。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "最小 Agent"
+          "最简问答 Agent"
         ],
         [
           "prompts",
-          "动态提示词"
+          "按上下文动态生成提示词"
         ]
       ]
     },
     {
       "id": "tools",
-      "name": "工具调用",
-      "description": "用 @agent.tool 把确定性函数暴露给模型，完成查天气、多工具协作等任务。",
+      "name": "给 Agent 挂载可调用的外部工具",
+      "description": "用 `@agent.tool` 把普通 Python 函数变成 AI 工具，实现查天气以及多工具组合查订单估运费。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "single",
-          "单工具"
+          "单个工具调用"
         ],
         [
           "multi",
-          "多工具"
+          "多个工具串联协作"
         ]
       ]
     },
     {
       "id": "structured",
-      "name": "结构化输出",
-      "description": "用 Pydantic 模型作为 output_type，让 Agent 返回校验后的结构化结果。",
+      "name": "强制返回严格校验的结构化数据",
+      "description": "把 Pydantic 数据模型设为输出类型，让模型吐出的客服工单天然带字段校验，不合法自动重试。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "extract",
-          "字段提取"
+          "文本提取成结构化模型"
         ]
       ]
     },
     {
       "id": "deps",
-      "name": "依赖注入",
-      "description": "通过 deps_type 与 RunContext 注入用户、服务等运行时依赖。",
+      "name": "运行时安全注入用户信息与服务（依赖注入）",
+      "description": "用 `deps_type` 和 `RunContext` 把当前登录用户、数据库连接等运行时资料传给工具，不用硬塞进提示词。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "context",
-          "RunContext 注入"
+          "用 RunContext 读取运行依赖"
         ]
       ]
     },
     {
       "id": "streaming",
-      "name": "流式输出",
-      "description": "用 run_stream / stream_text 边生成边收集文本块。",
+      "name": "边生成边展示的流式输出",
+      "description": "用 `run_stream_sync` 实时接收模型吐出的每一小段文字，兼顾打字机体验与完整文本收集。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "text",
-          "文本流"
+          "逐段接收文本流"
         ]
       ]
     },
     {
       "id": "multi",
-      "name": "多 Agent",
-      "description": "父 Agent 通过工具委派子 Agent，或在应用层做 hand-off。",
+      "name": "多 Agent 分工委派",
+      "description": "让负责把关的“父 Agent”通过工具调用专门干活的“子 Agent”，实现生成与挑选分工。",
       "color": "lime",
       "kind": "outcome",
       "groups": [
         [
           "delegation",
-          "工具委派"
+          "父 Agent 委派子 Agent"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "模型接入、本地 Ollama、TestModel 确定性验证与容错配置。",
+      "name": "接本地模型与零费用离线自测",
+      "description": "显式对接本地 Ollama（OpenAI 兼容接口），以及用内置 `TestModel` 不花一分钱跑通全链路冒烟测试。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "models",
-          "模型接入与容错"
+          "对接本地 Ollama 兼容端点"
         ],
         [
           "testing",
-          "TestModel 本地验证"
+          "用 TestModel 零费用本地测试"
         ]
       ]
     }
@@ -159,10 +159,10 @@
       "domain": "multi",
       "group": "delegation",
       "level": "advanced",
-      "title": "父 Agent 经工具委派子 Agent 生成笑话",
-      "goal": "在父 Agent 工具内 await 子 Agent.run，实现 agent delegation 并回传候选列表。",
+      "title": "多 Agent 分工：父 Agent 通过工具委派子 Agent 批量写笑话，再自己挑最好的",
+      "goal": "把所有要求塞给同一个大模型往往顾此失彼。PydanticAI 推荐一种非常干净的多 Agent 模式：把“子 Agent”包进一个普通 `@agent.tool` 函数里，让“父 Agent”按需调用它生成候选内容，父 Agent 自己只专注评审和最终输出。",
       "result": {
-        "summary": "打印父 Agent 最终挑选的一条中文笑话。",
+        "summary": "父 Agent 调用子 Agent 获取多条中文冷笑话候选，最终挑选并打印一条最佳笑话。",
         "sample": "为什么程序员喜欢黑暗？因为光会吸引 bug。"
       },
       "setup": {
@@ -187,25 +187,29 @@
       "input": "固定：「讲个笑话。」；UsageLimits(request_limit=8)。",
       "explain": [
         {
-          "target": "joke_factory tool",
-          "text": "必须是 async def，内部 await 子 Agent；不可在工具内调用 run_sync。"
+          "target": "在父 Agent 的工具函数里 await 子 Agent.run(...)",
+          "text": "不需要复杂的消息总线，父 Agent 把子 Agent 当成一个会思考的高级工具来调用，代码结构非常直观。"
         },
         {
-          "target": "usage=ctx.usage",
-          "text": "把父 run 的 usage 传入子 run，便于累计配额。"
+          "target": "透传 usage=ctx.usage 统一统计总用量",
+          "text": "把父级上下文的 `ctx.usage` 传给子 Agent 后，两边加起来一共花了多少 Token 和请求次数会自动合并记账，还能一起受 `UsageLimits` 预算保护。"
         },
         {
-          "target": "子 Agent 纯文本",
-          "text": "本地模型对 output_type=list[str] 常校验失败；本例子 Agent 输出纯文本，工具内按行拆成 list。"
+          "target": "两层各用不同角色指令（甚至不同模型）",
+          "text": "可以让便宜快模型当子 Agent 大量生成初稿，再让更聪明的大模型当父 Agent 挑出精品，兼顾成本与质量。"
         }
       ],
       "modify": [
         {
-          "change": "换成业务子 Agent",
-          "how": "子 Agent 改为检索/抽取专用 output_type，父 Agent 负责汇总。"
+          "change": "给父子 Agent 分别配不同模型（例如便宜模型生成 + 强模型筛选）",
+          "how": "初始化 `joke_generation_agent` 和 `joke_selection_agent` 时分别传入不同的 `model` 实例即可。"
+        },
+        {
+          "change": "防止委派循环失控无限烧钱",
+          "how": "在 `run` / `run_sync` 调用时传入 `usage_limits=UsageLimits(request_limit=5)`，超过 5 次模型请求直接熔断。"
         }
       ],
-      "limits": "双模型调用成本更高；小模型委派不稳定。TestModel 路径用本地候选列表代替子 Agent。",
+      "limits": "多 Agent 委派至少会触发 2 次以上模型调用，延迟和费用都会翻倍；本地小参数模型在多轮委派和遵循严格格式上容易不稳定，简单任务不必强行拆分多 Agent。",
       "refs": [
         "multi-agent",
         "agents",
@@ -234,10 +238,10 @@
       "domain": "deps",
       "group": "context",
       "level": "basic",
-      "title": "通过 deps 注入用户资料并回答身份",
-      "goal": "用 deps_type=UserDeps 与 RunContext 在工具内读取当前用户，避免把密钥写进 prompt。",
+      "title": "用依赖注入（deps_type + RunContext）把当前用户信息安全传给工具",
+      "goal": "做多用户产品时，工具经常需要知道“现在是谁在提问、他是什么会员等级”或者拿到数据库连接。如果把用户 ID、Token 直接拼进 Prompt，既不安全又容易被提示词注入篡改。PydanticAI 用 `deps_type` 把这些上下文从后端代码侧安全注入给工具。",
       "result": {
-        "summary": "终端打印含用户名与套餐的中文确认句。",
+        "summary": "工具从 `ctx.deps` 读取到用户“米林”的 Pro 套餐资料，最终打印带用户名与套餐信息的中文确认句。",
         "sample": "你好，米林。你的套餐是 Pro，用户 ID 为 u-42。"
       },
       "setup": {
@@ -261,21 +265,29 @@
       "input": "deps=UserDeps(u-42, 米林, Pro)；用户问「我是谁？套餐是什么？」",
       "explain": [
         {
-          "target": "deps_type=UserDeps",
-          "text": "声明依赖类型；run_sync(..., deps=...) 注入实例。"
+          "target": "@dataclass class UserDeps（定义依赖结构）",
+          "text": "把这次运行需要的上下文（用户 ID、昵称、套餐，甚至数据库 session 或 HTTP 客户端）打包成一个带类型标注的对象，挂到 `Agent(..., deps_type=UserDeps)` 上。"
         },
         {
-          "target": "ctx.deps",
-          "text": "工具内通过 RunContext[UserDeps] 读取依赖，适合接 DB/HTTP 客户端。"
+          "target": "ctx: RunContext[UserDeps]（工具首参自动注入）",
+          "text": "在 `@agent.tool` 函数里把第一个参数写成 `ctx: RunContext[UserDeps]`，运行时框架会自动把外部传进来的 `deps` 塞进来，且这段敏感依赖不会直接暴露成模型可篡改的工具入参。"
+        },
+        {
+          "target": "agent.run_sync(..., deps=UserDeps(...))",
+          "text": "每次处理不同用户请求时，同一个 `agent` 全局单例只需传入不同的 `deps` 实例即可，线程/协程之间完全隔离。"
         }
       ],
       "modify": [
         {
-          "change": "换成数据库查询",
-          "how": "把 UserDeps 改成持有连接的服务类，在 lookup_profile 内查询。"
+          "change": "在 `UserDeps` 里注入一个 `httpx.AsyncClient` 连接池",
+          "how": "给 `UserDeps` 增加 `http: httpx.AsyncClient` 字段，工具函数里就能直接 `await ctx.deps.http.get(...)` 复用连接。"
+        },
+        {
+          "change": "写单元测试时替换成假数据依赖",
+          "how": "测试时传入一个装着假用户或内存数据库的 `UserDeps` 即可，不用改动 Agent 和工具本身的任何代码。"
         }
       ],
-      "limits": "演示依赖为内存 dataclass；生产需自行处理鉴权与隐私。",
+      "limits": "本例的 `UserDeps` 只是内存中的示例 dataclass；真实线上系统仍需在进入 Agent 前完成登录鉴权，并避免把密钥等机密字段直接原样返回给模型输出。",
       "refs": [
         "dependencies",
         "tools",
@@ -304,10 +316,10 @@
       "domain": "agents",
       "group": "basic",
       "level": "basic",
-      "title": "跑通最小中文问候 Agent",
-      "goal": "不挂工具，用 Agent + instructions + run_sync 得到一句可观察的中文问候。",
+      "title": "10 行代码跑通第一个 PydanticAI 中文问答助手",
+      "goal": "还没挂载复杂工具和结构化校验前，先看清 PydanticAI 最精简的 3 个核心要素：选好模型（`model`）、写清角色指令（`instructions`）、调用 `agent.run_sync('你的问题')` 拿到 `result.output`。",
       "result": {
-        "summary": "终端打印 Agent 最终文本输出（中文打招呼）。",
+        "summary": "终端打印出 Agent 生成的一两句友好中文问候语。",
         "sample": "你好！我是友好的中文助手，可以帮你问答、查资料或调用工具。"
       },
       "setup": {
@@ -332,29 +344,29 @@
       "input": "固定用户消息：「你好，请打个招呼。」",
       "explain": [
         {
-          "target": "Agent(...)",
-          "text": "用模型与 instructions 组装 Agent；无 tools 时直接文本对话。"
+          "target": "Agent(model, instructions=...)",
+          "text": "`instructions` 相当于给助手的岗位说明书，告诉它用什么语言、什么语气回答；一个 `Agent` 实例创建好后可以反复复用处理无数次请求。"
         },
         {
-          "target": "resolve_model",
-          "text": "默认连本机 Ollama；GALLERY_USE_TEST_MODEL=1 时改用 TestModel。"
+          "target": "agent.run_sync('你好，请打个招呼。')",
+          "text": "同步运行入口，适合普通脚本和快速实验；如果你的项目本身是 FastAPI 或 `asyncio` 异步服务，对应改用 `await agent.run(...)` 即可。"
         },
         {
-          "target": "agent.run_sync",
-          "text": "同步运行；result.output 即为最终字符串结果。"
+          "target": "result.output 获取最终回答",
+          "text": "默认输出类型为 `str`，所以 `result.output` 直接就是整理好的纯文本字符串；同时 `result.usage()` 还能查本次消耗的 Token 数。"
         }
       ],
       "modify": [
         {
-          "change": "换成更大本地模型",
-          "how": "export OPENAI_MODEL=qwen3.5:9b-mlx 后重跑。"
+          "change": "把单轮问答变成带记忆的多轮连续对话",
+          "how": "第二次调用时把上一轮的历史传进去：`agent.run_sync('我刚才问了啥？', message_history=result.all_messages())`。"
         },
         {
-          "change": "改问候风格",
-          "how": "编辑 instructions 与用户 prompt。"
+          "change": "切换使用云端 OpenAI / Anthropic / Gemini 模型",
+          "how": "把 `model` 参数换成官方模型字符串（如 `'openai:gpt-4o-mini'` 或 `'google-gla:gemini-2.5-flash'`）并配好对应 API Key 环境变量。"
         }
       ],
-      "limits": "无工具，无法查外部事实。本地需 Ollama 已拉取对应模型，或开启 TestModel。",
+      "limits": "没挂任何工具时，Agent 只能靠模型自身训练知识回答，无法查询实时天气、公司内部数据或当前时间。",
       "refs": [
         "agents",
         "ollama",
@@ -384,10 +396,10 @@
       "domain": "common",
       "group": "models",
       "level": "basic",
-      "title": "用 OpenAIChatModel 接本地 Ollama 兼容端点",
-      "goal": "显式构造 OpenAIProvider(base_url=...) + OpenAIChatModel，验证 OpenAI 兼容通路。",
+      "title": "显式配置 OpenAIChatModel + base_url，对接本机 Ollama 或任意兼容服务",
+      "goal": "除了官方 OpenAI，现在 Ollama、vLLM、DeepSeek、硅基流动等大量本地或国产模型服务都提供“OpenAI 兼容接口（`/v1`）”。本案例演示如何用 `OpenAIProvider(base_url=...)` 显式指向本机 Ollama，以后换任何兼容端点都照此修改。",
       "result": {
-        "summary": "打印一句连通确认，以及当前模型名与 base URL。",
+        "summary": "成功连上本机 Ollama 的 `/v1` 兼容端点（或测试模式），打印连通确认句、模型名和实际请求的 `base_url`。",
         "sample": "已连通本地模型。\nmodel: qwen3.5:2b\nbase: http://127.0.0.1:11434/v1"
       },
       "setup": {
@@ -411,21 +423,29 @@
       "input": "固定用户消息：「ping」。",
       "explain": [
         {
-          "target": "OpenAIChatModel",
-          "text": "走 Chat Completions；适合 Ollama /v1/chat/completions。"
+          "target": "OpenAIProvider(base_url=..., api_key=...)",
+          "text": "把请求地址从默认 OpenAI 官网改指到本机 `http://127.0.0.1:11434/v1`（或任意兼容中转地址）；本机 Ollama 不校验真实密钥，但 SDK 通常要求传一个非空占位串如 `'ollama'`。"
         },
         {
-          "target": "OpenAIProvider(base_url=...)",
-          "text": "把请求指到本机 Ollama；也可用官方 OllamaModel/OllamaProvider。"
+          "target": "OpenAIChatModel(model_name, provider=provider)",
+          "text": "把具体模型名字和刚才配好的连接提供方组装成模型对象，再交给 `Agent(model=...)` 使用。"
+        },
+        {
+          "target": "一套代码无缝切换本地与云端",
+          "text": "业务里的工具、结构化输出和依赖注入代码完全不用改，只需要改环境变量里的 `base_url` 和模型名就能自由切换后端。"
         }
       ],
       "modify": [
         {
-          "change": "换成云端 OpenAI",
-          "how": "去掉自定义 base_url，设置真实 OPENAI_API_KEY 与模型名。"
+          "change": "改连 DeepSeek、Qwen 或公司内网的 vLLM 服务",
+          "how": "把 `base_url` 换成对应服务的 `/v1` 端点地址，把 `api_key` 换成真实密钥，再把模型名改成对方支持的 ID。"
+        },
+        {
+          "change": "调低输出随机性让回答更稳定",
+          "how": "在 `Agent(..., model_settings={'temperature': 0.1})` 里传入模型参数。"
         }
       ],
-      "limits": "兼容端点行为因服务而异；结构化/工具能力取决于具体模型。",
+      "limits": "各家兼容端点的实现细节并不 100% 一致，尤其是工具调用（Tool Calling）和严格 JSON Schema 结构化输出能力，高度依赖具体底座模型本身的能力。",
       "refs": [
         "openai",
         "ollama",
@@ -454,10 +474,10 @@
       "domain": "tools",
       "group": "multi",
       "level": "standard",
-      "title": "串联订单查询与运费估算两个工具",
-      "goal": "注册 get_order 与 estimate_shipping，让模型按需组合调用后汇总。",
+      "title": "给 Agent 同时挂“查订单”和“估运费”两个工具，让它自己串联完成任务",
+      "goal": "很多真实需求一步工具搞不定：比如用户只报了订单号 `ORD-1001`，想知道状态和运费——Agent 必须先调 `get_order` 查出收货城市和重量，再把查到的城市和重量传给 `estimate_shipping` 算出运费，最后合成一句话回复。本案例演示这种多工具自主接力。",
       "result": {
-        "summary": "打印含 ORD-1001 状态与估算运费的中文摘要。",
+        "summary": "Agent 自动串联调用订单查询与运费估算两个工具，最终输出包含 `ORD-1001` 发货状态和估算运费的中文摘要。",
         "sample": "订单 ORD-1001 已发货，收货地杭州，估算运费约 8.50 元。"
       },
       "setup": {
@@ -481,21 +501,29 @@
       "input": "固定：「查一下 ORD-1001，并估算运费。」",
       "explain": [
         {
-          "target": "多 @agent.tool",
-          "text": "同一 Agent 可注册多个工具；模型决定调用顺序与参数。"
+          "target": "注册多个 @agent.tool 并写清各自职责",
+          "text": "模型会根据每个工具的函数名、参数名和 docstring 自动规划调用顺序——看到 `estimate_shipping` 需要城市和重量，它就会先去调 `get_order`。"
         },
         {
-          "target": "estimate_shipping",
-          "text": "演示运费公式，便于对照工具返回值。"
+          "target": "指令里给清晰的工作指引",
+          "text": "`instructions` 里写明“先用 get_order 查订单，必要时再用 estimate_shipping 估运费”，能显著降低小模型漏调第二步的概率。"
+        },
+        {
+          "target": "自动多轮工具循环无需手写 while",
+          "text": "PydanticAI 内部会自动处理“调第 1 个工具 → 把结果喂回模型 → 模型再调第 2 个工具 → 最终生成中文总结”的全套循环。"
         }
       ],
       "modify": [
         {
-          "change": "增加退货工具",
-          "how": "再加 @agent.tool 并更新 instructions 说明何时调用。"
+          "change": "查不到订单号时让工具给出明确提示",
+          "how": "在 `get_order` 里查无此单时返回 `'未找到该订单号，请提醒用户核对'`，防止模型编造不存在的订单。"
+        },
+        {
+          "change": "限制单次问答最多调用工具的轮数",
+          "how": "运行时传入 `usage_limits=UsageLimits(request_limit=6)` 避免模型陷入反复查工具的死循环。"
         }
       ],
-      "limits": "小模型可能只调一个工具；可用更大模型或 UsageLimits 约束循环。",
+      "limits": "参数量较小的本地模型有时只调用第一个工具就急着回答、漏掉第二个工具；生产场景建议选用工具调用能力较强的模型，或在指令中明确要求给出具体计算项。",
       "refs": [
         "tools",
         "agents",
@@ -524,10 +552,10 @@
       "domain": "streaming",
       "group": "text",
       "level": "basic",
-      "title": "流式收集模型文本块并拼接",
-      "goal": "用 run_stream_sync 与 stream_text(delta=True) 边收边打印，并统计块数。",
+      "title": "流式输出回答（run_stream_sync）：边生成边打印，同时收集完整全文",
+      "goal": "如果模型生成一段 300 字的回答需要 5 秒，用普通 `run_sync` 用户要盯着空白屏幕干等 5 秒。改用 `run_stream_sync` 搭配 `stream_text(delta=True)`，模型每吐出几个字就立刻刷到屏幕上，体验丝滑得多。",
       "result": {
-        "summary": "先流式打印正文，再打印 chunks 数量与拼接结果。",
+        "summary": "终端实时逐字打印回答正文，结束后统计总文本块数（chunks）并确认拼接出的全文完整无缺。",
         "sample": "Python 适合做 AI 编排，因为生态成熟、类型提示友好。\n---\nchunks=3 total_chars=28"
       },
       "setup": {
@@ -551,21 +579,29 @@
       "input": "固定问题：Python 为什么适合做 AI 编排？",
       "explain": [
         {
-          "target": "run_stream_sync",
-          "text": "同步流式上下文管理器；适合脚本演示。"
+          "target": "with agent.run_stream_sync(...) as response:",
+          "text": "用上下文管理器开启一条流式响应通道，离开 `with` 块时自动释放底层 HTTP 连接。"
         },
         {
-          "target": "stream_text(delta=True)",
-          "text": "迭代增量文本块；拼起来应等于最终回答。"
+          "target": "response.stream_text(delta=True) 增量吐字",
+          "text": "`delta=True` 表示每次循环只拿到“新多出来的那几个字”，配合 `print(text, end='', flush=True)` 就能做出打字机效果；如果不加 `delta=True`，每次拿到的则是从头累积到当前的全文。"
+        },
+        {
+          "target": "顺手用 chunks.append(text) 留底存档",
+          "text": "在实时打印给用户看的同时把每段增量存进列表，循环结束用 `''.join(chunks)` 拼出完整文本，方便入库或做日志记录。"
         }
       ],
       "modify": [
         {
-          "change": "异步 Web 推送",
-          "how": "改用 async run_stream，在 handler 里写 SSE/WebSocket。"
+          "change": "在异步 FastAPI 项目里使用异步流式输出",
+          "how": "改用 `async with agent.run_stream(...) as response:` 和 `async for text in response.stream_text(delta=True):`。"
+        },
+        {
+          "change": "流式结束后顺便打印本次 Token 消耗",
+          "how": "在 `with` 块末尾调用 `print(response.usage())`。"
         }
       ],
-      "limits": "若模型先走工具再出最终文本，stream_text 行为以官方 streaming 说明为准。",
+      "limits": "如果 Agent 先调用了工具再输出最终文本，流式输出会在工具阶段先静默等待，直到进入最终回复阶段才开始吐字；具体事件流行为可配合 `agent.iter()` 细粒度监听。",
       "refs": [
         "agents",
         "ollama"
@@ -593,10 +629,10 @@
       "domain": "structured",
       "group": "extract",
       "level": "basic",
-      "title": "把客服文本抽出为 Pydantic 工单",
-      "goal": "用 output_type=SupportTicket 强制返回校验后的结构化字段。",
+      "title": "把一段杂乱的客服投诉，强制提取成带字段校验的 Pydantic 工单对象",
+      "goal": "以前让大模型输出 JSON，动不动就多包一层 Markdown 代码块、拼错字段名，或者把 `priority` 填成系统不认识的词。在 PydanticAI 里只要设好 `output_type=SupportTicket`，框架会自动校验返回结果——不合法还会自动让模型重改，直到给你一个 100% 合规的 Python 对象。",
       "result": {
-        "summary": "打印 SupportTicket 的 JSON（category/priority/summary/order_id）。",
+        "summary": "把非结构化客服文本精准提取成包含 `category`、`priority`、`summary`、`order_id` 的 `SupportTicket` JSON。",
         "sample": "{\n  \"category\": \"technical\",\n  \"priority\": \"high\",\n  \"summary\": \"付款成功但未发货\",\n  \"order_id\": \"ORD-88921\"\n}"
       },
       "setup": {
@@ -621,25 +657,29 @@
       "input": "固定客服文本，含订单号 ORD-88921 与发货投诉。",
       "explain": [
         {
-          "target": "output_type=SupportTicket",
-          "text": "Agent 保证 result.output 为 SupportTicket 实例，经 Pydantic 校验。"
+          "target": "class SupportTicket(BaseModel) 定义工单蓝图",
+          "text": "用 `Literal['low', 'medium', 'high']` 把优先级死死锁在三个合法选项里，用 `Field(description=...)` 告诉模型每个字段该填什么。"
         },
         {
-          "target": "Literal / Field",
-          "text": "枚举与描述进入 JSON Schema，约束模型填槽。"
+          "target": "Agent(..., output_type=SupportTicket)",
+          "text": "PydanticAI 会把模型类的 JSON Schema 交给大模型约束输出；拿回数据后自动跑 Pydantic 校验，任何类型不对或漏字段都会触发自动纠错重试。"
+        },
+        {
+          "target": "result.output 直接就是 SupportTicket 实例",
+          "text": "不用自己写 `json.loads()`，直接 `result.output.priority` 点属性取值，编辑器还有完整自动补全和类型检查。"
         }
       ],
       "modify": [
         {
-          "change": "增加字段",
-          "how": "在 SupportTicket 增加属性并更新 instructions。"
+          "change": "给工单加上自定义业务校验（比如订单号必须以 `ORD-` 开头）",
+          "how": "在 `SupportTicket` 里用 Pydantic 的 `@field_validator('order_id')` 校验格式，不满足就抛 `ValueError`，PydanticAI 会把报错喂回模型让它修正。"
         },
         {
-          "change": "使用 NativeOutput",
-          "how": "对本机较新 Ollama，可改用 NativeOutput(SupportTicket) 做语法约束解码（见官方 ollama 文档）。"
+          "change": "控制校验失败时最多自动重试几次",
+          "how": "在 `Agent(..., retries=3)` 里调整最大重试次数。"
         }
       ],
-      "limits": "小模型字段语义可能不准；TestModel 只保证 schema 形状，不保证业务语义。",
+      "limits": "结构化校验能保证“字段形状和枚举值合法”，但不能保证模型“业务判断一定准确”（比如把高优紧急故障误判为 medium）；此外 `TestModel` 模式下生成的字段值只是占位符，不代表真实语义提取效果。",
       "refs": [
         "output",
         "agents",
@@ -669,10 +709,10 @@
       "domain": "agents",
       "group": "prompts",
       "level": "standard",
-      "title": "用动态 system_prompt 注入顾客名与 weekday",
-      "goal": "静态 system_prompt + @agent.system_prompt 函数，按 deps 生成运行时提示。",
+      "title": "用动态 @agent.system_prompt 实时把顾客姓名和当天星期注入提示词",
+      "goal": "写死的静态提示词没法随用户和时间变化（比如“称呼当前登录的顾客小明”、“今天是周五”）。PydanticAI 允许你用 `@agent.system_prompt` 装饰器写小函数，在每次请求运行时动态读取 `ctx.deps` 和系统日期，拼出千人千面的系统提示词。",
       "result": {
-        "summary": "回复中应称呼 deps 给出的名字，并可提到周五。",
+        "summary": "回复中自然称呼传入的顾客名字，并结合动态注入的星期信息给出贴合语境的回应。",
         "sample": "小明，今天是周五，适合收尾本周任务。"
       },
       "setup": {
@@ -696,21 +736,29 @@
       "input": "deps=\"小明\"；用户：「给我一句鼓励。」",
       "explain": [
         {
-          "target": "system_prompt=",
-          "text": "构造时静态系统提示。"
+          "target": "静态 system_prompt + 动态 @agent.system_prompt 叠加",
+          "text": "固定不变的语气规则写在 `Agent(..., system_prompt=...)` 里，随每次请求变化的信息交给装饰器函数动态生成，两者会自动拼在一起发给模型。"
         },
         {
-          "target": "@agent.system_prompt",
-          "text": "运行时函数；可读取 RunContext.deps。官方也推荐多数场景改用 instructions。"
+          "target": "从 ctx.deps 动态读取顾客称呼",
+          "text": "`add_customer_name(ctx: RunContext[str])` 每次运行时才取值，所以同一个 `agent` 对象可以同时服务成千上万个不同名字的顾客。"
+        },
+        {
+          "target": "可以挂多个动态提示词函数按需组合",
+          "text": "把“用户称呼”和“当前星期几”拆成两个独立小函数，各自只管一件事，比拼一长串 f-string 模板更好维护。"
         }
       ],
       "modify": [
         {
-          "change": "改用 @agent.instructions",
-          "how": "把动态函数迁到 instructions 装饰器，避免历史消息里残留旧 system prompt。"
+          "change": "把固定的“周五”改成真实系统当前日期",
+          "how": "导入 `from datetime import date`，在装饰器函数里返回 `f'今天是 {date.today().isoformat()}'`。"
+        },
+        {
+          "change": "让动态指令只在当前这次请求生效、不写进永久聊天历史",
+          "how": "把 `@agent.system_prompt` 换成 `@agent.instructions`（PydanticAI 推荐的新写法，多 Agent 续聊时更干净）。"
         }
       ],
-      "limits": "动态 system prompt 会进入消息历史；多 Agent 续聊时需理解与 instructions 的差异。",
+      "limits": "`@agent.system_prompt` 生成的内容会被保存进 `all_messages()` 对话历史里；如果同一段对话跨天继续或切换给另一个 Agent，旧的动态日期仍会留在历史记录中，此时更适合用 `@agent.instructions`。",
       "refs": [
         "agents",
         "dependencies"
@@ -738,10 +786,10 @@
       "domain": "common",
       "group": "testing",
       "level": "basic",
-      "title": "用 TestModel 本地冒烟验证工具链路",
-      "goal": "不发起真实 LLM 请求，用 TestModel + ALLOW_MODEL_REQUESTS=False 验证工具注册与运行闭环。",
+      "title": "用 TestModel + 禁用真实联网，零费用在本地跑通 Agent 与工具单元测试",
+      "goal": "每次改完代码跑测试都去调真实大模型，既慢又花钱，结果还每次随机不一样。PydanticAI 内置了 `TestModel`，配合全局开关 `models.ALLOW_MODEL_REQUESTS = False`，能确保测试过程绝对不发真实网络请求，毫秒级验证工具注册和主流程是否畅通。",
       "result": {
-        "summary": "打印自定义输出文本，并确认 ALLOW_MODEL_REQUESTS=False。",
+        "summary": "在彻底禁止真实模型联网的前提下，成功触发 `echo_upper` 工具并返回预设输出文本。",
         "sample": "output: 工具已调用，结果已汇总。\nALLOW_MODEL_REQUESTS: False"
       },
       "setup": {
@@ -759,21 +807,29 @@
       "input": "固定：「请处理 hello」；工具 echo_upper 会把参数转大写。",
       "explain": [
         {
-          "target": "TestModel",
-          "text": "确定性模型：默认尝试调用全部工具并按 schema 填参，再返回文本或结构化结果。"
+          "target": "models.ALLOW_MODEL_REQUESTS = False（防误花钱保险丝）",
+          "text": "打开这把锁之后，只要测试代码里不小心漏替换了某个真实模型，程序会立刻报错拦截，绝不会在 CI 流水线里偷偷烧 API 费用。"
         },
         {
-          "target": "ALLOW_MODEL_REQUESTS=False",
-          "text": "全局禁止非测试模型请求，防止误连外网。"
+          "target": "TestModel(custom_output_text=...)",
+          "text": "一个纯本地运行的假模型：它会自动按工具的 Schema 生成合法测试参数去真正调用你的 `@agent.tool` 函数，然后返回你指定的固定回复，结果 100% 可复现。"
+        },
+        {
+          "target": "适合放进 pytest 自动化测试套件",
+          "text": "用来回归测试“工具函数有没有写错参数、依赖注入通不通、路由逻辑有没有崩”，跑完几十个用例不到 1 秒。"
         }
       ],
       "modify": [
         {
-          "change": "断言工具参数",
-          "how": "配合 capture_run_messages 检查 ToolCallPart（见官方 testing 文档）。"
+          "change": "在 pytest 里临时替换已定义好的生产 Agent 的模型",
+          "how": "使用 `with agent.override(model=TestModel()): result = agent.run_sync(...)`，不用改动生产代码里的 Agent 定义。"
+        },
+        {
+          "change": "验证某个特定工具确实被调用过",
+          "how": "检查 `result.all_messages()` 里是否包含 `ToolCallPart(tool_name='echo_upper', ...)`。"
         }
       ],
-      "limits": "TestModel 不评估回答质量；字段值为 schema 占位，不冒充真实 LLM 语义。",
+      "limits": "`TestModel` 只验证“代码链路、Schema 形状和工具能否跑通”，完全不具备真实语言理解能力，无法用来评估提示词效果或回答质量（质量评估需结合真实模型抽测）。",
       "refs": [
         "testing",
         "tools"
@@ -801,10 +857,10 @@
       "domain": "tools",
       "group": "single",
       "level": "basic",
-      "title": "用 @agent.tool 查城市天气并汇报",
-      "goal": "把固定天气字典包装成工具，让模型决定调用 get_weather 后再用中文回答。",
+      "title": "用 @agent.tool 把查天气函数变成 AI 工具，让模型自主决定何时调用",
+      "goal": "大模型自己不知道今天深圳下不下雨。只要给普通的 Python 查表/接口函数加上 `@agent.tool`，模型看到用户问天气时，就会自动停下来调你的函数拿到真实天气，再用自然流畅的中文汇报给用户。",
       "result": {
-        "summary": "终端打印包含深圳天气信息的中文句子（或 TestModel 工具摘要）。",
+        "summary": "模型调用 `get_weather` 查出深圳小雨 24°C 的数据，并整理成一句自然中文汇报。",
         "sample": "深圳今天小雨，24°C，南风 2 级。"
       },
       "setup": {
@@ -828,25 +884,29 @@
       "input": "固定：「深圳今天天气怎么样？」；演示库含北京/上海/深圳。",
       "explain": [
         {
-          "target": "@agent.tool",
-          "text": "函数签名与 docstring 成为工具 schema；首参 RunContext 注入运行上下文。"
+          "target": "@agent.tool 自动生成工具说明书",
+          "text": "PydanticAI 会自动解析函数的参数名、类型（`city: str`）和 docstring，打包成工具描述发给模型，你不用手写冗长的 JSON Schema。"
         },
         {
-          "target": "get_weather",
-          "text": "纯本地字典查询，不访问外网；便于复现。"
+          "target": "函数首参 ctx: RunContext[None]",
+          "text": "`@agent.tool` 装饰的函数固定把 `ctx` 放在第一位（哪怕暂时不用依赖也写 `RunContext[None]`）；如果确定完全不需要上下文，也可以换用 `@agent.tool_plain` 省掉 `ctx` 参数。"
+        },
+        {
+          "target": "把查不到的城市兜底写清楚",
+          "text": "当用户问了字典里没有的城市时，工具返回一个明确提示字符串，模型就能如实告诉用户“暂不支持该城市”，而不是胡编温度。"
         }
       ],
       "modify": [
         {
-          "change": "换成真实天气 API",
-          "how": "在 get_weather 内发 HTTP 请求，并在 limits 注明密钥与限流。"
+          "change": "省掉用不到的 `ctx` 参数让工具函数更简洁",
+          "how": "把装饰器 `@agent.tool` 改成 `@agent.tool_plain`，直接写 `def get_weather(city: str) -> str:`。"
         },
         {
-          "change": "增加城市",
-          "how": "扩展 WEATHER 字典键值。"
+          "change": "把固定字典换成真实第三方天气 API",
+          "how": "把函数改成 `async def get_weather(...)` 并在里面用 `httpx.AsyncClient` 请求真实天气接口。"
         }
       ],
-      "limits": "演示数据固定；小模型可能漏调工具。TestModel 会调用工具但输出为摘要 JSON，不保证自然语言。",
+      "limits": "本案例使用内置固定字典演示工具机制；如果换成参数很小的本地模型，偶尔会出现不调工具直接瞎猜天气的情况，可以通过强化 `instructions` 或换更强模型解决。",
       "refs": [
         "tools",
         "agents",

@@ -3,10 +3,10 @@
   "domain": "offline",
   "group": "sampling",
   "level": "basic",
-  "title": "SamplingParams 调温度与 top_p",
-  "goal": "构造采样参数并生成。",
+  "title": "用 SamplingParams 精细控制生成的“确定性”与“创造力”（temperature / top_p）",
+  "goal": "做数据抽取和代码生成希望模型每次输出稳如泰山，写营销文案又希望它多点灵感变化——这些全靠 `SamplingParams` 里的 `temperature`（温度）、`top_p` 和 `max_tokens` 来掌控。",
   "result": {
-    "summary": "打印 params 与 text 或诚实跳过。",
+    "summary": "构造 `SamplingParams` 并执行生成，打印采样参数与生成文本；无 vLLM 环境时诚实跳过。",
     "sample": "temperature=0.8"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "SamplingParams",
-      "text": "解码超参。"
+      "target": "temperature=0.0（贪心解码）vs temperature=0.7～0.9（随机发散）",
+      "text": "温度设为 `0` 时每次都挑概率最高的词，结果最确定、最适合结构化抽取和评测；调高温度会让回答更有变化和文采。"
+    },
+    {
+      "target": "top_p（核采样）与 max_tokens（输出上限）",
+      "text": "`top_p=0.9` 只从累计概率占前 90% 的候选词里抽，砍掉胡言乱语的低概率长尾词；`max_tokens` 防止模型陷入复读机死循环。"
+    },
+    {
+      "target": "stop=['\\n\\n', '###'] 提前刹车词",
+      "text": "一生成到指定的停止词就立刻收手，省 Token 又省延迟。"
     }
   ],
   "modify": [
     {
-      "change": "greedy",
-      "how": "temperature=0"
+      "change": "一次为同一个 Prompt 生成 3 个不同候选回答供择优",
+      "how": "在 `SamplingParams` 里设 `n=3, temperature=0.8`，返回结果的 `output.outputs` 就会包含 3 条独立候选。"
+    },
+    {
+      "change": "压制模型反复车轱辘话（复读机现象）",
+      "how": "适当加上 `repetition_penalty=1.1`（或 `presence_penalty=0.2`）。"
     }
   ],
-  "limits": "参数合法性随版本变。",
+  "limits": "部分采样参数名称与校验规则（例如 `temperature=0` 时不允许 `n > 1`）随 vLLM 版本偶有微调，跨版本升级时注意看参数报错提示。",
   "refs": [
     "vllm-sampling"
   ],

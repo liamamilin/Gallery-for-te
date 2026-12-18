@@ -3,10 +3,10 @@
   "domain": "config",
   "group": "rules",
   "level": "basic",
-  "title": "禁用 emphasis 使 * 不再斜体",
-  "goal": "disable(['emphasis']) 后渲染。",
+  "title": "禁用斜体规则，让星号 * 原样保留不被转义",
+  "goal": "调用 MarkdownIt().disable(['emphasis']) 关掉斜体解析规则，防止文档里的数学乘号或星号标记被误渲染成 <em>。",
   "result": {
-    "summary": "输出保留字面 * 或非 <em>。",
+    "summary": "包含 *星号* 的文本渲染后未产生 <em> 标签，原始星号被完整保留。",
     "sample": "emphasis disabled\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/disable_emphasis.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "disable",
-      "text": "关闭指定规则名。"
-    }
+    "MarkdownIt 采用模块化规则引擎，每条语法（如 emphasis、image、link、table）都是可以独立启停的命名规则。",
+    "调用 .disable(['emphasis']) 后，*text* 和 _text_ 不再触发斜体渲染，但其他语法（如标题、列表、加粗）照常工作。",
+    "在写评论区、聊天消息或包含大量下划线变量名（如 user_id_count）的文档渲染器时，关掉不需要的规则非常省心。"
   ],
   "modify": [
-    {
-      "change": "禁 link",
-      "how": "disable(['link'])。"
-    }
+    "如果要限制用户只能用极少数安全语法（比如只允许加粗和链接），可以反过来用 MarkdownIt('zero').enable(['emphasis', 'link']) 白名单模式开启。",
+    "想禁止用户在 Markdown 里直接插裸 HTML 脚本时，确保初始化配置里 html 保持默认的 False（不开启原始 HTML 透传）。"
   ],
-  "limits": "规则名需与内置一致。",
+  "limits": "关闭 emphasis 会同时影响星号和下划线触发的斜体/加粗，如果只想保留双星号加粗而只禁用单下划线斜体，需要更细粒度的自定义规则。",
   "refs": [
     "md-api"
   ],

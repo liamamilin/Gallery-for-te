@@ -3,10 +3,10 @@
   "domain": "encoding",
   "group": "select",
   "level": "basic",
-  "title": "按模型名选出对应的 encoding，未知模型有兜底",
-  "goal": "给定 gpt-4o / gpt-4 / text-embedding-3-small 等模型名，得到该用的 tiktoken 编码；遇到映射表里没有的模型时给出明确兜底而不是崩溃。",
+  "title": "按模型名自动选出对应的分词器，遇到新模型或未知模型稳妥兜底",
+  "goal": "给文本算 Token 前，最容易踩的坑就是拿错了尺子——比如用旧的 GPT-4 分词器去算 GPT-4o 的账单。用 `tiktoken.encoding_for_model(model)` 可以自动匹配对应编码，再包一层 `KeyError` 兜底，遇到映射表里还没收录的新模型也不会直接崩溃。",
   "result": {
-    "summary": "打印一张「模型 → 编码 → 来源」表，并展示 KeyError 的处理。",
+    "summary": "打印「模型 → 编码名 → 来源」对照表（如 `gpt-4o → o200k_base`、`gpt-4 → cl100k_base`），并演示未知模型优雅回退到兜底编码。",
     "sample": "gpt-4o       o200k_base   官方映射\ngpt-4        cl100k_base  官方映射\nclaude-sonnet-4  o200k_base  未知模型，兜底 o200k_base"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "脚本内置 10 个模型名（含 OpenAI 模型、嵌入模型和 2 个非 OpenAI/自定义名）。",
   "explain": [
     {
-      "target": "tiktoken.encoding_name_for_model(model)",
-      "text": "只返回编码名，不加载 BPE 文件；先精确匹配，再按前缀匹配（如 gpt-4o-mini-2024-07-18 命中 gpt-4o-），都不命中抛 KeyError。"
+      "target": "encoding_for_model(model) 自动查表",
+      "text": "不用死记硬背哪个模型配哪套词表：`gpt-4o` 系列自动对应最新的 `o200k_base`，`gpt-4`/`text-embedding-3-small` 对应 `cl100k_base`。"
     },
     {
-      "target": "FALLBACK_ENCODING = 'o200k_base'",
-      "text": "本案例对未知模型兜底到较新的 o200k_base；这是工程选择，不是 tiktoken 的行为，非 OpenAI 模型的真实分词器并不是它。"
+      "target": "捕获 KeyError 回退到 get_encoding('o200k_base')",
+      "text": "OpenAI 发布新模型名时，本地旧版 `tiktoken` 的内置映射表可能还没更新；包一层 `try/except KeyError` 回退到默认编码，线上服务就不会因为换了个新模型名而挂掉。"
     },
     {
-      "target": "tiktoken.encoding_for_model / get_encoding",
-      "text": "前者按模型名直接返回 Encoding 对象，后者按编码名返回；首次加载会下载 BPE 文件。"
+      "target": "区分“精确匹配”与“兜底估算”",
+      "text": "脚本顺带记录了每个结果的来源（`exact` 还是 `fallback`），方便你在日志里发现并及时升级 `tiktoken` 版本。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的模型清单",
-      "how": "修改 main() 里的 models 列表。"
+      "change": "给公司内部代理的别名（如 `my-gpt4o`）加上自定义映射",
+      "how": "在调用 `encoding_for_model` 之前先查一层自己的字典 `ALIASES = {'my-gpt4o': 'o200k_base'}`，命中就直接 `get_encoding`。"
     },
     {
-      "change": "对未知模型改为报错而不是兜底",
-      "how": "在 encoding_name_for 里直接 raise，让调用方显式处理。"
+      "change": "缓存编码器实例避免重复初始化",
+      "how": "虽然 `tiktoken` 内部自带缓存，但把自己的封装函数加上 `@functools.lru_cache` 能让高频计数路径更利落。"
     }
   ],
-  "limits": "映射表随 tiktoken 版本更新：新模型发布后需升级 tiktoken 才会被识别（旧版本会走兜底，可能选错编码）。非 OpenAI 模型（Claude、Llama 等）用 tiktoken 计数只能作粗略估计。",
+  "limits": "模型映射表随 `tiktoken` 版本更新，新模型发布后仍需升级库版本才能精准识别；对于 Claude、Gemini、Llama 等非 OpenAI 模型，用 `tiktoken` 计数只能当个粗略量级参考，不能当精确账单。",
   "refs": [
     "tiktoken-model",
     "tiktoken-public",

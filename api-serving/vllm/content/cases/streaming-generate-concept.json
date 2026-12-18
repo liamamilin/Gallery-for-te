@@ -3,10 +3,10 @@
   "domain": "batch",
   "group": "stream",
   "level": "basic",
-  "title": "流式路径说明 + 离线对照",
-  "goal": "说明 server stream=True；离线跑短生成。",
+  "title": "理清流式输出两条路：服务端走 OpenAI stream=True，离线批跑用 LLM.generate()",
+  "goal": "新手用 vLLM 时常问：“为什么离线 `LLM.generate()` 不能像 ChatGPT 那样一个字一个字 `yield` 出来？”因为离线 `LLM` 对象是为**大批量吞吐**设计的，而面向用户的逐字流式交互应该起 `vllm serve`（或用底层 `AsyncLLMEngine`）走标准 `stream=True`！",
   "result": {
-    "summary": "有 GPU 打印 offline_text；否则跳过。",
+    "summary": "清晰对比服务端流式路径与离线短生成对照：有 GPU 时跑通离线对照输出，无环境时诚实跳过。",
     "sample": "stream 说明"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "stream=True",
-      "text": "服务端 SSE/chunk。"
+      "target": "面向终端用户交互：首选 vllm serve + OpenAI(stream=True)",
+      "text": "把 vLLM 当独立推理服务跑起来，业务后端用普通 OpenAI SDK 开 `stream=True` 逐字消费并转成 SSE 推给前端——解耦、稳健、易扩容。"
+    },
+    {
+      "target": "进程内需要逐 Token 流式：改用 AsyncLLMEngine",
+      "text": "如果一定要在同一个 Python 异步进程内直接逐 Token `async for` 消费，需使用 `vllm.AsyncLLMEngine`（`vllm serve` 底层用的就是它）。"
+    },
+    {
+      "target": "离线批处理（LLM.generate）：专注总吞吐而非首字延迟",
+      "text": "后台跑评测集、批量翻译文档时没人盯着屏幕看打字机，用离线批跑把总耗时压到最短才是王道。"
     }
   ],
   "modify": [
     {
-      "change": "客户端",
-      "how": "OpenAI SDK stream"
+      "change": "对接 `vllm serve` 跑通真正的逐 Token 打字机输出",
+      "how": "用 `client = OpenAI(base_url='http://localhost:8000/v1', api_key='EMPTY')`，调用 `for chunk in client.chat.completions.create(model=..., messages=..., stream=True): print(chunk.choices[0].delta.content or '', end='', flush=True)`。"
+    },
+    {
+      "change": "开启流式时顺带在最后一帧拿到精确 Token 统计",
+      "how": "调用时多加 `stream_options={'include_usage': True}`。"
     }
   ],
-  "limits": "离线 API 通常非 token 流。",
+  "limits": "离线 `LLM.generate()` API 本身不是逐 Token 流式接口；如果业务需要低延迟打字机体验，请部署 `vllm serve` 或使用 `AsyncLLMEngine`。",
   "refs": [
     "vllm-openai"
   ],

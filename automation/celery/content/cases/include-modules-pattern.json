@@ -3,23 +3,41 @@
   "domain": "conf",
   "group": "include",
   "level": "basic",
-  "title": "include 模块模式",
-  "goal": "Celery(..., include=[...]) 接受模块列表。",
-  "result": {"summary": "App 接受 include。", "sample": "OK: include modules pattern"},
+  "title": "用 Celery(..., include=[...]) 按模块路径自动发现并注册任务",
+  "goal": "在创建 Celery App 时传入 include=['gallery_tasks.jobs', 'gallery_tasks.reports']，避免主入口和任务文件之间出现循环导入。",
+  "result": {
+    "summary": "成功将目标任务模块清单挂载到 app.conf.include，Worker 启动时将自动加载其中全部任务。",
+    "sample": "OK: include modules pattern"
+  },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install -r requirements.txt"],
+    "install": [
+      "pip install -r requirements.txt"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["celery"],
+  "packages": [
+    "celery"
+  ],
   "run": "python examples/include_modules_pattern.py",
   "input": "",
-  "explain": [{"target": "include", "text": "声明任务模块路径列表。"}],
-  "modify": [{"change": "模块名", "how": "换成真实 tasks 包路径"}],
-  "limits": "此处不实际 import 不存在的模块。",
-  "refs": ["celery-docs"],
-  "tags": ["include"],
+  "explain": [
+    "大型项目里任务分散在好几个业务文件里：任务文件需要 import app 来写 @app.task，如果主文件又去 import 任务文件，很容易撞上循环导入（circular import）。",
+    "在 Celery(..., include=[...]) 里只填模块路径字符串，Celery Worker 启动时会自动按清单导入这些模块完成注册，彻底打破循环依赖。",
+    "如果用 Django 或标准包结构，也可以用 app.autodiscover_tasks(['myproj.orders', 'myproj.emails']) 自动扫描各子包下的 tasks.py。"
+  ],
+  "modify": [
+    "把所有后台耗时任务按业务域拆成 tasks/email.py、tasks/report.py、tasks/sync.py，全部列进 include 列表里统一管理。",
+    "启动 Worker 时加 -l info 日志级别，终端开头会清晰列出 [tasks] 区块，一眼核对有没有漏注册某个模块。"
+  ],
+  "limits": "include 列表里写的是 Python 导入路径字符串，拼错模块名在创建 App 对象时不会立刻报错，直到真正拉起 Celery Worker 加载模块时才会抛 ImportError。",
+  "refs": [
+    "celery-docs"
+  ],
+  "tags": [
+    "include"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",

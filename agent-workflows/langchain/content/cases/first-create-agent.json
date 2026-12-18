@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "basic",
   "level": "basic",
-  "title": "从零创建一个会打招呼的 Agent",
-  "goal": "不挂任何工具，用 create_agent 组装最小 Agent，invoke 后得到一句完整中文问候。",
+  "title": "用 LangChain 1.x 新入口 create_agent 从零创建第一个中文问答助手",
+  "goal": "如果你在网上看过各种老版本 `AgentExecutor` 或 `initialize_agent` 教程，先忘掉它们——LangChain 1.x 已经把创建助手统一成了极其简洁的 `create_agent(model=..., tools=..., system_prompt=...)`。本案例先不挂任何工具，带你跑通最干净的最小助手。",
   "result": {
-    "summary": "终端打印 Agent 的最终 AI 文本（中文打招呼）。",
+    "summary": "调用 `agent.invoke(...)` 后，终端打印出助手返回的完整中文问候语。",
     "sample": "你好！我是你的中文助手，可以帮你解答问题、查资料或处理日常事务。"
   },
   "setup": {
@@ -32,29 +32,29 @@
   "input": "固定用户消息：「你好，请打个招呼。」",
   "explain": [
     {
-      "target": "create_agent",
-      "text": "用 model 字符串、空 tools 与 system_prompt 组装可 invoke 的 Agent；返回 CompiledStateGraph。"
+      "target": "create_agent(model, tools=[], system_prompt=...)",
+      "text": "一行组装出完整的 Agent 应用（底层自动基于 LangGraph 编译）；先传空工具列表 `tools=[]` 把环境连通性和提示词语气验证顺畅，再逐步往上挂工具。"
     },
     {
-      "target": "chat_model_string / apply_ollama_env",
-      "text": "统一把本地 Ollama OpenAI 兼容地址写入环境变量，并生成 openai:<model> 字符串供 create_agent 使用。"
+      "target": "入参固定为 {'messages': [{'role': 'user', 'content': '...'}]}",
+      "text": "LangChain 1.x 的 Agent 统一接收标准对话消息列表，返回值里的 `result['messages'][-1].content` 就是助手最新的回复文本。"
     },
     {
-      "target": "agent.invoke",
-      "text": "传入 messages 列表；最后一条 AIMessage.content 即为可观察结果。"
+      "target": "平滑升级路线",
+      "text": "用 `create_agent` 搭出来的骨架，后面想加工具、加 `checkpointer` 记忆、加 `middleware` 审批、加 `response_format` 结构化输出，全都是直接传参数扩展，不用推倒重写。"
     }
   ],
   "modify": [
     {
-      "change": "换成云端 OpenAI",
-      "how": "设置 OPENAI_API_KEY 与 OPENAI_MODEL=gpt-4o-mini，并去掉或覆盖 OPENAI_API_BASE。"
+      "change": "修改助手性格为“严谨的财务助理”",
+      "how": "直接改写 `system_prompt` 里的角色设定文本。"
     },
     {
-      "change": "改问候风格",
-      "how": "编辑 system_prompt 与用户 content，再重新运行。"
+      "change": "给这个最小助手加上第一个查天气工具",
+      "how": "把一个带类型注解和 docstring 的函数放进 `tools=[get_weather]`（详见 `weather-tool-agent` 案例）。"
     }
   ],
-  "limits": "需要支持聊天补全的模型；无工具，无法查外部事实。本地需 Ollama 已拉取对应模型。",
+  "limits": "没挂任何工具时，助手无法联网或读取本地文件，只能依赖底座模型自带的知识作答；本地运行需提前启动 Ollama 并拉好对应聊天模型。",
   "refs": [
     "create-agent",
     "quickstart"

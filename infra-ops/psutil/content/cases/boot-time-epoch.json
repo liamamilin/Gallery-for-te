@@ -3,10 +3,10 @@
   "domain": "sys",
   "group": "boot",
   "level": "basic",
-  "title": "boot_time 开机时间",
-  "goal": "打印 epoch 与可读时间。",
+  "title": "用 psutil.boot_time() 获取系统开机时间并转成可读日期",
+  "goal": "读取系统启动时的 Unix 时间戳，并用 datetime.fromtimestamp() 转换成清晰的 ISO 日期时间格式。",
   "result": {
-    "summary": "boot_time>0。",
+    "summary": "成功读取当前机器开机时间戳并格式化为可读 ISO 时间。",
     "sample": "boot_time=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/boot_time_epoch.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "boot_time",
-      "text": "返回 epoch 秒。"
-    }
+    "psutil.boot_time() 返回一个浮点数秒级时间戳（自 1970-01-01 起的秒数），跨 Windows、macOS 和 Linux 统一可用，无需分别解析 uptime 或系统事件日志。",
+    "用 time.time() - psutil.boot_time() 就能一秒算出这台服务器已经连续不重启运行了多少天（uptime）。",
+    "在巡检脚本里监控服务器有没有昨晚偷偷发生过意外宕机重启，直接比对 boot_time 有没有变大即可。"
   ],
   "modify": [
-    {
-      "change": "格式化",
-      "how": "datetime.fromtimestamp"
-    }
+    "转成带明确时区的日期：datetime.datetime.fromtimestamp(bt, tz=datetime.timezone.utc).astimezone()。",
+    "把 uptime_days = (time.time() - bt) / 86400 放进每日服务器健康早报里。"
   ],
-  "limits": "容器可能是宿主机时间。",
+  "limits": "如果服务器中途通过 NTP 校时大幅调整过系统时钟，boot_time() 的返回值可能会出现对应偏移；在 Docker 容器内调用返回的通常是宿主机的开机时间。",
   "refs": [
     "psutil-docs"
   ],

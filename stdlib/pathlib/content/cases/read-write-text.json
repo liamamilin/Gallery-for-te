@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "rw",
   "level": "basic",
-  "title": "read_text/write_text：提示词文件",
-  "goal": "写入含中文的 prompt.txt 再读回。",
+  "title": "两行代码读写带中文的文本文件（自动开关文件不漏句柄）",
+  "goal": "保存一段提示词（Prompt）或配置文件时，每次都写 `with open(..., 'w', encoding='utf-8') as f:` 略显啰嗦。`Path` 自带的 `write_text` 和 `read_text` 让你用一行完成写入、一行完成读取，而且自带安全关闭文件。",
   "result": {
-    "summary": "内容含「助手」。",
+    "summary": "将含中文的文本写入 `fixtures/prompt.txt` 并完整读回，确认内容包含“助手”。",
     "sample": "'系统：你是助手\\\n'\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "write_text",
-      "text": "一次写整文件；注意 encoding=utf-8。"
+      "target": "path.parent.mkdir(parents=True, exist_ok=True)",
+      "text": "写文件前先把它的父目录建好，这是防止“目录不存在导致写入崩溃”的好习惯。"
+    },
+    {
+      "target": "encoding='utf-8'（显式指定编码）",
+      "text": "Windows 系统默认编码往往不是 UTF-8，读写带中文的文本文件时务必显式写上 `encoding='utf-8'`，避免出现乱码或 `UnicodeDecodeError`。"
+    },
+    {
+      "target": "write_text / read_text 一站式收尾",
+      "text": "底层会自动打开文件、写完或读完后立刻关闭文件句柄，适合几 KB 到几 MB 的常见文本、提示词、JSON 和 Markdown 文件。"
     }
   ],
   "modify": [
     {
-      "change": "追加",
-      "how": "open(..., 'a') 或读改写。"
+      "change": "改成追加写入而不是每次覆盖原文件",
+      "how": "`write_text` 总是覆盖全文；需要追加日志时改用 `with path.open('a', encoding='utf-8') as f: f.write(...)`。"
+    },
+    {
+      "change": "读写图片、PDF 等二进制文件",
+      "how": "换用 `path.write_bytes(data)` 和 `path.read_bytes()`，且不需要传 `encoding` 参数。"
     }
   ],
-  "limits": "超大文件用流式 open 迭代行。",
+  "limits": "`read_text()` 会把整个文件一次性读进内存，不适合几百 MB 以上的超大日志文件；超大文件请改用 `with path.open(encoding='utf-8') as f:` 逐行迭代读取。",
   "refs": [
     "py-pathlib"
   ],

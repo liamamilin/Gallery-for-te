@@ -3,10 +3,10 @@
   "domain": "batch",
   "group": "batch",
   "level": "basic",
-  "title": "批量 prompts 一次 generate",
-  "goal": "三个算术 prompt。",
+  "title": "批量喂入多个 Prompt 一次 generate()：榨干 GPU 吞吐的正确姿势",
+  "goal": "如果你把 1000 条待处理文本写进 `for` 循环一条条调 `llm.generate([p])`，GPU 90% 的算力都在空转！把整批列表 `prompts = [p1, p2, p3, ...]` 一次性塞给 `llm.generate(prompts, params)`，vLLM 会用连续批处理把显存和算力同时吃满，速度能快上十几倍。",
   "result": {
-    "summary": "texts 长度 3 或跳过。",
+    "summary": "将 3 条算术提示词组成列表一次性传入 `llm.generate()`，有 GPU 时验证返回 3 条对应结果，无环境时诚实跳过。",
     "sample": "len=3"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "generate(list)",
-      "text": "连续批调度。"
+      "target": "一次传列表：llm.generate(prompts, sampling_params)",
+      "text": "vLLM 内部的调度器会自动把长度不一的提示词动态拼批（Continuous Batching），短的先吐完立刻空出显存给排队的下一条，绝不会像传统静态批处理那样互相干等。"
+    },
+    {
+      "target": "返回结果严格保持输入列表顺序",
+      "text": "哪怕第 3 条比第 1 条先算完，最终返回的 `outputs` 列表顺序依然与你传入的 `prompts` 一一对应，放心直接 `zip(prompts, outputs)`。"
+    },
+    {
+      "target": "离线大数据清洗/标注的性价比之王",
+      "text": "相比一条条走 HTTP API，离线批量 `llm.generate()` 省掉网络往返和并发排队开销，单卡每小时就能跑完数万条短文本。"
     }
   ],
   "modify": [
     {
-      "change": "更多",
-      "how": "加长 prompts"
+      "change": "把 10 万条数据按每批 2000 条分块喂给 `generate()` 并定期存盘断点续跑",
+      "how": "外层按 `2000` 切片循环调用 `llm.generate(chunk, params)`，每跑完一批就追加写进 `.jsonl` 文件，中途断电也不前功尽弃。"
+    },
+    {
+      "change": "为不同 Prompt 分别指定不同的 `SamplingParams`",
+      "how": "`llm.generate(prompts, [params1, params2, params3])` 支持传入与 `prompts` 等长的参数列表，实现同批不同采样策略。"
     }
   ],
-  "limits": "吞吐依赖 GPU。",
+  "limits": "实际吞吐提升高度依赖 GPU 算力与显存带宽；无 GPU 环境下本案例会诚实跳过。",
   "refs": [
     "vllm-offline"
   ],

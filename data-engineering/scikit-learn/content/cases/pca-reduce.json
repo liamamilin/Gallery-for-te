@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "reduce",
   "level": "standard",
-  "title": "PCA 降到 2 维",
-  "goal": "把 4 维特征投影到 2 维并检查方差解释。",
+  "title": "用主成分分析（PCA）把 4 维特征浓缩成 2 维，保留超 90% 信息量",
+  "goal": "特征维度一多，既没法在平面图上画出来看，又可能混着大量高度重复的冗余列。本案例用 PCA 把 4 维花瓣/花萼特征投影到信息量最大的 2 个主方向上，并验证这 2 维就保留了超过 90% 的原始信息方差。",
   "result": {
-    "summary": "explained_variance_ratio_ 求和>0.9。",
+    "summary": "成功将 4 维数据压缩到 2 维，且前 2 个主成分的累计方差解释率（`explained_variance_ratio_` 之和）大于 0.9。",
     "sample": ">0.9\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "PCA",
-      "text": "主成分线性降维。"
+      "target": "PCA(n_components=2)",
+      "text": "寻找数据变化最剧烈的几个正交方向（主成分），把高维点投影到低维空间里，尽量用最少的维度留住最多的信息。"
+    },
+    {
+      "target": "explained_variance_ratio_",
+      "text": "告诉你压缩后的每一维各自保留了原数据百分之多少的信息量；加起来超过 90% 通常说明降维损失很小。"
+    },
+    {
+      "target": "可视化与去噪两不误",
+      "text": "降到 2 维后就能直接用散点图肉眼观察不同类别有没有聚成团，也能帮下游模型去掉共线噪声。"
     }
   ],
   "modify": [
     {
-      "change": "维数",
-      "how": "n_components=3。"
+      "change": "不写死维数，改成“自动保留 95% 信息量”",
+      "how": "把 `n_components=2` 改成小数 `PCA(n_components=0.95)`，让算法自己决定留几维。"
+    },
+    {
+      "change": "各特征单位差异很大时先做标准化再 PCA",
+      "how": "用 `make_pipeline(StandardScaler(), PCA(n_components=2))`，避免数值大的列（如年薪）霸占全部主成分。"
     }
   ],
-  "limits": "非线性流形需其他方法。",
+  "limits": "PCA 是纯线性降维且会丢失原始特征的可解释性（新维度是原特征的线性组合）；遇到高度弯曲的非线性流形结构时，可视化可改用 t-SNE 或 UMAP。",
   "refs": [
     "sk-docs"
   ],

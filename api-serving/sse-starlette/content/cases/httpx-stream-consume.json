@@ -3,10 +3,10 @@
   "domain": "client",
   "group": "httpx",
   "level": "intermediate",
-  "title": "httpx 流式消费 SSE",
-  "goal": "uvicorn 起临时服务，httpx.stream 读行。",
+  "title": "真实端到端流式消费：uvicorn 起服务 + httpx.stream() 逐行读 SSE",
+  "goal": "用 `TestClient` 测 SSE 总感觉隔了一层——真实客户端到底是怎么一边收一边解析 `data:` 行的？本案例在后台线程用 `uvicorn` 拉起真 HTTP 服务，前台用 `httpx.stream('GET', ...)` 逐行实时消费，还原最真实的生产对接链路。",
   "result": {
-    "summary": "chunks 含 data: 行。",
+    "summary": "在后台线程启动真实 SSE 服务并用 `httpx.stream` 逐行消费，成功收到并断言包含 `data:` 业务行。",
     "sample": "data: 0"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "httpx.stream",
-      "text": "按行迭代 SSE。"
+      "target": "with httpx.stream('GET', url) as resp: for line in resp.iter_lines():",
+      "text": "如果用普通的 `httpx.get(url)`，客户端会傻等整个流彻底关闭才返回；必须用 `httpx.stream()` + `iter_lines()` 才能每到一行立刻吐出来。"
+    },
+    {
+      "target": "uvicorn 后台线程 + 真实 TCP 端口验证",
+      "text": "走过完整的 HTTP 协议栈和分块传输（Chunked Transfer），验证了端到端的真实流式行为而非内存假模拟。"
+    },
+    {
+      "target": "手动解析 `data:` 行只需 3 行代码",
+      "text": "遇到 `line.startswith('data:')` 时截取 `line[5:].strip()` 就能拿到载荷，连第三方 SSE 客户端库都不用装。"
     }
   ],
   "modify": [
     {
-      "change": "端口",
-      "how": "改 uvicorn port"
+      "change": "自动申请操作系统随机空闲端口，彻底避免 8765 端口冲突",
+      "how": "先用 `socket` 绑定 `('127.0.0.1', 0)` 拿到一个 garantiert 空闲端口号再传给 `uvicorn.Config`。"
+    },
+    {
+      "change": "如果要解析带 `event:`、`id:` 和多行 `data:` 的完整 SSE 客户端",
+      "how": "搭配轻量库 `httpx-sse`（`connect_sse(client, 'GET', url)`），直接产出结构化 `ServerSentEvent` 对象。"
     }
   ],
-  "limits": "端口 8765 需空闲。",
+  "limits": "示例使用本地端口通信（若端口被本机其他进程占用需更换空闲端口）；另外消费长流时记得把 `httpx` 的读取超时适当放宽（如 `timeout=httpx.Timeout(None, connect=5.0)`）。",
   "refs": [
     "sse-starlette"
   ],

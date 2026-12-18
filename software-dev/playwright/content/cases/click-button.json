@@ -3,19 +3,66 @@
   "domain": "interact",
   "group": "click",
   "level": "basic",
-  "title": "click：点击本地按钮",
-  "goal": "打开 fixtures/sample.html，点击 #btn，#out 为 clicked。",
-  "result": {"summary": "out=clicked。", "sample": "out='clicked'\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": ["fixtures/sample.html"]},
-  "packages": ["playwright"],
+  "title": "用无头浏览器打开页面并点击按钮，验证页面文字随之变化",
+  "goal": "自动化测试或网页操作最基础的动作就是“点一下按钮，看看页面有没有按预期响应”。本案例用 Playwright 打开本地示例网页，点击 `#btn` 按钮，并确认结果区域 `#out` 变成了 `clicked`。",
+  "result": {
+    "summary": "点击按钮后 `#out` 区域成功更新为 `clicked` 并通过验证。",
+    "sample": "out='clicked'\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": [
+      "fixtures/sample.html"
+    ]
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/click_button.py",
   "input": "fixtures/sample.html",
-  "explain": [{"target": "page.click", "text": "自动等待可点击；亦可用 locator.click。"}],
-  "modify": [{"change": "双击", "how": "page.dblclick('#btn')。"}],
-  "limits": "动画遮挡需 force 或先等待。",
-  "refs": ["pw-locators"],
-  "tags": ["click"],
+  "explain": [
+    {
+      "target": "page.click('#btn')",
+      "text": "Playwright 点击前会自动等待按钮出现在页面上、可见且没有被动画遮挡，大幅减少传统 Selenium 常见的随机点空报错。"
+    },
+    {
+      "target": "无头浏览器（Headless）",
+      "text": "默认在后台静默运行真实的 Chromium 引擎，不弹出窗口也能完整执行页面 JavaScript，适合服务器和自动化流水线。"
+    },
+    {
+      "target": "读回页面状态验收",
+      "text": "点完按钮后读取 `#out` 的文本内容，形成“操作 → 观察结果”的完整自动化验收闭环。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "改成双击或右键点击元素",
+      "how": "把 `page.click('#btn')` 换成 `page.dblclick('#btn')` 或 `page.click('#btn', button='right')`。"
+    },
+    {
+      "change": "调试时想亲眼看到浏览器操作过程",
+      "how": "启动浏览器时传 `chromium.launch(headless=False, slow_mo=300)`，就能弹出真窗口慢动作回放。"
+    }
+  ],
+  "limits": "如果按钮被弹窗、加载遮罩或持续动画挡住，默认会等待直到超时；确认无碍时需先关弹窗或显式传 `force=True`。",
+  "refs": [
+    "pw-locators"
+  ],
+  "tags": [
+    "click"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["fill-input", "locator-text"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "fill-input",
+    "locator-text"
+  ]
 }

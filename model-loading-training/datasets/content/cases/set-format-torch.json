@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "format",
   "level": "basic",
-  "title": "set_format('torch')：输出 PyTorch 张量",
-  "goal": "数值列设为 torch 格式，索引得到 Tensor。",
+  "title": "一键切换数据集输出为 PyTorch 张量（set_format）",
+  "goal": "对包含二维浮点列表的数据集启用 torch 输出格式，让按索引取出的样本自动变成 PyTorch Tensor，省去在训练循环里手工转换。",
   "result": {
-    "summary": "类型为 Tensor。",
+    "summary": "索引 ds[0]['x'] 返回对象的类型为 Tensor，可直接送入 PyTorch 模型计算。",
     "sample": "type=Tensor\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/set_format_torch.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "set_format",
-      "text": "与 DataLoader 对接的便捷格式。"
-    }
+    "先构造包含二维浮点数组的普通 Dataset，默认情况下索引 ds[0]['x'] 返回的是原生 Python list。",
+    "调用 ds.set_format('torch', columns=['x'])：这是一个原地切换视图的轻量设置，不会改动底层 Arrow 数据，只是在每次读取时自动把指定列转成 torch.Tensor。",
+    "验证 isinstance(ds[0]['x'], torch.Tensor) 为真：这样数据集就能直接交给 PyTorch DataLoader 做批加载和 GPU 搬运。"
   ],
   "modify": [
-    {
-      "change": "columns",
-      "how": "set_format('torch', columns=['input_ids'])。"
-    }
+    "如果希望保留未转成张量的原始文本列（比如同时读回原始 prompt 和张量化后的 input_ids），加上 output_all_columns=True 参数。",
+    "如需恢复默认的 Python 原生类型或改成 NumPy 输出，可调用 ds.reset_format() 或 ds.set_format('numpy')。"
   ],
-  "limits": "需安装 torch。",
+  "limits": "使用 'torch' 格式前提是环境已安装 PyTorch；另外不能对纯字符串列强行转 Tensor，必须用 columns 参数精确指定数值列。",
   "refs": [
     "ds"
   ],

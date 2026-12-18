@@ -3,10 +3,10 @@
   "domain": "nn",
   "group": "ckpt",
   "level": "basic",
-  "title": "state_dict 保存与加载：权重往返一致",
-  "goal": "保存 Linear 的 state_dict 到临时文件再 load，权重相等。",
+  "title": "模型权重保存与加载标准姿势：只存 state_dict，不存整个模型对象",
+  "goal": "好不容易把模型训好了，怎么存到磁盘明天继续用？PyTorch 官方强烈推荐只保存参数字典 `torch.save(m.state_dict(), path)`，加载时先新建同结构模型再 `m2.load_state_dict(...)`——相比直接存整个模型对象，跨目录重构代码完全不怕反序列化报错！",
   "result": {
-    "summary": "往返后 weight 一致。",
+    "summary": "将 `nn.Linear(3, 2)` 的 `state_dict` 写入临时 `.pt` 文件再加载到全新实例 `m2`，验证权重参数往返 100% 一致。",
     "sample": "equal=True\\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "state_dict",
-      "text": "参数与缓冲字典；推荐此方式而非整模 pickle。"
+      "target": "m.state_dict() 只是一个“层名 → 权重张量”的有序字典",
+      "text": "比如 `{'weight': tensor(...), 'bias': tensor(...)}`：它不绑定具体的 Python 文件路径或类定义，未来你重命名脚本或挪文件夹依然能顺利读回来。"
+    },
+    {
+      "target": "torch.load(..., weights_only=True) 安全加载防恶意代码",
+      "text": "传统 `pickle` 反序列化存在执行任意代码的安全风险；现代 PyTorch 强烈推荐加载纯权重文件时加上 `weights_only=True`（或在更严苛场景直接用 `safetensors`）。"
+    },
+    {
+      "target": "完整检查点（Checkpoint）可把优化器状态和 epoch 一起打包",
+      "text": "想中途断电续训时，把 `{'epoch': e, 'model': m.state_dict(), 'opt': opt.state_dict()}` 放进同一个字典一次 `torch.save()` 即可。"
     }
   ],
   "modify": [
     {
-      "change": "保存优化器",
-      "how": "torch.save({'model':..., 'opt': opt.state_dict()}, path)。"
+      "change": "把在 GPU 上训练保存的权重安全加载到没有显卡的 CPU 机器上",
+      "how": "调用 `state = torch.load(path, map_location='cpu', weights_only=True)`，再 `m2.load_state_dict(state)`。"
+    },
+    {
+      "change": "使用更安全、加载更快的 `safetensors` 格式存权重",
+      "how": "安装 `safetensors` 后调用 `save_file(m.state_dict(), 'model.safetensors')` 和 `m2.load_state_dict(load_file('model.safetensors'))`。"
     }
   ],
-  "limits": "跨设备 load 需 map_location。",
+  "limits": "加载 `state_dict` 前必须先实例化出**网络结构完全一致**的模型对象；另外在 GPU 机器保存的权重拿到纯 CPU 机器加载时，务必传 `map_location='cpu'`，否则会报 CUDA 不可用错误。",
   "refs": [
     "torch"
   ],

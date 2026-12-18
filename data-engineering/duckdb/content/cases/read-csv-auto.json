@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "files",
   "level": "basic",
-  "title": "read_csv_auto 读临时 CSV",
-  "goal": "写入 CSV 后用 read_csv_auto 查询。",
+  "title": "用 read_csv_auto 自动识别表头和类型，直接拿 SQL 查本地 CSV",
+  "goal": "临时收到一份几百 MB 的 CSV 报表，用 Excel 打不开、写 pandas 又占内存，用 DuckDB 的 `read_csv_auto` 一句 SQL 就能直接查、直接过滤汇总，连分隔符、表头和日期格式都会自动猜好。",
   "result": {
-    "summary": "两行。",
+    "summary": "写入临时 CSV 后通过 `read_csv_auto` 零配置查回全部 2 行记录。",
     "sample": "2\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "read_csv_auto",
-      "text": "自动探测分隔符与类型。"
+      "target": "read_csv_auto('path.csv')",
+      "text": "自动采样文件头部，智能推断分隔符（逗号/分号/制表符）、有没有表头行以及每一列的准确数据类型。"
+    },
+    {
+      "target": "边扫盘边聚合不撑爆内存",
+      "text": "DuckDB 可以流式扫描超过电脑内存大小的超大 CSV，只把最终聚合结果留在内存里。"
+    },
+    {
+      "target": "免 ETL 临时探查神器",
+      "text": "收到新数据先跑两句 `SUMMARIZE SELECT * FROM read_csv_auto(...)`，几秒钟就能摸清全表分布。"
     }
   ],
   "modify": [
     {
-      "change": "header",
-      "how": "header=false。"
+      "change": "读取没有表头行的纯数据 CSV",
+      "how": "传入选项：`read_csv_auto('raw.csv', header=false)`，列会被自动命名为 `column0, column1...`。"
+    },
+    {
+      "change": "把坏行跳过或强制某列按文本读（如前导零邮编）",
+      "how": "传入 `ignore_errors=true` 或 `types={'zip_code': 'VARCHAR'}`。"
     }
   ],
-  "limits": "脏数据需手动选项。",
+  "limits": "如果文件前几千行都是纯数字、后面突然冒出一行脏文字，自动类型推断可能会报错，遇到脏数据文件应显式传 `all_varchar=true` 或指定 `types`。",
   "refs": [
     "dd-docs"
   ],

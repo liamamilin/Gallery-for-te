@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "builder",
   "level": "intermediate",
-  "title": "ProjectBuilder：API 构建 wheel",
-  "goal": "用 build.ProjectBuilder 在指定 outdir 构建 wheel。",
+  "title": "用 ProjectBuilder Python API 编程式构建 Wheel",
+  "goal": "不启子进程命令行，直接在 Python 代码中实例化 build.ProjectBuilder 并调用 builder.build('wheel', outdir) 产出 .whl。",
   "result": {
-    "summary": "API 路径产出 .whl。",
+    "summary": "通过 Python API 直接在目标目录生成 .whl 文件并核对后缀。",
     "sample": "api wheel ok\nPASS"
   },
   "setup": {
@@ -28,18 +28,15 @@
   "run": "python examples/project_builder_wheel.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ProjectBuilder",
-      "text": "程序化调用 PEP 517 后端。"
-    }
+    "build 不仅是一个命令行工具，也提供了干净的编程接口 ProjectBuilder(srcdir)，方便你把打包流程集成进自研发布平台、monorepo 构建脚本或测试套件。",
+    "调用 builder.build('wheel', str(out)) 会直接通过 PEP 517 钩子调用构建后端，并返回产物路径或文件名。",
+    "代码兼容处理了返回值可能是绝对路径或相对文件名的情况，最终断言目标 .whl 存在。"
   ],
   "modify": [
-    {
-      "change": "build_sdist",
-      "how": "调用 builder.build('sdist', ...) 。"
-    }
+    "传入 config_settings={'--build-option': ...} 向底层构建后端透传定制参数（如开启调试符号或指定编译器标志）。",
+    "如果需要像 CLI 一样在隔离虚拟环境里用 API 构建，可配合 build.env.DefaultIsolatedEnv() 上下文管理器使用。"
   ],
-  "limits": "从名为 build 的目录外运行；examples 脚本用绝对路径导入 site-packages 的 build。",
+  "limits": "直接使用 ProjectBuilder.build() 默认在当前 Python 环境里调用后端（非隔离），需确保当前环境已装好 pyproject.toml 所需的构建后端；同时注意工作目录不要正好叫 build 以免遮蔽标准包导入。",
   "refs": [
     "build-api"
   ],

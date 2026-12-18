@@ -3,10 +3,10 @@
   "domain": "handlers",
   "group": "file",
   "level": "standard",
-  "title": "RotatingFileHandler：按大小轮转",
-  "goal": "maxBytes=200 写入多行，生成备份文件。",
+  "title": "用 RotatingFileHandler 让日志文件写满自动切分轮转",
+  "goal": "配置按字节上限自动滚动切分的日志文件处理器（maxBytes + backupCount），既保留最近历史又防止长期运行把硬盘写爆。",
   "result": {
-    "summary": "fixtures/logs 下至少 2 个 agent.log*。",
+    "summary": "持续写入超过 maxBytes 阈值后，自动滚动生成了 .log.1 等历史备份文件，且总文件数严格受 backupCount 限制。",
     "sample": "files: ['agent.log', ...]\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/rotating_file_handler.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "RotatingFileHandler",
-      "text": "按字节轮转；另有 TimedRotatingFileHandler。"
-    }
+    "长时间运行的后台脚本如果一直往同一个 .log 文件追加，几个月后单个文件可能涨到几十 GB 把磁盘撑爆。",
+    "RotatingFileHandler(path, maxBytes=..., backupCount=...) 会在当前文件快超过 maxBytes 时自动把它重命名为 .1、.2 滚动备份，超出的最老备份自动删除。",
+    "显式传 encoding='utf-8' 可以确保在 Windows 等默认非 UTF-8 环境下写入中文日志也不会乱码。"
   ],
   "modify": [
-    {
-      "change": "按天轮转",
-      "how": "改用 TimedRotatingFileHandler。"
-    }
+    "如果更习惯按天切分日志（每天零点生成一份新文件），换成 logging.handlers.TimedRotatingFileHandler(..., when='midnight', backupCount=14)。",
+    "把示例里演示用的极小 maxBytes 调成生产常用值（例如 10 * 1024 * 1024 即 10 MB，配合 backupCount=5 最多占 60 MB）。"
   ],
-  "limits": "多进程写同一文件需额外方案（QueueHandler 等）。",
+  "limits": "RotatingFileHandler 在单进程多线程下是安全的，但**不支持多进程同时往同一个日志文件轮转**（容易互相覆盖甚至抛权限错）；多进程场景应改用 QueueHandler 汇总到一个进程写盘。",
   "refs": [
     "py-logging-handlers"
   ],

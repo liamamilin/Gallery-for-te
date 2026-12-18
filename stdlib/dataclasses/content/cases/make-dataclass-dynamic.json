@@ -3,10 +3,10 @@
   "domain": "define",
   "group": "dynamic",
   "level": "basic",
-  "title": "make_dataclass：运行时动态生成类",
-  "goal": "按字段名列表动态创建类并实例化。",
+  "title": "用 make_dataclass 在程序运行时动态生成数据类",
+  "goal": "当字段名要到程序跑起来（比如读完 CSV 表头或配置文件）才能确定时，用 make_dataclass 动态造出标准数据类。",
   "result": {
-    "summary": "动态实例属性正确。",
+    "summary": "运行时动态创建的 Row 类顺利实例化为 Row(a=1, b=2)，行为与静态 @dataclass 完全一致。",
     "sample": "Row(a=1, b=2)\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/make_dataclass_dynamic.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "make_dataclass",
-      "text": "程序化生成 dataclass 类型，适合插件化 schema。"
-    }
+    "make_dataclass('Row', [('a', int), ('b', int)]) 会在运行时等价地生成一个名为 Row 的标准数据类，同样自带 __init__、__repr__ 和 __eq__。",
+    "这在写通用数据导入工具、ORM 映射或测试夹具生成器时特别实用，不需要靠拼接字符串 exec() 这种危险方式来动态建类。",
+    "第三个位置之后还可以传 frozen=True、bases=(Base,) 等参数，能力与静态装饰器几乎一模一样。"
   ],
   "modify": [
-    {
-      "change": "加 namespace 方法",
-      "how": "namespace={'total': lambda self: self.a+self.b}。"
-    }
+    "读完一张 CSV 的第一行表头 headers 后，用 make_dataclass('CsvRow', [(h, str) for h in headers]) 动态建类，再把每一行转成带属性名的对象。",
+    "给三元组项加上默认值，例如 ('score', int, field(default=0))，动态类同样支持默认字段。"
   ],
-  "limits": "静态类型检查器难以推断动态类。",
+  "limits": "静态类型检查器（如 mypy/pyright）和 IDE 自动补全无法提前知道运行时动态生成出来的字段名，且动态类直接 pickle 序列化时要注意挂到模块顶层命名空间。",
   "refs": [
     "py-dc"
   ],

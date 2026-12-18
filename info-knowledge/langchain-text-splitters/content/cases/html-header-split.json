@@ -3,10 +3,10 @@
   "domain": "structure",
   "group": "html",
   "level": "intermediate",
-  "title": "按 HTML 标题标签切分页面正文",
-  "goal": "用 HTMLHeaderTextSplitter 按 h1/h2 切分 HTML 字符串。",
+  "title": "用 HTMLHeaderTextSplitter 按 <h1>/<h2> 网页标题结构切分正文",
+  "goal": "声明要关注的 HTML 标题层级（h1/h2），把网页正文按章节切块并把所属章节标题自动写进每块 metadata。",
   "result": {
-    "summary": "生成多块并带标题元数据。",
+    "summary": "网页正文按 <h1>产品</h1> 与 <h2>定价</h2> 自动切分成块，每块均携带所属标题元数据。",
     "sample": "n=2\n{'Header 1': '产品'} 介绍A\n{'Header 1': '产品', 'Header 2': '定价'} 介绍B\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/html_header_split.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "HTMLHeaderTextSplitter",
-      "text": "按标题标签切分 HTML 内容。"
-    }
+    "直接把 HTML 剥成纯文本再按字数切，会丢掉“这段话到底是在讲产品介绍还是在讲定价”的层级语境。",
+    "HTMLHeaderTextSplitter(headers_to_split_on=[('h1', 'Header 1'), ('h2', 'Header 2')]) 会顺着 HTML 标题树切分，并把当前章节路径自动记录在 metadata 里。",
+    "这样即使某个小节只有短短两句话，向量检索也能借助标题上下文准确理解它的主题。"
   ],
   "modify": [
-    {
-      "change": "加入 h3",
-      "how": "headers_to_split_on 增加 ('h3','Header 3')。"
-    }
+    "如果某个章节内部正文特别长，实战标准两步法是：先用 HTMLHeaderTextSplitter 按标题切出大块并带上章节 metadata，再把结果传给 RecursiveCharacterTextSplitter 做二次控长切分。",
+    "从本地文件或网页抓回来的 HTML 也可以直接调用 splitter.split_text_from_file()。"
   ],
-  "limits": "复杂 DOM/脚本内容可能需先清洗。",
+  "limits": "依赖网页规范使用 <h1>~<h6> 语义标签；如果目标网站全是用 <div class='big-title'> 模拟标题，该切分器无法识别章节边界。",
   "refs": [
     "lts-docs"
   ],

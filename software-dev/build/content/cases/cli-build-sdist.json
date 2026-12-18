@@ -3,10 +3,10 @@
   "domain": "cli",
   "group": "sdist",
   "level": "basic",
-  "title": "CLI：仅构建 sdist",
-  "goal": "对 tiny_pkg 执行 python -m build --sdist，断言 .tar.gz 存在。",
+  "title": "用 python -m build --sdist 仅打包源码分发包（.tar.gz）",
+  "goal": "对示例项目目录运行 python -m build --sdist --outdir ...，断言输出目录生成标准 .tar.gz 源码包。",
   "result": {
-    "summary": "dist 下出现源码分发包。",
+    "summary": "命令退出码为 0，输出目录成功生成 tiny_pkg 的 .tar.gz 源码包。",
     "sample": "sdist ok\nPASS"
   },
   "setup": {
@@ -28,18 +28,15 @@
   "run": "python examples/cli_build_sdist.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "--sdist",
-      "text": "只构建源码分发包。"
-    }
+    "现代 Python 打包已弃用老旧的 python setup.py sdist，统一改用符合 PEP 517 标准的 python -m build 前端，自动读取 pyproject.toml 并调用里面声明的构建后端（如 setuptools、hatchling、flit）。",
+    "传 --sdist 只构建源码分发包（Source Distribution，即 .tar.gz），内含源码和元数据，适合归档源码或支持各平台本地编译。",
+    "通过 --outdir 指定输出到临时目录，并用 out.glob('*.tar.gz') 断言产物存在。"
   ],
   "modify": [
-    {
-      "change": "输出目录",
-      "how": "加 -o /tmp/outdist。"
-    }
+    "在完全离线或内网 CI 中，加上 --no-isolation 复用当前已安装好的 setuptools，避免临时拉网建虚拟环境。",
+    "用 tar -tzf dist/*.tar.gz 检查源码包里有没有漏打配置文件，或不小心把 .env、测试大文件打进去。"
   ],
-  "limits": "需要可用的 build-system.requires（本例为 setuptools）。",
+  "limits": "默认隔离模式需要联网（或本地缓存）为临时构建环境安装 pyproject.toml 里声明的 build-system.requires 后端依赖。",
   "refs": [
     "build-docs"
   ],

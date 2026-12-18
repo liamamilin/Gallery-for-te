@@ -3,10 +3,10 @@
   "domain": "routes",
   "group": "params",
   "level": "basic",
-  "title": "用路径参数与查询参数读取 item",
-  "goal": "声明 /items/{item_id}，并用 Query 约束 q/limit。",
+  "title": "从网址里读取商品编号和筛选条件，并自动拦住非法输入",
+  "goal": "实际业务里，用户常通过网址传参，比如查“42 号商品”并附带“关键词”和“最多返回几条”。本案例演示如何同时接收路径参数（嵌入网址里的编号）和查询参数（问号后面的条件），并让框架自动检查数值范围，省去手写一堆 if 判断。",
   "result": {
-    "summary": "合法请求返回解析后的参数；limit=0 触发 422。",
+    "summary": "合法请求返回状态码 200 及自动转好类型的参数；当 limit=0 超出允许范围（1–100）时，框架自动返回 422（参数校验失败）并指出具体错在哪。",
     "sample": "合法请求: 200 {'item_id': 42, 'q': 'notebook', 'limit': 3}\nlimit=0 : 422 greater_than_equal"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "脚本内置两次 TestClient 请求。",
   "explain": [
     {
-      "target": "item_id: int",
-      "text": "路径段自动转类型，失败则 422。"
+      "target": "/items/{item_id} 与 item_id: int",
+      "text": "花括号里的内容会作为变量传给函数；标上 `: int` 后，FastAPI 会自动把网址里的字符串 '42' 转成整数 42，如果对方传了非数字会自动报错。"
     },
     {
       "target": "Query(ge=1, le=100)",
-      "text": "查询参数附加数值边界。"
+      "text": "给问号后面的查询参数（如 `?limit=3`）加上边界规则：`ge=1` 表示大于等于 1，`le=100` 表示小于等于 100，超界直接拦截。"
+    },
+    {
+      "target": "自动 422 校验错误",
+      "text": "不用自己写 try/except，只要参数类型或范围不对，FastAPI 会统一返回 422 状态码和清晰的错误位置，方便前端排查。"
     }
   ],
   "modify": [
     {
-      "change": "必填 q",
-      "how": "去掉 default=None，改为 q: str = Query(...)。"
+      "change": "把搜索词 q 改成必填项",
+      "how": "去掉 `q: str | None = None` 的默认值，改为 `q: str = Query(..., min_length=1)`，没传就会被拦截。"
+    },
+    {
+      "change": "改成按分页读取列表",
+      "how": "把参数换成 `page: int = Query(1, ge=1)` 和 `page_size: int = Query(20, le=100)`，直接套用到列表接口。"
     }
   ],
-  "limits": "复杂依赖校验请用 Depends / 自定义校验器。",
+  "limits": "Query 适合单个字段的简单范围/长度校验；如果涉及“结束时间必须晚于开始时间”这类跨字段规则，应改用 Pydantic 模型或自定义校验函数。",
   "refs": [
     "path-params",
     "query-params",

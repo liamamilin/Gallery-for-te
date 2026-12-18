@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "concat",
   "level": "basic",
-  "title": "concatenate_datasets：纵向拼接",
-  "goal": "拼接两个同 schema 数据集。",
+  "title": "把多份结构一致的数据集纵向拼接成一张大表",
+  "goal": "将包含 2 行数据的表 a 和包含 3 行数据的表 b 纵向合并成一个 5 行的统一数据集。",
   "result": {
-    "summary": "长度相加。",
+    "summary": "拼接后数据集总长度为 5（2 + 3），数据顺序按传入列表依次衔接。",
     "sample": "n=5\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/concatenate_datasets.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "concatenate_datasets",
-      "text": "合并多来源语料。"
-    }
+    "用 Dataset.from_dict 分别创建两个都只有整数列 x 的数据集 a 和 b，模拟来自不同批次或不同文件的数据分片。",
+    "调用 concatenate_datasets([a, b]) 执行纵向拼接（类似 SQL 的 UNION ALL）：底层直接拼接 Arrow 内存块，速度极快且零拷贝开销低。",
+    "断言 len(ds) == 5 验证所有行都已完整合入，且不会因为拼接丢失任何记录。"
   ],
   "modify": [
-    {
-      "change": "interleave",
-      "how": "interleave_datasets([...])。"
-    }
+    "如果需要按列横向拼接两张行数相同的表（比如把特征表和标签表拼在一起），可传入 axis=1：concatenate_datasets([feat_ds, label_ds], axis=1)。",
+    "合并多个来源的数据前，可以先给每张表用 add_column 加上 source 来源标记列，方便后续按来源排查脏数据。"
   ],
-  "limits": "列 schema 必须兼容。",
+  "limits": "纵向拼接要求所有输入数据集的列名和字段类型（schema）完全兼容；如果某张表多了一列或类型一个是 int 一个是 str，会直接报错，需先统一对齐。",
   "refs": [
     "ds"
   ],

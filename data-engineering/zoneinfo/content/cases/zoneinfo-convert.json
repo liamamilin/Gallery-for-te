@@ -3,10 +3,10 @@
   "domain": "convert",
   "group": "basic",
   "level": "basic",
-  "title": "UTC 时间转到 Asia/Shanghai",
-  "goal": "aware UTC datetime 转上海时区。",
+  "title": "把带时区的 UTC 时间准确转换到上海时区（Asia/Shanghai）",
+  "goal": "将 2024-01-01 00:00 UTC 通过 astimezone(ZoneInfo('Asia/Shanghai')) 转成北京时间，验证小时数为 8。",
   "result": {
-    "summary": "小时差 +8。",
+    "summary": "成功换算为 2024-01-01 08:00:00+08:00，小时数准确加 8。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/zoneinfo_convert.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "astimezone",
-      "text": "转换到目标 ZoneInfo。"
-    }
+    "现代 Python（3.9+）已内置标准库 zoneinfo，无需再装老旧第三方库 pytz，直接用 IANA 规范名称 ZoneInfo('Asia/Shanghai') 即可。",
+    "原始对象带 tzinfo=timezone.utc（属于带时区的 aware datetime），调用 .astimezone(ZoneInfo('Asia/Shanghai')) 会保持同一物理瞬间不变，只切换成东八区本地墙钟显示。",
+    "断言 sh.hour == 8，符合“后台统一存 UTC、前端展示再按用户时区 astimezone 转换”的工程最佳实践。"
   ],
   "modify": [
-    {
-      "change": "纽约",
-      "how": "ZoneInfo('America/New_York')。"
-    }
+    "如果手里拿到的是不带时区的 naive datetime（默认已知它是 UTC），先用 dt.replace(tzinfo=timezone.utc) 补标时区，再调 .astimezone(...)。",
+    "把转换结果用 sh.isoformat() 输出成带 +08:00 偏移的标准 ISO 8601 字符串，放进 API JSON 绝无歧义。"
   ],
-  "limits": "需系统 tzdata。",
+  "limits": "zoneinfo 依赖操作系统自带的 IANA 时区数据库；在 Windows 或极简 Docker 镜像中若缺少系统时区库，需要额外安装官方维护的 pip install tzdata 包。",
   "refs": [
     "zi"
   ],

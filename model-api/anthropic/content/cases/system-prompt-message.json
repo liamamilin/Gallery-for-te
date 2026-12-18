@@ -3,10 +3,10 @@
   "domain": "messages",
   "group": "system",
   "level": "basic",
-  "title": "带 system 提示的消息",
-  "goal": "system= 约束助手角色。",
+  "title": "用 system 参数给 Claude 设定专属角色和回答规矩",
+  "goal": "如果你想让 Claude 固定扮演“客服专员”“代码审查员”或“只用三点回答的编辑”，不需要在每次用户提问里反复提醒。Anthropic 提供了独立的顶层 `system` 参数来专门放置全局人设和规则。",
   "result": {
-    "summary": "返回文本。",
+    "summary": "成功带着系统角色指令完成对话并返回符合格式的文本。",
     "sample": "system 生效（行为依赖模型）"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "system=",
-      "text": "顶层 system 参数。"
+      "target": "顶层 system 参数",
+      "text": "不同于 OpenAI 把系统消息混在 `messages` 列表里，Anthropic 把 `system` 设计成独立顶层参数，与用户对话清晰隔离。"
+    },
+    {
+      "target": "角色与边界约束",
+      "text": "把语气要求、禁止事项和输出模板写在 `system` 中，模型会把它当成最高优先级的行为准则。"
+    },
+    {
+      "target": "与用户输入解耦",
+      "text": "这样用户发来的内容只放进 `messages`，能有效降低用户提示词意外冲淡系统规则的风险。"
     }
   ],
   "modify": [
     {
-      "change": "多段 system",
-      "how": "传 content blocks 列表（新 API）"
+      "change": "对超长固定背景资料开启提示词缓存",
+      "how": "把 `system` 从纯字符串改成内容块列表，并在大段参考资料块上加 `cache_control={'type': 'ephemeral'}` 以节省重复费用。"
+    },
+    {
+      "change": "快速切换业务人设",
+      "how": "把不同的 `system` 模板存成独立文本文件，按业务场景动态读取传入。"
     }
   ],
-  "limits": "mock 不验证遵从性。",
+  "limits": "本地模拟模式仅验证参数结构能正确传入 SDK，不会真正检验模型是否服从了你的角色约束。",
   "refs": [
     "anthropic-messages"
   ],

@@ -3,10 +3,10 @@
   "domain": "embeddings",
   "group": "basic",
   "level": "basic",
-  "title": "用嵌入模型生成文本向量",
-  "goal": "POST /api/embed，检查 embeddings 维度。",
+  "title": "在本机离线把文字转成数字向量，零费用搭建语义搜索基础",
+  "goal": "做本地文档问答（RAG）时，把几千段公司机密文档发去云端算向量既花钱又有隐私顾虑。本案例调用本机 Ollama 的 `/api/embed` 接口，用本地嵌入模型一次性把多条文本转成语义向量并检查维度。",
   "result": {
-    "summary": "两向量维度。",
+    "summary": "成功返回两条等长的浮点数向量，并打印向量维度（如 768 或 1024 维）。",
     "sample": "dims=[768,768]"
   },
   "setup": {
@@ -28,17 +28,29 @@
   "input": "两句中文",
   "explain": [
     {
-      "target": "/api/embed",
-      "text": "input 可为字符串或数组；返回 embeddings 列表。"
+      "target": "POST /api/embed",
+      "text": "Ollama 新版批量嵌入接口（取代旧版单条 `/api/embeddings`），`input` 可以直接传字符串列表一次算完多句话。"
+    },
+    {
+      "target": "embeddings 二维数组",
+      "text": "返回的每一条向量都是一串固定长度的小数，语义越接近的句子，向量之间的夹角越小。"
+    },
+    {
+      "target": "隐私不出本机",
+      "text": "整套向量化过程 100% 在本地运行，非常适合个人笔记库或内网文档检索。"
     }
   ],
   "modify": [
     {
-      "change": "换 bge-m3",
-      "how": "export OLLAMA_EMBED_MODEL=bge-m3"
+      "change": "切换中英文通用能力更强的嵌入模型",
+      "how": "先执行 `ollama pull bge-m3`，再设置 `export OLLAMA_EMBED_MODEL=bge-m3`。"
+    },
+    {
+      "change": "接上向量数据库持久化存储",
+      "how": "把算出来的 `embeddings` 列表直接写入 Chroma、Qdrant 或 SQLite，就能反复检索不用重算。"
     }
   ],
-  "limits": "聊天模型通常不能嵌入；需专用 embed 模型。",
+  "limits": "普通聊天模型一般不能当嵌入模型用，必须拉取专用的嵌入模型（如 `nomic-embed-text`、`bge-m3`）。",
   "refs": [
     "ollama-embeddings"
   ],

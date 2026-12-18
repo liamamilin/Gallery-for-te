@@ -1,81 +1,81 @@
 {
   "generated": true,
   "title": "tkinter Gallery",
-  "description": "tkinter：标准库 GUI——控件、变量绑定、布局、菜单与 ttk。",
+  "description": "tkinter：标准库桌面 GUI 组件。",
   "taxonomy": [
     {
       "id": "widgets",
-      "name": "基础控件",
-      "description": "Button、Entry、Listbox、Canvas 交互与绘制。",
+      "name": "按钮、输入框、列表与画布等基础控件",
+      "description": "用 Python 自带的 tkinter 搭出桌面小工具的常见交互部件：点击按钮、读写输入框、点选列表项，以及在画布上画图形和文字。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "button",
-          "按钮"
+          "按钮与点击回调"
         ],
         [
           "entry",
-          "输入"
+          "单行文本输入框"
         ],
         [
           "listbox",
-          "列表"
+          "多行列表选择"
         ],
         [
           "canvas",
-          "画布"
+          "矢量画布绘图"
         ]
       ]
     },
     {
       "id": "state",
-      "name": "状态绑定",
-      "description": "StringVar 与 trace 响应变更。",
+      "name": "把界面文字和程序变量双向联动",
+      "description": "使用 StringVar 等可观察变量，让变量值一改动就自动通知界面或触发回调函数，不必手动到处查控件状态。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "var",
-          "变量"
+          "可监听变量（StringVar）"
         ]
       ]
     },
     {
       "id": "layout",
-      "name": "布局与窗口",
-      "description": "Grid/Pack、Menu、Toplevel、对话框。",
+      "name": "控件排版、顶部菜单、子窗口与弹窗",
+      "description": "掌握 pack/grid 布局分工、给窗口加下拉菜单、弹出独立子窗口，以及在自动化测试中安全校验系统提示弹窗。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "geometry",
-          "几何管理"
+          "界面排布（Grid / Pack）"
         ],
         [
           "menu",
-          "菜单"
+          "顶部与级联菜单"
         ],
         [
           "window",
-          "窗口"
+          "独立子窗口"
         ],
         [
           "dialog",
-          "对话框"
+          "系统消息弹窗"
         ]
       ]
     },
     {
       "id": "ttk",
-      "name": "ttk 主题控件",
-      "description": "Treeview 等主题化控件。",
+      "name": "更现代的表格与树形列表（ttk 控件）",
+      "description": "使用外观贴近操作系统的 ttk 主题控件，展示带表头的多列表格数据并读取用户选中的行。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "tree",
-          "树表"
+          "表格与树形视图"
         ]
       ]
     }
@@ -104,10 +104,10 @@
       "domain": "widgets",
       "group": "button",
       "level": "basic",
-      "title": "Button：command 回调",
-      "goal": "创建 Button，invoke 触发 command，记录点击。",
+      "title": "给按钮绑定点击事件，并用代码模拟点击",
+      "goal": "创建一个按钮并绑定回调函数（点击时自动执行的函数），再通过程序主动触发点击来验证逻辑是否正常。",
       "result": {
-        "summary": "clicked=['ok']。",
+        "summary": "成功隐藏主窗口后创建 Button，调用 invoke() 触发回调并把点击记录写入列表。",
         "sample": "clicked=['ok']\nPASS"
       },
       "setup": {
@@ -122,18 +122,15 @@
       "run": "python examples/button_command.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "btn.invoke()",
-          "text": "编程触发等同点击，便于无人工测试。"
-        }
+        "tk.Tk() 创建桌面应用的根窗口，紧接着调用 root.withdraw() 把窗口藏起来，这样在自动化测试或无头脚本里跑也不会闪出一个真窗口打断你。",
+        "tk.Button(root, text=..., command=...) 把一个普通函数挂到按钮的点击事件上，只要按钮被按下就会自动执行这个函数。",
+        "调用 btn.invoke() 可以不靠鼠标、直接用代码模拟一次真实点击，最后用 root.destroy() 释放窗口资源，让脚本干净退出。"
       ],
       "modify": [
-        {
-          "change": "禁用",
-          "how": "btn.config(state=tk.DISABLED) 后 invoke 不应回调。"
-        }
+        "把回调改成带参数的闭包（例如 lambda: on_click(item_id)），就能让多个同类按钮共用一套处理函数。",
+        "实际做可见桌面工具时去掉 root.withdraw()，并在末尾加上 root.mainloop() 进入事件循环等待用户点击。"
       ],
-      "limits": "需可用 Tk 显示后端；案例 withdraw 隐藏主窗。",
+      "limits": "依赖系统自带的 Tcl/Tk 图形库；在完全没有图形显示服务（如纯终端 Linux 服务器且未配置 Xvfb）的环境下初始化 tk.Tk() 会报错。",
       "refs": [
         "tkinter-docs"
       ],
@@ -157,10 +154,10 @@
       "domain": "widgets",
       "group": "canvas",
       "level": "basic",
-      "title": "Canvas：矩形与文字",
-      "goal": "create_rectangle / create_text，type() 校验。",
+      "title": "在画布上画矩形和文字，并查询图元类型",
+      "goal": "使用 Canvas 画布绘制基础几何图形与文本标签，并读取已绘制图形的类型信息。",
       "result": {
-        "summary": "item 类型正确。",
+        "summary": "在 200x120 画布上画出矩形与文字，通过 canvas.type() 准确查出各自对应的图元类型。",
         "sample": "types={...}\nPASS"
       },
       "setup": {
@@ -175,18 +172,15 @@
       "run": "python examples/canvas_draw.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "canvas.create_*",
-          "text": "返回 item id；可用 coords/itemconfig 修改。"
-        }
+        "tk.Canvas 就像一块矢量画板，create_rectangle 和 create_text 都会返回一个整数编号（item id），代表画板上的某个独立图元。",
+        "因为每个图元都有编号，后续可以通过 canvas.type(id)、canvas.coords(id) 或 canvas.move(id, dx, dy) 精准查询和移动它，而不用重画整张图。",
+        "脚本隐藏根窗口并销毁资源，演示了即使不进入 mainloop()，Canvas 的图元对象模型也可以完整创建和校验。"
       ],
       "modify": [
-        {
-          "change": "绑定",
-          "how": "canvas.tag_bind(id, '<Button-1>', handler)。"
-        }
+        "给同类图形加上相同的 tags='node' 标签，就能用 canvas.itemconfig('node', fill='...') 一次性批量改颜色或删除。",
+        "结合 canvas.bind('<Button-1>', handler) 监听鼠标左键坐标，可以做出简单的标注工具或拖拽连线面板。"
       ],
-      "limits": "复杂图优先第三方绘图库。",
+      "limits": "Canvas 是轻量 2D 矢量画布，图元数量上万时重绘会变慢，也不原生支持抗锯齿缩放或复杂动画帧率控制。",
       "refs": [
         "tkinter-docs"
       ],
@@ -209,10 +203,10 @@
       "domain": "widgets",
       "group": "entry",
       "level": "basic",
-      "title": "Entry：insert/get/delete",
-      "goal": "写入中文再改写，get 返回新值。",
+      "title": "向单行输入框写入、读取和清空文本",
+      "goal": "掌握 Entry 单行输入框最核心的 insert、get、delete 三步操作，完成表单文本读写。",
       "result": {
-        "summary": "两次 get 分别为你好/世界。",
+        "summary": "依次向 Entry 插入文本、读出完整字符串再清空，所有断言均通过。",
         "sample": "first='你好' second='世界'\nPASS"
       },
       "setup": {
@@ -227,18 +221,15 @@
       "run": "python examples/entry_get_set.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "entry.insert / delete",
-          "text": "按字符索引操作；textvariable 可绑 StringVar。"
-        }
+        "entry.insert(0, 'hello') 表示把文本插在索引 0（最开头）的位置；如果是追加到末尾则用 tk.END。",
+        "entry.get() 会立即返回输入框当前的完整字符串，是提交表单或做格式校验时最常用的取值方式。",
+        "entry.delete(0, tk.END) 从第 0 个字符删到结尾，用来在提交成功后一键重置输入框内容。"
       ],
       "modify": [
-        {
-          "change": "密码",
-          "how": "Entry(..., show='*')。"
-        }
+        "做密码输入框时在创建 tk.Entry 时加上 show='*'，界面显示星号但 entry.get() 仍能拿到真实文本。",
+        "搭配 validate='key' 和 validatecommand 参数，可以在用户每敲一个字时实时拦截非数字输入。"
       ],
-      "limits": "单行；多行用 Text。",
+      "limits": "Entry 仅支持单行纯文本；如果要编辑多行内容或带样式文本，需要改用 tk.Text 控件。",
       "refs": [
         "tkinter-docs"
       ],
@@ -261,10 +252,10 @@
       "domain": "layout",
       "group": "geometry",
       "level": "basic",
-      "title": "Grid/Pack：几何信息",
-      "goal": "Frame 内 grid 两 Label，底部 pack footer，读取 grid_info/pack_info。",
+      "title": "用 Frame 容器配合 pack 和 grid 排布控件",
+      "goal": "通过外层容器隔离不同的排版方式，避免在同一个父容器里混用 pack 和 grid 导致界面卡死。",
       "result": {
-        "summary": "row/side 正确。",
+        "summary": "外层 Frame 使用 pack 放置，内部控件用 grid 按行列排布，并成功读取控件的布局信息。",
         "sample": "grid_a={...} pack_footer={...}\nPASS"
       },
       "setup": {
@@ -279,18 +270,15 @@
       "run": "python examples/grid_pack_geometry.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "同一父容器",
-          "text": "同一 master 不要混用 grid 与 pack。"
-        }
+        "tkinter 提供 pack（按上下左右堆叠）和 grid（按表格行列对齐）两种主流排版器，同一父容器内绝对不能混用，否则程序会直接卡住或报错。",
+        "示例先把 tk.Frame 用 pack() 放进根窗口，再把子控件用 grid(row=..., column=...) 放进这个 Frame，用容器分层就能安全组合两种排版。",
+        "调用 root.update_idletasks() 强制刷新布局计算，再用 grid_info() 读取行列配置，验证控件确实按预期落位。"
       ],
       "modify": [
-        {
-          "change": "权重",
-          "how": "frame.columnconfigure(0, weight=1)。"
-        }
+        "调用 frame.columnconfigure(1, weight=1) 并给输入框加 sticky='ew'，就能让窗口拉宽时输入框自动跟着拉伸。",
+        "给 grid() 加上 padx=8, pady=4 的外边距参数，立刻消除控件紧贴在一起的拥挤感。"
       ],
-      "limits": "place 为第三种几何管理器。",
+      "limits": "grid/pack 的像素级外观受各操作系统默认字体与缩放比例影响，高分屏下通常还需要配合 dpi 设置或 ttk 样式微调。",
       "refs": [
         "tkinter-docs"
       ],
@@ -314,10 +302,10 @@
       "domain": "widgets",
       "group": "listbox",
       "level": "basic",
-      "title": "Listbox：选中项读取",
-      "goal": "插入三项，selection_set(1) 后 get 为香蕉。",
+      "title": "往列表框塞入选项并读取当前选中项",
+      "goal": "向 Listbox 批量插入条目、用代码选中指定行，并读出用户选中的索引和文字。",
       "result": {
-        "summary": "选中第二项。",
+        "summary": "插入 3 条选项并选中第 2 项后，curselection() 返回准确索引并取出了对应文本。",
         "sample": "idxs=(1,) text='香蕉'\nPASS"
       },
       "setup": {
@@ -332,18 +320,15 @@
       "run": "python examples/listbox_select.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "curselection",
-          "text": "返回选中索引元组。"
-        }
+        "循环调用 lb.insert(tk.END, item) 按顺序把每一条字符串追加到列表末尾，保证显示顺序和原列表一致。",
+        "lb.selection_set(index) 用来选中指定行（从 0 开始计数），lb.curselection() 返回当前所有被选中行的索引元组。",
+        "拿到索引后用 lb.get(idx) 才能取出对应的文字内容，这样界面展示和实际选中的业务数据可以清晰对应。"
       ],
       "modify": [
-        {
-          "change": "多选",
-          "how": "Listbox(..., selectmode=tk.EXTENDED)。"
-        }
+        "创建 Listbox 时传入 selectmode=tk.MULTIPLE 或 tk.EXTENDED，即可支持按住 Shift/Ctrl 多选多个条目。",
+        "绑定 lb.bind('<<ListboxSelect>>', on_select) 事件，在用户每次点选列表项时即时刷新右侧详情面板。"
       ],
-      "limits": "大数据量时考虑虚拟化或 ttk。",
+      "limits": "Listbox 只能展示单列纯文本，不支持多列表头或单元格图标；表格场景应改用 ttk.Treeview。",
       "refs": [
         "tkinter-docs"
       ],
@@ -366,10 +351,10 @@
       "domain": "layout",
       "group": "menu",
       "level": "basic",
-      "title": "Menu：级联命令",
-      "goal": "文件→新建，invoke(0) 触发回调。",
+      "title": "搭建级联下拉菜单并用代码触发菜单项",
+      "goal": "在窗口上建立主菜单和二级下拉菜单（如“文件 -> 打开”），并验证点击菜单命令后的回调执行。",
       "result": {
-        "summary": "called=['new']。",
+        "summary": "成功挂载级联菜单并通过 submenu.invoke() 触发目标命令，回调记录符合预期。",
         "sample": "called=['new']\nPASS"
       },
       "setup": {
@@ -384,18 +369,15 @@
       "run": "python examples/menu_basic.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "add_cascade",
-          "text": "将子 Menu 挂到菜单栏。"
-        }
+        "先创建顶层菜单栏 menubar = tk.Menu(root)，再创建子菜单并用 add_cascade(label=..., menu=...) 挂到顶层菜单下，形成常见的下拉结构。",
+        "子菜单里用 add_command(label=..., command=...) 绑定具体动作；通常还会传 tearoff=0 关闭老式的“虚线撕离菜单”行为。",
+        "调用子菜单的 invoke(index) 可以按条目序号直接触发对应命令，方便在单元测试里验证菜单逻辑。"
       ],
       "modify": [
-        {
-          "change": "快捷键",
-          "how": "add_command(..., accelerator='Cmd+N') 并 bind。"
-        }
+        "用 add_separator() 在菜单项之间插入分割线，把“保存”和“退出”等不同性质的操作分组隔开。",
+        "配合 accelerator='Ctrl+S' 显示快捷键提示，并在 root.bind('<Control-s>', ...) 中真正绑定快捷键。"
       ],
-      "limits": "macOS 应用菜单与系统菜单栏行为可能不同。",
+      "limits": "macOS 上应用菜单栏会统一吸附到屏幕最顶部系统栏，与 Windows/Linux 显示在窗口标题栏下方的视觉位置不同。",
       "refs": [
         "tkinter-docs"
       ],
@@ -418,10 +400,10 @@
       "domain": "layout",
       "group": "dialog",
       "level": "basic",
-      "title": "messagebox：API 校验（可选手动弹窗）",
-      "goal": "校验 showinfo/askyesno；默认跳过模态弹窗，TK_SHOW_MESSAGEBOX=1 可手动查看。",
+      "title": "安全校验消息弹窗接口，支持按需开启真实弹窗",
+      "goal": "演示如何使用 tkinter.messagebox 的信息提示框，同时在自动化运行默认跳过阻塞弹窗，避免脚本卡死。",
       "result": {
-        "summary": "API 可用；自动化为 api-only 模式。",
+        "summary": "默认模式下验证了 messagebox.showinfo 接口可用并快速通过；设置环境变量后才会弹出真实窗口。",
         "sample": "mode=api-only-skip-modal showinfo_return_doc=ok\nPASS"
       },
       "setup": {
@@ -436,22 +418,15 @@
       "run": "python examples/messagebox_info.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "messagebox.showinfo",
-          "text": "模态对话框，会阻塞直到点击；CI 默认不调用。"
-        },
-        {
-          "target": "TK_SHOW_MESSAGEBOX",
-          "text": "设为 1 时真正弹出，便于本机手动确认。"
-        }
+        "messagebox.showinfo 属于模态弹窗（不点确定就一直卡住程序），如果直接放进自动化脚本会导致进程永远挂起。",
+        "示例通过读取环境变量 TK_SHOW_MESSAGEBOX 来开关真实弹窗：默认只校验函数可调用性，需要人工肉眼查看时再设为 1。",
+        "这种方式把“平时自动跑通”和“需要时人工看效果”兼顾起来，非常适合本地桌面工具的回归测试。"
       ],
       "modify": [
-        {
-          "change": "询问",
-          "how": "改用 askyesno 并根据返回值分支。"
-        }
+        "需要用户做二选一确认时，把 showinfo 换成 messagebox.askyesno('确认', '是否删除？')，根据返回的布尔值分支处理。",
+        "提示警告或错误时可分别改用 showwarning 或 showerror，系统会自动配上对应的图标和提示音。"
       ],
-      "limits": "无显示时 Tk() 本身可能失败；模态弹窗无法无人值守自动点确认。",
+      "limits": "messagebox 属于系统原生阻塞对话框，样式和按钮文案由操作系统决定，无法自定义成复杂表单或嵌入自定义图片。",
       "refs": [
         "tkinter-messagebox"
       ],
@@ -474,10 +449,10 @@
       "domain": "state",
       "group": "var",
       "level": "basic",
-      "title": "StringVar：trace_add 写监听",
-      "goal": "set 两次，trace 回调依次收到新值。",
+      "title": "用 StringVar 监听变量值变化并自动触发回调",
+      "goal": "使用可观察变量 StringVar 的 trace_add('write', ...)，在数据被改写时自动记录或联动更新界面。",
       "result": {
-        "summary": "events=['alpha','beta']。",
+        "summary": "每次调用 var.set() 写入新值，监听回调都会自动触发并捕获最新内容。",
         "sample": "events=['alpha', 'beta']\nPASS"
       },
       "setup": {
@@ -492,18 +467,15 @@
       "run": "python examples/stringvar_trace.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "trace_add('write', ...)",
-          "text": "替代已弃用的 trace；读写删除均可监听。"
-        }
+        "tk.StringVar 是 tkinter 专门为界面控件准备的字符串包装器，绑定到 Entry 或 Label 后，改变量就等于改界面。",
+        "var.trace_add('write', callback) 注册了一个写监听：不管新值来自用户打字还是代码调用 var.set()，回调都会立刻收到通知。",
+        "回调里通过 var.get() 读取最新字符串，避免了定时器轮询检查控件内容的性能浪费。"
       ],
       "modify": [
-        {
-          "change": "绑 Entry",
-          "how": "Entry(textvariable=var)。"
-        }
+        "在监听回调里做实时字数统计或搜索框即时过滤，用户每输入一个字就能立刻更新下方结果。",
+        "如果绑定的是整数或开关状态，对应换成 tk.IntVar 或 tk.BooleanVar，读取时直接得到 int/bool 类型。"
       ],
-      "limits": "回调中避免重入死循环。",
+      "limits": "trace 回调运行在主界面线程里，不能在回调中直接执行耗时网络请求或重计算，否则会导致整个窗口卡顿无响应。",
       "refs": [
         "tkinter-docs"
       ],
@@ -527,10 +499,10 @@
       "domain": "layout",
       "group": "window",
       "level": "basic",
-      "title": "Toplevel：子窗口标题",
-      "goal": "创建 Toplevel，title 为详情。",
+      "title": "从主窗口派生独立的 Toplevel 子窗口",
+      "goal": "在不新建第二个 Tk() 实例的前提下，用 Toplevel 打开一个独立的子窗口并设置标题。",
       "result": {
-        "summary": "子窗口存在且标题正确。",
+        "summary": "成功基于根窗口创建 Toplevel 子窗口，准确设置并读回窗口标题，随后干净销毁。",
         "sample": "title='详情' toplevels=1\nPASS"
       },
       "setup": {
@@ -545,18 +517,15 @@
       "run": "python examples/toplevel_window.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "Toplevel(root)",
-          "text": "独立窗口，随主窗口生命周期管理。"
-        }
+        "一个 tkinter 进程里只能有一个 tk.Tk() 主根窗口；如果需要“设置页”“关于弹窗”等额外窗口，必须用 tk.Toplevel(root) 创建。",
+        "top.title('...') 设置子窗口标题栏文字，调用不带参数的 top.title() 则可以把当前标题读回来做校验。",
+        "子窗口和主窗口共享同一套事件循环与变量上下文，关闭子窗口（top.destroy()）不会把主程序一起关掉。"
       ],
       "modify": [
-        {
-          "change": "模态",
-          "how": "top.grab_set() 限制焦点。"
-        }
+        "调用 top.transient(root) 和 top.grab_set()，可以把子窗口变成“模态对话框”，强制用户先处理完子窗口再回到主界面。",
+        "用 top.geometry('400x300') 固定子窗口初始大小，配合 resizable(False, False) 防止界面被拉变形。"
       ],
-      "limits": "过多 Toplevel 影响体验。",
+      "limits": "切忌在同一个程序里多次调用 tk.Tk() 来开多窗口，那会创建多个隔离的 Tcl 解释器，导致图片引用和 StringVar 绑定神秘失效。",
       "refs": [
         "tkinter-docs"
       ],
@@ -579,10 +548,10 @@
       "domain": "ttk",
       "group": "tree",
       "level": "basic",
-      "title": "ttk.Treeview：行列选中",
-      "goal": "插入一行 values，selection_set 后读取。",
+      "title": "用 ttk.Treeview 展示多列表格并读取选中行",
+      "goal": "使用 ttk 现代主题控件里的 Treeview 创建带列名的表格，插入数据行并读出选中行的各列数值。",
       "result": {
-        "summary": "values=('42KB',)。",
+        "summary": "创建多列 Treeview 插入记录，程序选中目标行后通过 tree.item(sel)['values'] 完整读回行数据。",
         "sample": "sel=(iid,) values=('42KB',)\nPASS"
       },
       "setup": {
@@ -597,18 +566,15 @@
       "run": "python examples/ttk_treeview.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "columns + show='headings'",
-          "text": "纯表格模式；树节点用 insert 父子 iid。"
-        }
+        "ttk.Treeview(root, columns=(...), show='headings') 把树形控件切换为纯表格模式（隐藏最左侧空白树形列），只显示你定义的业务列。",
+        "tree.insert('', tk.END, values=(...)) 往表格末尾追加一行，并返回一个唯一的 row_id；之后通过 tree.selection_set(row_id) 选中该行。",
+        "tree.selection() 返回所有选中行的 row_id 元组，再传给 tree.item(iid)['values'] 就能取出这一行的所有单元格内容。"
       ],
       "modify": [
-        {
-          "change": "多列",
-          "how": "columns=('size','mtime') 并分别 heading。"
-        }
+        "给每列配置 tree.heading(col, text='中文表头', command=...)，就能实现点击表头按该列排序的常见桌面表格体验。",
+        "数据超过一屏时在旁边配一个 ttk.Scrollbar 并把 yscrollcommand 和 tree.yview 互绑，即可平滑滚动查看几千行数据。"
       ],
-      "limits": "海量行需分页或虚拟化。",
+      "limits": "ttk.Treeview 读取出的 values 会被 Tcl 自动转成字符串（或基础标量），原始的 Python 对象类型（如 datetime、Decimal）不会保留，需要自行按需转换或另外用字典映射。",
       "refs": [
         "tkinter-ttk"
       ],

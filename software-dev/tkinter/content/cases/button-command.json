@@ -3,19 +3,46 @@
   "domain": "widgets",
   "group": "button",
   "level": "basic",
-  "title": "Button：command 回调",
-  "goal": "创建 Button，invoke 触发 command，记录点击。",
-  "result": {"summary": "clicked=['ok']。", "sample": "clicked=['ok']\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["# 标准库 tkinter"], "env": [], "files": []},
+  "title": "给按钮绑定点击事件，并用代码模拟点击",
+  "goal": "创建一个按钮并绑定回调函数（点击时自动执行的函数），再通过程序主动触发点击来验证逻辑是否正常。",
+  "result": {
+    "summary": "成功隐藏主窗口后创建 Button，调用 invoke() 触发回调并把点击记录写入列表。",
+    "sample": "clicked=['ok']\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 标准库 tkinter"
+    ],
+    "env": [],
+    "files": []
+  },
   "packages": [],
   "run": "python examples/button_command.py",
   "input": "无。",
-  "explain": [{"target": "btn.invoke()", "text": "编程触发等同点击，便于无人工测试。"}],
-  "modify": [{"change": "禁用", "how": "btn.config(state=tk.DISABLED) 后 invoke 不应回调。"}],
-  "limits": "需可用 Tk 显示后端；案例 withdraw 隐藏主窗。",
-  "refs": ["tkinter-docs"],
-  "tags": ["Button", "command"],
+  "explain": [
+    "tk.Tk() 创建桌面应用的根窗口，紧接着调用 root.withdraw() 把窗口藏起来，这样在自动化测试或无头脚本里跑也不会闪出一个真窗口打断你。",
+    "tk.Button(root, text=..., command=...) 把一个普通函数挂到按钮的点击事件上，只要按钮被按下就会自动执行这个函数。",
+    "调用 btn.invoke() 可以不靠鼠标、直接用代码模拟一次真实点击，最后用 root.destroy() 释放窗口资源，让脚本干净退出。"
+  ],
+  "modify": [
+    "把回调改成带参数的闭包（例如 lambda: on_click(item_id)），就能让多个同类按钮共用一套处理函数。",
+    "实际做可见桌面工具时去掉 root.withdraw()，并在末尾加上 root.mainloop() 进入事件循环等待用户点击。"
+  ],
+  "limits": "依赖系统自带的 Tcl/Tk 图形库；在完全没有图形显示服务（如纯终端 Linux 服务器且未配置 Xvfb）的环境下初始化 tk.Tk() 会报错。",
+  "refs": [
+    "tkinter-docs"
+  ],
+  "tags": [
+    "Button",
+    "command"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["entry-get-set"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "entry-get-set"
+  ]
 }

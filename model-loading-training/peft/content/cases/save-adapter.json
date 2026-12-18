@@ -3,10 +3,10 @@
   "domain": "adapt",
   "group": "save",
   "level": "basic",
-  "title": "save_pretrained：只保存 LoRA 适配器",
-  "goal": "保存到临时目录，确认出现 adapter 配置文件。",
+  "title": "用 save_pretrained 只把 LoRA 适配器存到本地目录",
+  "goal": "将 PeftModel 保存到临时文件夹并列出生成的文件，确认里面包含轻量配置文件 adapter_config.json 与适配器权重。",
   "result": {
-    "summary": "目录含 adapter_config。",
+    "summary": "保存成功，目录中生成了 adapter_config.json 与适配器权重文件，未重复拷贝基座模型。",
     "sample": "saved\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/save_adapter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "save_pretrained",
-      "text": "默认只存适配器权重，体积小。"
-    }
+    "对 PeftModel 调用 model.save_pretrained(td) 时，框架会自动识别只保存增量适配器，而不是把整个基座模型再存一遍。",
+    "列出目录文件并断言存在 'adapter_config'：该 JSON 文件记录了秩 r、alpha、目标模块名等全部结构信息，配合 adapter_model.safetensors 就能完整还原适配器。",
+    "这样同一份基座大模型可以搭配几十个几 MB 大小的不同任务适配器，极大节省存储与部署成本。"
   ],
   "modify": [
-    {
-      "change": "safe_serialization",
-      "how": "True 写 safetensors。"
-    }
+    "在 save_pretrained(td, selected_adapters=['default']) 中显式指定要导出的适配器名，适合多任务联合训练后分别打包。",
+    "配合版本目录命名（如 ./adapters/customer-service-v2），方便线上按业务动态切换加载。"
   ],
-  "limits": "需另存基座模型。",
+  "limits": "保存出来的目录只含增量适配器，不包含基座模型本体；加载时必须同时提供同结构、同版本的基座模型。",
   "refs": [
     "peft"
   ],

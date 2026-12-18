@@ -3,10 +3,10 @@
   "domain": "parallel",
   "group": "mapreduce",
   "level": "standard",
-  "title": "对主题列表动态 Send 并行生成并用 reducer 合并后选优",
-  "goal": "运行时按 topics 长度 fan-out 多个 worker；Annotated list + operator.add 合并 jokes，再选出 best_joke。",
+  "title": "按列表长度动态派发并行任务（Send），再自动汇总并挑出最佳结果",
+  "goal": "如果你要给一批数量不固定的主题（比如这次 3 个、下次 10 个）分别生成内容，最后再挑出最好的一条，没法提前把图画死成固定几条线。本案例用 `Send` 在运行时按列表长度动态派发并行工人，汇总后再统一评优。",
   "result": {
-    "summary": "jokes 长度等于主题数，并打印一条 best_joke。",
+    "summary": "为“猫、狗、鱼”三个主题动态并行生成 3 条笑话，自动汇总进 `jokes` 列表后选出一条 `best_joke`。",
     "sample": "jokes_len=3\\n- 猫为什么上网？因为抓包。\\n- 狗写代码总过不了 review：太爱咬人。\\n- 鱼学游泳？它说：我已经在生产环境了。\\nbest_joke=猫为什么上网？因为抓包。"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "默认 topics=['猫','狗','鱼']；无交互、无 Key。",
   "explain": [
     {
-      "target": "Send",
-      "text": "条件边函数返回 [Send('generate_joke', {topic})] 列表，在同一 super-step 动态启动多个 worker。"
+      "target": "Send('worker_node', {'topic': t}) 动态派单",
+      "text": "路由函数返回一个 `Send` 列表，输入有几个主题就瞬间派生出几个并行运行的工人实例，每个工人只拿自己分到的那一个主题干活。"
     },
     {
-      "target": "reducer",
-      "text": "jokes: Annotated[list[str], operator.add]；并行写同一 key 必须 reducer，否则 InvalidUpdateError。"
+      "target": "Annotated[list[str], operator.add] 自动汇流（Reduce）",
+      "text": "多个并行工人同时返回 `{'jokes': [一条笑话]}`，LangGraph 通过 `operator.add` 把它们安全拼接成一个完整列表，不会互相覆盖。"
     },
     {
-      "target": "WorkerState",
-      "text": "Send 的 payload 可以是局部 schema（仅 topic），不必等于 OverallState。"
+      "target": "全部工人完工后再进入评优节点",
+      "text": "汇聚节点会自动等所有 `Send` 出去的工人都交卷后才启动，一次性拿到全部候选挑出最佳结果。"
     }
   ],
   "modify": [
     {
-      "change": "换成真实生成模型",
-      "how": "在 generate_joke 内调用 chat model；保留 Send + reducer 结构。"
+      "change": "把查表笑话换成真实大模型并行写多版文案",
+      "how": "在工人节点里调用 LLM 接口为每个角度生成文案，汇聚节点再让大模型打分选出最佳版本。"
     },
     {
-      "change": "改选优规则",
-      "how": "pick_best 改为按评分字段或外部评委节点。"
+      "change": "给列表多加两个主题看动态扩展效果",
+      "how": "往 `JOKE_TABLE` 和输入 `topics` 里再添两个词，图结构一行代码都不用改就会自动并行跑 5 路。"
     }
   ],
-  "limits": "本例用查表 mock 笑话，不冒充模型端到端；固定边并行见 parallel-fan-out-join。",
+  "limits": "如果输入列表有几百项，全部同时 `Send` 出去可能瞬间触发外部大模型 API 限流，实际使用时建议分批或配合限流器；如果分支数是固定已知的（如固定查 2 项），用固定并行边更简单。",
   "refs": [
     "langgraph",
     "graph-api",

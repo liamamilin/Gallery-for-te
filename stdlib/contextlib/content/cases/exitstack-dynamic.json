@@ -3,10 +3,10 @@
   "domain": "cm",
   "group": "stack",
   "level": "basic",
-  "title": "ExitStack：动态进入多个上下文",
-  "goal": "按列表动态 enter_context 多个资源，退出时逆序清理。",
+  "title": "用 ExitStack 动态打开数量不固定的多个上下文资源",
+  "goal": "当要同时打开的文件或资源列表长度在运行前不确定时，用 ExitStack.enter_context() 动态接管并统一逆序关闭。",
   "result": {
-    "summary": "清理顺序 LIFO。",
+    "summary": "动态进入 3 个资源后，离开 with 块时全部资源按后进先出顺序被准确释放。",
     "sample": "closes=['b', 'a']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/exitstack_dynamic.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ExitStack",
-      "text": "可在运行时 push 任意数量上下文/回调。"
-    }
+    "如果你在写代码时不知道要同时打开 2 个还是 20 个文件，就没法手写固定层数的嵌套 with 语句。",
+    "ExitStack 允许你在 for 循环里反复调用 stack.enter_context(cm)，把每个资源的进入和退出统一托管给同一个栈。",
+    "即使第 3 个资源在打开时突然报错，ExitStack 也会自动把前 2 个已经打开的资源按逆序安全关闭，绝不泄漏。"
   ],
   "modify": [
-    {
-      "change": "callback",
-      "how": "stack.callback(fn, arg)。"
-    }
+    "批量合并 N 个 CSV 文件时，用 [stack.enter_context(open(p)) for p in paths] 一行安全打开所有文件，离开块全部自动关。",
+    "在测试夹具（fixture）里用 ExitStack 动态挂载多个 unittest.mock.patch，省去一层层向右缩进的装饰器金字塔。"
   ],
-  "limits": "回调异常策略见文档。",
+  "limits": "异步资源（async with）不能放进同步的 ExitStack，需要改用对应的 AsyncExitStack。",
   "refs": [
     "py-ctx"
   ],

@@ -3,19 +3,65 @@
   "domain": "interact",
   "group": "locate",
   "level": "basic",
-  "title": "locator：角色与文本",
-  "goal": "get_by_role / get_by_text 定位标题与按钮。",
-  "result": {"summary": "heading 计数 1，按钮可见。", "sample": "heading=1 button_visible=True\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": ["fixtures/sample.html"]},
-  "packages": ["playwright"],
+  "title": "按“标题”“按钮”等用户可见语义找元素，比写死 CSS 更抗改版",
+  "goal": "前端改个样式类名（如 `.btn-primary` 改成 `.btn-v2`），写死 CSS 选择器的脚本就全挂了。Playwright 主推按用户真正看到的角色和文字定位元素，本案例用 `get_by_role` 和 `get_by_text` 精准找到标题和按钮。",
+  "result": {
+    "summary": "准确找到唯一的页面标题（计数为 1）并确认目标按钮处于可见状态。",
+    "sample": "heading=1 button_visible=True\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": [
+      "fixtures/sample.html"
+    ]
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/locator_text.py",
   "input": "fixtures/sample.html",
-  "explain": [{"target": "get_by_role", "text": "优先用户可见语义，比 CSS 更稳。"}],
-  "modify": [{"change": "精确", "how": "get_by_text('点我', exact=True)。"}],
-  "limits": "动态列表需 filter / nth。",
-  "refs": ["pw-locators"],
-  "tags": ["locator"],
+  "explain": [
+    {
+      "target": "page.get_by_role('heading', ...)",
+      "text": "按网页无障碍角色（标题、按钮、链接、输入框等）定位元素，贴近真实用户视角，页面换皮肤也不容易失效。"
+    },
+    {
+      "target": "page.get_by_text(...)",
+      "text": "直接按屏幕上显示的文字找元素，写出来的自动化脚本像自然语言一样好读。"
+    },
+    {
+      "target": "Locator 惰性定位与自动等待",
+      "text": "Locator 不是一次性拍死的快照，每次操作都会重新查找并等待元素就绪，天然抗衡现代前端框架的频繁重渲染。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "防止模糊匹配误点到相似文字按钮",
+      "how": "加上精确匹配参数：`page.get_by_text('点我', exact=True)`。"
+    },
+    {
+      "change": "在长列表里定位特定卡片里的按钮",
+      "how": "链式缩小范围：`page.locator('.card').filter(has_text='VIP').get_by_role('button')`。"
+    }
+  ],
+  "limits": "如果页面上有多个相同文案的按钮，直接操作会报“严格模式命中多个元素”错误，需通过 `.filter()`、`.first` 或 `.nth(i)` 明确消歧。",
+  "refs": [
+    "pw-locators"
+  ],
+  "tags": [
+    "locator"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["click-button"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "click-button"
+  ]
 }

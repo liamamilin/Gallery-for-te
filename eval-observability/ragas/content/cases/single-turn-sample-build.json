@@ -3,10 +3,10 @@
   "domain": "data",
   "group": "sample",
   "level": "basic",
-  "title": "构造 SingleTurnSample",
-  "goal": "填 user_input/response/reference/contexts。",
+  "title": "构造 SingleTurnSample：把提问、回答、参考答案和召回文档整齐打包",
+  "goal": "做 RAG（检索增强生成）评测，光看问题和答案不够，还得把“当时向量库召回了哪几段参考资料”一并带上。用 `SingleTurnSample` 把 `user_input`、`response`、`reference` 和 `retrieved_contexts` 规范地装在一起。",
   "result": {
-    "summary": "字段可读。",
+    "summary": "成功构造包含提问「埃菲尔铁塔在哪？」、回答、参考答案与召回上下文的 `SingleTurnSample`，验证所有字段完整可读。",
     "sample": "response=在巴黎。"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "SingleTurnSample",
-      "text": "单轮 RAG 评测行。"
+      "target": "user_input 与 response（一问一答核心）",
+      "text": "分别对应用户发来的问题和你的 RAG 系统最终生成的回复文本。"
+    },
+    {
+      "target": "retrieved_contexts（检索召回的文档片段列表）",
+      "text": "必须是 `list[str]`；后续评判“回答有没有胡编乱造（Faithfulness）”和“检索找得准不准（Context Precision）”全靠它。"
+    },
+    {
+      "target": "reference（人工标准参考答案，单字符串）",
+      "text": "在新版 RAGAS（v0.4）中，`reference` 统一为单个字符串（不再像极早期那样叫 `ground_truths` 列表），用来做答案正确性和相似度比对。"
     }
   ],
   "modify": [
     {
-      "change": "多轮",
-      "how": "看 MultiTurnSample"
+      "change": "导出成字典存成 JSONL 评测集文件方便团队协同维护",
+      "how": "调用 `s.model_dump()`（或 `s.to_dict()`）直接序列化为标准 JSON 字典。"
+    },
+    {
+      "change": "如果要评测多轮聊天对话而不是单轮问答",
+      "how": "改用同模块下的 `MultiTurnSample`，把多轮 `HumanMessage`/`AIMessage` 列表传给 `user_input`。"
     }
   ],
-  "limits": "reference 在 v0.4 为单字符串。",
+  "limits": "在 v0.4 中 `reference` 是单字符串类型，不能再传列表；如果某些指标只需要部分字段，未填字段默认为 `None`，但若漏填了目标指标必需的字段会在打分阶段报错。",
   "refs": [
     "ragas-docs"
   ],

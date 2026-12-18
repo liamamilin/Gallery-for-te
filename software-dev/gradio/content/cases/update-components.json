@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "update",
   "level": "basic",
-  "title": "gr.update：刷新 Label",
-  "goal": "bump 返回新 State 与 gr.update(value=...)。",
+  "title": "用 gr.State 保存会话计数并用 gr.update 动态刷新组件",
+  "goal": "用 gr.State(0) 维护当前用户的私有点击计数，点击按钮后通过 bump 函数返回新计数和 gr.update(value=...) 更新标签显示。",
   "result": {
-    "summary": "计数=3。",
+    "summary": "输入计数 2 时返回新状态 3 及包含 '计数=3' 的组件更新字典。",
     "sample": "3 {'value': '计数=3', ...}\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/update_components.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "gr.update",
-      "text": "回调中局部更新组件属性。"
-    }
+    "千万不要在 Gradio 里用 Python 全局变量存用户计数（否则所有访客会互相串数据！）；正确做法是用 gr.State(0)，Gradio 会为每个浏览器会话隔离维护一份独立状态。",
+    "bump 函数把 gr.State 同时放进 inputs 和 outputs 里形成状态闭环，并用 gr.update(value=f'计数={n}') 精确更新标签组件的数值或可见性等属性。",
+    "断言返回的新状态为 3 且更新字典里的 value 等于 '计数=3'，确认状态流转无误。"
   ],
   "modify": [
-    {
-      "change": "可见性",
-      "how": "gr.update(visible=False)。"
-    }
+    "用 gr.update(visible=True, interactive=False) 在点击后同时控制某个区域展开隐藏或禁用按钮防重复提交。",
+    "把 gr.State({}) 用来存当前用户的多轮对话上下文、登录 Token 或临时购物车数据。"
   ],
-  "limits": "未点击 Button。",
+  "limits": "gr.State 只存活在当前浏览器标签页的会话期内，刷新网页就会重置回初始值 0；跨刷新持久化需结合数据库或浏览器存储。",
   "refs": [
     "gr-docs",
     "gr-blocks"

@@ -3,10 +3,10 @@
   "domain": "geometry",
   "group": "rotate",
   "level": "basic",
-  "title": "旋转 45 度并 expand 画布",
-  "goal": "rotate(45, expand=True)。",
+  "title": "把图片旋转 45 度并开启 expand=True 防止四个角被切掉",
+  "goal": "调用 img.rotate(45, expand=True) 旋转图像，同时让画布自动撑大以完整容纳旋转后的全部内容。",
   "result": {
-    "summary": "尺寸大于原图。",
+    "summary": "图片逆时针旋转 45 度后画布自动扩大，四角完整保留并保存为 rotated.png。",
     "sample": "rotated expanded\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/rotate_expand.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "rotate",
-      "text": "逆时针角度；expand 扩大画布。"
-    }
+    "img.rotate(angle) 默认逆时针旋转且保持原画布大小，旋转 45 度时图片的四个角会被直接切掉丢弃。",
+    "加上 expand=True 后，Pillow 会自动算出刚好能包住旋转后图形的最小外接矩形并扩大画布，画面一点不缺角。",
+    "旋转扩出来的四个三角形空角默认填黑色（RGBA 下为全透明），可以通过 fillcolor=(255, 255, 255) 改成纯白或其他背景色。"
   ],
   "modify": [
-    {
-      "change": "改 90 度",
-      "how": "angle=90。"
-    }
+    "如果是整 90/180/270 度无损旋转，优先用 img.transpose(Image.Transpose.ROTATE_90) 速度更快且没有任何插值画质损失。",
+    "开启 resample=Image.Resampling.BICUBIC 可以让非直角旋转后的斜线边缘更平滑、少锯齿。"
   ],
-  "limits": "空白填充色可设 fillcolor。",
+  "limits": "非 90 度倍数的旋转必然涉及像素重采样，反复多次小角度旋转会让图像逐渐发虚；应尽量基于原图一次性旋转到位。",
   "refs": [
     "pil-image"
   ],

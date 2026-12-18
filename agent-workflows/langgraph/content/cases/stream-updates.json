@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "streaming",
   "level": "basic",
-  "title": "用 stream_mode=updates 逐步打印每个节点的状态增量",
-  "goal": "对线性三节点图调用 stream，观察每次节点完成后返回的 updates 字典，并对照最终 invoke。",
+  "title": "用 stream_mode='updates' 实时追踪每跑完一个节点改了哪些状态",
+  "goal": "当工作流有五六个耗时步骤时，直接调 `invoke()` 终端会干等好几秒毫无动静，既不利于前端展示“正在执行第 2 步…”，出问题也不好排查。改用 `stream(..., stream_mode='updates')`，每跑完一个节点就会立刻吐出这一步的增量结果。",
   "result": {
-    "summary": "依次打印 a/b/c 三个 updates 块，以及 final value/trace。",
+    "summary": "依次实时打印 `step_a`、`step_b`、`step_c` 三个节点的增量更新字典，最后与完整 `invoke` 结果对照一致。",
     "sample": "stream_mode=updates\\n{'a': {'value': 6, 'trace': 'A'}}\\n{'b': {'value': 12, 'trace': 'A→B'}}\\n{'c': {'value': 9, 'trace': 'A→B→C'}}\\nfinal={'value': 9, 'trace': 'A→B→C'}"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "初始 value=5；无交互。",
   "explain": [
     {
-      "target": "stream_mode=\"updates\"",
-      "text": "每个 chunk 是 {节点名: 该节点返回的增量}，适合调试图推进。"
+      "target": "stream_mode='updates'（只看每步改了啥）",
+      "text": "每完成一个节点就产出一个 `{节点名: 该节点返回的增量字典}`，体积小、定位清晰，最适合给前端推送“步骤进度条”。"
     },
     {
-      "target": "与 invoke 对照",
-      "text": "stream 只展示过程；最终状态仍可用 invoke 一次拿到。"
+      "target": "对比 stream_mode='values'（看每步后的全量状态）",
+      "text": "如果你想每步都拿到整张流转单的完整快照，只需把参数换成 `stream_mode='values'` 即可。"
+    },
+    {
+      "target": "同一张图同时支持 invoke 和 stream",
+      "text": "不需要为流式输出重写任何节点代码，编译好的同一个 `app` 既可以一次跑完 `invoke`，也可以逐步监听 `stream`。"
     }
   ],
   "modify": [
     {
-      "change": "同时看 values",
-      "how": "stream_mode=['updates','values']，对照完整状态快照。"
+      "change": "每步打印完整状态而不是只打印增量",
+      "how": "把 `stream_mode='updates'` 改成 `stream_mode='values'` 对比输出差异。"
     },
     {
-      "change": "流式消息 token",
-      "how": "接入聊天模型后用 stream_mode='messages' 收集 token。"
+      "change": "在 Web 后端把每个节点的完成事件推给前端 SSE",
+      "how": "在 FastAPI 的流式接口里遍历 `for chunk in app.stream(..., stream_mode='updates'): yield ...`。"
     }
   ],
-  "limits": "本例无 LLM token 流；仅演示图节点级 updates。",
+  "limits": "`stream_mode='updates'` 汇报的是“节点完成”级别的进度，不是大模型逐字吐字（token 级流式需改用 `stream_mode='messages'`）。",
   "refs": [
     "langgraph",
     "streaming"

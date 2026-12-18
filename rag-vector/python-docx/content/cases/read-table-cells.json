@@ -3,10 +3,10 @@
   "domain": "tables",
   "group": "read-table",
   "level": "basic",
-  "title": "把表格读成二维字符串列表",
-  "goal": "遍历 tables[0].rows / row.cells 提取 strip 后文本。",
+  "title": "把 Word 里的表格批量读取成二维字符串列表，方便后续分析或入库",
+  "goal": "很多业务数据（如参数表、合同清单、排期表）都藏在 Word 表格里，直接读 `doc.paragraphs` 会把它们漏掉。遍历 `doc.tables` 的每一行和每个单元格，就能把 Word 表格还原成标准的二维列表，直接转成 CSV、JSON 或喂给大模型。",
   "result": {
-    "summary": "得到 [['A1','B1'],['A2','B2']]。",
+    "summary": "读取 `fixtures/table_read.docx` 中的首张表格，提取并断言二维列表 `[['A1', 'B1'], ['A2', 'B2']]`。",
     "sample": "[['A1', 'B1'], ['A2', 'B2']]\nPASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "fixtures/table_read.docx",
   "explain": [
     {
-      "target": "tables",
-      "text": "文档中表格列表。"
+      "target": "doc.tables[0].rows 与 row.cells",
+      "text": "文档里所有顶层表格按顺序存放在 `doc.tables` 列表中；每个表格按行（`rows`）和每行的单元格（`cells`）两层结构组织。"
     },
     {
-      "target": "row.cells",
-      "text": "注意合并单元格可能导致重复 cell 对象。"
+      "target": "cell.text.strip() 清理首尾换行与空格",
+      "text": "Word 单元格里的文本经常附带多余的换行或前后空白，用 `.strip()` 清洗后数据更规整，可直接用于断言或转存表格。"
+    },
+    {
+      "target": "列表推导式一步打平为二维数组",
+      "text": "`[[cell.text.strip() for cell in row.cells] for row in doc.tables[0].rows]` 一行就能得到类似表格矩阵的嵌套列表。"
     }
   ],
   "modify": [
     {
-      "change": "导出 CSV",
-      "how": "用 csv.writer 写 grid。"
+      "change": "把文档里的每一张表格都转成 Markdown 表格喂给大模型",
+      "how": "用 `'| ' + ' | '.join(row) + ' |'` 拼出表头行、分隔线 `| --- |` 和数据行，RAG 检索时表格语义保留度远高于纯文本拼接。"
+    },
+    {
+      "change": "一次性遍历整篇文档里的全部表格而不只读第一张",
+      "how": "把 `doc.tables[0]` 改成外层循环 `for idx, tbl in enumerate(doc.tables):`，按编号分别导出。"
     }
   ],
-  "limits": "垂直合并时 cells 可能重复计数。",
+  "limits": "如果 Word 表格存在纵向或横向“合并单元格”，`row.cells` 会在被合并的每个位置重复返回同一个单元格对象，导致读取结果出现重复文本，需要通过比对底层 `_tc` 对象去重。",
   "refs": [
     "python-docx-table"
   ],

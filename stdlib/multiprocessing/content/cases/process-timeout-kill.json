@@ -3,10 +3,10 @@
   "domain": "process",
   "group": "terminate",
   "level": "basic",
-  "title": "超时后 terminate：杀掉挂起的子进程",
-  "goal": "子进程 sleep 过久时，主进程 join 超时后 terminate 并确认 exitcode。",
+  "title": "给子进程设 join 超时，卡死不回时果断 terminate 强杀",
+  "goal": "当子进程陷入无限等待或死循环时，利用 p.join(timeout=...) 检测超时并调用 p.terminate() 强制终止它。",
   "result": {
-    "summary": "子进程被终止，不再存活。",
+    "summary": "挂起 30 秒的子进程在等待超时后仍存活，被主进程 terminate() 强杀并回收，脚本毫秒级安全退出。",
     "sample": "alive=False exitcode!=0\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/process_timeout_kill.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Process.terminate",
-      "text": "发送 SIGTERM（Unix）；随后仍应 join 回收僵尸进程。"
-    }
+    "Python 的线程无法从外部强行杀死，但独立进程可以！这是把不可控的第三方代码、C 扩展或用户脚本放进子进程里做隔离沙箱的最大原因之一。",
+    "先调 p.join(timeout=0.1) 礼貌等一小会儿，随后检查 p.is_alive()：如果还活着，说明确实卡死了，立刻调用 p.terminate() 发送终止信号。",
+    "强杀后务必再补一次 p.join() 回收操作系统进程表条目，防止在系统里残留僵尸进程（zombie process）。"
   ],
   "modify": [
-    {
-      "change": "改用 kill",
-      "how": "Python 3.7+ 的 p.kill() 发 SIGKILL。"
-    }
+    "如果遇到连 SIGTERM 都无视的顽固进程，可在 terminate() 之后再等一小会儿，仍存活就升级调用更狠的 p.kill()（发送 SIGKILL）。",
+    "在代码评测器或插件沙箱里套用这个模板，就能给每段待跑代码加上硬超时保护。"
   ],
-  "limits": "terminate 不保证清理外部资源；生产应用协作式取消更安全。",
+  "limits": "terminate() 强杀子进程时，子进程正在持有的共享锁或正在写入的 Queue 可能会被永久破坏甚至锁死，因此绝不要和共享状态混用强杀。",
   "refs": [
     "py-mp"
   ],

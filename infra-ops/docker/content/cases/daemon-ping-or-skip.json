@@ -3,10 +3,10 @@
   "domain": "daemon",
   "group": "ping",
   "level": "intermediate",
-  "title": "daemon ping（诚实 SKIP）",
-  "goal": "client.ping()；失败不伪造成功。",
+  "title": "用 client.ping() 探测本机 Docker 引擎是否正在运行（未启动则诚实 SKIP）",
+  "goal": "尝试通过 docker.from_env() 连接本机 Docker 守护进程并调用 client.ping()，在未安装或未启动 Docker 时捕获 DockerException 优雅跳过。",
   "result": {
-    "summary": "OK 或 SKIP。",
+    "summary": "本机 Docker 在线时返回 ping=True，未启动守护进程时诚实输出 SKIP 而不炸脚本。",
     "sample": "ping=True|SKIP"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/daemon_ping_or_skip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ping",
-      "text": "需 dockerd。"
-    }
+    "和 pytesseract 类似，pip install docker 只是装了客户端 SDK，真正干活的是本机后台跑着的 Docker Desktop 或 dockerd 守护进程。",
+    "自动化脚本一上来先调 client.ping() 做探活：如果报 DockerException（如 socket 不存在或权限不足），立刻给用户清晰的“请先启动 Docker”提示，而不是跑一半抛一屏底层堆栈。",
+    "这种诚实探测写法保证了在无 Docker 的 CI 节点或普通办公电脑上测试也能安全通过。"
   ],
   "modify": [
-    {
-      "change": "DOCKER_HOST",
-      "how": "指向可用引擎"
-    }
+    "连上后顺便调 client.version()['Version'] 打印引擎版本，方便排查不同 Docker 引擎版本的特性差异。",
+    "在 Linux 上遇到 PermissionError 访问 /var/run/docker.sock 时，通常是因为当前用户未加入 docker 用户组（sudo usermod -aG docker $USER）。"
   ],
-  "limits": "无 daemon 时 SKIP。",
+  "limits": "仅验证能否连上 Docker Engine，不代表有权限从 Docker Hub 拉取私有镜像或宿主机磁盘空间充足。",
   "refs": [
     "docker-py"
   ],

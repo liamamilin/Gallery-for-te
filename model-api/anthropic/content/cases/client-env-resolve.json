@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "client",
   "level": "basic",
-  "title": "解析 Anthropic 客户端模式",
-  "goal": "有 Key→external，否则 mock。",
+  "title": "自动检测 Anthropic 密钥：有密钥连云端，无密钥切离线模拟",
+  "goal": "在本地开发或跑自动化测试时，你不一定随时有付费 API Key。本案例根据 `ANTHROPIC_API_KEY` 环境变量自动切换模式：有密钥就连接官方 Claude 服务，没密钥则自动启用离线模拟客户端，让示例代码零门槛跑通。",
   "result": {
-    "summary": "打印 mode。",
+    "summary": "打印当前生效的运行模式（external 或 mock）与默认模型名称。",
     "sample": "mode=mock"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "Anthropic()",
-      "text": "官方 SDK 客户端。"
+      "target": "Anthropic() 官方客户端",
+      "text": "Anthropic Python SDK 的主入口，会自动从环境变量 `ANTHROPIC_API_KEY` 读取身份凭证。"
+    },
+    {
+      "target": "双模式自动回退",
+      "text": "检测到未配置密钥（或显式开启强制模拟）时切换为本地 Mock，避免新手一运行就卡在鉴权报错。"
+    },
+    {
+      "target": "ANTHROPIC_MODEL 覆盖",
+      "text": "允许通过环境变量随时切换 Claude 模型版本（如 Sonnet / Haiku），无需修改代码文件。"
     }
   ],
   "modify": [
     {
-      "change": "强制 mock",
-      "how": "ANTHROPIC_FORCE_MOCK=1"
+      "change": "强制走离线模拟不花 API 费用",
+      "how": "在命令行运行前设置 `export ANTHROPIC_FORCE_MOCK=1`。"
+    },
+    {
+      "change": "接入真实 Claude 云端接口",
+      "how": "配置 `export ANTHROPIC_API_KEY=sk-ant-...` 后直接运行，脚本会自动切换为 external 模式。"
     }
   ],
-  "limits": "本机默认无密钥。",
+  "limits": "本机默认未配置密钥时会走离线模拟，仅用于验证 SDK 调用方式，不产生真实大模型推理。",
   "refs": [
     "anthropic-sdk"
   ],

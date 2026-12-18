@@ -3,10 +3,10 @@
   "domain": "assets",
   "group": "font",
   "level": "basic",
-  "title": "使用内置字体名绘制文本",
-  "goal": "setFont('Helvetica-Bold', size)。",
+  "title": "在 Canvas 上切换内置标准字体名与字号绘制文本",
+  "goal": "调用 c.setFont('Helvetica-Bold', 16) 等接口切换字体和字号，了解 ReportLab 内置 14 种 PDF 标准字体的零配置用法。",
   "result": {
-    "summary": "PDF 生成成功。",
+    "summary": "成功应用指定内置字体与字号绘制文本，并写出有效的 font.pdf。",
     "sample": "font ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/register_font_name.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "setFont",
-      "text": "选择已注册字体。"
-    }
+    "PDF 规范自带 14 种免嵌入标准字体（Helvetica、Times-Roman、Courier 及其 Bold/Oblique 变体），无需任何外部字体文件在全世界所有 PDF 阅读器里都能直接打开。",
+    "c.setFont(font_name, size) 会设定此后所有 drawString 调用的字体与磅值字号，清晰区分正文、加粗小标题和等宽代码。",
+    "如果是中文、日文或品牌专属字体，则先用 pdfmetrics.registerFont(TTFont('MyFont', 'path/to/font.ttf')) 注册一次，再把 'MyFont' 传给 setFont 即可。"
   ],
   "modify": [
-    {
-      "change": "改字号",
-      "how": "第二个参数。"
-    }
+    "想在中文报告里零外部文件快速出中文，可以直接用 ReportLab 内置的 CID 字体：pdfmetrics.registerFont(UnicodeCIDFont('STSong-Light'))（但跨平台观感不如注册本地 TTF/OTF 字体稳定）。",
+    "注册完常规和粗体两套 TTF 后，再调一次 registerFontFamily(...)，Paragraph 里的 <b>加粗</b> 标签就能自动切到真粗体。"
   ],
-  "limits": "中文需 TTFont 注册系统字体文件。",
+  "limits": "内置标准 14 字体（Helvetica 等）仅支持西文字符，传入中文会显示成黑块或空白；凡是含中文的正式文档务必注册 TrueType/CID 中文字体。",
   "refs": [
     "rl-docs"
   ],

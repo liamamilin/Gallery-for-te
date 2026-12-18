@@ -3,10 +3,10 @@
   "domain": "workbook",
   "group": "read",
   "level": "basic",
-  "title": "打开 xlsx 读取指定单元格",
-  "goal": "load_workbook 读 A1/B2。",
+  "title": "打开已有 .xlsx 文件，按坐标读取指定单元格里的内容",
+  "goal": "做自动化核对或数据导入时，经常要打开别人发来的 Excel 文件取出特定格子的值（比如总金额、版本号或配置参数）。本案例演示用 `load_workbook` 打开文件并精准读取 `A1` 和 `B2`。",
   "result": {
-    "summary": "值与写入一致。",
+    "summary": "成功打开 `fixtures/sample.xlsx`，准确读出 `A1='alpha'` 和 `B2=42`。",
     "sample": "A1=alpha B2=42\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "自建 fixtures/sample.xlsx。",
   "explain": [
     {
-      "target": "load_workbook",
-      "text": "从磁盘加载。"
+      "target": "load_workbook(SRC).active",
+      "text": "`load_workbook` 负责把磁盘上的 `.xlsx` 加载到内存，`.active` 取当前激活的那张工作表；如果文件有多张表，更稳妥的写法是按名字取 `wb['表名']`。"
+    },
+    {
+      "target": "别忘了末尾的 .value",
+      "text": "`ws['A1']` 拿到的是单元格对象（包含字体、边框、坐标等一堆信息），真正里面的文字或数字要通过 `.value` 才能取出来。"
+    },
+    {
+      "target": "自动还原基础数据类型",
+      "text": "写入时的字符串、整数、浮点数、日期等，读回来时 `openpyxl` 会自动还原成对应的 Python 类型（例如 `B2` 读出来直接是整数 `42` 而非字符串 `'42'`）。"
     }
   ],
   "modify": [
     {
-      "change": "读整行",
-      "how": "遍历 ws[1]。"
+      "change": "一次性把整张表按行全部读成纯值元组",
+      "how": "用 `for row in ws.iter_rows(values_only=True): print(row)`，省去一个个写 `.value` 的麻烦。"
+    },
+    {
+      "change": "读取包含公式的表格时，想直接拿到算好的结果而不是公式字符串",
+      "how": "打开时传 `load_workbook(SRC, data_only=True)`（前提是该文件曾被 Excel 保存过缓存结果）。"
     }
   ],
-  "limits": "大文件可用 read_only。",
+  "limits": "如果 `.xlsx` 文件特别大（几万行以上），默认模式会把全部样式和对象一次性加载进内存，非常慢且费内存；此时请改用只读流式模式 `load_workbook(SRC, read_only=True)`。",
   "refs": [
     "ox-tutorial"
   ],

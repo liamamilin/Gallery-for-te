@@ -2,10 +2,10 @@
   "id": "aesgcm-encrypt-decrypt",
   "domain": "symmetric",
   "group": "aes",
-  "title": "AESGCM 加密带 AAD",
-  "goal": "AESGCM.encrypt/decrypt，带 AAD。",
+  "title": "用 AES-GCM 同时完成高强度加密和防篡改认证（支持 AAD）",
+  "goal": "生成 256 位 AES 密钥和 12 字节随机 Nonce，用 AESGCM 加密明文并绑定明文关联数据（AAD），再验证无损解密。",
   "result": {
-    "summary": "还原 payload。",
+    "summary": "AES-GCM 成功加密并绑定 AAD 关联数据，原样解密还原明文且任何字节篡改均会被拦截。",
     "sample": "<ct>...\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/aesgcm_encrypt_decrypt.py",
   "input": "脚本内。",
   "explain": [
-    {
-      "target": "nonce",
-      "text": "每次必须唯一；常用 12 字节。"
-    }
+    "AES-GCM 属于现代 AEAD（带关联数据的认证加密）算法：它一边加密机密正文，一边给整段密文和 AAD（例如未加密的消息头、用户 ID）算防篡改认证标签。",
+    "只要黑客改动了密文或 AAD 里的哪怕 1 个比特，decrypt() 会立刻抛出 InvalidTag 拒绝解密，防止密文被拼接替换。",
+    "**绝对安全铁律**：同一把 key 下每次加密必须用 os.urandom(12) 生成全新的随机 nonce，绝对不能重复使用同一个 nonce，否则会彻底泄露密钥流。"
   ],
   "modify": [
-    {
-      "change": "256-bit",
-      "how": "generate_key(bit_length=256)。"
-    }
+    "实际落盘或网络传输时，通常把 12 字节 nonce 直接拼在密文前面（blob = nonce + ct），解密时再切出来（nonce, ct = blob[:12], blob[12:]）。",
+    "如果不需要自定义 AAD 且想零操心 nonce 管理，直接换用更高层的 Fernet 更不容易用错。"
   ],
-  "limits": "nonce 重用极危险。",
+  "limits": "AESGCM 位于 hazmat（危险材料）模块下，要求调用方自己保证每条消息的 nonce 绝不复用；且它会把整段明文和密文同时装进内存，不适合单次加密数 GB 的大文件。",
   "refs": [
     "cryptography-hazmat"
   ],

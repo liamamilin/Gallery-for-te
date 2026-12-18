@@ -3,10 +3,10 @@
   "domain": "crud",
   "group": "create",
   "level": "basic",
-  "title": "建表并插入：CREATE TABLE + INSERT",
-  "goal": "内存库建 users 表插入一行再 SELECT。",
+  "title": "从零建一张数据表、写入一条记录并查回来",
+  "goal": "Python 标准库自带 `sqlite3`，不用装任何数据库服务器、也不用配密码就能直接用 SQL 存结构化数据。本案例演示最基础的完整闭环：连库 → 建表 → 插入 → 提交 → 查询。",
   "result": {
-    "summary": "读回插入的行。",
+    "summary": "成功建好 `users` 表并插入 `('alice', 1)`，查询读回结果完全一致。",
     "sample": "('alice', 1)\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "execute",
-      "text": "执行单条 SQL。"
+      "target": "sqlite3.connect(':memory:') 连接数据库",
+      "text": "传入 `':memory:'` 会在内存里建临时库；换成文件路径（如 `'app.db'`）就会自动在硬盘上生成一个可持久保存的单文件数据库。"
+    },
+    {
+      "target": "CREATE TABLE + INSERT",
+      "text": "先定义表名和每一列的名称与类型（`TEXT` 文本、`INT` 整数），再用 `INSERT INTO` 往里写一行数据。"
+    },
+    {
+      "target": "con.commit() 与 fetchone()",
+      "text": "写入改动必须 `commit()` 才会落盘保存；查询时 `.fetchone()` 取出第一条结果（元组形式），没有数据时返回 `None`。"
     }
   ],
   "modify": [
     {
-      "change": "加主键",
-      "how": "id INTEGER PRIMARY KEY。"
+      "change": "把数据持久保存到本地文件，且重复运行建表不报错",
+      "how": "把 `':memory:'` 换成 `'users.db'`，并把建表语句改成 `CREATE TABLE IF NOT EXISTS users(...)`。"
+    },
+    {
+      "change": "表里有多行数据时一次性全部取出来",
+      "how": "把 `.fetchone()` 换成 `.fetchall()`，会返回一个由所有行组成的列表。"
     }
   ],
-  "limits": "DDL 也在事务中，注意 commit。",
+  "limits": "SQLite 是动态类型数据库，声明了 `INT` 列其实也能塞进字符串（除非建表末尾加上 `STRICT` 关键字，SQLite 3.37+ 支持）；另外不要把用户输入直接拼接到 `INSERT` SQL 字符串里，应使用参数化占位符。",
   "refs": [
     "py-sqlite"
   ],

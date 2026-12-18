@@ -3,10 +3,10 @@
   "domain": "parse",
   "group": "atom",
   "level": "basic",
-  "title": "解析 Atom 订阅源字符串",
-  "goal": "解析 Atom feed，读取 feed.title 与 entry.id。",
+  "title": "解析 Atom 1.0 订阅源字符串，无缝复用同一套读取代码",
+  "goal": "将标准 Atom XML 字符串喂给 feedparser.parse()，验证其 d.version 识别为 atom 且 d.feed / d.entries 接口与 RSS 完全一致。",
   "result": {
-    "summary": "读出 Atom 条目标题。",
+    "summary": "成功解析 Atom 订阅源，准确识别频道名、版本号和条目列表。",
     "sample": "title=Atom源\nentry=Hello\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/parse_atom_string.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Atom",
-      "text": "feedparser 统一映射到 feed/entries 结构。"
-    }
+    "Atom（常见于 GitHub Releases、YouTube 频道、Substack 和现代技术博客）的底层 XML 标签叫 <feed>/<entry>，和 RSS 的 <channel>/<item> 完全不同。",
+    "feedparser 的最大价值就是帮你在底层做完了格式归一化：不管喂进去的是 RSS 还是 Atom，拿出来的永远是统一的 d.feed 和 d.entries。",
+    "查看 d.version（如 'atom10' 或 'rss20'）还能准确知道原始订阅源采用的是哪种协议版本。"
   ],
   "modify": [
-    {
-      "change": "读 summary",
-      "how": "entry.summary / content。"
-    }
+    "监控任意 GitHub 开源项目的新版本发布，只需把 https://github.com/<owner>/<repo>/releases.atom 丢给 feedparser 即可。",
+    "Atom 的一个条目里可能有多个 <link>（网页链接、回复链接等），完整列表保存在 entry.links 里，可按 rel='alternate' 精确筛选。"
   ],
-  "limits": "命名空间扩展字段可能落在 entry 的非常规键。",
+  "limits": "当解析直接传入的在线 URL 时，feedparser 内置 HTTP 客户端超时和代理控制较弱；生产环境建议先用 httpx/requests 带超时抓回响应文本，再把文本传给 feedparser.parse(resp.text)。",
   "refs": [
     "fp-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "start",
   "group": "programmatic",
   "level": "basic",
-  "title": "用 Config + Server 编程式启动 ASGI",
-  "goal": "线程内短跑 uvicorn，用 httpx 打一枪后 should_exit。",
+  "title": "在 Python 线程里编程式拉起 Uvicorn 服务，测完即关不留僵尸进程",
+  "goal": "写端到端集成测试或桌面小工具内嵌本地 API 时，不想手动去终端敲 `uvicorn app:app` 再按 Ctrl+C。用 `uvicorn.Config` + `uvicorn.Server` 在子线程拉起服务、用 `httpx` 打通请求、再设 `server.should_exit = True` 干净收尾。",
   "result": {
-    "summary": "临时端口返回 ok，线程退出。",
+    "summary": "在临时随机端口启动 Starlette 应用，`httpx` 请求返回 `ok` 后通过 `should_exit` 优雅关闭，服务线程干净退出。",
     "sample": "port   : 54775\nstatus : 200 {'served_by': 'uvicorn', 'ok': True}\nstopped: True"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "本机回环端口；无外网。",
   "explain": [
     {
-      "target": "uvicorn.Config",
-      "text": "描述 host/port/log 等启动参数。"
+      "target": "uvicorn.Config(app, host='127.0.0.1', port=port) + uvicorn.Server(cfg)",
+      "text": "相比高层封装的 `uvicorn.run()`，`Server` 实例把生命周期控制权交给了你：随时可以检查 `server.started` 确认端口已监听，随时通过 `server.should_exit = True` 触发停机。"
     },
     {
-      "target": "Server.run",
-      "text": "阻塞跑事件循环；案例放线程以便随后发请求。"
+      "target": "在子线程里运行记得覆盖 install_signal_handlers",
+      "text": "Python 只允许主线程注册操作系统信号（SIGINT/SIGTERM），把 `Server` 放子线程跑时通常不需要（或覆盖为空）信号监听，避免报线程信号错。"
+    },
+    {
+      "target": "绑定 127.0.0.1 随机空闲端口，CI 并发测试零冲突",
+      "text": "先向系统要一个空闲端口再传给 `Config`，哪怕 10 个测试并行跑也绝不会撞端口。"
     }
   ],
   "modify": [
     {
-      "change": "换 app",
-      "how": "把 Starlette 换成 FastAPI 实例。"
+      "change": "在异步代码（如已有事件循环的测试）里直接 `await server.serve()`",
+      "how": "不用开新线程，直接 `task = asyncio.create_task(server.serve())`，测完后设 `server.should_exit = True; await task`。"
+    },
+    {
+      "change": "调低测试时的日志噪音，不让终端刷满访问日志",
+      "how": "在 `uvicorn.Config(...)` 里加上 `log_level='warning', access_log=False`。"
     }
   ],
-  "limits": "生产通常用进程管理器 + CLI，而不是脚本内嵌线程。",
+  "limits": "脚本内嵌线程启动非常适合自动化集成测试和本地桌面工具；正式生产环境部署应使用命令行 `uvicorn` 配合 `systemd` / Docker / Kubernetes 等进程管理器。",
   "refs": [
     "deployment",
     "settings",

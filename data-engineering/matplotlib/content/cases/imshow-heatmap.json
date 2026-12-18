@@ -3,10 +3,10 @@
   "domain": "annotate",
   "group": "image",
   "level": "basic",
-  "title": "imshow 显示矩阵热力",
-  "goal": "显示 2D 数组并加 colorbar。",
+  "title": "把二维数字矩阵画成带色阶条的热力图，一眼找出高低分布",
+  "goal": "相关性矩阵、混淆矩阵或网格温度场直接看一堆数字眼花缭乱。本案例用 `ax.imshow` 把二维数组映射成不同深浅的颜色格子，并配上一根色阶标尺（`colorbar`），高低数值一眼辨明。",
   "result": {
-    "summary": "热力 PNG。",
+    "summary": "成功生成带颜色标尺（`colorbar`）的二维矩阵热力图 PNG。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "imshow",
-      "text": "把矩阵当图像。"
+      "target": "ax.imshow(matrix)",
+      "text": "把二维数组的每个元素当成一个像素格，按数值大小查配色表上色，瞬间把数字表变成热力图。"
+    },
+    {
+      "target": "fig.colorbar(im, ax=ax)",
+      "text": "在图侧挂一根颜色标尺，告诉读者“亮黄代表多少、深紫代表多少”，没有色阶的热力图是没法读数的。"
+    },
+    {
+      "target": "配色方案（cmap）",
+      "text": "默认或 `viridis` 这类感知均匀配色对色弱友好，且黑白打印后依然能分清深浅。"
     }
   ],
   "modify": [
     {
-      "change": "cmap",
-      "how": "cmap='viridis'。"
+      "change": "切换配色方案（如冷暖双色看正负相关）",
+      "how": "传入 `ax.imshow(matrix, cmap='coolwarm', vmin=-1, vmax=1)`，让 0 落在白色中间。"
+    },
+    {
+      "change": "把每个格子的具体数值也印在格子中央",
+      "how": "用两层小循环调用 `ax.text(j, i, f'{matrix[i,j]:.2f}', ha='center', va='center')`。"
     }
   ],
-  "limits": "origin 默认上下。",
+  "limits": "`imshow` 默认把第 0 行画在最上方（图像坐标习惯）；如果你画的是数学坐标系（y 轴向上增大），需显式传 `origin='lower'`。",
   "refs": [
     "mpl"
   ],

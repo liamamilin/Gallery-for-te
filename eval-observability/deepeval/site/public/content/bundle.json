@@ -4,65 +4,65 @@
   "taxonomy": [
     {
       "id": "testcase",
-      "name": "测试用例",
-      "description": "构造 LLMTestCase。",
+      "name": "组装评测测试用例",
+      "description": "把大模型的一次问答（用户提问、模型实际回答、参考答案、检索到的知识片段）打包成标准的 `LLMTestCase`。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "build",
-          "构造用例"
+          "构造标准测试用例"
         ]
       ]
     },
     {
       "id": "metrics",
-      "name": "指标",
-      "description": "GEval / 启发式或自定义指标。",
+      "name": "定义打分指标（本地规则 & 大模型裁判）",
+      "description": "既可以写零成本、离线可跑的自定义规则指标，也了解 `GEval`、`AnswerRelevancy` 等依赖大模型裁判的高级指标怎么配置。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "geval",
-          "GEval"
+          "GEval 通用裁判指标"
         ],
         [
           "custom",
-          "自定义"
+          "零成本自定义规则指标"
         ],
         [
           "relevancy",
-          "AnswerRelevancy"
+          "回答相关性指标"
         ]
       ]
     },
     {
       "id": "assert",
-      "name": "断言与运行",
-      "description": "assert_test / evaluate。",
+      "name": "执行单条断言与批量评测",
+      "description": "像写 `pytest` 单元测试一样用 `assert_test` 卡住单条回答质量，或用 `evaluate` 一次性批量跑完整套评测集。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "assert",
-          "assert_test"
+          "单条质量断言"
         ],
         [
           "batch",
-          "evaluate 批跑"
+          "批量跑评测集"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "导入与无密钥策略。",
+      "name": "环境导入与依赖检查",
+      "description": "验证 `deepeval` 安装就绪，确认核心测试类可正常导入。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "import",
-          "导入"
+          "安装与版本自检"
         ]
       ]
     }
@@ -91,10 +91,10 @@
       "domain": "metrics",
       "group": "relevancy",
       "level": "basic",
-      "title": "AnswerRelevancy 需 LLM（外部）",
-      "goal": "无 Key 诚实跳过。",
+      "title": "用 AnswerRelevancyMetric 检查大模型有没有“答非所问”（需 API Key）",
+      "goal": "大模型有时候虽然说的话全是对的，但压根没回答用户问的点（答非所问或扯一堆废话）。`AnswerRelevancyMetric` 会自动把模型回答拆成若干陈述句，逐句判断与用户提问的相关比例；无密钥时同样诚实跳过。",
       "result": {
-        "summary": "EXTERNAL 说明。",
+        "summary": "无 `OPENAI_API_KEY` 时输出 `SKIP/EXTERNAL` 说明并正常结束；配置密钥后实跑 `AnswerRelevancyMetric(threshold=0.5)` 校验巴黎问答相关性。",
         "sample": "SKIP/EXTERNAL"
       },
       "setup": {
@@ -112,17 +112,29 @@
       "input": "",
       "explain": [
         {
-          "target": "AnswerRelevancyMetric",
-          "text": "相关性指标。"
+          "target": "AnswerRelevancyMetric 的打分逻辑",
+          "text": "它不需要你提前写标准答案 `expected_output`——只看 `input` 和 `actual_output`，算出“回答里紧扣问题的句子数 ÷ 总句子数”，直接揪出废话和跑题。"
+        },
+        {
+          "target": "与 RAG 忠实度指标形成黄金搭档",
+          "text": "上线 RAG 客服时，通常用 `AnswerRelevancyMetric` 查“有没有答到点子上”，再配 `FaithfulnessMetric` 查“有没有瞎编资料里没写的内容”。"
+        },
+        {
+          "target": "诚实的外部依赖门控",
+          "text": "检测到环境没有 `OPENAI_API_KEY` 时立刻跳过外部请求并打印配置提示，确保离线环境运行脚本零报错。"
         }
       ],
       "modify": [
         {
-          "change": "阈值",
-          "how": "threshold=0.7"
+          "change": "让裁判给出更详细的扣分原因，方便优化 Prompt",
+          "how": "构造时保持默认 `include_reason=True`，跑完后打印 `m.score` 和 `m.reason` 查看具体哪句话被判定为跑题。"
+        },
+        {
+          "change": "只把极度跑题的回答标为失败，放宽门槛减少误杀",
+          "how": "把 `threshold=0.5` 调整到 `0.6`～`0.7`，或在严格客服问答场景调高到 `0.8`。"
         }
       ],
-      "limits": "需网络与配额。",
+      "limits": "依赖外部 LLM API 与网络连接，会消耗一定额度；对于简短的寒暄或开放式头脑风暴问答，相关性公式可能会偏严格。",
       "refs": [
         "deepeval-metrics"
       ],
@@ -144,10 +156,10 @@
       "domain": "assert",
       "group": "assert",
       "level": "basic",
-      "title": "assert_test 跑自定义指标",
-      "goal": "通过则静默/打印 OK。",
+      "title": "用 assert_test() 把大模型质量门槛直接写进 pytest 自动化测试",
+      "goal": "改完一句 System Prompt，怎么防止把原本答得很好的老问题给改坏了？用 `deepeval.assert_test(tc, [metric])`，把大模型回答评测变成跟普通单元测试一模一样的断言：达标就绿灯放行，不达标立刻红灯拦住。",
       "result": {
-        "summary": "不断言失败。",
+        "summary": "用 `KeywordOverlapMetric(threshold=0.5)` 校验 `'hello world'` 对参考 `'hello'` 的覆盖度，`assert_test` 顺利通过且无异常。",
         "sample": "OK"
       },
       "setup": {
@@ -167,17 +179,29 @@
       "input": "",
       "explain": [
         {
-          "target": "assert_test",
-          "text": "pytest 风格断言封装。"
+          "target": "assert_test(test_case, [metric1, metric2])",
+          "text": "可以一次传入多个指标（比如“关键词覆盖 ≥ 0.5”且“无违禁词”），所有指标全部达标才算通过，任何一项不达标就会直接抛出断言失败。"
+        },
+        {
+          "target": "原生兼容 pytest 和 deepeval test run",
+          "text": "把这段代码放进 `test_llm.py` 的 `def test_xxx():` 函数里，直接跑 `pytest` 或 `deepeval test run test_llm.py` 就能集成到 CI/CD 流水线。"
+        },
+        {
+          "target": "把“凭感觉看几条回复”升级成可复现的回归护栏",
+          "text": "每次换模型、调温度或改 Prompt 前后跑一遍，有没有退化一眼便知。"
         }
       ],
       "modify": [
         {
-          "change": "多指标",
-          "how": "传入 metrics 列表"
+          "change": "在一条用例上同时挂多个指标联合把关",
+          "how": "把 `[metric]` 扩展成 `[KeywordOverlapMetric(0.5), FormatValidMetric(), NoForbiddenWordMetric()]`。"
+        },
+        {
+          "change": "用 `pytest.mark.parametrize` 驱动几十条测试问答",
+          "how": "在 pytest 文件里把问答对列表交给 `@pytest.mark.parametrize('q,expected', CASES)`，每条自动生成一条独立测试结果。"
         }
       ],
-      "limits": "失败会抛 AssertionError/DeepEvalError。",
+      "limits": "只要指标列表中任意一项低于阈值，`assert_test` 就会抛出 `AssertionError` 终止当前测试函数；如果要完整跑完 100 条用例再统一汇总通过率，请改用 `evaluate()`。",
       "refs": [
         "deepeval-docs"
       ],
@@ -199,10 +223,10 @@
       "domain": "testcase",
       "group": "build",
       "level": "basic",
-      "title": "构造 LLMTestCase",
-      "goal": "input/actual/expected/context。",
+      "title": "构造标准 LLMTestCase：把提问、实际回答、标准答案和 RAG 上下文打包好",
+      "goal": "给大模型做自动化评测（Eval）的第一步，是把一次对话涉及的所有证据统一装进 `LLMTestCase`。装好之后，不管是自己写的关键词检查，还是官方的幻觉/相关性指标，全都能直接拿它来打分。",
       "result": {
-        "summary": "字段正确。",
+        "summary": "成功构造包含 `input`、`actual_output`、`expected_output` 和 `retrieval_context` 的 `LLMTestCase`，打印并断言核心字段完全一致。",
         "sample": "actual=巴黎"
       },
       "setup": {
@@ -220,17 +244,29 @@
       "input": "",
       "explain": [
         {
-          "target": "LLMTestCase",
-          "text": "单条评测样本。"
+          "target": "input 与 actual_output（必填核心对）",
+          "text": "`input` 是用户发来的问题，`actual_output` 是你被测大模型实际吐出来的回答——所有指标至少都要看这一对。"
+        },
+        {
+          "target": "expected_output（参考标准答案，可选）",
+          "text": "当你有人工写好的标准答案（Golden Answer）时填进来，用来跑正确性、关键词覆盖或语义一致性评测。"
+        },
+        {
+          "target": "retrieval_context（知识库召回片段列表，RAG 必传）",
+          "text": "做 RAG 问答评测时，把向量库检索出来的文档列表塞进这里，忠实度（Faithfulness）和幻觉指标靠它来核对模型有没有胡编乱造。"
         }
       ],
       "modify": [
         {
-          "change": "tools",
-          "how": "可加 tools_called 等字段"
+          "change": "把线上真实日志批量转成 `LLMTestCase` 列表",
+          "how": "读取 JSONL 评测集文件，循环 `[LLMTestCase(input=r['q'], actual_output=my_app(r['q']), expected_output=r['ans']) for r in rows]`。"
+        },
+        {
+          "change": "给 Agent 工具调用评测补充 `tools_called` 字段",
+          "how": "引入 `ToolCall`，在构造 `LLMTestCase` 时传入 `tools_called=[ToolCall(name='search')]` 和 `expected_tools=[...]`。"
         }
       ],
-      "limits": "字段随版本扩展。",
+      "limits": "`LLMTestCase` 支持的可选字段（如多轮对话、工具调用、多模态上下文）会随 DeepEval 版本持续扩展，不同指标对必填字段的要求也不一样（缺少所需字段时会在 `measure()` 阶段报错）。",
       "refs": [
         "deepeval-docs"
       ],
@@ -252,10 +288,10 @@
       "domain": "metrics",
       "group": "custom",
       "level": "basic",
-      "title": "自定义词重叠 Metric",
-      "goal": "不调用 LLM 的 BaseMetric 子类。",
+      "title": "写一个零 API 费、离线秒跑的自定义打分指标（继承 BaseMetric）",
+      "goal": "不是所有大模型评测都得花钱调 GPT-4 当裁判！很多基础底线（比如必须包含关键实体、不能出现违禁词、JSON 格式必须合法）自己写一个继承 `BaseMetric` 的规则指标，0 成本、毫秒级跑完，特别适合挂在本地 Git CI 里每次提交都跑。",
       "result": {
-        "summary": "success True。",
+        "summary": "使用自定义 `KeywordOverlapMetric(threshold=0.5)` 对样例打分，打印 `score`、`success=True` 与 `reason`，断言通过阈值。",
         "sample": "overlap≥0.5"
       },
       "setup": {
@@ -275,17 +311,29 @@
       "input": "",
       "explain": [
         {
-          "target": "BaseMetric.measure",
-          "text": "可插拔指标。"
+          "target": "继承 BaseMetric 的三个核心要素",
+          "text": "自定义指标只需实现 `measure(test_case)` 计算出 0～1 的 `self.score`、算出布尔值 `self.success = self.score >= self.threshold`，并写上一句可读的 `self.reason` 解释为什么给这个分。"
+        },
+        {
+          "target": "m.measure(tc) 与 m.is_successful()",
+          "text": "既可以单独调 `measure()` 拿数值分和理由做离线分析，也可以无缝塞进官方的 `assert_test()` 和 `evaluate()` 流水线里。"
+        },
+        {
+          "target": "确定性 100%，不抖动、不花钱",
+          "text": "大模型裁判（LLM-as-a-Judge）每次跑分可能轻微波动，而规则指标每次结果完全一致，最适合守住底线回归测试。"
         }
       ],
       "modify": [
         {
-          "change": "阈值",
-          "how": "改 threshold"
+          "change": "写一个“禁止出现敏感词/免责声明必须存在”的合规检查指标",
+          "how": "在 `measure()` 里检查违禁词列表，命中任意一个就设 `self.score = 0.0; self.reason = f'命中违禁词: {hit}'`，否则 `1.0`。"
+        },
+        {
+          "change": "给异步批量评测补上 `a_measure()` 方法",
+          "how": "在自定义子类里加一个 `async def a_measure(self, tc): return self.measure(tc)`，就能在 `evaluate()` 默认并发模式下流畅运行。"
         }
       ],
-      "limits": "非官方指标，便于本地 CI。",
+      "limits": "词重叠这类规则指标只看字面命中、不懂语义同义词（比如「首都」和「京城」算不重合），最适合用来守确定性底线或做离线 CI 冒烟测试，复杂语义质量仍需配合大模型裁判指标。",
       "refs": [
         "deepeval-metrics"
       ],
@@ -307,10 +355,10 @@
       "domain": "assert",
       "group": "batch",
       "level": "basic",
-      "title": "evaluate 批跑两条用例",
-      "goal": "两条 LLMTestCase + 自定义 metric。",
+      "title": "用 evaluate() 批量跑整套评测集，一次产出汇总评测结果",
+      "goal": "上线前要一次跑 50 条或 500 条评测用例，用 `assert_test` 遇到第 1 条失败就中断显然不够看。用 `deepeval.evaluate(test_cases=cases, metrics=metrics)` 可以一口气跑完所有样本，完整保留每一条的得分和通过状态。",
       "result": {
-        "summary": "evaluate 返回结果对象。",
+        "summary": "对 2 条 `LLMTestCase` 批量运行 `KeywordOverlapMetric(threshold=0.4)`，顺利返回 `EvaluationResult` 汇总对象。",
         "sample": "result_type=..."
       },
       "setup": {
@@ -330,17 +378,29 @@
       "input": "",
       "explain": [
         {
-          "target": "evaluate",
-          "text": "批量评测入口。"
+          "target": "evaluate(test_cases=..., metrics=...) 批跑引擎",
+          "text": "它会对每条用例逐一运行所有指定指标，哪怕中途某些用例不达标也不会中断，而是跑完全集并打印清晰的终端汇总报表。"
+        },
+        {
+          "target": "返回结构化的 EvaluationResult 对象",
+          "text": "你可以遍历 `result.test_results` 算出整体通过率、平均分，或者筛出所有失败样本导出成 CSV/JSON 报表。"
+        },
+        {
+          "target": "自定义指标与官方指标可自由混排",
+          "text": "同一个 `metrics` 列表里既能放零成本的本地规则指标，也能放 `GEval` 等大模型指标，一次批跑拿到多维度体检表。"
         }
       ],
       "modify": [
         {
-          "change": "并行",
-          "how": "看文档 hyperparams"
+          "change": "把批跑结果里的整体通过率算出来，用于 CI 质量卡点（如通过率 ≥ 90%）",
+          "how": "统计 `pass_rate = sum(r.success for r in result.test_results) / len(result.test_results)`，低于 0.9 时让流水线告警。"
+        },
+        {
+          "change": "关闭本地 `.deepeval` 缓存或控制并发数",
+          "how": "通过 `deepeval.evaluate.AsyncConfig(run_async=True, max_concurrent=5)` 控制并发节奏，避免调外部裁判模型时触发限流。"
         }
       ],
-      "limits": "可能写本地 .deepeval 缓存。",
+      "limits": "运行 `evaluate()` 时 DeepEval 可能会在当前目录写入本地 `.deepeval` 缓存或临时结果文件，建议把 `.deepeval/` 加入 `.gitignore`。",
       "refs": [
         "deepeval-docs"
       ],
@@ -362,10 +422,10 @@
       "domain": "assert",
       "group": "assert",
       "level": "basic",
-      "title": "断言失败演示",
-      "goal": "阈值过高导致 assert_test 失败。",
+      "title": "看一眼断言失败长什么样：阈值卡死不达标回答，防止烂回复溜进线上",
+      "goal": "好的评测测试不仅要看“通过时绿灯”，更要亲自验证“答非所问时确实会红灯拦截”！本案例故意传入毫不相干的回答 `'zzz'` 并设 `threshold=0.9`，演示 `assert_test` 捕获失败的完整行为。",
       "result": {
-        "summary": "捕获异常。",
+        "summary": "模型回答 `'zzz'` 远低于期望 `'apple banana'` 的 `0.9` 阈值，`assert_test` 按预期抛出异常并被成功捕获验证。",
         "sample": "caught=..."
       },
       "setup": {
@@ -385,17 +445,29 @@
       "input": "",
       "explain": [
         {
-          "target": "assert_test 失败",
-          "text": "用于理解失败输出。"
+          "target": "反例测试（Negative Test）的意义",
+          "text": "很多自写评测脚本因为逻辑 Bug 永远返回通过；专门跑一条明显答错的用例确认 `assert_test` 真的会抛错，才能放心把它当质量门禁。"
+        },
+        {
+          "target": "threshold 阈值决定严格程度",
+          "text": "阈值从 0.5 提到 0.9 后，只有几乎覆盖全部期望关键词的回答才能过关，适合根据不同业务容忍度灵活调节。"
+        },
+        {
+          "target": "失败异常里自带 metric.reason 诊断信息",
+          "text": "抛出 `AssertionError` 时会把具体得分、阈值和 `reason` 一并打出来，在 CI 日志里一眼就能定位哪条用例挂了、为什么挂。"
         }
       ],
       "modify": [
         {
-          "change": "阈值",
-          "how": "降低 threshold 可变通过"
+          "change": "在 pytest 里用 `pytest.raises(AssertionError)` 验证自定义指标的拦错能力",
+          "how": "写 `with pytest.raises(AssertionError): assert_test(bad_tc, [metric])`，把指标本身的单元测试也完善起来。"
+        },
+        {
+          "change": "失败时顺手把 `tc.input` 和 `tc.actual_output` 记录到错题本",
+          "how": "在 `except AssertionError` 里把失败样本追加写入 `failed_cases.jsonl`，方便后续集中做 Bad Case 分析。"
         }
       ],
-      "limits": "故意失败案例。",
+      "limits": "本案例是故意构造的失败演示；真实业务中请避免把阈值盲目设到 `1.0`（尤其是带语义波动的大模型指标），否则极易造成 CI 频繁误报。",
       "refs": [
         "deepeval-docs"
       ],
@@ -417,10 +489,10 @@
       "domain": "metrics",
       "group": "geval",
       "level": "basic",
-      "title": "GEval 需 LLM（诚实外部）",
-      "goal": "无 Key 打印要求；有 Key 实跑。",
+      "title": "用 GEval 定义中文自然语言评分标准（需配置大模型 API Key）",
+      "goal": "想评判“回答是不是够专业、有没有跑题、逻辑清不清晰”这类没法写死规则的软标准？`GEval` 让你直接用一句自然语言（如「答案是否正确」）当评分标准，由大模型充当裁判给出 0～1 分和打分理由；无密钥时脚本诚实跳过，绝不伪造分数。",
       "result": {
-        "summary": "无 Key：EXTERNAL 说明。",
+        "summary": "未配置 `OPENAI_API_KEY` 时打印清晰的 `SKIP/EXTERNAL` 环境要求说明并安全退出；配置密钥后实跑 `GEval` 对 `1+1? → 2` 打分断言。",
         "sample": "SKIP/EXTERNAL"
       },
       "setup": {
@@ -438,17 +510,29 @@
       "input": "",
       "explain": [
         {
-          "target": "GEval",
-          "text": "用准则文本让 LLM 打分。"
+          "target": "GEval(name=..., criteria=..., evaluation_params=...)",
+          "text": "只需用大白话写清 `criteria`（评分标准），再告诉它评审时要看哪些字段（如 `input`、`actual_output`、`expected_output`），GEval 会自动生成思维链评分步骤（CoT）来打分。"
+        },
+        {
+          "target": "为什么无密钥时选择诚实 SKIP 而不是 Mock 一个假分数？",
+          "text": "大模型裁判的分数反映真实语义质量，编造假分数毫无意义；脚本先检查 `OPENAI_API_KEY`，缺密钥时明确提示需要什么环境变量。"
+        },
+        {
+          "target": "适合评测开放式生成任务",
+          "text": "摘要质量、客服语气礼貌度、代码解释易懂度这类“没有唯一标准答案”的任务，正是 GEval 最擅长的主场。"
         }
       ],
       "modify": [
         {
-          "change": "准则",
-          "how": "改 criteria"
+          "change": "把 GEval 的裁判模型换成便宜模型或本地 Ollama / DeepSeek",
+          "how": "传入 `model='gpt-4o-mini'`，或继承 `DeepEvalBaseLLM` 包装任意 OpenAI 兼容接口传给 `GEval(..., model=my_llm)`。"
+        },
+        {
+          "change": "把模糊的 `criteria` 换成明确的 `evaluation_steps` 提高打分稳定性",
+          "how": "用 `evaluation_steps=['1. 核对核心事实是否与参考答案一致', '2. 检查是否包含自相矛盾的表述']` 替代宽泛的一句话标准。"
         }
       ],
-      "limits": "默认走 OpenAI。",
+      "limits": "`GEval` 默认调用 OpenAI 模型，需要配置有效 `OPENAI_API_KEY`、外网访问并会产生 Token 费用；且大模型当裁判存在轻微非确定性波动，建议对关键指标多次抽样或固定低温。",
       "refs": [
         "deepeval-metrics"
       ],
@@ -470,10 +554,10 @@
       "domain": "common",
       "group": "import",
       "level": "basic",
-      "title": "导入 deepeval",
-      "goal": "确认包可用。",
+      "title": "环境自检：确认 deepeval 版本与核心测试类可正常导入",
+      "goal": "`deepeval` 依赖链较长（涵盖 Pydantic、Rich、Pytest 插件及评估引擎），在新虚拟环境或容器里装完包后，先跑一遍最小导入探针，确认版本号和 `LLMTestCase` 都能无冲突加载，再开始写评测用例。",
       "result": {
-        "summary": "打印版本。",
+        "summary": "成功导入 `deepeval` 与 `LLMTestCase`，打印当前版本号并输出 `OK`。",
         "sample": "deepeval=..."
       },
       "setup": {
@@ -491,17 +575,29 @@
       "input": "",
       "explain": [
         {
-          "target": "import deepeval",
-          "text": "评测框架入口。"
+          "target": "import deepeval + getattr(deepeval, '__version__', '?')",
+          "text": "快速确认当前 Python 环境里装的是哪个版本的 `deepeval`，排查因版本差异导致的 API 参数变动（如 v1/v2 接口微调）。"
+        },
+        {
+          "target": "from deepeval.test_case import LLMTestCase",
+          "text": "验证最核心的数据结构模块能顺利加载，没有出现依赖包版本冲突（例如 Pydantic v1/v2 冲突）。"
+        },
+        {
+          "target": "完全离线、零密钥即可验证安装健康度",
+          "text": "不发起任何网络请求，几百毫秒内就能确认环境底座没问题。"
         }
       ],
       "modify": [
         {
-          "change": "升级",
-          "how": "pip install -U deepeval"
+          "change": "顺手检查常用指标模块和 pytest 插件是否都就绪",
+          "how": "额外加上 `from deepeval.metrics import GEval, AnswerRelevancyMetric` 和 `from deepeval import evaluate, assert_test` 一起探测。"
+        },
+        {
+          "change": "在 CI 启动阶段关闭 DeepEval 的匿名遥测上报",
+          "how": "在运行命令前设置环境变量 `export DEEPEVAL_TELEMETRY_OPT_OUT=YES`，避免内网环境等待遥测超时。"
         }
       ],
-      "limits": "可能拉较多依赖。",
+      "limits": "`deepeval` 安装时会拉取较多第三方依赖，在极简容器镜像里可能增加镜像体积；另外纯导入成功只代表包已就绪，使用官方 LLM 指标仍需额外配置 API Key。",
       "refs": [
         "deepeval-docs"
       ],

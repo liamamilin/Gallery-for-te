@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "toolcalling",
   "level": "basic",
-  "title": "用 ToolCallingAgent 查本地天气工具",
-  "goal": "体验 JSON 工具调用范式：自定义 get_weather，让 ToolCallingAgent 查 Shanghai 天气并中文总结。",
+  "title": "用传统 JSON 工具调用范式（ToolCallingAgent）查本地城市天气并中文总结",
+  "goal": "如果你的底座模型擅长标准 JSON Function Calling，或者团队出于安全合规策略不想让模型生成任何可执行 Python 代码，就可以改用 `ToolCallingAgent`——它只输出结构化 JSON 来调用你注册好的工具，绝不执行自由代码。",
   "result": {
-    "summary": "Agent 调用 get_weather 后输出含温度与天气状况的中文摘要。",
+    "summary": "Agent 通过标准 JSON 工具调用触发 `get_weather` 查出上海多云 22°C，并整理成中文天气摘要。",
     "sample": "上海当前天气为 22°C，多云。"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "固定任务：查询 Shanghai 天气并一句中文总结。",
   "explain": [
     {
-      "target": "ToolCallingAgent",
-      "text": "用模型原生/模拟的 JSON tool call，不执行任意 Python，适合原子工具调度。"
+      "target": "ToolCallingAgent vs CodeAgent 核心区别",
+      "text": "`CodeAgent` 通过写 Python 代码组合工具（强在循环、算术和数据处理）；`ToolCallingAgent` 通过输出标准 JSON 一次调一个工具（强在安全可控、零代码执行风险）。"
     },
     {
-      "target": "@tool get_weather",
-      "text": "本地字典假数据，避免外网；函数需类型注解与 Args 文档字符串。"
+      "target": "同一套 @tool 工具两边无缝通用",
+      "text": "写好的 `@tool def get_weather(city: str) -> str:` 既可以传给 `CodeAgent`，也可以原封不动传给 `ToolCallingAgent`，随时按需切换范式。"
+    },
+    {
+      "target": "确定性本地字典保障离线可复现",
+      "text": "开发和测试阶段先用内置 `_WEATHER` 字典跑通完整调用链，确认模型能准确传出 `city='shanghai'` 后再换真实天气 API。"
     }
   ],
   "modify": [
     {
-      "change": "接真实天气 API",
-      "how": "改 get_weather 内部请求，保留同名参数与返回字符串。"
+      "change": "让工具兼容中文城市名（如用户问“上海”而不是“Shanghai”）",
+      "how": "在 `_WEATHER` 里同时支持中文键或在函数内把常见中文城市名映射成拼音键后再查表。"
     },
     {
-      "change": "改城市",
-      "how": "扩展 _WEATHER 字典并改 task 中的城市名。"
+      "change": "把 `ToolCallingAgent` 一行换成 `CodeAgent` 对比两种运行日志",
+      "how": "只改类名、工具和提问完全不变，运行后对比两者的步骤数与日志形态。"
     }
   ],
-  "limits": "工具调用质量依赖模型；小模型可能参数格式出错。天气数据为演示假数据。",
+  "limits": "`ToolCallingAgent` 高度依赖底座模型的原生 JSON 工具调用能力；部分小模型容易拼错参数名或漏传必填字段。演示天气为固定假数据，不反映真实气象。",
   "refs": [
     "guided-tour",
     "agents-ref",

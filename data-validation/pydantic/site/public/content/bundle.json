@@ -4,90 +4,90 @@
   "taxonomy": [
     {
       "id": "define-parse",
-      "name": "定义模型并解析数据",
-      "description": "把 dict / JSON / 任意类型标注变成校验过的 Python 对象。",
+      "name": "定义数据结构并自动校验解析",
+      "description": "把原始字典、JSON 文本或任意类型转换成带类型检查的可靠 Python 对象。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "model",
-          "BaseModel 入门"
+          "基础数据模型"
         ],
         [
           "adapter",
-          "无模型校验"
+          "不建模型直接校验"
         ],
         [
           "nested",
-          "嵌套与泛型结构"
+          "多层嵌套与通用包装"
         ]
       ]
     },
     {
       "id": "constrain",
-      "name": "约束与自定义校验",
-      "description": "声明字段规则、编写清洗/跨字段逻辑，并处理校验错误。",
+      "name": "设置字段规则、自动清洗与报错转换",
+      "description": "限制数值范围和文本格式，编写清洗/跨字段校验，并把报错转成前端友好的提示。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "field",
-          "字段约束"
+          "字段范围与格式限制"
         ],
         [
           "custom",
-          "自定义校验器"
+          "自定义清洗与跨字段检查"
         ],
         [
           "errors",
-          "错误处理"
+          "友好错误输出"
         ]
       ]
     },
     {
       "id": "variant",
-      "name": "多形态数据分派",
-      "description": "同一入口接收多种结构，按类型标签精确匹配。",
+      "name": "一个入口接收多种不同数据结构",
+      "description": "当列表里混着多种事件类型时，按标签字段精准分流到对应模型。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "union",
-          "联合类型"
+          "按标签分流（联合类型）"
         ]
       ]
     },
     {
       "id": "output",
-      "name": "输出与 Schema",
-      "description": "把模型输出为 dict / JSON，或导出 JSON Schema 给外部系统。",
+      "name": "定制导出格式与生成接口规范",
+      "description": "灵活控制导出字典/JSON 时保留哪些字段，或一键导出标准 JSON Schema。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "dump",
-          "序列化"
+          "定制导出（序列化）"
         ],
         [
           "schema",
-          "JSON Schema"
+          "导出 JSON Schema"
         ]
       ]
     },
     {
       "id": "behavior",
-      "name": "行为配置与环境",
-      "description": "用 ConfigDict 调整校验行为，用 pydantic-settings 读取环境配置。",
+      "name": "收紧校验策略与读取环境变量",
+      "description": "开启严格模式、禁止多余字段、锁定只读，或直接把环境变量读成配置对象。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "config",
-          "模型配置"
+          "模型严格模式配置"
         ],
         [
           "env",
-          "环境变量配置"
+          "读取环境变量配置"
         ]
       ]
     }
@@ -177,10 +177,10 @@
       "domain": "define-parse",
       "group": "model",
       "level": "basic",
-      "title": "定义 User 模型并解析 dict 与 JSON 字符串",
-      "goal": "用 BaseModel 声明字段类型，把 dict 或 JSON 文本解析为带类型的对象，并捕获失败。",
+      "title": "定义用户信息结构：自动把字典或 JSON 文本校验并转成可靠对象",
+      "goal": "外部传进来的字典或 JSON 往往缺字段、类型混乱（比如年龄传成了字符串 `'42'`）。本案例用 Pydantic 的 `BaseModel` 声明一份“数据规格说明书”，既能自动把合法字符串转成整数，也能在遇到脏数据时立刻抛出清晰的校验错误。",
       "result": {
-        "summary": "得到类型已转换的 User 实例（\"42\" 自动变 int 42），非法输入抛出 ValidationError。",
+        "summary": "成功得到类型已自动转好的 User 实例（`'42'` 自动转为整数 `42`），而非法输入会被精准拦截并抛出 `ValidationError`。",
         "sample": "from dict : id=42 name='Ada' is_active=True tags=['admin']\nid 类型   : int 42\nfrom json : id=7 name='Linus' is_active=False tags=[]\n失败类型  : ValidationError"
       },
       "setup": {
@@ -199,28 +199,28 @@
       "explain": [
         {
           "target": "BaseModel",
-          "text": "类型注解即校验规则；未标注默认值的字段为必填。"
+          "text": "Pydantic 的核心基类：只要用普通 Python 类型注解写出字段名和类型，它就自动生成校验逻辑；没写默认值的字段默认必填。"
         },
         {
           "target": "model_validate / model_validate_json",
-          "text": "前者吃 Python 对象，后者直接解析 JSON 文本。"
+          "text": "前者用来校验 Python 字典，后者直接吃 JSON 字符串一步解析加校验，速度更快。"
         },
         {
-          "target": "lax 模式",
-          "text": "默认会做安全的类型强转，如 \"42\" → 42；需要禁止见 config-dict 案例。"
+          "target": "宽松自动转换（lax 模式）",
+          "text": "默认情况下 Pydantic 会做安全的自动转型（如 `'42' → 42`）；如果业务要求零容忍，可开启 `strict=True`。"
         }
       ],
       "modify": [
         {
-          "change": "换成自己的字段",
-          "how": "修改 User 的字段与类型注解即可。"
+          "change": "套用到自己的业务数据（如商品或文章）",
+          "how": "直接替换 `User` 里的字段名和类型注解（如 `price: float`、`tags: list[str] = []`）。"
         },
         {
-          "change": "需要不可变默认值",
-          "how": "可变默认（list/dict）pydantic 会拷贝，也可用 Field(default_factory=...)。"
+          "change": "给列表/字典字段加安全默认值",
+          "how": "用 `Field(default_factory=list)` 生成每个实例独立的新列表，避免多个对象误共享同一份默认列表。"
         }
       ],
-      "limits": "默认 lax 模式会隐式转换类型，对严格场景需开启 strict。",
+      "limits": "默认宽松模式会隐式把 `'42'` 转成 `42` 或把 `'true'` 转成 `True`；对金融金额或强类型接口建议显式开启严格模式。",
       "refs": [
         "models",
         "conversion-table",
@@ -249,10 +249,10 @@
       "domain": "output",
       "group": "dump",
       "level": "standard",
-      "title": "用 computed_field 与 field_serializer 定制输出",
-      "goal": "为 Invoice 加入派生的 total 字段，使用 alias_generator 输出 camelCase，并自定义 Decimal 序列化。",
+      "title": "自动计算总价、统一转驼峰命名并定制金额小数格式",
+      "goal": "后端 Python 习惯用下划线命名（如 `unit_price`），但前端 JSON 常要驼峰命名（`unitPrice`），而且经常需要附带一个“由其他字段算出来的总价”字段。本案例演示如何用派生字段和自定义序列化器一次搞定输出格式。",
       "result": {
-        "summary": "model_dump 含 total；JSON 输出使用 camelCase 且金额保留两位。",
+        "summary": "`model_dump` 自动带上计算出的 `total` 总价；导出 JSON 时字段名自动转为驼峰风格，且金额精准保留两位小数。",
         "sample": "json   : {\"unitPrice\":\"19.90\",\"quantity\":3,\"taxRate\":\"0.06\",\"total\":\"63.28\"}\n通过字段名也能构造: 2.12"
       },
       "setup": {
@@ -271,32 +271,28 @@
       "explain": [
         {
           "target": "@computed_field + @property",
-          "text": "派生值参与序列化与 schema。"
+          "text": "给模型加一个“现算现出”的派生字段（如单价×数量=总价），导出字典、JSON 和 Schema 时都会自动带上它。"
         },
         {
           "target": "alias_generator=to_camel",
-          "text": "批量生成别名。"
-        },
-        {
-          "target": "populate_by_name=True",
-          "text": "同时允许用 Python 字段名构造。"
+          "text": "一键把所有 Python 下划线字段名映射成前端常用的驼峰别名（`unit_price` → `unitPrice`），不用逐个手写别名。"
         },
         {
           "target": "@field_serializer(when_used='json')",
-          "text": "仅在 JSON 输出时生效。"
+          "text": "只在导出 JSON 时生效的格式定制器，比如把 `Decimal` 金额统一格式化成保留两位小数的字符串，避免浮点精度丢失。"
         }
       ],
       "modify": [
         {
-          "change": "改输出格式",
-          "how": "修改 ser_decimal 返回值。"
+          "change": "调整金额或日期的导出格式",
+          "how": "修改 `ser_decimal` 函数的返回值（例如加上货币符号或改成千分位格式）。"
         },
         {
-          "change": "改别名风格",
-          "how": "换成 to_pascal / to_snake。"
+          "change": "换成大驼峰（PascalCase）别名",
+          "how": "把 `alias_generator=to_camel` 换成 `to_pascal`，同时保留 `populate_by_name=True` 兼容原字段名构造。"
         }
       ],
-      "limits": "computed_field 的 property 每次序列化都会重新计算，重计算建议配合 cached_property。",
+      "limits": "`computed_field` 每次导出都会重新执行计算；如果计算很耗时，建议改用 `@cached_property` 缓存结果。",
       "refs": [
         "serialization",
         "alias"
@@ -324,10 +320,10 @@
       "domain": "behavior",
       "group": "config",
       "level": "standard",
-      "title": "用 ConfigDict 禁止多余字段、启用严格与冻结",
-      "goal": "用 extra=forbid、strict、validate_assignment、frozen 与 str_strip_whitespace 收紧模型行为。",
+      "title": "给数据模型上“安全锁”：禁止多余字段、禁止隐式转型并锁定只读",
+      "goal": "默认情况下，如果调用方拼错了字段名（把 `age` 写成 `agge`），Pydantic 会悄悄忽略它，埋下难查的 bug。本案例用 `ConfigDict` 一键收紧五道防线：拒收多余字段、关闭自动类型转换、赋值时重检、对象只读不可改、自动去掉文字首尾空格。",
       "result": {
-        "summary": "多余字段、隐式类型转换、非法赋值与修改冻结对象都会被拒绝；字符串自动 strip。",
+        "summary": "拼写错误的多余字段、字符串冒充数字、非法修改属性和改动只读对象都会被立刻拦截，字符串两端空白被自动清理。",
         "sample": "strip : 'Ada'\n多余字段: extra_forbidden\nstrict 拒绝 '30': int_type\n赋值校验: int_type\nfrozen : frozen_instance\n可哈希 : True"
       },
       "setup": {
@@ -346,32 +342,28 @@
       "explain": [
         {
           "target": "extra='forbid'",
-          "text": "默认 ignore；forbid 可捕获拼写错误字段。"
+          "text": "默认会默默丢掉未声明的字段；改成 `'forbid'` 后，只要多传一个未知字段就立刻报错，专门抓拼写笔误。"
         },
         {
           "target": "strict=True",
-          "text": "禁止 '30'→30 这类转换。"
+          "text": "关闭宽松转型，禁止 `'30'` 混充整数 `30`，确保进来的数据类型 100% 严丝合缝。"
         },
         {
-          "target": "validate_assignment",
-          "text": "赋值时重新校验。"
-        },
-        {
-          "target": "frozen=True",
-          "text": "实例不可变且可哈希。"
+          "target": "frozen=True 与 validate_assignment",
+          "text": "`frozen=True` 把对象锁成只读（防误改且可当字典键）；非冻结模型开启 `validate_assignment=True` 则在后续改属性时也会重新校验。"
         }
       ],
       "modify": [
         {
-          "change": "只对单字段严格",
-          "how": "使用 Field(strict=True) 或 StrictInt。"
+          "change": "只对个别关键字段开启严格模式",
+          "how": "去掉全局 `strict=True`，只在目标字段上写 `Field(strict=True)` 或使用 `StrictInt`。"
         },
         {
-          "change": "允许额外字段",
-          "how": "extra='allow'。"
+          "change": "放行并保留未知扩展字段",
+          "how": "把 `extra='forbid'` 改成 `extra='allow'`，适合兼容第三方不断新增字段的回调数据。"
         }
       ],
-      "limits": "strict 模式对 JSON 输入下的某些类型（如日期字符串）行为与 Python 输入不同，需分别测试。",
+      "limits": "`strict=True` 在解析 JSON 文本时对日期字符串等类型的处理与解析 Python 字典略有差异，两种输入方式建议分别写测试。",
       "refs": [
         "config",
         "strict-mode"
@@ -400,10 +392,10 @@
       "domain": "variant",
       "group": "union",
       "level": "standard",
-      "title": "用 discriminated union 按 type 分派事件模型",
-      "goal": "一个事件列表里混合 click / key / scroll 三种结构，按 type 字段精确分派。",
+      "title": "同一份列表里混着点击、按键、滚动三种事件，按类型标签自动分流",
+      "goal": "埋点日志或消息队列里，一个数组经常混着多种结构不同的事件（点击有坐标、按键有键名、滚动有距离）。本案例用“带判别标签的联合类型（Discriminated Union）”，让 Pydantic 看一眼 `type` 字段就直接选对模型，解析更快、报错也更精准。",
       "result": {
-        "summary": "每个元素被解析为对应子模型；缺字段/未知 type 的错误只指向命中的分支。",
+        "summary": "列表里的每个元素都被准确解析为对应的子模型；缺字段或遇到未知 `type` 时，报错只精准指向命中的那一个分支。",
         "sample": "Click type='click' x=10 y=20\nKeyPress type='key' key='Enter'\nScroll type='scroll' delta=-3.5\n缺字段 : (0, 'click', 'y') missing\n未知 type: union_tag_invalid"
       },
       "setup": {
@@ -421,29 +413,29 @@
       "input": "脚本内置事件列表。",
       "explain": [
         {
-          "target": "Literal[...]",
-          "text": "每个子模型用 Literal 固定标签值。"
+          "target": "Literal['click'] 固定标签",
+          "text": "每个子模型用 `Literal` 声明自己专属的 `type` 取值，相当于给每种事件贴上唯一的身份徽章。"
         },
         {
           "target": "Field(discriminator='type')",
-          "text": "按标签直接选分支，报错更清晰且更快。"
+          "text": "告诉 Pydantic“先看 `type` 字段再选模型”，避免挨个试错，既提速又不会吐出一大屏无关分支的报错。"
         },
         {
           "target": "TypeAdapter(list[Event])",
-          "text": "对非 BaseModel 的类型标注做校验。"
+          "text": "用来直接校验一个“事件列表”，不用专门为外层列表再套一层多余的 `BaseModel`。"
         }
       ],
       "modify": [
         {
-          "change": "新增事件类型",
-          "how": "新建带 Literal 的子模型并加入 Union。"
+          "change": "新增一种事件（如页面曝光）",
+          "how": "新建带 `type: Literal['expose']` 的子模型，把它并入 `Event = Annotated[Click | Key | Scroll | Expose, ...]` 即可。"
         },
         {
-          "change": "标签嵌套在对象里",
-          "how": "可使用 Discriminator + Tag 的 callable 方式。"
+          "change": "当标签藏在嵌套字段里时",
+          "how": "把字符串判别器换成 `Discriminator(callable_fn)`，通过自定义函数提取嵌套标签。"
         }
       ],
-      "limits": "所有分支必须有 Literal 标签字段；未知 type 会报 union_tag_invalid。",
+      "limits": "所有参与分流的分支都必须包含同名的 `Literal` 标签字段；遇到清单之外的未知 `type` 会报 `union_tag_invalid`。",
       "refs": [
         "unions",
         "type-adapter"
@@ -470,10 +462,10 @@
       "domain": "constrain",
       "group": "field",
       "level": "basic",
-      "title": "用 Field 声明数值范围、长度与正则约束",
-      "goal": "在字段上声明 ge/le/gt、min_length/max_length、pattern，一次性报告所有违规项。",
+      "title": "用 Field 限制数值上下限、字符长度与正则格式，一次找出全部错误",
+      "goal": "只检查“是不是数字/字符串”往往不够，业务里还要限定“年龄 0–150”“百分比 0–100”“编号必须符合固定编码规则”。本案例用 `Field` 声明边界和正则，并在校验失败时一次性列出全部 6 处违规。",
       "result": {
-        "summary": "合法数据通过；非法数据一次返回 6 个结构化错误（含 type 与 msg）。",
+        "summary": "合法数据顺利通过；非法输入一次性返回全部 6 个结构化错误（包含错误类型和具体提示），无需改一个错再跑一次。",
         "sample": "共 6 个错误:\n  sku       string_pattern_mismatch String should match pattern '^[A-Z]{3}-\\d{4}$'\n  price     greater_than       Input should be greater than 0\n  tags      too_long           List should have at most 3 items after validation, not 4"
       },
       "setup": {
@@ -492,28 +484,28 @@
       "explain": [
         {
           "target": "Field(ge=, le=, gt=)",
-          "text": "数值边界约束。"
+          "text": "直接声明数值边界：`ge` 表示大于等于、`le` 表示小于等于、`gt` 表示严格大于，免去满屏手写 `if` 判断。"
         },
         {
-          "target": "Field(pattern=)",
-          "text": "字符串正则（使用 Rust regex 引擎）。"
+          "target": "Field(pattern=...)",
+          "text": "用正则表达式约束字符串格式（如工号、编码），底层由高性能 Rust 正则引擎执行。"
         },
         {
-          "target": "Annotated[float, Field(...)]",
-          "text": "把约束封装成可复用的类型别名 Percent。"
+          "target": "Annotated[float, Field(...)] 复用别名",
+          "text": "把“0 到 100 的百分比”打包成一个可复用的类型别名 `Percent`，多个模型直接引用就能保持规则一致。"
         }
       ],
       "modify": [
         {
-          "change": "新增字段规则",
-          "how": "在 Field(...) 中追加 min_length / max_length / multiple_of 等。"
+          "change": "增加文本长度或倍数约束",
+          "how": "在 `Field(...)` 里追加 `min_length=2, max_length=50` 或 `multiple_of=5`。"
         },
         {
-          "change": "复用约束",
-          "how": "把 Annotated 别名放到公共模块。"
+          "change": "把常用业务类型抽到公共模块",
+          "how": "把 `Percent`、`PhoneNumber` 等 `Annotated` 别名放进 `types.py`，全项目统一导入使用。"
         }
       ],
-      "limits": "pattern 使用 Rust regex，不支持 lookaround 等特性；需要时改用 field_validator。",
+      "limits": "`pattern` 使用 Rust 正则引擎，不支持前瞻/后顾（lookaround）等高级语法；遇到复杂正则需求请改用 `@field_validator`。",
       "refs": [
         "fields",
         "types"
@@ -542,10 +534,10 @@
       "domain": "constrain",
       "group": "custom",
       "level": "standard",
-      "title": "用 field_validator 清洗并校验邮箱与标签",
-      "goal": "在字段级别用 before 模式整理原始输入、after 模式做业务校验，并让一个校验器作用于多字段。",
+      "title": "自动清洗脏输入：把邮箱去空格转小写、把逗号字符串拆成标签列表",
+      "goal": "用户填的表单常常带着多余空格、大小写乱混，或者把多个标签用逗号挤在一个字符串里。本案例用 `@field_validator` 在类型检查前先自动整理原始输入，再在检查后执行业务规则校验。",
       "result": {
-        "summary": "\"  Alice@Example.COM \" 被规范化为小写；逗号分隔字符串被拆成列表；违规项给出带字段名的错误。",
+        "summary": "`'  Alice@Example.COM '` 被自动清洗成小写邮箱，逗号分隔的标签字符串被拆成干净列表，违规值会给出带字段名的明确报错。",
         "sample": "email='alice@example.com' username='alice' tags=['python', 'pydantic', 'web']\nemail: Value error, 邮箱格式不正确\nusername: Value error, 不能包含空格"
       },
       "setup": {
@@ -563,33 +555,29 @@
       "input": "脚本内置注册数据。",
       "explain": [
         {
-          "target": "@field_validator(mode='before')",
-          "text": "在类型转换前拿到原始值。"
+          "target": "@field_validator(..., mode='before')",
+          "text": "在 Pydantic 做类型检查之前先截住原始值，最适合做“把逗号字符串拆成列表”这类格式预处理。"
         },
         {
-          "target": "默认 after",
-          "text": "类型转换后拿到已校验类型的值。"
+          "target": "默认 mode='after'",
+          "text": "在类型已经转换完毕后再运行，适合写“不能包含禁用词”这类纯业务规则，代码不用再担心类型不对。"
         },
         {
-          "target": "raise ValueError",
-          "text": "会被包装成 ValidationError，消息前缀 'Value error, '。"
-        },
-        {
-          "target": "@classmethod",
-          "text": "校验器需要写在 field_validator 之下。"
+          "target": "raise ValueError('...')",
+          "text": "校验器里只要抛出 `ValueError`，Pydantic 会自动把它包装成统一的 `ValidationError` 并附带精确字段位置。"
         }
       ],
       "modify": [
         {
-          "change": "新增规则",
-          "how": "增加新的 @field_validator 方法即可。"
+          "change": "同时清洗多个文本字段",
+          "how": "在装饰器里传入多个字段名，如 `@field_validator('email', 'username', mode='before')`。"
         },
         {
-          "change": "简单规则",
-          "how": "能用 Field 约束就不用 validator。"
+          "change": "优先使用内置简单约束",
+          "how": "如果只是测长度或大小范围，直接用 `Field(min_length=...)` 比写校验器更简洁，还能自动进 JSON Schema。"
         }
       ],
-      "limits": "校验器内不要做 I/O 或有副作用的操作；需要真实邮箱格式校验请用 EmailStr（需 email-validator）。",
+      "limits": "校验器里只应做纯内存清洗与判断，不要在里面查数据库或发网络请求；严格邮箱格式校验推荐安装 `email-validator` 后使用 `EmailStr`。",
       "refs": [
         "validators"
       ],
@@ -615,10 +603,10 @@
       "domain": "define-parse",
       "group": "nested",
       "level": "advanced",
-      "title": "用泛型 ApiResponse[Page[T]] 复用分页响应结构",
-      "goal": "定义 Page[T] 与 ApiResponse[T]，用不同类型参数校验 User 与 Product 的 API 响应。",
+      "title": "写一套通用分页外壳 `ApiResponse[Page[T]]`，一套代码校验所有接口返回",
+      "goal": "项目里几十个接口的返回结构往往大同小异——外面都是 `{code, message, data: {total, items: [...]}}`，只有 `items` 里装的东西不同（用户、商品、订单）。本案例用泛型模型写一次外壳，就能复用校验任意业务列表。",
       "result": {
-        "summary": "同一泛型对不同数据类型生效，内层错误路径精确到 data.items.0.id。",
+        "summary": "同一套泛型外壳分别成功校验了用户分页与商品分页，内层出错时路径能精确指出 `data.items.0.id`。",
         "sample": "ok=True data=Page[User](items=[User(id=1, name='Ada')], total=1, page=1) error=None\ndata.items[0] 类型: User\n错误 loc: [('data', 'items', 0, 'id'), ('data', 'items', 0, 'name')]"
       },
       "setup": {
@@ -637,24 +625,28 @@
       "explain": [
         {
           "target": "BaseModel, Generic[T]",
-          "text": "pydantic v2 支持泛型模型。"
+          "text": "声明一个带“类型占位符 `T`”的模型外壳，把公共的分页和状态码字段只写一遍。"
         },
         {
           "target": "ApiResponse[Page[User]]",
-          "text": "参数化后产生新的具体模型类。"
+          "text": "使用时把 `User` 或 `Product` 填进方括号，Pydantic 会自动生成对应的具体强类型校验器。"
         },
         {
-          "target": "T | None",
-          "text": "可选 data 字段。"
+          "target": "T | None 可选负载",
+          "text": "当接口失败时 `data` 可能为空，标注为 `T | None` 就能同时兼容成功带数据和失败无数据两种响应。"
         }
       ],
       "modify": [
         {
-          "change": "换成自己的响应",
-          "how": "把 User 替换为业务模型即可。"
+          "change": "套用到自己的业务实体（如订单）",
+          "how": "定义 `Order(BaseModel)` 后直接使用 `ApiResponse[Page[Order]].model_validate_json(...)` 即可。"
+        },
+        {
+          "change": "增加分页游标字段",
+          "how": "在 `Page[T]` 中加上 `next_cursor: str | None = None`，全项目所有分页接口同步生效。"
         }
       ],
-      "limits": "未参数化的 Page 会把 T 当作 Any，不会校验内层类型。",
+      "limits": "如果不填方括号里的具体类型（直接用裸 `Page`），`T` 会退化成 `Any`，内层列表元素将不会被校验。",
       "refs": [
         "models",
         "fields"
@@ -681,10 +673,10 @@
       "domain": "output",
       "group": "schema",
       "level": "standard",
-      "title": "导出带约束的 JSON Schema 供工具调用或文档使用",
-      "goal": "从 SearchParams 模型生成 JSON Schema，约束自动映射为 minimum/maximum/enum/required。",
+      "title": "从 Python 模型一键导出标准 JSON Schema，直接喂给大模型或接口文档",
+      "goal": "给大模型配置函数调用（Tool Calling）或给前端写表单校验时，手写几十行 JSON Schema 既枯燥又容易写错。本案例演示用 `model_json_schema()` 从 Pydantic 模型直接导出标准 Schema，所有范围、枚举和中文说明自动带入。",
       "result": {
-        "summary": "得到完整 JSON Schema，并有断言确认约束进入 schema。",
+        "summary": "导出完整的 JSON Schema 字典，并通过断言确认 `minimum`、`maximum`、`enum` 和 `required` 约束全部准确写入。",
         "sample": "\"limit\": {\"default\": 10, \"description\": \"返回条数\", \"maximum\": 50, \"minimum\": 1, ...}\n\"required\": [\"query\"]\n-> schema 断言通过：required / minimum / maximum / enum 均存在"
       },
       "setup": {
@@ -703,28 +695,28 @@
       "explain": [
         {
           "target": "model_json_schema()",
-          "text": "返回 dict，可交给 json.dumps。"
+          "text": "把 Python 类定义翻译成跨语言通用的 JSON Schema 字典，可直接 `json.dumps()` 存盘或传给 OpenAI/Claude 工具定义。"
         },
         {
-          "target": "Field(description=)",
-          "text": "写入 schema 的 description。"
+          "target": "Field(description='...')",
+          "text": "写在字段上的中文说明会自动写入 Schema 的 `description`，大模型就是靠这段文字理解每个参数该怎么填。"
         },
         {
           "target": "json_schema_extra",
-          "text": "在 ConfigDict 中追加 examples 等自定义内容。"
+          "text": "在 `ConfigDict` 里追加示例值（`examples`）或自定义扩展字段，让导出的文档更易懂。"
         }
       ],
       "modify": [
         {
-          "change": "给 LLM 做 tool schema",
-          "how": "把 model_json_schema() 放入函数调用定义。"
+          "change": "直接拿去给大模型做函数调用参数定义",
+          "how": "把 `SearchParams.model_json_schema()` 赋给工具定义的 `parameters` 或 `input_schema` 即可。"
         },
         {
-          "change": "区分输入输出",
-          "how": "model_json_schema(mode='serialization')。"
+          "change": "按“导出视图”而非“输入视图”生成 Schema",
+          "how": "调用 `model_json_schema(mode='serialization')`，让 Schema 包含 `@computed_field` 等导出字段。"
         }
       ],
-      "limits": "pydantic 只负责导出 JSON Schema；从 JSON Schema 反向生成模型需用 datamodel-code-generator（本案例未覆盖）。",
+      "limits": "Pydantic 负责从 Python 模型正向导出 JSON Schema；如果要反过来根据已有 Schema 生成 Python 代码，需要配合 `datamodel-code-generator`。",
       "refs": [
         "json-schema",
         "fields"
@@ -750,10 +742,10 @@
       "domain": "output",
       "group": "dump",
       "level": "basic",
-      "title": "控制 model_dump 与 model_dump_json 的输出",
-      "goal": "按别名、排除 None / 敏感字段、只输出部分字段、转 JSON 兼容类型。",
+      "title": "灵活控制模型导出：自动隐藏密码、去掉空值或只导出修改过的字段",
+      "goal": "同一个用户对象，存数据库要原样保存，返回给前端必须藏掉密码哈希、把时间转成字符串，做局部更新（PATCH）时又只想输出用户实际改过的字段。本案例演示 `model_dump` 与 `model_dump_json` 的全套导出开关。",
       "result": {
-        "summary": "同一个模型可输出 python 对象 dict、JSON 兼容 dict 与 JSON 字符串；password_hash 始终被排除。",
+        "summary": "同一个实例按需导出了 Python 字典、JSON 兼容字典和 JSON 字符串，敏感字段 `password_hash` 在所有输出中均被自动隐藏。",
         "sample": "json 模式   : {'user_id': 1, 'name': 'Ada', 'nickname': None, 'created_at': '2026-01-02T03:04:00Z', 'scores': {'math': 99.5}}\n按别名      : {'userId': 1, 'name': 'Ada', 'created_at': datetime.datetime(...), 'scores': {...}}\nexclude_unset: {'name': 'NewName'}"
       },
       "setup": {
@@ -772,32 +764,28 @@
       "explain": [
         {
           "target": "Field(exclude=True)",
-          "text": "字段永不序列化。"
+          "text": "给密码、密钥等敏感字段贴上“永不导出”标签，不管谁调用 `model_dump()` 都不会意外泄露。"
         },
         {
           "target": "mode='json'",
-          "text": "datetime 等转为 JSON 兼容类型。"
+          "text": "自动把 `datetime`、UUID、Decimal 等 JSON 原生不支持的 Python 对象转成标准字符串，导出后的字典可直接交给 `json.dumps`。"
         },
         {
-          "target": "by_alias / exclude_none / include",
-          "text": "常用输出开关。"
-        },
-        {
-          "target": "exclude_unset",
-          "text": "只输出显式设置的字段，适合 PATCH。"
+          "target": "by_alias / exclude_none / exclude_unset",
+          "text": "三个最常用的导出滤镜：分别用于输出别名、去掉值为 `None` 的字段，以及只保留调用方显式传过值的字段（PATCH 更新神器）。"
         }
       ],
       "modify": [
         {
-          "change": "输出给前端",
-          "how": "model_dump(mode='json', by_alias=True)。"
+          "change": "一键导出给前端接口返回",
+          "how": "使用 `user.model_dump(mode='json', by_alias=True, exclude_none=True)`，省去手动拼装响应字典。"
         },
         {
-          "change": "敏感字段",
-          "how": "用 Field(exclude=True) 或 exclude 参数。"
+          "change": "临时只导出公开的几个字段",
+          "how": "传入白名单 `user.model_dump(include={'id', 'name'})`，其余字段全部过滤。"
         }
       ],
-      "limits": "model_construct 跳过校验，仅用于受信数据演示。",
+      "limits": "示例中顺带展示的 `model_construct` 会跳过校验，只适合在已经 100% 信任的内部数据上提速，绝不要直接喂给外部用户输入。",
       "refs": [
         "serialization",
         "alias"
@@ -825,10 +813,10 @@
       "domain": "constrain",
       "group": "custom",
       "level": "standard",
-      "title": "用 model_validator 校验日期区间与密码确认",
-      "goal": "跨多个字段的规则（end > start、两次密码一致），并用 before 模式兼容别名字段。",
+      "title": "检查跨字段业务规则：退房日期必须晚于入住日期、两次密码必须一致",
+      "goal": "有些规则光看单个字段没法判断——比如“退房日期本身合法，但比入住日期还早”，或者“两次输入的密码必须一模一样”。本案例用 `@model_validator` 在整条记录层面做联动检查，并兼容旧版字段别名。",
       "result": {
-        "summary": "非法区间/不一致密码被拒绝；合法预订可计算 nights。",
+        "summary": "结束早于开始的日期区间和不一致的密码被准确拦截；合法的预订记录则顺利通过并算出入住天数 `nights`。",
         "sample": "入住晚数: 4\nBooking 失败: Value error, end 必须晚于 start\nRegister OK: s3cret\nRegister 失败: Value error, 两次密码不一致"
       },
       "setup": {
@@ -846,29 +834,29 @@
       "input": "脚本内置预订与注册数据。",
       "explain": [
         {
-          "target": "mode='after'",
-          "text": "实例方法，所有字段已校验完成，返回 self。"
+          "target": "@model_validator(mode='after')",
+          "text": "在所有单字段都校验通过后运行，拿到完整的 `self` 实例，可以自由比较任意两个字段之间的关系。"
         },
         {
-          "target": "mode='before'",
-          "text": "类方法，拿到原始 dict，可改写后再返回。"
+          "target": "@model_validator(mode='before')",
+          "text": "在字段解析前拦截整个原始字典，适合把老接口传来的旧字段名统一改写映射成新字段名。"
         },
         {
-          "target": "@property",
-          "text": "校验通过后可放派生属性。"
+          "target": "@property 业务派生属性",
+          "text": "数据校验通过后，直接在模型上挂 `nights` 等只读属性，把业务计算和数据结构收拢在一处。"
         }
       ],
       "modify": [
         {
-          "change": "更多跨字段规则",
-          "how": "在 after 校验器中追加判断即可。"
+          "change": "增加更多联动条件（如最长只能订 30 晚）",
+          "how": "在 `after` 校验器里加一句 `if (self.end - self.start).days > 30: raise ValueError('单次预订不能超过 30 晚')`。"
         },
         {
-          "change": "需要 JSON 输出的派生字段",
-          "how": "改用 computed_field（见相关案例）。"
+          "change": "让算出来的 nights 也随 JSON 一起输出",
+          "how": "把 `@property` 升级为 `@computed_field` + `@property`。"
         }
       ],
-      "limits": "after 校验器里抛出的错误 loc 为空（属于整个模型），前端需自行映射到字段。",
+      "limits": "在 `mode='after'` 模型级校验器里抛出的错误，其 `loc` 位置为空（归属整个对象而非某个单字段），前端展示时需按业务约定映射到具体输入框。",
       "refs": [
         "validators"
       ],
@@ -894,10 +882,10 @@
       "domain": "define-parse",
       "group": "nested",
       "level": "basic",
-      "title": "把嵌套订单 JSON 解析为多层强类型对象",
-      "goal": "Order 包含 Address 与 Item 列表，一次解析整棵树，并通过 loc 定位深层错误。",
+      "title": "一次性校验多层嵌套订单（含地址和商品明细），出错精准定位到第几行",
+      "goal": "真实接口的 JSON 往往是树状多层嵌套的：一张订单里嵌套着收货地址对象，还挂着一个商品明细数组。本案例用子模型组合出完整订单树，一次校验全部层级，并演示出错时如何精准定位到 `items.0.qty`。",
       "result": {
-        "summary": "得到可直接调用方法的 Order 对象；错误路径形如 items.0.qty。",
+        "summary": "合法订单被解析为可直接调用 `order.total()` 的强类型对象；商品数量出错时，错误路径精准指明 `('items', 0, 'qty')`。",
         "sample": "城市      : Shanghai\n第二项    : sku='B2' qty=3 unit_price=20.0\n订单总额  : 79.0\n错误路径  : address.zip_code -> Field required\n错误路径  : items.0.qty -> Input should be a valid integer, unable to parse string as an integer"
       },
       "setup": {
@@ -915,29 +903,29 @@
       "input": "脚本内置 JSON 字符串 PAYLOAD 与一份缺字段的 dict。",
       "explain": [
         {
-          "target": "address: Address / items: list[Item]",
-          "text": "子模型作为类型注解即自动递归校验。"
+          "target": "address: Address 与 items: list[Item]",
+          "text": "只要把另一个 `BaseModel` 当作字段类型，Pydantic 就会自动递归往下校验每一层子对象和列表元素。"
         },
         {
-          "target": "err['loc']",
-          "text": "元组路径，整数表示列表下标。"
+          "target": "err['loc'] 精确定位路径",
+          "text": "报错里的 `loc` 是由字段名和列表下标组成的路径元组，前端或日志一眼就能定位到是“第 1 件商品的数量错了”。"
         },
         {
-          "target": "Order.total()",
-          "text": "校验后的对象可放业务方法。"
+          "target": "Order.total() 业务方法",
+          "text": "解析完成后拿到的是活生生的 Python 对象，可以直接在类上挂汇总金额等方法，彻底告别层层 `order['items'][0]['price']`。"
         }
       ],
       "modify": [
         {
-          "change": "更深层嵌套",
-          "how": "继续把字段类型写成其他 BaseModel。"
+          "change": "允许收货地址可选（如虚拟商品免邮）",
+          "how": "把 `address: Address` 改成 `address: Address | None = None`。"
         },
         {
-          "change": "可选子对象",
-          "how": "用 Address | None = None。"
+          "change": "限制订单至少包含一件商品",
+          "how": "改成 `items: list[Item] = Field(min_length=1)`，空购物车会被自动拦住。"
         }
       ],
-      "limits": "超大嵌套数据校验开销与深度成正比；循环引用需使用前向引用与 model_rebuild。",
+      "limits": "超深层或几万条元素的巨型嵌套 JSON 校验耗时与节点数成正比；如果存在树形自引用（如评论回复评论），需使用前向引用并调用 `model_rebuild()`。",
       "refs": [
         "models",
         "fields"
@@ -965,10 +953,10 @@
       "domain": "behavior",
       "group": "env",
       "level": "standard",
-      "title": "用 pydantic-settings 把环境变量解析成类型化配置",
-      "goal": "定义 AppSettings，读取带前缀的环境变量（支持 bool/int/list），并校验端口范围。",
+      "title": "用 pydantic-settings 读取环境变量，自动转成带类型检查的配置对象",
+      "goal": "用标准库 `os.getenv('PORT')` 读配置时，拿到的永远是字符串，还得自己转整数、转布尔值、检查端口合不合法。本案例用 `pydantic-settings` 声明 `AppSettings`，自动读取带前缀的环境变量并完成类型转换与范围校验。",
       "result": {
-        "summary": "字符串环境变量被转为 bool/int/list；非法端口报 less_than_equal。",
+        "summary": "字符串环境变量被自动转换成 `bool`、`int`、`list` 等正确类型；端口超出 1–65535 范围时立刻报 `less_than_equal` 错误。",
         "sample": "debug=True port=4201 allowed_hosts=['example.com', 'api.example.com']\ninit 覆盖: 9000\n非法端口: less_than_equal"
       },
       "setup": {
@@ -987,33 +975,29 @@
       "input": "脚本内部通过 os.environ 自行设置环境变量；也支持当前目录 .env 文件。",
       "explain": [
         {
-          "target": "BaseSettings",
-          "text": "来自独立包 pydantic-settings，而非 pydantic 本体。"
+          "target": "BaseSettings（独立包 pydantic-settings）",
+          "text": "专门用于应用配置的基类，会自动去系统环境变量和 `.env` 文件里找同名配置项。"
         },
         {
-          "target": "env_prefix",
-          "text": "仅读取 MYAPP_ 开头的变量。"
+          "target": "env_prefix='MYAPP_'",
+          "text": "只读取以 `MYAPP_` 开头的环境变量（如 `MYAPP_PORT`），避免和系统里其他程序的环境变量撞名。"
         },
         {
-          "target": "list 字段",
-          "text": "环境变量用 JSON 数组表示。"
-        },
-        {
-          "target": "优先级",
-          "text": "初始化参数 > 环境变量 > .env > 默认值。"
+          "target": "配置覆盖优先级",
+          "text": "遵循“代码显式传参 > 系统环境变量 > `.env` 文件 > 模型默认值”，本地开发和线上部署切换极其丝滑。"
         }
       ],
       "modify": [
         {
-          "change": "使用 .env",
-          "how": "在项目根目录放 .env，保留 env_file 设置。"
+          "change": "从项目根目录的 .env 文件加载配置",
+          "how": "在 `model_config` 里保留 `env_file='.env'`，把本地测试配置放进 `.env` 且加进 `.gitignore`。"
         },
         {
-          "change": "嵌套配置",
-          "how": "设置 env_nested_delimiter='__'。"
+          "change": "保护数据库密码或 API Key 不被日志误打印",
+          "how": "把敏感配置的类型写成 `SecretStr`，打印配置对象时会自动打码成 `**********`。"
         }
       ],
-      "limits": "需额外安装 pydantic-settings；密钥类字段建议使用 SecretStr。",
+      "limits": "需要单独安装 `pydantic-settings` 包；列表型环境变量需按 JSON 数组格式（如 `'[\"a\",\"b\"]'`）写入。",
       "refs": [
         "settings",
         "pypi-settings"
@@ -1040,10 +1024,10 @@
       "domain": "define-parse",
       "group": "adapter",
       "level": "standard",
-      "title": "用 TypeAdapter 校验 list / dict / TypedDict / dataclass",
-      "goal": "不定义 BaseModel，直接对任意类型标注做校验、JSON 解析、序列化与 schema 导出。",
+      "title": "不想专门建类？用 TypeAdapter 直接校验列表、字典或 dataclass",
+      "goal": "有时候你只想校验一个 JSON 数组（比如 `[1, 2, '3']`），或者校验已有代码里的 `dataclass`/`TypedDict`，专门为它套一层 `BaseModel` 显得很啰嗦。本案例用 `TypeAdapter` 直接给任意 Python 类型加上校验和序列化能力。",
       "result": {
-        "summary": "list[int]、dict[str, float]、TypedDict、dataclass 都被校验并转换。",
+        "summary": "`list[int]`、`dict[str, float]`、`TypedDict` 和普通 `dataclass` 全部成功完成类型校验、自动转换与导出。",
         "sample": "list[int]      : [1, 2, 3]\ndict[str,float]: {'a': 1.5, 'b': 2.0}\nTypedDict      : [{'x': 1, 'y': 2}]\ndataclass      : Rect(w=3.0, h=4.0)"
       },
       "setup": {
@@ -1062,24 +1046,28 @@
       "explain": [
         {
           "target": "TypeAdapter(T)",
-          "text": "为类型 T 构建校验器，建议只创建一次并复用。"
+          "text": "为任意类型标注（列表、字典、联合类型、dataclass 等）单独构建一套 Pydantic 校验器，无需继承 `BaseModel`。"
         },
         {
           "target": "validate_python / validate_json",
-          "text": "分别接收 Python 对象与 JSON。"
+          "text": "分别校验内存里的 Python 对象和原始 JSON 文本，接口风格与 `BaseModel` 保持一致。"
         },
         {
           "target": "dump_json / json_schema",
-          "text": "同样可用于序列化与 schema。"
+          "text": "校验完同样支持高速导出 JSON 字节串和生成 JSON Schema，能力一点不缩水。"
         }
       ],
       "modify": [
         {
-          "change": "校验接口返回的列表",
-          "how": "TypeAdapter(list[MyModel]).validate_json(...)。"
+          "change": "直接解析接口返回的对象数组",
+          "how": "在模块顶层创建 `UsersAdapter = TypeAdapter(list[User])`，每次收到列表 JSON 直接调 `UsersAdapter.validate_json(raw)`。"
+        },
+        {
+          "change": "校验带约束的字典映射",
+          "how": "传入 `TypeAdapter(dict[str, Annotated[float, Field(ge=0)]])`，确保字典里所有值都是非负数。"
         }
       ],
-      "limits": "TypeAdapter 构建有开销，不要在热路径内反复创建。",
+      "limits": "创建 `TypeAdapter` 对象本身有初始化开销，应该在模块级创建一次后反复复用，不要写在循环或接口函数内部每次重建。",
       "refs": [
         "type-adapter",
         "types"
@@ -1107,10 +1095,10 @@
       "domain": "constrain",
       "group": "errors",
       "level": "basic",
-      "title": "把 ValidationError 转成 API 友好的错误结构",
-      "goal": "遍历 errors()，输出 field/code/message/input，并按 error type 映射中文提示。",
+      "title": "把 Pydantic 报错整理成干净的中文提示列表，直接返回给前端",
+      "goal": "Pydantic 默认抛出的 `ValidationError` 原文偏英文且信息较长，直接丢给普通用户看体验不好。本案例演示如何遍历 `exc.errors()`，把底层错误码映射成统一的 `{field, code, message}` 中文错误列表。",
       "result": {
-        "summary": "得到可直接作为 HTTP 400 响应体的 JSON 错误列表；非法 JSON 也被统一为 ValidationError。",
+        "summary": "输出可直接作为 HTTP 400 响应体的结构化错误列表；连损坏的非法 JSON 文本也能被统一收口成同一套格式。",
         "sample": "[{\"field\": \"username\", \"code\": \"string_too_short\", \"message\": \"长度太短\", \"input\": \"ab\"}, ...]\n非法 JSON   : json_invalid"
       },
       "setup": {
@@ -1129,28 +1117,28 @@
       "explain": [
         {
           "target": "exc.errors()",
-          "text": "list[dict]，含 type/loc/msg/input。"
+          "text": "返回由字典组成的错误明细列表，每条都精确标明了错误类型 `type`、字段路径 `loc`、说明 `msg` 和触发错误的原始值 `input`。"
         },
         {
-          "target": "exc.json()",
-          "text": "直接得到 JSON 字符串。"
+          "target": "按 error type 映射中文提示",
+          "text": "`type`（如 `missing`、`greater_than_equal`）是稳定不变的机器错误码，拿它做中文或多语言翻译最可靠。"
         },
         {
-          "target": "error type",
-          "text": "稳定的机器可读码，适合做 i18n 映射。"
+          "target": "统一收口非法 JSON",
+          "text": "用 `model_validate_json` 时，哪怕对方传的压根不是合法 JSON，也会统一抛出 `ValidationError`（`type='json_invalid'`），不用写两套异常处理。"
         }
       ],
       "modify": [
         {
-          "change": "接入 FastAPI/Flask",
-          "how": "在异常处理器中调用 to_api_errors。"
+          "change": "接入 FastAPI 或 Flask 全局异常处理",
+          "how": "在框架的异常处理器里调用 `to_api_errors(exc)`，让全站所有参数错误返回统一格式。"
         },
         {
-          "change": "隐藏 input",
-          "how": "输出时去掉 input 防止泄露敏感值。"
+          "change": "对外隐藏 input 防止敏感数据回显",
+          "how": "组装返回字典时删掉 `input` 字段，避免用户输错密码或身份证号时被原样反射回响应体。"
         }
       ],
-      "limits": "错误 input 可能包含敏感数据，对外返回前需评估。",
+      "limits": "默认 `errors()` 中的 `input` 字段包含用户提交的原始值，写入日志或返回前端前需评估是否涉及隐私脱敏。",
       "refs": [
         "errors",
         "validation-errors"

@@ -3,10 +3,10 @@
   "domain": "handlers",
   "group": "filter",
   "level": "basic",
-  "title": "Filter：丢掉 noise= 调试行",
-  "goal": "自定义 Filter 过滤 message 含 noise= 的记录。",
+  "title": "用自定义 Filter 精准过滤掉带 noise= 的调试噪声",
+  "goal": "编写一个继承自 logging.Filter 的过滤器挂到 logger 上，自动丢弃高频无用日志、只放行业务日志。",
   "result": {
-    "summary": "只看到 tool_result ok。",
+    "summary": "包含 noise= 的调试日志被静默拦截，正常业务日志全部完整放行输出。",
     "sample": "tool_result ok\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/filter_drop_debug_noise.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "logging.Filter",
-      "text": "filter() 返回 False 则丢弃。"
-    }
+    "有时单靠调整日志级别（INFO/DEBUG）不够精细——同一级别里既包含重要业务日志，又夹杂着健康检查或心跳刷屏。",
+    "继承 logging.Filter 并重写 filter(self, record) -> bool：返回 True 表示放行，返回 False 表示当场丢弃。",
+    "把 Filter 挂在 Handler 或 Logger 上，不需要修改任何上游库源码，就能在输出前把噪声日志干净滤掉。"
   ],
   "modify": [
-    {
-      "change": "按 logger 名",
-      "how": "判断 record.name.startswith(...)。"
-    }
+    "在 filter() 里顺便给 record 动态补上 request_id 或脱敏替换手机号/API Key，把它当成日志中间件来用。",
+    "把 Filter 挂在特定 Handler 上（而不是 Logger 上），就能实现“屏幕过滤掉噪声，但文件依然全量留底”。"
   ],
-  "limits": "Filter 可挂在 Handler 或 Logger 上。",
+  "limits": "挂在父 Logger 上的 Filter 不会拦截子 Logger 向上传播（propagate）上来的日志，如果要全局过滤所有子模块，必须把 Filter 挂在目标 Handler 上。",
   "refs": [
     "py-logging"
   ],

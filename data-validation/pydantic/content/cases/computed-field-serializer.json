@@ -3,10 +3,10 @@
   "domain": "output",
   "group": "dump",
   "level": "standard",
-  "title": "用 computed_field 与 field_serializer 定制输出",
-  "goal": "为 Invoice 加入派生的 total 字段，使用 alias_generator 输出 camelCase，并自定义 Decimal 序列化。",
+  "title": "自动计算总价、统一转驼峰命名并定制金额小数格式",
+  "goal": "后端 Python 习惯用下划线命名（如 `unit_price`），但前端 JSON 常要驼峰命名（`unitPrice`），而且经常需要附带一个“由其他字段算出来的总价”字段。本案例演示如何用派生字段和自定义序列化器一次搞定输出格式。",
   "result": {
-    "summary": "model_dump 含 total；JSON 输出使用 camelCase 且金额保留两位。",
+    "summary": "`model_dump` 自动带上计算出的 `total` 总价；导出 JSON 时字段名自动转为驼峰风格，且金额精准保留两位小数。",
     "sample": "json   : {\"unitPrice\":\"19.90\",\"quantity\":3,\"taxRate\":\"0.06\",\"total\":\"63.28\"}\n通过字段名也能构造: 2.12"
   },
   "setup": {
@@ -25,32 +25,28 @@
   "explain": [
     {
       "target": "@computed_field + @property",
-      "text": "派生值参与序列化与 schema。"
+      "text": "给模型加一个“现算现出”的派生字段（如单价×数量=总价），导出字典、JSON 和 Schema 时都会自动带上它。"
     },
     {
       "target": "alias_generator=to_camel",
-      "text": "批量生成别名。"
-    },
-    {
-      "target": "populate_by_name=True",
-      "text": "同时允许用 Python 字段名构造。"
+      "text": "一键把所有 Python 下划线字段名映射成前端常用的驼峰别名（`unit_price` → `unitPrice`），不用逐个手写别名。"
     },
     {
       "target": "@field_serializer(when_used='json')",
-      "text": "仅在 JSON 输出时生效。"
+      "text": "只在导出 JSON 时生效的格式定制器，比如把 `Decimal` 金额统一格式化成保留两位小数的字符串，避免浮点精度丢失。"
     }
   ],
   "modify": [
     {
-      "change": "改输出格式",
-      "how": "修改 ser_decimal 返回值。"
+      "change": "调整金额或日期的导出格式",
+      "how": "修改 `ser_decimal` 函数的返回值（例如加上货币符号或改成千分位格式）。"
     },
     {
-      "change": "改别名风格",
-      "how": "换成 to_pascal / to_snake。"
+      "change": "换成大驼峰（PascalCase）别名",
+      "how": "把 `alias_generator=to_camel` 换成 `to_pascal`，同时保留 `populate_by_name=True` 兼容原字段名构造。"
     }
   ],
-  "limits": "computed_field 的 property 每次序列化都会重新计算，重计算建议配合 cached_property。",
+  "limits": "`computed_field` 每次导出都会重新执行计算；如果计算很耗时，建议改用 `@cached_property` 缓存结果。",
   "refs": [
     "serialization",
     "alias"

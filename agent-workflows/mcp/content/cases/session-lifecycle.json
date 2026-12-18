@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "session",
   "level": "advanced",
-  "title": "走完 initialize → list → call → close 完整会话",
-  "goal": "用低阶 ClientSession + stdio_client 看清会话生命周期，理解高阶 Client 的 async with 背后发生了什么。",
+  "title": "拆解 MCP 客户端完整生命周期：拉起进程 → 握手 → 查工具 → 调用 → 关闭",
+  "goal": "平时用高阶的 `async with Client(params)` 很省心，但一旦遇到连接超时或握手失败，不知道底层卡在哪一步就很难排查。本案例用底层 `stdio_client` + `ClientSession` 把完整 5 步显式摊开，让你彻底看懂幕后原理。",
   "result": {
-    "summary": "按步骤打印 spawn、initialize、list_tools、两次 call_tool，以及关闭会话与传输。",
+    "summary": "按顺序清晰打印子进程启动、打开会话、完成 `initialize` 握手、列出工具、两次调用工具以及优雅关闭全过程。",
     "sample": "1) spawn stdio server\n3) initialize\n   server: LifecycleDemo\n4) list_tools\n   tools: ['ping', 'shout']\n5) call_tool ping\n   result: pong\n8) stdio transport closed (subprocess shutdown)"
   },
   "setup": {
@@ -26,29 +26,29 @@
   "input": "调用 ping 与 shout(text='mcp')。",
   "explain": [
     {
-      "target": "stdio_client",
-      "text": "spawn 子进程并给出 (read, write) 流；退出上下文时按规范关闭 stdin 并回收进程。"
+      "target": "第 1 层：stdio_client(params) 建立传输管道",
+      "text": "负责按给定命令把本地服务端脚本作为子进程拉起来，并返回一对异步读写通道 `(read, write)`。"
     },
     {
-      "target": "ClientSession.initialize",
-      "text": "完成能力协商；高阶 Client 进入 async with 时已自动完成。"
+      "target": "第 2 层：ClientSession(read, write) + session.initialize()",
+      "text": "在管道之上建立 JSON-RPC 会话，必须先调 `await session.initialize()` 完成协议版本与能力协商，之后才能调 `list_tools` 或 `call_tool`。"
     },
     {
-      "target": "双重 async with",
-      "text": "先关 Session 再关 transport，避免泄漏子进程。"
+      "target": "双层 async with 保证优雅退出",
+      "text": "退出上下文块时先关闭会话、再关闭管道并回收子进程，避免在后台留下关不掉的僵尸 Python 进程。"
     }
   ],
   "modify": [
     {
-      "change": "改用高阶 Client",
-      "how": "async with Client(StdioServerParameters(...)) as client: 内部已封装本案例步骤。"
+      "change": "给握手阶段加上 5 秒超时保护",
+      "how": "用 `anyio.fail_after(5): await session.initialize()` 包住握手调用，防止服务端卡死导致客户端无限挂起。"
     },
     {
-      "change": "加采样回调",
-      "how": "ClientSession(..., sampling_callback=...) 以响应 Server 的 sampling 请求。"
+      "change": "打印握手返回的服务端版本号与协议版本",
+      "how": "接住 `init_res = await session.initialize()`，打印 `init_res.serverInfo` 和 `init_res.protocolVersion`。"
     }
   ],
-  "limits": "低阶 API 更灵活也更易漏关资源；日常应用优先高阶 Client。",
+  "limits": "低阶 `ClientSession` 更适合写自定义网关、中间件或深度排错；日常应用开发直接用高阶 `Client` 更简洁，也更不容易漏写 `initialize()`。",
   "refs": [
     "client-transports",
     "client",

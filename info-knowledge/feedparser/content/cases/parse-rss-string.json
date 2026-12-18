@@ -3,10 +3,10 @@
   "domain": "parse",
   "group": "rss",
   "level": "basic",
-  "title": "解析 RSS 2.0 字符串订阅源",
-  "goal": "feedparser.parse 读入 RSS XML，读取 channel 标题与条目数。",
+  "title": "解析标准 RSS 2.0 字符串并检查频道与文章列表",
+  "goal": "把离线 RSS 2.0 XML 字符串传给 feedparser.parse()，零网络依赖快速提取频道标题与文章列表。",
   "result": {
-    "summary": "解析成功且 bozo 为假。",
+    "summary": "成功解析 RSS 2.0 订阅源，准确拿到了频道标题与全部 <item> 条目。",
     "sample": "title=示例源\nn=1 bozo=False\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/parse_rss_string.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "feedparser.parse",
-      "text": "可接受 URL、文件路径或字符串/字节。"
-    },
-    {
-      "target": "feed / entries",
-      "text": "频道元数据与条目列表。"
-    }
+    "feedparser.parse() 既可以接收在线 URL、本地文件路径，也可以直接接收内存里的 XML 字符串或字节流（最适合离线测试和与 httpx 配合）。",
+    "解析后 d.feed.title 对应 <channel><title>，d.entries 里的每一项对应一个 <item>，开箱即用无需手写任何 XPath 或 XML 命名空间代码。",
+    "而且它内部自带 HTML 安全清洗（sanitizer），会自动剔除文章摘要里危险的 <script> 脚本标签。"
   ],
   "modify": [
-    {
-      "change": "parse(url)",
-      "how": "传入 http(s) 地址（需网络）。"
-    }
+    "在正式爬虫里用 httpx.get(url, timeout=15, follow_redirects=True) 抓回 resp.content 字节流后直接传给 feedparser.parse(resp.content)，兼顾网络可控性和强大解析力。",
+    "把多个 RSS 源的解析结果合并到一个列表里，再按 published_parsed 倒序排列，就是一份完整的聚合时间线。"
   ],
-  "limits": "远程 URL 依赖网络与源站可用性。",
+  "limits": "直接把字符串传入 parse() 时，如果文本非常短且长得像本地文件名，feedparser 可能会先尝试当文件路径找；传入完整 XML（以 <?xml 或 <rss 开头）或 BytesIO 可完全避免歧义。",
   "refs": [
     "fp-docs"
   ],

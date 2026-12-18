@@ -4,82 +4,82 @@
   "taxonomy": [
     {
       "id": "models",
-      "name": "模型管理",
-      "description": "列出本机模型、按需拉取，并检查服务是否可用。",
+      "name": "查看与下载本机模型",
+      "description": "查看电脑里已经装了哪些离线大模型、占多少硬盘，以及按需拉取新模型。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "list",
-          "列出与检查"
+          "查看已装模型"
         ],
         [
           "pull",
-          "拉取模型"
+          "下载与查看模型信息"
         ]
       ]
     },
     {
       "id": "chat",
-      "name": "对话与生成",
-      "description": "chat 消息接口与 generate 提示补全，含流式与采样参数。",
+      "name": "本地离线对话与生成控制",
+      "description": "不花一分钱 API 费，在自己电脑上做多轮对话、单次补全、流式打字和温度调节。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "messages",
-          "Chat 消息"
+          "多轮对话（Chat）"
         ],
         [
           "generate",
-          "Generate 补全"
+          "单次文本补全"
         ],
         [
           "stream",
-          "流式输出"
+          "边生成边显示"
         ],
         [
           "options",
-          "温度与选项"
+          "调节随机度（温度）"
         ]
       ]
     },
     {
       "id": "embeddings",
-      "name": "向量嵌入",
-      "description": "用嵌入模型把文本变成向量。",
+      "name": "本机免费生成语义向量",
+      "description": "用本地嵌入模型把文字转成数字向量，搭建完全离线、隐私不出本机的知识库检索。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "嵌入向量"
+          "生成文本向量"
         ]
       ]
     },
     {
       "id": "compat",
-      "name": "OpenAI 兼容",
-      "description": "通过 /v1/chat/completions 用 OpenAI SDK 访问本机 Ollama。",
+      "name": "用 OpenAI 的代码直接连本机 Ollama",
+      "description": "几乎不改业务代码，只需把请求地址换成本机 Ollama 的 `/v1` 兼容入口就能离线跑。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "openai",
-          "OpenAI SDK"
+          "OpenAI 兼容接口"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "服务健康与本地模型存在性检查。",
+      "name": "服务健康检查",
+      "description": "快速确认本机 Ollama 后台服务有没有启动，以及至少有一个可用模型。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "health",
-          "健康检查"
+          "服务连通性检查"
         ]
       ]
     }
@@ -129,10 +129,10 @@
       "domain": "chat",
       "group": "messages",
       "level": "basic",
-      "title": "Chat 消息接口生成中文短答",
-      "goal": "POST /api/chat，think=false，取得 message.content。",
+      "title": "向本机 Ollama 发一条对话消息，直接拿到中文简短回答",
+      "goal": "把大模型跑在自己电脑上最大的好处是免费、断网可用且数据不外泄。本案例直接调用 Ollama 原生 `/api/chat` 接口发一条中文提问，并显式关闭深度思考模式（`think=false`），让你干脆利落地拿到最终答复。",
       "result": {
-        "summary": "非空中文短句。",
+        "summary": "本机模型成功返回非空的中文短句回复。",
         "sample": "content: Ollama 是本地大模型运行工具。"
       },
       "setup": {
@@ -154,17 +154,29 @@
       "input": "解释 Ollama 的短提示",
       "explain": [
         {
-          "target": "think",
-          "text": "部分模型默认思考；原生 API 传 think=false 可直接拿 content。"
+          "target": "POST /api/chat",
+          "text": "Ollama 的原生多轮对话接口，接收和 OpenAI 类似的 `messages` 列表，返回里直接包含 `message.content`。"
+        },
+        {
+          "target": "think=false 开关",
+          "text": "像 Qwen3、DeepSeek-R1 这类思考模型默认会先输出一大段内心独白；原生接口传 `think=false` 可跳过思考，直接拿简洁正答且速度快得多。"
+        },
+        {
+          "target": "完全离线本地推理",
+          "text": "所有计算都在你本机 CPU/GPU 完成，不需要注册账号或配置 API Key。"
         }
       ],
       "modify": [
         {
-          "change": "多轮",
-          "how": "追加 assistant/user messages。"
+          "change": "改成多轮连续对话",
+          "how": "在 `messages` 列表里交替追加上一轮的 `assistant` 回复和新的 `user` 提问即可。"
+        },
+        {
+          "change": "开启思考过程查看模型怎么推理",
+          "how": "把 `think` 改成 `true`，并额外打印返回体里的 `message.thinking` 字段。"
         }
       ],
-      "limits": "OpenAI 兼容层对 think 支持可能不同。",
+      "limits": "`think` 开关是 Ollama 原生接口特性，通过 OpenAI 兼容层（`/v1`）调用时支持情况可能不同，且仅对具备思考能力的模型生效。",
       "refs": [
         "ollama-chat",
         "ollama-api"
@@ -191,10 +203,10 @@
       "domain": "chat",
       "group": "stream",
       "level": "basic",
-      "title": "流式 Chat 拼接增量 content",
-      "goal": "stream=true 读取 NDJSON 行，拼接 message.content。",
+      "title": "本机流式对话：一边生成一边拼接文字，不等整段写完",
+      "goal": "本地电脑推理速度通常比云端慢一些，如果等全部写完再打印，终端会卡住好几秒像死机一样。本案例开启 `stream=true`，逐行读取 Ollama 推送的 NDJSON（每行一条独立 JSON）数据包，实现实时显示与完整拼接。",
       "result": {
-        "summary": "gathered 非空。",
+        "summary": "逐行接收增量片段并汇总得到非空的完整回复文本。",
         "sample": "gathered: 本地大模型可离线推理。"
       },
       "setup": {
@@ -214,17 +226,29 @@
       "input": "关于本地大模型的短句",
       "explain": [
         {
-          "target": "stream",
-          "text": "每行一个 JSON；done=true 结束。"
+          "target": "stream=true 与 NDJSON",
+          "text": "开启流式后，Ollama 不会返回一个大 JSON，而是每生成一个词就发一行小 JSON，逐行解析即可实时显示。"
+        },
+        {
+          "target": "message.content 增量片段",
+          "text": "每一行里只包含新吐出的几个字，边打印边收集到列表里，最后拼成完整句子。"
+        },
+        {
+          "target": "done=true 结束信号",
+          "text": "当某一行出现 `done: true` 时表示回答完毕，这一行通常还附带了生成耗时、每秒生成 token 数等性能指标。"
         }
       ],
       "modify": [
         {
-          "change": "打印 eval 统计",
-          "how": "在 done 事件读取 eval_count 等。"
+          "change": "打印本机推理速度（tokens/秒）",
+          "how": "在 `done=true` 那一行读取 `eval_count` 和 `eval_duration`（纳秒），相除即可算出本机跑模型有多快。"
+        },
+        {
+          "change": "给慢速大模型调大读取超时",
+          "how": "把 HTTP 客户端的 `timeout` 调大到 120 秒以上，避免首次把模型加载进内存时触发超时。"
         }
       ],
-      "limits": "缓冲与超时需按模型调大。",
+      "limits": "首次调用某个尚未常驻内存的大模型时，会有几秒到十几秒的模型加载预热延迟，需合理设置请求超时时间。",
       "refs": [
         "ollama-chat"
       ],
@@ -248,10 +272,10 @@
       "domain": "embeddings",
       "group": "basic",
       "level": "basic",
-      "title": "用嵌入模型生成文本向量",
-      "goal": "POST /api/embed，检查 embeddings 维度。",
+      "title": "在本机离线把文字转成数字向量，零费用搭建语义搜索基础",
+      "goal": "做本地文档问答（RAG）时，把几千段公司机密文档发去云端算向量既花钱又有隐私顾虑。本案例调用本机 Ollama 的 `/api/embed` 接口，用本地嵌入模型一次性把多条文本转成语义向量并检查维度。",
       "result": {
-        "summary": "两向量维度。",
+        "summary": "成功返回两条等长的浮点数向量，并打印向量维度（如 768 或 1024 维）。",
         "sample": "dims=[768,768]"
       },
       "setup": {
@@ -273,17 +297,29 @@
       "input": "两句中文",
       "explain": [
         {
-          "target": "/api/embed",
-          "text": "input 可为字符串或数组；返回 embeddings 列表。"
+          "target": "POST /api/embed",
+          "text": "Ollama 新版批量嵌入接口（取代旧版单条 `/api/embeddings`），`input` 可以直接传字符串列表一次算完多句话。"
+        },
+        {
+          "target": "embeddings 二维数组",
+          "text": "返回的每一条向量都是一串固定长度的小数，语义越接近的句子，向量之间的夹角越小。"
+        },
+        {
+          "target": "隐私不出本机",
+          "text": "整套向量化过程 100% 在本地运行，非常适合个人笔记库或内网文档检索。"
         }
       ],
       "modify": [
         {
-          "change": "换 bge-m3",
-          "how": "export OLLAMA_EMBED_MODEL=bge-m3"
+          "change": "切换中英文通用能力更强的嵌入模型",
+          "how": "先执行 `ollama pull bge-m3`，再设置 `export OLLAMA_EMBED_MODEL=bge-m3`。"
+        },
+        {
+          "change": "接上向量数据库持久化存储",
+          "how": "把算出来的 `embeddings` 列表直接写入 Chroma、Qdrant 或 SQLite，就能反复检索不用重算。"
         }
       ],
-      "limits": "聊天模型通常不能嵌入；需专用 embed 模型。",
+      "limits": "普通聊天模型一般不能当嵌入模型用，必须拉取专用的嵌入模型（如 `nomic-embed-text`、`bge-m3`）。",
       "refs": [
         "ollama-embeddings"
       ],
@@ -308,10 +344,10 @@
       "domain": "chat",
       "group": "generate",
       "level": "basic",
-      "title": "Generate 单提示补全",
-      "goal": "POST /api/generate，读取 response 字段。",
+      "title": "单次文本补全：发一段指令直接拿翻译或改写结果",
+      "goal": "如果你只是做“翻译一句话”“润色一段文字”这种一问一答的一次性任务，不需要维护多轮聊天历史，Ollama 的 `/api/generate` 接口比 `/api/chat` 更轻便直接。",
       "result": {
-        "summary": "英文翻译片段。",
+        "summary": "成功从 `response` 字段拿到英文翻译结果并打印输出。",
         "sample": "response: machine learning"
       },
       "setup": {
@@ -333,17 +369,29 @@
       "input": "翻译「机器学习」",
       "explain": [
         {
-          "target": "/api/generate",
-          "text": "适合单提示补全；对话场景更推荐 /api/chat。"
+          "target": "POST /api/generate",
+          "text": "面向单次提示词补全的轻量接口：只传一个 `prompt` 字符串，省去组装 `messages` 角色列表的步骤。"
+        },
+        {
+          "target": "response 字段",
+          "text": "生成结果直接放在顶层 `response` 字符串里，取值比 chat 接口更短。"
+        },
+        {
+          "target": "何时改用 /api/chat",
+          "text": "一旦需要多轮追问、区分系统提示与历史对话，或者需要工具调用，就应该切回 `/api/chat`。"
         }
       ],
       "modify": [
         {
-          "change": "加 system",
-          "how": "使用 system 字段或改用 chat。"
+          "change": "附加一段全局任务指令",
+          "how": "在请求体里加上 `system='你是专业技术翻译，只输出译文不解释'`。"
+        },
+        {
+          "change": "要求直接返回 JSON 格式",
+          "how": "在请求体里加上 `format='json'`，强制模型输出可解析的 JSON 字符串。"
         }
       ],
-      "limits": "与 chat 的消息角色语义不同。",
+      "limits": "`/api/generate` 与 `/api/chat` 的消息模板封装方式不同，多轮对话场景强行拼长 `prompt` 容易丢失角色边界。",
       "refs": [
         "ollama-generate"
       ],
@@ -367,10 +415,10 @@
       "domain": "models",
       "group": "list",
       "level": "basic",
-      "title": "列出本机已下载模型",
-      "goal": "用 ollama.list() 打印模型名与体积。",
+      "title": "列出电脑里已经下载好的全部 Ollama 模型与硬盘占用",
+      "goal": "模型下多了容易忘记本机到底装了哪些型号、哪个占了十几个 G 的硬盘。本案例用 `ollama.list()` 一键拉出本机所有已安装模型的名字和体积，方便写脚本前自动选型或定期清理。",
       "result": {
-        "summary": "模型列表。",
+        "summary": "打印本机已缓存的模型清单，包含每个模型的名称和占用体积。",
         "sample": "qwen3.5:2b\tnomic-embed-text:latest"
       },
       "setup": {
@@ -390,17 +438,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "ollama.list",
-          "text": "封装 /api/tags。"
+          "target": "ollama.list()",
+          "text": "官方 Python 包对 `/api/tags` 接口的封装，直接返回本机所有已拉取模型的结构化对象。"
+        },
+        {
+          "target": "模型名与体积（size）",
+          "text": "每个条目都包含精确的模型标签（如 `qwen3.5:2b`）和字节数大小，换算成 GB 一目了然。"
+        },
+        {
+          "target": "脚本启动前自检",
+          "text": "自动化脚本可以先查一遍列表，确认目标模型已就位再开始跑批，避免跑一半报错。"
         }
       ],
       "modify": [
         {
-          "change": "过滤嵌入模型",
-          "how": "按 name 含 embed 过滤。"
+          "change": "只筛选出本机已装的嵌入模型",
+          "how": "遍历列表时按名称过滤：`[m for m in models if 'embed' in m.model or 'bge' in m.model]`。"
+        },
+        {
+          "change": "按占用体积从大到小排序找空间大户",
+          "how": "用 `sorted(models, key=lambda m: m.size, reverse=True)` 排序打印，方便决定删掉哪个大文件。"
         }
       ],
-      "limits": "只反映本机缓存，不含远程仓库目录。",
+      "limits": "只会列出已经下载到你当前机器本地缓存的模型，不会联网搜索 Ollama 官方仓库里的所有可用模型。",
       "refs": [
         "ollama-python",
         "ollama-api"
@@ -426,10 +486,10 @@
       "domain": "common",
       "group": "health",
       "level": "basic",
-      "title": "检查本机 Ollama 健康并统计模型数",
-      "goal": "请求 /api/tags，确认服务可达且至少有一个本地模型。",
+      "title": "一键检查本机 Ollama 服务有没有启动，并统计可用模型数",
+      "goal": "跑本地 AI 脚本最常见的报错就是“忘了打开 Ollama 软件”或“还没下载任何模型”。本案例发一个极轻量的 `/api/tags` 探针请求，几毫秒内确认服务在线且至少有一个模型待命。",
       "result": {
-        "summary": "打印 host 与 models 数量。",
+        "summary": "打印当前连接的 Ollama 服务地址（host）和本机可用模型总数。",
         "sample": "host=http://127.0.0.1:11434\nmodels=6"
       },
       "setup": {
@@ -451,17 +511,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "/api/tags",
-          "text": "列出本地模型；也是最简单的健康探针。"
+          "target": "GET /api/tags 探针",
+          "text": "不需要真正触发模型推理就能立刻返回，是最快、零算力消耗的服务存活检测方式。"
+        },
+        {
+          "target": "检查模型数 > 0",
+          "text": "光服务活着还不够，确认至少存在一个已下载模型，才能保证后续对话接口不会报 `model not found`。"
+        },
+        {
+          "target": "失败明确返回非零退出码",
+          "text": "如果服务没启动或连不上，脚本会立刻以非零状态退出，方便 CI 或启动脚本及时拦截，绝不伪装成功。"
         }
       ],
       "modify": [
         {
-          "change": "远程 Ollama",
-          "how": "export OLLAMA_HOST=http://host:11434"
+          "change": "检测局域网内另一台 GPU 服务器上的 Ollama",
+          "how": "把环境变量 `OLLAMA_HOST` 设为目标机器的 IP 和 11434 端口后再运行。"
+        },
+        {
+          "change": "写进项目启动前检查脚本",
+          "how": "在启动主程序前先跑这个健康检查，不通就直接友好提示用户去打开 Ollama。"
         }
       ],
-      "limits": "服务未启动时脚本以非零退出，不得假称成功。",
+      "limits": "服务未启动或防火墙拦截时会直接报错退出；本检查仅验证服务在线与模型存在，不代表显存一定足够同时加载该模型。",
       "refs": [
         "ollama-api",
         "ollama-home"
@@ -487,10 +559,10 @@
       "domain": "compat",
       "group": "openai",
       "level": "standard",
-      "title": "用 OpenAI SDK 经 /v1 调用 Ollama",
-      "goal": "OpenAI(base_url=…/v1).chat.completions.create 访问本地模型。",
+      "title": "用 OpenAI 官方代码库直接连本机 Ollama，几乎零改动切离线",
+      "goal": "很多现有项目和开源框架都是按 OpenAI SDK 写的，如果你想把它们无缝切到本机免费的 Ollama 上跑，不需要重写代码。本案例演示只需把 `base_url` 指向本机的 `/v1`，就能直接用 OpenAI SDK 对话。",
       "result": {
-        "summary": "content 或 reasoning 非空。",
+        "summary": "通过 OpenAI SDK 成功调用本机模型，拿到非空的回复文本（兼容 content 与 reasoning 字段）。",
         "sample": "text: pong"
       },
       "setup": {
@@ -511,17 +583,29 @@
       "input": "只回复 pong",
       "explain": [
         {
-          "target": "/v1/chat/completions",
-          "text": "便于复用 OpenAI 生态客户端；思考模型可能把文本放 reasoning。"
+          "target": "OpenAI(base_url='.../v1', api_key='ollama')",
+          "text": "Ollama 内置了 OpenAI 兼容层，只要把地址改成本机 `/v1` 并填任意占位 `api_key`，就能让 SDK 直接连本机。"
+        },
+        {
+          "target": "生态无缝迁移",
+          "text": "这意味着 LangChain、Instructor、LiteLLM 等上百个围绕 OpenAI 构建的工具，都能直接复用到本地离线模型。"
+        },
+        {
+          "target": "兼容思考模型字段",
+          "text": "部分本地思考模型经兼容层返回时可能把内容放在 `reasoning` 里，脚本做了兼容兜底确保读得到文本。"
         }
       ],
       "modify": [
         {
-          "change": "流式",
-          "how": "stream=True 迭代 delta。"
+          "change": "同样开启流式打字输出",
+          "how": "在 `chat.completions.create` 里加上 `stream=True` 并遍历 `chunk.choices[0].delta.content`。"
+        },
+        {
+          "change": "随时一键切回云端 OpenAI",
+          "how": "把 `base_url`、`api_key` 和 `model` 抽成环境变量，改三行配置即可在本地免费版和云端旗舰版之间切换。"
         }
       ],
-      "limits": "并非 100% 覆盖 OpenAI 全部端点（如 Responses）。",
+      "limits": "Ollama 的 `/v1` 兼容层覆盖了最常用的对话与嵌入接口，但并非 100% 实现 OpenAI 的所有新端点（如新版 Responses API）。",
       "refs": [
         "ollama-openai"
       ],
@@ -546,10 +630,10 @@
       "domain": "chat",
       "group": "options",
       "level": "standard",
-      "title": "设置 temperature 选项并对比两次输出",
-      "goal": "options.temperature=0 与 1.2 各调用一次，确认选项可传递且均有文本。",
+      "title": "调节本地模型的“温度”参数，直观对比严谨模式与发散模式",
+      "goal": "想让本地模型做分类提取时每次结果稳如泰山，或者写创意文案时多点花样，关键都在 `options.temperature`。本案例用同一句话分别以温度 0（最严谨）和 1.2（更发散）各问一次，验证参数传递生效。",
       "result": {
-        "summary": "两次 content。",
+        "summary": "两次调用均成功返回文本，分别对应低温严谨输出与高温发散输出。",
         "sample": "temp0: …\ntemp1.2: …"
       },
       "setup": {
@@ -569,17 +653,29 @@
       "input": "虚构两字地名",
       "explain": [
         {
-          "target": "options",
-          "text": "temperature、num_predict、seed 等采样与生成控制。"
+          "target": "options 参数字典",
+          "text": "Ollama 把所有底层推理控制项都收在 `options` 里，包括温度（temperature）、最大预测词数（num_predict）和随机种子（seed）。"
+        },
+        {
+          "target": "temperature=0 vs 1.2",
+          "text": "温度为 0 时模型每次都挑概率最高的词，最稳定；调高到 1.2 时会大胆挑选次优词，措辞更有变化但也更容易跑偏。"
+        },
+        {
+          "target": "对比验证习惯",
+          "text": "调参时固定同一个提问词，只改一个参数看输出差异，是摸清本地小模型脾气最快的方法。"
         }
       ],
       "modify": [
         {
-          "change": "固定 seed",
-          "how": "两边都设相同 seed 观察可复现性。"
+          "change": "锁定随机种子实现结果可复现",
+          "how": "在 `options` 里加上 `'seed': 42`，在同模型同硬件下多次运行能得到高度一致的输出。"
+        },
+        {
+          "change": "扩大模型能记住的上下文窗口",
+          "how": "在 `options` 里加上 `'num_ctx': 8192`（默认常为 2048 或 4096），避免长文档被静默截断。"
         }
       ],
-      "limits": "不保证两次字符串一定不同。",
+      "limits": "面对非常简单或答案唯一的问题时，调高温度也不保证两次输出的字符串一定不同。",
       "refs": [
         "ollama-api",
         "ollama-modelfile"
@@ -605,10 +701,10 @@
       "domain": "models",
       "group": "pull",
       "level": "standard",
-      "title": "拉取模型或对已存在模型执行 show",
-      "goal": "若目标已在本地则 ollama.show，避免重复长时间 pull；缺失时才 pull。",
+      "title": "智能拉取本地模型：已存在就直接看详情，缺失才下载",
+      "goal": "在自动化部署脚本里，如果每次都盲目执行 `pull` 下载模型，不仅白等还浪费带宽。本案例演示稳妥的幂等做法：先检查模型在不在本地，已经装好了就直接用 `ollama.show` 查看模型配置，真没有才触发下载。",
       "result": {
-        "summary": "already_present 或 pull 进度。",
+        "summary": "目标模型已存在时秒速输出 `already_present` 及模型信息；若本机缺失则显示下载进度。",
         "sample": "already_present=qwen3.5:2b"
       },
       "setup": {
@@ -630,21 +726,29 @@
       "input": "默认当前聊天模型",
       "explain": [
         {
-          "target": "ollama.pull",
-          "text": "可 stream=True 观察 status。"
+          "target": "先查后拉的幂等检查",
+          "text": "比对本机模型列表，避免对已经存在的几 GB 模型重复发起无意义下载。"
         },
         {
-          "target": "ollama.show",
-          "text": "查看已存在模型的 Modelfile 等元数据。"
+          "target": "ollama.show(model)",
+          "text": "查看已安装模型的内部说明书（如参数规模、量化精度、默认模板和上下文长度），排查奇怪回复时非常有用。"
+        },
+        {
+          "target": "ollama.pull(..., stream=True)",
+          "text": "真正需要下载时开启流式进度回调，可以实时看到下载百分比，避免终端长时间无响应。"
         }
       ],
       "modify": [
         {
-          "change": "强制拉新模型",
-          "how": "export OLLAMA_PULL_MODEL=llama3.2:1b"
+          "change": "主动拉取一个指定的新轻量模型",
+          "how": "在终端设置 `export OLLAMA_PULL_MODEL=llama3.2:1b` 后运行脚本即可触发真实拉取。"
+        },
+        {
+          "change": "给团队新人写一键初始化脚本",
+          "how": "把项目必需的对话模型和嵌入模型放进一个列表，循环执行“缺失即拉取”。"
         }
       ],
-      "limits": "真实 pull 耗时与磁盘取决于模型大小。",
+      "limits": "真实拉取一个新模型的耗时和所需硬盘空间取决于模型体积（从 1 GB 到几十 GB 不等）与你的网络带宽。",
       "refs": [
         "ollama-python",
         "ollama-modelfile"

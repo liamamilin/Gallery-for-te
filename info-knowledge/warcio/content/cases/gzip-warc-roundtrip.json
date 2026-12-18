@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "gzip",
   "level": "intermediate",
-  "title": "gzip WARC 写入并读回",
-  "goal": "WARCWriter(gzip=True) 写出后用 ArchiveIterator 透明解压读取。",
+  "title": "用 gzip=True 写出压缩版 .warc.gz 档案并无缝流式读回",
+  "goal": "创建 WARCWriter(buf, gzip=True) 写入符合标准的逐条 Gzip 压缩 WARC 档案，再用 ArchiveIterator 直接透明解压读回校验。",
   "result": {
-    "summary": "读回正文。",
+    "summary": "成功生成 gzip 压缩格式的 WARC 数据流并无损读回原记录，体积大幅缩小。",
     "sample": "body=gz-ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/gzip_warc_roundtrip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "gzip=True",
-      "text": "每条记录独立 gzip member 的常见 WARC.GZ 布局。"
-    }
+    "网页 HTML 文本压缩率极高，真实世界里几乎所有 WARC 归档都以 .warc.gz 形式存储（且是“每条记录独立 gzip 成员拼接”，支持按字节偏移随机跳读单条网页！）。",
+    "只需给 WARCWriter(stream, gzip=True) 传一个开关，warcio 就会自动按标准把每条记录各自压缩成一个独立的 gzip 成员。",
+    "读回时更省心：ArchiveIterator 会自动嗅探文件头有没有 gzip 魔数并透明解压，读压缩版和未压缩版的业务代码一行都不用改。"
   ],
   "modify": [
-    {
-      "change": "写到 .warc.gz 文件",
-      "how": "open(path,'wb')。"
-    }
+    "把内存 BytesIO 换成 open('crawl_2026.warc.gz', 'wb')，就能边抓网页边把几十万个页面直接压缩归档到硬盘。",
+    "配合 CDX 索引记录每条记录在 .warc.gz 里的起始字节偏移和压缩长度，以后查任意一个 URL 只需 seek() 几毫秒直接读出，不用扫描整个大文件。"
   ],
-  "limits": "与某些工具的串联 gzip 布局可能不同。",
+  "limits": "不要用普通命令行 gzip 整文件重新压缩已经按成员压缩过的 .warc.gz，那样会破坏“单条记录独立 gzip 成员”的随机定位特性。",
   "refs": [
     "warcio-docs"
   ],

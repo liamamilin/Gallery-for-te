@@ -3,10 +3,10 @@
   "domain": "trace",
   "group": "generation",
   "level": "basic",
-  "title": "记录 Generation（模型调用）",
-  "goal": "写入 model/input/output/usage。",
+  "title": "记录大模型调用（Generation）：把模型名、Prompt、回复与 Token 用量全存档",
+  "goal": "光记普通 `Span` 只能看耗时，算不出这次调用花了多少钱！专门针对大模型调用的 `Generation` 节点除了记录输入消息和回复，还会记录 `model` 名称和 `usage`（输入/输出 Token 数），Langfuse 看板能据此自动帮你算每一笔账单成本。",
   "result": {
-    "summary": "generation 类型 observation。",
+    "summary": "在 `chat` Trace 下创建 `generation` 类型记录（`model='mock-mini'`、对话 `input`、`usage`、输出 `'hello'`），断言观测列表中包含 `generation` 类型。",
     "sample": "type=generation"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "generation",
-      "text": "专门记录 LLM 调用。"
+      "target": "为什么大模型调用要用 generation() 而不是普通 span()？",
+      "text": "`Generation` 是专为 LLM 设计的特化 Span：只有记成 `Generation`，看板才会展示对话气泡视图、按模型单价自动折算美元费用，并统计首字延迟（TTFT）。"
+    },
+    {
+      "target": "model + input + output + usage 四要素",
+      "text": "`input` 直接存标准的 `messages` 列表，`usage` 传入 `{'input': prompt_tokens, 'output': completion_tokens}`，事后回放和成本对账全靠这四项。"
+    },
+    {
+      "target": "gen.end(output=...) 结束并落账",
+      "text": "大模型吐完结果后调用 `end()` 填入最终回复和真实 Token 用量，结束时刻自动记录为延迟终点。"
     }
   ],
   "modify": [
     {
-      "change": "流式",
-      "how": "先 update 再 end"
+      "change": "把 OpenAI SDK 自动接入 Langfuse，连手动写 `generation()` 都省了",
+      "how": "直接把 `from openai import OpenAI` 替换成 `from langfuse.openai import OpenAI`，所有对话调用都会自动记录模型、Prompt 和精确 Token 账单。"
+    },
+    {
+      "change": "记录模型推理参数（如 temperature、max_tokens）方便复现",
+      "how": "在 `tr.generation(...)` 里多传 `model_parameters={'temperature': 0.2, 'max_tokens': 512}`。"
     }
   ],
-  "limits": "mock 不上传云端。",
+  "limits": "在本地 Mock 模式下仅在内存中记录并打印 JSON 结构，不会真正上传到 Langfuse 云端；真实使用时建议核对模型名与看板价格表一致，否则成本列会显示为空。",
   "refs": [
     "langfuse-py"
   ],

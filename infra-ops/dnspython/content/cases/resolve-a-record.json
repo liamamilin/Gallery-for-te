@@ -3,10 +3,10 @@
   "domain": "query",
   "group": "a",
   "level": "basic",
-  "title": "解析 example.com A 记录",
-  "goal": "dns.resolver.resolve A。",
+  "title": "解析域名的 IPv4 地址（A 记录）并安全处理无网异常",
+  "goal": "调用 dns.resolver.resolve('example.com', 'A') 获取域名对应的全部 IPv4 地址列表，并在离线或解析失败时优雅提示。",
   "result": {
-    "summary": "有地址或 SKIP。",
+    "summary": "在线环境成功解析出 example.com 的 A 记录 IPv4 地址；无网受限环境诚实捕获异常跳过。",
     "sample": "A=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/resolve_a_record.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "resolve",
-      "text": "返回 Answer。"
-    }
+    "A 记录（Address Record）是互联网最基础的“电话簿映射”，负责把人类好记的域名翻译成机器通信用的 IPv4 地址。",
+    "一个高可用网站往往背后挂了多个 A 记录 IP 做负载均衡，dns.resolver.resolve() 返回的 Answer 对象可直接 for 循环遍历出全部 IP。",
+    "通过 ans.rrset.ttl 还能顺便读出这条解析结果允许缓存多少秒（TTL），排查 DNS 切流量何时生效非常有用。"
   ],
   "modify": [
-    {
-      "change": "域名",
-      "how": "换目标"
-    }
+    "如果要查 IPv6 地址，把第二个参数从 'A' 换成 'AAAA' 即可。",
+    "在企业内网或受限网络里排查时，把异常细分捕获 NXDOMAIN（域名不存在）、NoAnswer（无该类型记录）和 LifetimeTimeout（超时）。"
   ],
-  "limits": "需出网。",
+  "limits": "实时查询依赖当前机器具备外网或内网 DNS 服务器可达性；离线沙箱或防火墙阻断 53 端口环境下会超时失败。",
   "refs": [
     "dns-resolver"
   ],

@@ -3,10 +3,10 @@
   "domain": "ddl",
   "group": "table",
   "level": "basic",
-  "title": "CREATE TABLE AS 物化查询结果",
-  "goal": "CTAS 生成新表并计数。",
+  "title": "用 CREATE TABLE AS 把一条复杂查询的结果固化成新表",
+  "goal": "做多步数据分析时，如果每次都嵌套三四层子查询，SQL 又长又难读还会重复算。本案例用 `CREATE TABLE ... AS SELECT`（简称 CTAS）把筛选汇总后的结果直接存成一张中间表，再快速统计行数。",
   "result": {
-    "summary": "新表 2 行。",
+    "summary": "成功物化生成包含 2 行数据的新表并通过计数验证。",
     "sample": "2\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "CREATE TABLE AS",
-      "text": "物化 SELECT 结果。"
+      "target": "CREATE TABLE new_tbl AS SELECT ...",
+      "text": "不用先手写一堆列名和类型去建空表，直接把 `SELECT` 查出来的结构和结果一步落成新表。"
+    },
+    {
+      "target": "拆解复杂分析链路",
+      "text": "把“清洗层 → 汇总层 → 指标层”拆成几张清晰的中间表，调试和复查每一步结果轻松很多。"
+    },
+    {
+      "target": "内存库 vs 磁盘库",
+      "text": "默认 `duckdb.connect()` 建的是内存表，脚本跑完自动消失；想要永久保留，连接时传一个 `.duckdb` 文件路径即可。"
     }
   ],
   "modify": [
     {
-      "change": "临时表",
-      "how": "CREATE TEMP TABLE。"
+      "change": "改成只在本会话有效的临时中间表",
+      "how": "把 `CREATE TABLE` 改成 `CREATE TEMP TABLE`，就算连着磁盘库也不会污染正式表清单。"
+    },
+    {
+      "change": "允许重复运行脚本覆盖旧结果",
+      "how": "写成 `CREATE OR REPLACE TABLE ... AS SELECT ...`，重跑不会报“表已存在”。"
     }
   ],
-  "limits": "磁盘库才持久。",
+  "limits": "内存模式下的表随进程结束释放；只有连接本地磁盘文件（如 `duckdb.connect('analytics.duckdb')`）时，建出的表才会真正持久化保存。",
   "refs": [
     "dd-docs"
   ],

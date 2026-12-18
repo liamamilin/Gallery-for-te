@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "basic",
   "level": "basic",
-  "title": "将标题与段落渲染为 HTML",
-  "goal": "MarkdownIt().render 输出 h1/p。",
+  "title": "三行代码把 Markdown 标题和正文渲染成标准 HTML",
+  "goal": "使用默认的 CommonMark 规范实例化 MarkdownIt()，将基础标题与段落文本转换为语义清晰的 HTML。",
   "result": {
-    "summary": "HTML 含 <h1>。",
+    "summary": "成功将 '# 标题\\n\\n一段正文。' 渲染为包含 <h1>标题</h1> 与 <p>一段正文。</p> 的 HTML。",
     "sample": "has h1\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/render_basic_html.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "MarkdownIt()",
-      "text": "默认 commonmark 配置。"
-    },
-    {
-      "target": "render",
-      "text": "Markdown → HTML 字符串。"
-    }
+    "MarkdownIt() 默认严格遵循 CommonMark 国际标准，对空白、换行和嵌套边界的处理与主流编辑器高度一致。",
+    "md.render(src) 是最直接的一站式入口：内部依次完成词法解析（parse）和 HTML 拼接（renderer.render），直接返回 UTF-8 字符串。",
+    "出于安全考虑，默认配置关闭了原始 HTML 透传（html=False），文档里手写的 <script> 会被自动转义成纯文本，天然防 XSS。"
   ],
   "modify": [
-    {
-      "change": "加列表",
-      "how": "源文加 - item。"
-    }
+    "如果文档信任度高且确实需要在 Markdown 里手写自定义 <div> 或 <details> 折叠块，初始化时传 MarkdownIt('commonmark', {'html': True})。",
+    "在构建博客或文档站时，把 md = MarkdownIt() 实例复用起来渲染成百上千篇文章，比每次重新实例化更快。"
   ],
-  "limits": "默认不启用 GFM 表。",
+  "limits": "默认 CommonMark 模式不含表格、删除线或任务复选框等 GitHub 扩展语法，需要时应显式 .enable('table') 或加载对应插件。",
   "refs": [
     "md-docs",
     "md-api"

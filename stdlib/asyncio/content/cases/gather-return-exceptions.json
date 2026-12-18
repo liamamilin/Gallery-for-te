@@ -3,10 +3,10 @@
   "domain": "errors",
   "group": "partial-fail",
   "level": "standard",
-  "title": "gather(return_exceptions=True)：部分工具失败仍汇总",
-  "goal": "三路工具调用中一路抛 ValueError，用 return_exceptions=True 收集成功与异常对象。",
+  "title": "并发批量调用时容忍个别失败（return_exceptions=True），不拖垮整批结果",
+  "goal": "默认情况下，`asyncio.gather` 只要有一路任务报错，就会立刻向上抛异常，导致其他已经成功的结果也拿不到。加上 `return_exceptions=True` 后，异常会被当成普通元素放进返回列表，让你轻松把“成功的”和“失败的”分开处理。",
   "result": {
-    "summary": "两路成功字符串 + 一个 ValueError。",
+    "summary": "3 路工具调用中 `bad` 抛出 `ValueError`，但 `search` 和 `calc` 的成功结果依然完整收回。",
     "sample": "ValueError tool failed\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "return_exceptions=True",
-      "text": "异常作为结果返回而不直接抛出，便于批处理容错。"
+      "target": "return_exceptions=True（把异常收进结果列表）",
+      "text": "开启后，单路协程抛出的异常不会被直接炸到外层，而是原样占据结果列表里对应的位置，保证其余任务不受牵连。"
+    },
+    {
+      "target": "isinstance(r, BaseException) 分拣成败",
+      "text": "遍历返回列表时，用 `isinstance(r, BaseException)` 就能把成功的返回值和失败的异常对象干净地分成两拨。"
+    },
+    {
+      "target": "适合多源检索与 Agent 多工具并行",
+      "text": "比如同时查搜索引擎、知识库和计算器，哪怕其中一个挂了，另外两个的结果依然可以用来继续回答用户。"
     }
   ],
   "modify": [
     {
-      "change": "失败重试",
-      "how": "对异常项单独再 gather 或接入 tenacity。"
+      "change": "同时把失败任务的名字和报错原因记录下来",
+      "how": "用 `for name, r in zip(names, results):` 配对遍历，遇到异常时打印 `f'{name} 失败: {r}'`。"
+    },
+    {
+      "change": "只对失败的那几项自动重试一次",
+      "how": "筛出 `failed_names = [n for n, r in zip(names, results) if isinstance(r, Exception)]`，再对 `failed_names` 跑一轮 `gather`。"
     }
   ],
-  "limits": "默认 return_exceptions=False 时一个失败会取消其余任务。",
+  "limits": "注意 `BaseException` 也包含 `CancelledError` 和 `KeyboardInterrupt`；在生产代码里过滤业务错误时，通常建议只捕获 `Exception`（或显式放行 `CancelledError`），以免误吞系统取消信号。",
   "refs": [
     "py-asyncio-task"
   ],

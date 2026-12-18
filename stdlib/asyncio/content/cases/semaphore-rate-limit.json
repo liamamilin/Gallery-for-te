@@ -3,10 +3,10 @@
   "domain": "fanout",
   "group": "limit",
   "level": "basic",
-  "title": "Semaphore 限流：最多 2 路并发 API",
-  "goal": "用 asyncio.Semaphore(2) 包裹模拟 API，保证峰值并发不超过 2。",
+  "title": "用 Semaphore（信号量）限流：不管提交多少任务，同时最多只跑 2 路",
+  "goal": "调大模型或外部 API 时，通常有并发上限（比如同时最多 2 路或 5 路），一次把 100 个任务全丢进 `gather` 会瞬间触发 429 限流报错。`asyncio.Semaphore(2)` 就像只有 2 张通行证的闸机，拿到证才能发请求，用完还回去下一个人再进。",
   "result": {
-    "summary": "6 个任务全部完成，峰值并发 ≤ 2。",
+    "summary": "6 个并发任务全部顺利跑完，全程实时监测到的峰值并发数严格不超过 2。",
     "sample": "start #0 并发=1\n...\n峰值并发: 2\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "asyncio.Semaphore",
-      "text": "async with sem 获取许可；离开时释放。适合给 Provider QPS/并发上限。"
+      "target": "sem = asyncio.Semaphore(2)（发 2 张通行证）",
+      "text": "括号里的数字就是允许同时进入临界区的最大任务数；本案例设为 2，确保任何时刻最多只有 2 个接口调用在同时进行。"
+    },
+    {
+      "target": "async with sem:（自动领证与还证）",
+      "text": "进入 `async with` 时自动领一张通行证（没证就排队挂起），离开代码块时——哪怕里面抛了异常——也会自动归还通行证，绝不死锁。"
+    },
+    {
+      "target": "与 gather 搭配的黄金组合",
+      "text": "外层照样用 `gather` 提交整批 6 个（甚至上千个）任务，内层靠 `sem` 稳稳把并发压在安全红线内。"
     }
   ],
   "modify": [
     {
-      "change": "限流到 1",
-      "how": "Semaphore(1) 即严格串行。"
+      "change": "把最大并发上限提高到 5 路",
+      "how": "只需把 `asyncio.Semaphore(2)` 改成 `asyncio.Semaphore(5)`。"
+    },
+    {
+      "change": "同时限制“每秒请求数（QPS）”而不仅是并发数",
+      "how": "在 `async with sem:` 内接口返回后补一句 `await asyncio.sleep(0.2)`，或者引入令牌桶限流库（如 `aiolimiter`）。"
     }
   ],
-  "limits": "Semaphore 只限制本进程内并发，不能替代远端账户级配额。",
+  "limits": "`asyncio.Semaphore` 只限制当前这一个 Python 进程内的并发数；如果你同时起了多个服务实例或共用同一个 API Key，仍需配合远端限流或重试退避策略。",
   "refs": [
     "py-asyncio-sync"
   ],

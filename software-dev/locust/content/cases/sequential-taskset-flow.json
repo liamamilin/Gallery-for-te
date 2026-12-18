@@ -3,35 +3,47 @@
   "domain": "tasks",
   "group": "sequential",
   "level": "basic",
-  "title": "SequentialTaskSet：登录→下单→登出",
-  "goal": "按声明顺序请求三条路径，interrupt 结束一轮。",
+  "title": "用 SequentialTaskSet 严格按“登录 → 下单 → 登出”顺序压测",
+  "goal": "把三个任务放进继承自 SequentialTaskSet 的任务集，验证服务端记录到的路径序列严格包含 /login → /order → /logout 顺序。",
   "result": {
-    "summary": "顺序子串 /login /order /logout 出现。",
+    "summary": "服务端记录的请求序列按声明顺序依次命中 /login、/order 和 /logout。",
     "sample": "order=['/login', '/order', '/logout', ...]\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install locust"],
+    "install": [
+      "pip install locust"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["locust"],
+  "packages": [
+    "locust"
+  ],
   "run": "python examples/sequential_taskset_flow.py",
   "input": "无。",
   "explain": [
-    {"target": "SequentialTaskSet", "text": "任务按定义顺序执行，而非按权重随机。"},
-    {"target": "interrupt", "text": "结束当前 TaskSet，避免无限循环同一用户。"}
+    "普通 HttpUser 或 TaskSet 会按权重随机挑选下一个任务执行；但真实业务常有严格前置依赖（必须先登录拿到会话、再下单、最后登出）。",
+    "继承 SequentialTaskSet 后，Locust 会严格按照类里方法从上到下的声明顺序依次执行每个 @task，彻底保证业务链路先后不乱。",
+    "配合 self.interrupt() 可在一轮流程结束后交还控制权，便于组合多个子流程。"
   ],
   "modify": [
-    {"change": "步骤", "how": "在 order 后插入 /pay 任务。"}
+    "在第一步 /login 返回里提取 session_id 存到 self.session_id，带给第二步 /order 的请求头或参数，构成真实状态关联链路。",
+    "如果用户大部分时间都在随机逛商品页、偶尔才走完一整套结账流，可以把 SequentialTaskSet 作为一个任务嵌套进外层普通 HttpUser。"
   ],
-  "limits": "适合固定流程；随机浏览用普通 TaskSet。",
-  "refs": ["locust-writing"],
-  "tags": ["SequentialTaskSet"],
+  "limits": "SequentialTaskSet 专为固定线性流程设计，会忽略 @task(weight) 权重随机性；如果希望模拟用户自由随机浏览行为，应使用普通 TaskSet 或直接挂在 HttpUser 下。",
+  "refs": [
+    "locust-writing"
+  ],
+  "tags": [
+    "SequentialTaskSet"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
   },
-  "related": ["task-tag-filter"]
+  "related": [
+    "task-tag-filter"
+  ]
 }

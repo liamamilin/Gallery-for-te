@@ -3,10 +3,10 @@
   "domain": "convert",
   "group": "dst",
   "level": "standard",
-  "title": "观察纽约夏令时偏移变化",
-  "goal": "比较 1 月与 7 月 utcoffset。",
+  "title": "对比纽约 1 月与 7 月的 UTC 偏移，观察夏令时自动切换",
+  "goal": "分别构造纽约时间（America/New_York）冬令时（1 月）和夏令时（7 月）的日期对象，对比两者的 utcoffset 差异。",
   "result": {
-    "summary": "夏季偏移不同。",
+    "summary": "1 月偏移为 -5 小时（EST），7 月偏移为 -4 小时（EDT），两者不相等。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/dst_transition.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "utcoffset",
-      "text": "含 DST 的偏移。"
-    }
+    "如果手工用固定偏移 timezone(timedelta(hours=-5)) 表示纽约时间，到了夏天就会错整整 1 小时；而 ZoneInfo('America/New_York') 内置了完整的历史与现行夏令时切换规则。",
+    "对同一 ZoneInfo 分别查 2024 年 1 月 15 日和 7 月 15 日的 .utcoffset()，系统会自动算出冬季 -5h、夏季 -4h。",
+    "断言 jan != jul，验证 IANA 时区能自动跟随季节切换偏移量。"
   ],
   "modify": [
-    {
-      "change": "伦敦",
-      "how": "Europe/London。"
-    }
+    "同时打印 jan_dt.tzname() 和 jul_dt.tzname()，观察时区缩写自动从 'EST' 变成 'EDT'。",
+    "计算跨夏令时切换日的精确经过时长时，先都转成 UTC 再相减，避免本地墙钟加减出错。"
   ],
-  "limits": "政治规则会变。",
+  "limits": "夏令时起止日期属于各国政治立法规则（历史上多次修改），预测多年以后的未来本地时刻时，必须保持系统时区库或 tzdata 包及时更新。",
   "refs": [
     "zi"
   ],

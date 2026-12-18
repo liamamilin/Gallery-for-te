@@ -3,10 +3,10 @@
   "domain": "wiring",
   "group": "lifespan",
   "level": "standard",
-  "title": "用 lifespan 在启动时初始化应用状态",
-  "goal": "startup 写入 app.state.db，请求累加 hits，退出 with 时 shutdown。",
+  "title": "在服务启动时自动初始化资源，关闭时安全清理",
+  "goal": "数据库连接池、加载很慢的 AI 模型或共享缓存，不应该在每次用户发请求时重复创建，而要在服务启动时准备好、关闭时优雅释放。本案例用 lifespan 生命周期钩子，在启动时初始化状态并跨请求计数，退出时自动清理。",
   "result": {
-    "summary": "两次请求 hits 递增；退出上下文打印 shutdown。",
+    "summary": "启动阶段打印 db ready，两次请求共享同一份状态使 hits 从 1 递增到 2，退出服务上下文时自动执行关闭清理。",
     "sample": "startup: db ready\n第1次: {'ready': True, 'hits': 1}\n第2次: {'ready': True, 'hits': 2}\nshutdown: db closed, hits= 2"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入；必须用 with TestClient 才会跑 lifespan。",
   "explain": [
     {
-      "target": "lifespan",
-      "text": "asynccontextmanager：yield 前 startup，后 shutdown。"
+      "target": "@asynccontextmanager + lifespan",
+      "text": "一个带 `yield` 的异步上下文函数：`yield` 之前的代码在服务刚启动时跑一次，`yield` 之后的代码在服务准备关闭时跑一次。"
     },
     {
       "target": "app.state",
-      "text": "跨请求共享的可变命名空间。"
+      "text": "挂在应用实例上的“公共储物柜”，启动阶段放进去的连接池或模型对象，所有接口都能随时取出复用。"
+    },
+    {
+      "target": "with TestClient(app)",
+      "text": "测试时必须用 `with` 语句包裹 TestClient，进入 `with` 才会触发启动阶段，离开 `with` 才会触发关闭清理。"
     }
   ],
   "modify": [
     {
-      "change": "接真实 DB",
-      "how": "startup 建连接池，shutdown 关闭。"
+      "change": "换成真实数据库连接池或模型加载",
+      "how": "在 `yield` 前初始化连接池/加载权重并存到 `app.state.pool`，在 `yield` 后调用关闭或释放显存方法。"
+    },
+    {
+      "change": "记录服务启动时间",
+      "how": "启动时写入 `app.state.started_at = time.time()`，在 `/health` 接口里就能算出服务已连续运行多久。"
     }
   ],
-  "limits": "TestClient 不带 with 时默认不触发 lifespan（较新版本行为以文档为准）。",
+  "limits": "如果使用多进程部署（例如 uvicorn 开启多个 worker），每个进程都会各自执行一次 lifespan，内存里的 `app.state` 不会跨进程共享，需要共享计数请改用 Redis。",
   "refs": [
     "lifespan",
     "testing"

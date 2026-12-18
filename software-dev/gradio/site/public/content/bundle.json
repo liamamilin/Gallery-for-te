@@ -5,64 +5,64 @@
   "taxonomy": [
     {
       "id": "basics",
-      "name": "基础界面",
-      "description": "Interface、Blocks、Chat。",
+      "name": "快速搭界面：Interface、Blocks 与聊天窗",
+      "description": "用三行代码级别的 gr.Interface 快速封装函数、用 gr.Blocks 自由排版交互按钮，以及用 ChatInterface 秒搭对话窗口。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "interface",
-          "Interface"
+          "极速封装 Interface"
         ],
         [
           "blocks",
-          "Blocks"
+          "自由排版 Blocks"
         ],
         [
           "chat",
-          "Chat"
+          "对话界面 ChatInterface"
         ]
       ]
     },
     {
       "id": "io",
-      "name": "输入输出",
-      "description": "文件、表格、组件更新。",
+      "name": "处理文件上传、表格过滤与状态更新",
+      "description": "接收上传文件读取字节数、实时筛选交互式 DataFrame 表格，以及用 gr.State + gr.update 动态刷新组件内容。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "file",
-          "文件"
+          "文件上传读取"
         ],
         [
           "table",
-          "表格"
+          "交互表格过滤"
         ],
         [
           "update",
-          "更新"
+          "状态与动态更新"
         ]
       ]
     },
     {
       "id": "polish",
-      "name": "启动与外观",
-      "description": "launch 冒烟、主题、Examples。",
+      "name": "主题美化、预设示例与本地启动冒烟",
+      "description": "一键套用 Soft 内置主题、给界面挂上可点击填充的预设样例（examples），以及演示非阻塞启动并优雅关闭本地服务。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "launch",
-          "启动"
+          "短暂启动并关闭服务"
         ],
         [
           "theme",
-          "主题"
+          "应用 Soft 内置主题"
         ],
         [
           "examples",
-          "示例"
+          "挂载预设示例按钮"
         ]
       ]
     }
@@ -88,10 +88,10 @@
       "domain": "basics",
       "group": "blocks",
       "level": "basic",
-      "title": "Blocks：按钮转大写",
-      "goal": "Blocks 内 Textbox+Button 绑定 to_upper。",
+      "title": "用 gr.Blocks 自由排版并给按钮绑定点击事件",
+      "goal": "在 with gr.Blocks() as demo: 上下文里放置输入文本框、按钮和结果框，用 btn.click 绑定转大写函数。",
       "result": {
-        "summary": "HI。",
+        "summary": "成功注册按钮点击事件，核心函数 to_upper('hi') 返回 'HI'。",
         "sample": "HI\nPASS"
       },
       "setup": {
@@ -108,18 +108,15 @@
       "run": "python examples/blocks_textbox_button.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "btn.click",
-          "text": "事件绑定 inputs/outputs。"
-        }
+        "当 gr.Interface 固定的左右两栏不够用时，gr.Blocks 提供了类似积木的自由排版能力：想放几个按钮、几行几列（gr.Row / gr.Column / gr.Tab）全由你决定。",
+        "btn.click(to_upper, inputs=inp, outputs=out) 清晰地把“哪个事件触发 → 跑哪个函数 → 从哪读输入 → 写回哪个输出”绑在一起。",
+        "函数内用 (text or '').upper() 兜底 None 空输入，防止用户清空文本框时报错。"
       ],
       "modify": [
-        {
-          "change": "小写",
-          "how": "改 lower。"
-        }
+        "把 inp 和 out 放进 with gr.Row(): 里左右并排，同时绑定 inp.submit(to_upper, inp, out) 支持用户敲回车直接触发。",
+        "在 to_upper 里改用 yield 逐步产出文本，即可自动变成流式打字机效果输出。"
       ],
-      "limits": "未浏览器点击。",
+      "limits": "脚本只验证了组件树和纯函数逻辑，未在浏览器中模拟真实按钮点击。",
       "refs": [
         "gr-docs",
         "gr-blocks"
@@ -143,10 +140,10 @@
       "domain": "basics",
       "group": "chat",
       "level": "basic",
-      "title": "ChatInterface：轻量回复",
-      "goal": "构造 ChatInterface（Gradio 6 单参数 fn）并测 reply。",
+      "title": "用 gr.ChatInterface 一行搭出大模型风格对话窗",
+      "goal": "编写兼容双参签名的回复函数 reply(message, history=None)，交给 gr.ChatInterface 构造完整聊天界面并校验回复逻辑。",
       "result": {
-        "summary": "收到：ping。",
+        "summary": "成功构造 ChatInterface 实例，reply('ping') 返回 '收到：ping'。",
         "sample": "收到：ping\nPASS"
       },
       "setup": {
@@ -163,18 +160,15 @@
       "run": "python examples/chat_interface_light.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "ChatInterface",
-          "text": "Gradio 6 默认 fn(message)->response。"
-        }
+        "gr.ChatInterface 是专为对话式 AI 封装的高层组件，自带聊天气泡记录、输入框、重试、撤回和清空对话按钮。",
+        "把函数写成 def reply(message: str, history=None) -> str: 既兼容 Gradio 回调传入 (message, history) 两个参数，又能直接单参调用 reply('ping') 做单元测试。",
+        "把里面的简单拼接换成 OpenAI/Anthropic/本地 Ollama 流式调用，立刻就能做出自己的 ChatGPT 风格前端。"
       ],
       "modify": [
-        {
-          "change": "多轮",
-          "how": "自行维护 history。"
-        }
+        "把 return 改成 yield 逐字吐出回复，并加上 retry_btn/undo_btn 或 multimodal=True 支持在聊天框里直接上传图片和文件。",
+        "利用 history 列表把历史对话拼进 messages 传给大模型，实现真正的多轮上下文记忆。"
       ],
-      "limits": "未启动聊天 UI。",
+      "limits": "不同 Gradio 大版本中 history 的默认数据结构有差异（旧版为 [[user, bot], ...] 二元组列表，新版支持 [{'role': ..., 'content': ...}] OpenAI 消息格式），上线前需核对当前 Gradio 版本。",
       "refs": [
         "gr-docs"
       ],
@@ -197,10 +191,10 @@
       "domain": "io",
       "group": "table",
       "level": "basic",
-      "title": "Dataframe：按城市过滤",
-      "goal": "表格按城市过滤并返回两行北京记录。",
+      "title": "用 gr.Dataframe 展示交互表格并按城市输入框实时过滤",
+      "goal": "把包含北京和上海销售数据的 pandas DataFrame 放进 gr.Dataframe，绑定城市输入框的 change 事件实时筛出匹配行。",
       "result": {
-        "summary": "2 行北京。",
+        "summary": "输入 '北京' 时准确筛出 2 行北京记录，输入为空时返回完整原表。",
         "sample": "[...]\nPASS"
       },
       "setup": {
@@ -218,18 +212,15 @@
       "run": "python examples/dataframe_filter.py",
       "input": "脚本内 DataFrame。",
       "explain": [
-        {
-          "target": "gr.Dataframe",
-          "text": "可交互表格组件。"
-        }
+        "gr.Dataframe 原生支持直接传入和返回 pandas DataFrame，甚至开启 interactive=True 后允许用户在网页上像 Excel 一样直接改单元格数字。",
+        "filter_rows 先做了空表和空关键词兜底（df is None or df.empty / not city），再用布尔索引 df[df['城市'] == city].reset_index(drop=True) 筛出目标城市。",
+        "绑定 city.change(filter_rows, inputs=[table, city], outputs=out)，实现边输入边刷新过滤结果。"
       ],
       "modify": [
-        {
-          "change": "多条件",
-          "how": "销量阈值。"
-        }
+        "把城市文本框换成 gr.Dropdown(choices=['全部', '北京', '上海'], value='全部')，避免用户打错字查不到结果。",
+        "加上模糊匹配 df[df['城市'].str.contains(city, na=False)]，支持按关键字部分检索。"
       ],
-      "limits": "未 UI 交互。",
+      "limits": "不适合在网页表格里一次性渲染几十万行原始数据（浏览器会严重卡顿），大表应在后端过滤分页后只返回前几百行展示。",
       "refs": [
         "gr-docs"
       ],
@@ -252,10 +243,10 @@
       "domain": "polish",
       "group": "examples",
       "level": "basic",
-      "title": "Examples：预设填充",
-      "goal": "Interface 挂 examples 列表并测 greet。",
+      "title": "用 examples 给界面挂上一键填充的预设样例列表",
+      "goal": "给 gr.Interface 传入三组预设名字 examples=[['世界'], ['Streamlit'], ['Gradio']]，让访客无需打字、点一下就能直接试跑。",
       "result": {
-        "summary": "你好，世界。",
+        "summary": "成功挂载 3 组预设示例并验证核心函数 greet('世界') 返回 '你好，世界'。",
         "sample": "你好，世界\nPASS"
       },
       "setup": {
@@ -272,18 +263,15 @@
       "run": "python examples/examples_preset.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "examples=",
-          "text": "界面下方可点击的样例输入。"
-        }
+        "好的 AI/数据演示工具一定要降低用户的“空白输入框焦虑”：给 Interface 传一个二维列表 examples=[['世界'], ['Streamlit'], ['Gradio']]，界面下方就会自动多出一个可点击的样例栏。",
+        "注意 examples 必须是二维列表（外层是每一条样例，内层对应输入组件的各个参数，即便只有 1 个输入框也要写成 [['世界']]）。",
+        "访客点一下任意样例就会自动填进输入框并触发展示，极大提升演示转化率。"
       ],
       "modify": [
-        {
-          "change": "更多样例",
-          "how": "追加列表项。"
-        }
+        "在 gr.Blocks 里同样可以使用独立的 gr.Examples(examples=[['世界'], ['Gradio']], inputs=inp, outputs=out, fn=greet, cache_examples=False) 灵活放到任意位置。",
+        "如果推理很慢且样例固定，在正式部署时把 cache_examples=True 开启预计算缓存，访客点样例就能零等待秒出结果。"
       ],
-      "limits": "未点击 Examples UI。",
+      "limits": "开启 cache_examples=True 会在启动服务时把所有样例预先跑一遍并缓存结果到磁盘，如果样例函数依赖实时外部数据或耗时极长，应保持关闭。",
       "refs": [
         "gr-docs"
       ],
@@ -306,10 +294,10 @@
       "domain": "io",
       "group": "file",
       "level": "basic",
-      "title": "File：读取上传字节数",
-      "goal": "Blocks 挂 File，对 fixtures/hello.txt 统计字节。",
+      "title": "用 gr.File 接收上传文件并读取字节大小",
+      "goal": "在 Blocks 中挂载限定 .txt 后缀的 gr.File 组件，编写兼容路径字符串与文件对象的 summarize 函数统计临时文本字节数。",
       "result": {
-        "summary": "bytes=13。",
+        "summary": "成功读取 fixtures/hello.txt 并返回准确的字节数摘要（bytes=13）。",
         "sample": "bytes=13\nPASS"
       },
       "setup": {
@@ -328,18 +316,15 @@
       "run": "python examples/file_input_bytes.py",
       "input": "脚本写入 fixtures/hello.txt。",
       "explain": [
-        {
-          "target": "gr.File",
-          "text": "文件路径或临时文件对象。"
-        }
+        "Gradio 的 gr.File 在不同版本和配置下传给后端函数的可能是路径字符串（str）、Path 对象或带 .name 属性的临时文件对象；summarize 里用 isinstance + getattr 做了兼容处理，稳妥不踩坑。",
+        "file_types=['.txt'] 在前端文件选择框阶段就先过滤后缀，防止用户误传不兼容的二进制大文件。",
+        "f.change(summarize, inputs=f, outputs=out) 实现“一上传完立刻自动解析展示摘要”，不用额外多点一次提交按钮。"
       ],
       "modify": [
-        {
-          "change": "图片",
-          "how": "file_types 改图片并读尺寸。"
-        }
+        "设置 file_count='multiple' 一次接收用户拖入的多个文件，在后端循环逐个汇总。",
+        "如果只需要文本内容，也可传 type='filepath' 明确约定只接收路径字符串，再配合 Path(path).read_text(encoding='utf-8') 读取。"
       ],
-      "limits": "未真实拖拽上传。",
+      "limits": "本例用本地临时文件直接测试后端函数，未模拟浏览器拖拽上传；生产环境接收用户上传文件时应限制文件大小并注意清理临时目录。",
       "refs": [
         "gr-docs"
       ],
@@ -362,10 +347,10 @@
       "domain": "basics",
       "group": "interface",
       "level": "basic",
-      "title": "Interface：文本回声",
-      "goal": "用 Interface 包装 echo 函数并直接断言返回值。",
+      "title": "用 gr.Interface 三行代码把 Python 函数变成 Web 界面",
+      "goal": "把简单的文本回声函数 echo 交给 gr.Interface 包装成带输入输出文本框的演示页面，并直接断言核心函数逻辑。",
       "result": {
-        "summary": "回声正确。",
+        "summary": "成功构造 Interface 应用对象，echo('你好') 返回 '你说：你好'。",
         "sample": "你说：你好\nPASS"
       },
       "setup": {
@@ -382,18 +367,15 @@
       "run": "python examples/interface_echo.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "gr.Interface",
-          "text": "最简 demo：fn + inputs + outputs。"
-        }
+        "gr.Interface 是 Gradio 最省事的入口：只要把核心 Python 函数（fn）、输入组件（inputs）和输出组件（outputs）传进去，就能自动生成完整的表单、提交按钮、清空按钮和 REST API。",
+        "把业务逻辑 echo 保持为不依赖 UI 的纯函数，就能先用普通断言测通逻辑，再加一行 demo.launch() 上线演示。",
+        "非常适合给算法原型、大模型 Prompt 工具或团队内部小工具在 1 分钟内套上可点击界面。"
       ],
       "modify": [
-        {
-          "change": "多输入",
-          "how": "inputs 改为列表。"
-        }
+        "传多个输入和输出组件（如 inputs=[gr.Textbox(), gr.Slider(0, 1, value=0.7)], outputs=[gr.Textbox(), gr.JSON()]），让函数接收多个参数并返回多个结果。",
+        "加上 title='文本回声工具', description='输入任意文字立即回显' 完善页面说明。"
       ],
-      "limits": "未启动 Web UI。",
+      "limits": "本例仅构造 Interface 对象并测纯函数，未调用 demo.launch() 启动真实 Web 界面；当需要复杂多栏排版或多步骤联动时，应改用更灵活的 gr.Blocks。",
       "refs": [
         "gr-docs"
       ],
@@ -416,10 +398,10 @@
       "domain": "polish",
       "group": "launch",
       "level": "basic",
-      "title": "launch 冒烟后 close",
-      "goal": "prevent_thread_lock 短暂启动本地服务并关闭。",
+      "title": "非阻塞短暂启动本地 Gradio 服务（prevent_thread_lock）再优雅关闭",
+      "goal": "用 prevent_thread_lock=True 和自动空闲端口启动一个本地加法演示服务，验证拿到 local_url 后调用 demo.close() 释放端口。",
       "result": {
-        "summary": "拿到 local_url。",
+        "summary": "成功拉起本地 HTTP 服务并拿到有效 local_url，随后干净关闭进程不阻塞。",
         "sample": "url http://127.0.0.1:.../\nPASS"
       },
       "setup": {
@@ -436,18 +418,15 @@
       "run": "python examples/launch_smoke.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "prevent_thread_lock",
-          "text": "不阻塞主线程，便于脚本收尾 close。"
-        }
+        "默认 demo.launch() 会永久阻塞当前脚本等待用户访问；加上 prevent_thread_lock=True 后，服务会在后台线程启动并立即把控制权交回主线程，非常适合自动化冒烟测试或在 Notebook 里继续跑后续代码。",
+        "server_port=None 让 Gradio 自动挑一个本机空闲端口，避免默认 7860 端口被占导致启动报错；quiet=True 保持控制台输出清爽。",
+        "短暂等待 1 秒确认 demo.local_url 已就绪，再调 demo.close() 彻底关停服务器释放端口。"
       ],
       "modify": [
-        {
-          "change": "固定端口",
-          "how": "server_port=7860。"
-        }
+        "在冒烟测试里拿到 url 后，顺手用 httpx.get(url) 发出一次真实 HTTP 请求断言 status_code == 200。",
+        "局域网内分享给同事访问时设置 server_name='0.0.0.0'；临时发公网演示链接时可设 share=True（需注意公网访问安全与加 auth=('user', 'pass') 密码）。"
       ],
-      "limits": "依赖本机端口与事件循环。",
+      "limits": "依赖本机允许绑定 127.0.0.1 本地回环端口且无防火墙拦截；在受限沙箱环境里可能无法监听端口。",
       "refs": [
         "gr-docs"
       ],
@@ -470,10 +449,10 @@
       "domain": "polish",
       "group": "theme",
       "level": "basic",
-      "title": "themes.Soft：应用主题",
-      "goal": "Blocks(theme=Soft) 构造成功。",
+      "title": "用 gr.themes.Soft() 一行切换柔和现代外观主题",
+      "goal": "实例化内置的 Soft 主题对象并传入 gr.Blocks(theme=theme)，搭建带 Markdown 标题和文本框的柔和风格页面。",
       "result": {
-        "summary": "Soft 主题对象。",
+        "summary": "成功创建 Soft 主题并绑定到 Blocks 应用。",
         "sample": "Soft\nPASS"
       },
       "setup": {
@@ -490,18 +469,15 @@
       "run": "python examples/theme_soft.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "gr.themes.Soft",
-          "text": "内置主题之一。"
-        }
+        "Gradio 内置了 Default、Soft、Monochrome、Glass 等多套精心调校的官方主题，传给 gr.Blocks(theme=gr.themes.Soft()) 即可瞬间改掉默认橙灰配色，变成圆润柔和的浅色质感。",
+        "搭配 gr.Markdown('## Soft 主题') 可以在界面顶部优雅地写图文说明和公式。",
+        "验证 theme 对象构造成功且类型名称正确。"
       ],
       "modify": [
-        {
-          "change": "Default",
-          "how": "改 themes.Default。"
-        }
+        "自定义品牌主色和字体：gr.themes.Soft(primary_hue='blue', neutral_hue='slate', font=['PingFang SC', 'sans-serif'])。",
+        "需要深色/极简专业风格时，可切换为 gr.themes.Monochrome() 或在 launch 阶段传自定义 css 覆盖局部细节。"
       ],
-      "limits": "未目视检查 CSS。",
+      "limits": "本例只验证了主题对象与 Blocks 的构造绑定，未打开浏览器目视检查实际 CSS 视觉效果；Gradio 6 中部分版本也支持把 theme 传给 launch()，升级时注意查看官方迁移提示。",
       "refs": [
         "gr-docs"
       ],
@@ -524,10 +500,10 @@
       "domain": "io",
       "group": "update",
       "level": "basic",
-      "title": "gr.update：刷新 Label",
-      "goal": "bump 返回新 State 与 gr.update(value=...)。",
+      "title": "用 gr.State 保存会话计数并用 gr.update 动态刷新组件",
+      "goal": "用 gr.State(0) 维护当前用户的私有点击计数，点击按钮后通过 bump 函数返回新计数和 gr.update(value=...) 更新标签显示。",
       "result": {
-        "summary": "计数=3。",
+        "summary": "输入计数 2 时返回新状态 3 及包含 '计数=3' 的组件更新字典。",
         "sample": "3 {'value': '计数=3', ...}\nPASS"
       },
       "setup": {
@@ -544,18 +520,15 @@
       "run": "python examples/update_components.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "gr.update",
-          "text": "回调中局部更新组件属性。"
-        }
+        "千万不要在 Gradio 里用 Python 全局变量存用户计数（否则所有访客会互相串数据！）；正确做法是用 gr.State(0)，Gradio 会为每个浏览器会话隔离维护一份独立状态。",
+        "bump 函数把 gr.State 同时放进 inputs 和 outputs 里形成状态闭环，并用 gr.update(value=f'计数={n}') 精确更新标签组件的数值或可见性等属性。",
+        "断言返回的新状态为 3 且更新字典里的 value 等于 '计数=3'，确认状态流转无误。"
       ],
       "modify": [
-        {
-          "change": "可见性",
-          "how": "gr.update(visible=False)。"
-        }
+        "用 gr.update(visible=True, interactive=False) 在点击后同时控制某个区域展开隐藏或禁用按钮防重复提交。",
+        "把 gr.State({}) 用来存当前用户的多轮对话上下文、登录 Token 或临时购物车数据。"
       ],
-      "limits": "未点击 Button。",
+      "limits": "gr.State 只存活在当前浏览器标签页的会话期内，刷新网页就会重置回初始值 0；跨刷新持久化需结合数据库或浏览器存储。",
       "refs": [
         "gr-docs",
         "gr-blocks"

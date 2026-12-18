@@ -3,10 +3,10 @@
   "domain": "fixtures",
   "group": "share",
   "level": "basic",
-  "title": "用 fixture 共享 FakeLLM 准备",
-  "goal": "定义 @pytest.fixture 提供 FakeLLM，多个测试通过参数名注入，避免重复 setup。",
+  "title": "把重复的测试准备工作抽成 @pytest.fixture，多条用例自动注入复用",
+  "goal": "如果有 20 条测试都要先初始化同一个假大模型客户端，每条函数里复制粘贴一遍不仅啰嗦，以后改构造函数还得改 20 处。本案例用 `@pytest.fixture` 定义一次准备逻辑，其他测试只需把 fixture 名字写进参数列表就能自动拿到干净实例。",
   "result": {
-    "summary": "2 passed；每个测试拿到独立 FakeLLM（默认 function 作用域）。",
+    "summary": "2 项测试全部通过，且每条测试都拿到了各自独立的 `FakeLLM` 实例（默认互不污染）。",
     "sample": "2 passed\n摘要：两个测试各自拿到独立的 FakeLLM 实例（默认 function 作用域），无需在每个测试里手写 setup。\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "@pytest.fixture",
-      "text": "测试函数参数名与 fixture 同名即可注入；默认每个测试调用一次（function scope）。"
+      "target": "@pytest.fixture 按名注入",
+      "text": "不用手动调用准备函数——只要测试函数的参数名和 fixture 函数名一致，pytest 就会在开跑前自动算好传给你。"
     },
     {
-      "target": "FakeLLM",
-      "text": "用内存假客户端代替真实 API，案例可离线复现。"
+      "target": "默认 function 作用域（隔离保护）",
+      "text": "默认每跑一条测试函数都会重新创建一份全新的 `FakeLLM`，确保第一条测试的调用记录不会串到第二条里。"
+    },
+    {
+      "target": "离线可复现的假依赖",
+      "text": "用内存假对象替代昂贵或不稳定的真实云端 API，让整个测试集在几百毫秒内稳定跑完。"
     }
   ],
   "modify": [
     {
-      "change": "改成 module 作用域共享同一实例",
-      "how": "@pytest.fixture(scope=\"module\")，并观察两个测试是否共享 calls 列表。"
+      "change": "改成整个文件共享同一份昂贵对象",
+      "how": "把装饰器改成 `@pytest.fixture(scope='module')`，适合只读的模型权重或数据库连接池。"
+    },
+    {
+      "change": "让多个测试文件都能复用这个 fixture",
+      "how": "把它挪到测试目录的 `conftest.py` 里，同目录及子目录的所有测试文件无需 `import` 就能直接用。"
     }
   ],
-  "limits": "跨文件共享通常放 conftest.py；本案例单文件演示。",
+  "limits": "切到 `module` 或 `session` 共享作用域后，务必注意不要在某条测试里修改共享状态导致其他测试随机失败。",
   "refs": [
     "pytest-fixtures",
     "pytest-docs"

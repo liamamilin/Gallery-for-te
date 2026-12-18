@@ -4,112 +4,112 @@
   "taxonomy": [
     {
       "id": "first-tests",
-      "name": "写出并跑通第一个测试",
-      "description": "断言、发现测试、理解通过/失败的输出。",
+      "name": "写出并跑通第一个自动化测试",
+      "description": "用最简单的 assert 写验证函数，让 pytest 自动发现并报告通过或失败。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础断言与收集"
+          "入门断言与运行"
         ]
       ]
     },
     {
       "id": "fixtures",
-      "name": "用 fixture 共享准备与清理",
-      "description": "function/module 作用域、yield 拆卸、工厂 fixture：给 LLM 客户端或假数据库做可复用夹具。",
+      "name": "复用测试准备与自动清理（Fixture）",
+      "description": "把重复的造假数据、建客户端、关连接抽成可复用夹具，让每个测试干净省心。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "share",
-          "共享 setup"
+          "共享准备数据"
         ],
         [
           "teardown",
-          "yield 清理"
+          "测完自动清理"
         ],
         [
           "factory",
-          "工厂 fixture"
+          "按需造多个实例"
         ]
       ]
     },
     {
       "id": "parametrize-marks",
-      "name": "参数化与标记",
-      "description": "一套逻辑测多组 prompt；skip / xfail / 自定义 mark 控制哪些用例跑。",
+      "name": "一套代码测多组输入与分组筛选",
+      "description": "用参数化避免复制粘贴测试函数，并用标签灵活跳过或只跑指定用例。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "parametrize",
-          "parametrize"
+          "多组输入批量测"
         ],
         [
           "marks",
-          "marks"
+          "跳过与按标签筛选"
         ]
       ]
     },
     {
       "id": "isolation",
-      "name": "临时文件、环境与依赖替换",
-      "description": "tmp_path 写黄金样例；monkeypatch 注入假 API Key / 假客户端。",
+      "name": "安全隔离临时文件、环境变量与外部依赖",
+      "description": "用自动清理的临时目录写文件，用替身替换环境变量和联网客户端，离线秒跑测试。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "tmp",
-          "tmp_path"
+          "自动清理的临时目录"
         ],
         [
           "patch",
-          "monkeypatch"
+          "临时替换环境与依赖"
         ]
       ]
     },
     {
       "id": "observe",
-      "name": "浮点近似与日志捕获",
-      "description": "approx 比较相似度分数；caplog 断言应用日志。",
+      "name": "容忍小数误差与检查程序日志",
+      "description": "安全比较浮点数相似度（避免 0.1+0.2!=0.3 踩坑），并验证关键日志是否按预期打印。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "approx",
-          "approx"
+          "小数近似比对"
         ],
         [
           "caplog",
-          "caplog"
+          "检查日志输出"
         ]
       ]
     },
     {
       "id": "async-llm",
-      "name": "异步 LLM 调用测试",
-      "description": "pytest-asyncio 测试 async mock 客户端，贴近真实 Agent 调用形态。",
+      "name": "测试异步函数与异步 AI 客户端",
+      "description": "用 pytest-asyncio 直接测试 `async def` 异步代码，贴近现代 Agent 和后端写法。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "asyncio",
-          "pytest-asyncio"
+          "异步测试（pytest-asyncio）"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "可读的 parametrize ids、收集过滤等跨场景操作。",
+      "name": "让测试报告更好读",
+      "description": "给每组参数化测试起清晰的中文或业务别名，失败时一眼定位。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "ids",
-          "parametrize ids"
+          "给用例起可读别名"
         ]
       ]
     }
@@ -167,10 +167,10 @@
       "domain": "observe",
       "group": "approx",
       "level": "basic",
-      "title": "approx 比较 embedding 相似度浮点",
-      "goal": "用 pytest.approx 断言近乎 1.0 的余弦相似度，容忍浮点误差。",
+      "title": "安全比对小数分数：用 pytest.approx 容忍浮点微误差",
+      "goal": "在计算机里算向量余弦相似度或金额折扣时，常会出现 `0.9999999999999999` 而不是精确的 `1.0`，直接写 `==` 会莫名其妙报错。本案例用 `pytest.approx` 在合理误差范围内比对浮点分数，让数值测试既严谨又不脆弱。",
       "result": {
-        "summary": "1 passed；abs/rel 容差下分数通过。",
+        "summary": "1 项测试通过：在设定的绝对/相对容差范围内，近似 1.0 的相似度分数顺利通过断言。",
         "sample": "1 passed\n摘要：浮点相似度用 approx(abs=/rel=) 断言，避免 == 直接比较失败。\nPASS"
       },
       "setup": {
@@ -188,17 +188,29 @@
       "input": "无外部输入；向量为手写小数。",
       "explain": [
         {
-          "target": "pytest.approx",
-          "text": "支持 abs= 与 rel=；比较浮点、序列乃至近似字典。"
+          "target": "pytest.approx(1.0, abs=1e-5)",
+          "text": "告诉 pytest“只要实际值和 1.0 的差距不超过 0.00001 就算相等”，彻底告别二进制浮点精度坑。"
+        },
+        {
+          "target": "abs= 与 rel= 两种容差",
+          "text": "`abs` 是绝对误差上限（适合接近 0 的数），`rel` 是相对比例误差（默认百万分之一），可按场景自由指定。"
+        },
+        {
+          "target": "不止能比单个小数",
+          "text": "`pytest.approx` 同样可以直接套在数字列表、NumPy 数组甚至字典的值上，一行比完一整组向量。"
         }
       ],
       "modify": [
         {
-          "change": "收紧容差故意失败",
-          "how": "把 abs=1e-5 改为 abs=1e-15，观察失败信息中的 approx 展示。"
+          "change": "收紧误差故意看一次失败报告",
+          "how": "把 `abs=1e-5` 改成 `abs=1e-15`，观察 pytest 如何清晰打印出实际值与允许区间。"
+        },
+        {
+          "change": "直接比对整条向量或指标字典",
+          "how": "写成 `assert scores == pytest.approx({'precision': 0.92, 'recall': 0.88}, abs=1e-3)`。"
         }
       ],
-      "limits": "相似度阈值/阈值门禁属于评测策略，不在 approx 本身范围内。",
+      "limits": "`approx` 只解决浮点计算本身的微小舍入误差；至于业务上“相似度 ≥ 0.8 才算合格”，应直接用 `assert score >= 0.8`。",
       "refs": [
         "pytest-approx"
       ],
@@ -225,10 +237,10 @@
       "domain": "async-llm",
       "group": "asyncio",
       "level": "standard",
-      "title": "pytest-asyncio 测 async mock LLM",
-      "goal": "在 asyncio_mode=auto 下写 async 测试，await FakeLLM.acomplete，无外网。",
+      "title": "用 pytest-asyncio 测试异步函数：离线验证 async AI 客户端",
+      "goal": "现代 AI 应用和 FastAPI 后端大量使用 `async/await` 异步函数，但标准 pytest 默认不会自动 `await` 异步测试。本案例配置 `pytest-asyncio` 并在全离线假客户端上跑通单次和批量异步调用测试。",
       "result": {
-        "summary": "2 passed；单次与批量异步调用均成功。",
+        "summary": "2 项异步测试全部通过，单次与并发批量调用 `acomplete` 均返回预期结果。",
         "sample": "2 passed\n摘要：asyncio_mode=auto + async def 测试；FakeLLM 无外网，贴近 Agent 异步调用形态。\nPASS"
       },
       "setup": {
@@ -248,20 +260,28 @@
       "explain": [
         {
           "target": "asyncio_mode = auto",
-          "text": "pytest-asyncio 自动识别 async 测试；亦可显式 @pytest.mark.asyncio。"
+          "text": "开启自动模式后，pytest-asyncio 会自动识别所有 `async def test_*` 函数并替你放进事件循环运行，免去每个函数都写装饰器。"
         },
         {
-          "target": "AsyncFakeLLM",
-          "text": "本地假客户端，验证状态为 mock：不冒充真实模型 API。"
+          "target": "AsyncFakeLLM 本地替身",
+          "text": "用内存里的异步假客户端模拟大模型 `acomplete`，既能验证 `await` 和并发逻辑，又不花一分钱 API 费、断网也能秒跑。"
+        },
+        {
+          "target": "显式标记与自动模式二选一",
+          "text": "如果项目里只想让部分测试跑异步，也可以不设 auto，而在具体函数上挂 `@pytest.mark.asyncio`。"
         }
       ],
       "modify": [
         {
-          "change": "注入超时",
-          "how": "在 acomplete 里 asyncio.sleep 并配合 pytest 的超时插件或手动 wait_for。"
+          "change": "测试异步超时兜底逻辑",
+          "how": "在 `acomplete` 里加 `await asyncio.sleep(0.2)`，并用 `asyncio.wait_for(..., timeout=0.05)` 断言触发 `TimeoutError`。"
+        },
+        {
+          "change": "测试并发限流或批量汇总",
+          "how": "用 `asyncio.gather` 同时调用 5 次 `acomplete`，断言总耗时接近单次而非 5 倍。"
         }
       ],
-      "limits": "真实 HTTP/SDK 异步客户端需另行集成；本案例只覆盖插件用法与 await 形态。",
+      "limits": "本案例使用本地假客户端验证异步测试写法（验证状态为 mock），真实网络波动和 SDK 异常仍需在集成测试阶段补充。",
       "refs": [
         "pytest-asyncio",
         "pytest-docs"
@@ -290,10 +310,10 @@
       "domain": "first-tests",
       "group": "basic",
       "level": "basic",
-      "title": "写出并跑通第一个断言测试",
-      "goal": "在临时目录创建 test_*.py，用 python -m pytest -q 收集并执行，确认 2 passed。",
+      "title": "写出并跑通第一个 pytest 测试：用普通 assert 自动验收代码",
+      "goal": "很多新手以为写自动化测试要背一堆复杂的框架语法，其实 pytest 最迷人的地方就是只用 Python 自带的 `assert` 语句。本案例在临时目录生成一份标准测试文件，用一行命令自动发现并执行两个断言。",
       "result": {
-        "summary": "两个简单 assert 全部通过；驱动打印中文摘要并以 PASS 结束。",
+        "summary": "2 项断言全部通过（`2 passed`），进程返回退出码 0 并打印中文摘要。",
         "sample": "== 运行：python -m pytest -q ==\n..                                                                       [100%]\n2 passed in 0.0Xs\n摘要：收集到 2 个测试，全部通过；这是最小可运行的 pytest 闭环。\nPASS"
       },
       "setup": {
@@ -311,25 +331,29 @@
       "input": "无外部输入；测试源码由驱动写入 tempfile。",
       "explain": [
         {
-          "target": "test_*.py / def test_*",
-          "text": "pytest 默认按文件名与函数名约定发现测试；本案例用临时目录避免污染仓库。"
+          "target": "test_*.py 与 def test_*",
+          "text": "pytest 的自动发现约定：只要文件名以 `test_` 开头、函数名以 `test_` 开头，运行 pytest 就会自动找到并执行它们。"
         },
         {
           "target": "python -m pytest -q",
-          "text": "退出码 0 表示无失败；-q 输出精简摘要行，如 2 passed。"
+          "text": "以精简模式运行测试；退出码 0 代表全员通过，非 0 代表有失败，可直接接入 GitHub Actions 做自动把关。"
+        },
+        {
+          "target": "原生 assert 报错自带现场还原",
+          "text": "pytest 会自动把失败时左右两边的真实变量值展开给你看，不需要记 `assertEqual` 之类的方法名。"
         }
       ],
       "modify": [
         {
-          "change": "故意让一个断言失败",
-          "how": "把 assert add(2, 3) == 5 改成 == 6，观察退出码非 0 与失败详情。"
+          "change": "故意改坏一个断言看错误提示长什么样",
+          "how": "把 `assert add(2, 3) == 5` 改成 `== 6`，观察 pytest 精准标出 `assert 5 == 6` 及非零退出码。"
         },
         {
-          "change": "加 -v",
-          "how": "驱动里 pytest 参数改为 -v，可看到每个用例节点名。"
+          "change": "显示每一条测试的完整名字",
+          "how": "把 `-q` 换成 `-v`（verbose），终端会逐行打印每个测试函数的通过状态。"
         }
       ],
-      "limits": "本案例不涉及 fixture/parametrize；生产项目通常还有 pyproject.toml 配置。",
+      "limits": "本案例聚焦最简入门流程；中大型项目通常会在 `pyproject.toml` 里统一配置 `testpaths`、`markers` 和默认参数。",
       "refs": [
         "pytest-docs",
         "pytest-pypi"
@@ -357,10 +381,10 @@
       "domain": "observe",
       "group": "caplog",
       "level": "basic",
-      "title": "caplog 捕获应用 logger 文案",
-      "goal": "用 caplog.at_level 捕获 llm.app 日志，断言 prompt 长度与 WARNING。",
+      "title": "自动检查程序有没有打出关键日志：用 caplog 捕获并断言日志内容",
+      "goal": "线上排障高度依赖日志（比如“请求长度超限打印了 WARNING 告警”），但代码改来改去很容易不小心把关键日志删了。本案例用 pytest 内置的 `caplog` 夹具在测试里截获标准 `logging` 输出，确保关键日志文本和级别按预期触发。",
       "result": {
-        "summary": "1 passed；caplog.text 含「请求模型 prompt_len=11」。",
+        "summary": "1 项测试通过：成功捕获 `llm.app` 发出的日志，并确认包含「请求模型 prompt_len=11」和对应告警。",
         "sample": "1 passed\n摘要：caplog.at_level + caplog.text/records 可断言应用侧可观测日志，无需看 stderr。\nPASS"
       },
       "setup": {
@@ -378,17 +402,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "caplog.at_level",
-          "text": "临时提高指定 logger 的捕获级别；可用 caplog.text 或 records 断言。"
+          "target": "caplog 内置夹具",
+          "text": "无需自己配假文件或改日志处理器，只要在测试函数参数里写上 `caplog`，pytest 就会自动帮你录下运行期间的所有日志。"
+        },
+        {
+          "target": "with caplog.at_level(logging.INFO, logger='llm.app')",
+          "text": "临时把指定 logger 的记录门槛调到 INFO，确保既能抓到目标日志，又不会把其他无关模块的杂音混进来。"
+        },
+        {
+          "target": "caplog.text 与 caplog.records",
+          "text": "快速检查文字包含用 `caplog.text`；要精确检查日志级别、模块名或结构化字段时，可以遍历 `caplog.records`。"
         }
       ],
       "modify": [
         {
-          "change": "断言结构化字段",
-          "how": "遍历 caplog.records，检查 record.message / record.levelno。"
+          "change": "只断言确实产生了 WARNING 以上告警",
+          "how": "检查 `any(r.levelname == 'WARNING' for r in caplog.records)`。"
+        },
+        {
+          "change": "检查某段逻辑没有打出任何 ERROR 日志",
+          "how": "断言 `not [r for r in caplog.records if r.levelno >= logging.ERROR]`。"
         }
       ],
-      "limits": "若应用使用第三方结构化日志，可能需额外 handler 配置。",
+      "limits": "`caplog` 针对 Python 标准 `logging` 模块生效；如果项目用 `print()` 打印或第三方日志库未接入标准 `logging` 传播，需额外适配。",
       "refs": [
         "pytest-logging"
       ],
@@ -415,10 +451,10 @@
       "domain": "fixtures",
       "group": "factory",
       "level": "standard",
-      "title": "工厂 fixture：按需创建多人格客户端",
-      "goal": "fixture 返回工厂函数，同一用例内创建 translator / summarizer 两个 Client。",
+      "title": "工厂式 Fixture：在同一个测试里按需造出多个不同配置的客户端",
+      "goal": "普通 fixture 每次只能提供一个固定对象，但如果一条测试需要同时用到“翻译助手”和“摘要助手”两个不同人设的客户端，怎么办？本案例让 fixture 返回一个“制造函数（工厂）”，想造几个、传什么参数都随叫随到。",
       "result": {
-        "summary": "pytest.main 返回 0；工厂创建 2 个客户端。",
+        "summary": "测试运行退出码为 0，在单条用例内通过工厂成功创建并验证了 2 个不同人设的客户端。",
         "sample": "1 passed\n摘要：fixture 返回工厂函数，同一用例内可创建多个不同配置的客户端。\nPASS"
       },
       "setup": {
@@ -436,17 +472,29 @@
       "input": "无外部输入；本案例用 pytest.main 而非 subprocess。",
       "explain": [
         {
-          "target": "工厂 fixture",
-          "text": "当需要「同一个测试里多个实例、参数不同」时，返回可调用工厂，而不是单个对象。"
+          "target": "返回函数的工厂 Fixture",
+          "text": "不直接 `return Client(...)`，而是 `return make_client`，把传参时机留给测试函数自己决定。"
+        },
+        {
+          "target": "同一用例多实例隔离",
+          "text": "可以在一个测试里轻松构造两个角色、两个用户或两份不同配置的连接，互相不打架。"
+        },
+        {
+          "target": "搭配清理列表更安全",
+          "text": "如果造出来的对象需要关闭连接，工厂可以把每个新对象记进列表，再用 `yield` 在测试结束后统一挨个 `close()`。"
         }
       ],
       "modify": [
         {
-          "change": "工厂带默认参数与清理列表",
-          "how": "在 teardown 遍历 created 调用 close。"
+          "change": "给工厂加上自动关闭清理逻辑",
+          "how": "在 fixture 里建 `created = []`，每次制造完追加进去，函数末尾用 `yield make_client` 后遍历调用 `c.close()`。"
+        },
+        {
+          "change": "给工厂参数加上常用默认值",
+          "how": "定义 `def make_client(role='assistant', temperature=0.0): ...`，常规测试可以少传参。"
         }
       ],
-      "limits": "工厂仍建议保持轻量；重量级资源可用 yield + 列表清理。",
+      "limits": "工厂函数本身应保持轻快；如果每个实例初始化都非常耗时（如启动容器），应优先考虑更高作用域（`module`/`session`）复用。",
       "refs": [
         "pytest-fixtures"
       ],
@@ -473,10 +521,10 @@
       "domain": "fixtures",
       "group": "share",
       "level": "basic",
-      "title": "用 fixture 共享 FakeLLM 准备",
-      "goal": "定义 @pytest.fixture 提供 FakeLLM，多个测试通过参数名注入，避免重复 setup。",
+      "title": "把重复的测试准备工作抽成 @pytest.fixture，多条用例自动注入复用",
+      "goal": "如果有 20 条测试都要先初始化同一个假大模型客户端，每条函数里复制粘贴一遍不仅啰嗦，以后改构造函数还得改 20 处。本案例用 `@pytest.fixture` 定义一次准备逻辑，其他测试只需把 fixture 名字写进参数列表就能自动拿到干净实例。",
       "result": {
-        "summary": "2 passed；每个测试拿到独立 FakeLLM（默认 function 作用域）。",
+        "summary": "2 项测试全部通过，且每条测试都拿到了各自独立的 `FakeLLM` 实例（默认互不污染）。",
         "sample": "2 passed\n摘要：两个测试各自拿到独立的 FakeLLM 实例（默认 function 作用域），无需在每个测试里手写 setup。\nPASS"
       },
       "setup": {
@@ -494,21 +542,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "@pytest.fixture",
-          "text": "测试函数参数名与 fixture 同名即可注入；默认每个测试调用一次（function scope）。"
+          "target": "@pytest.fixture 按名注入",
+          "text": "不用手动调用准备函数——只要测试函数的参数名和 fixture 函数名一致，pytest 就会在开跑前自动算好传给你。"
         },
         {
-          "target": "FakeLLM",
-          "text": "用内存假客户端代替真实 API，案例可离线复现。"
+          "target": "默认 function 作用域（隔离保护）",
+          "text": "默认每跑一条测试函数都会重新创建一份全新的 `FakeLLM`，确保第一条测试的调用记录不会串到第二条里。"
+        },
+        {
+          "target": "离线可复现的假依赖",
+          "text": "用内存假对象替代昂贵或不稳定的真实云端 API，让整个测试集在几百毫秒内稳定跑完。"
         }
       ],
       "modify": [
         {
-          "change": "改成 module 作用域共享同一实例",
-          "how": "@pytest.fixture(scope=\"module\")，并观察两个测试是否共享 calls 列表。"
+          "change": "改成整个文件共享同一份昂贵对象",
+          "how": "把装饰器改成 `@pytest.fixture(scope='module')`，适合只读的模型权重或数据库连接池。"
+        },
+        {
+          "change": "让多个测试文件都能复用这个 fixture",
+          "how": "把它挪到测试目录的 `conftest.py` 里，同目录及子目录的所有测试文件无需 `import` 就能直接用。"
         }
       ],
-      "limits": "跨文件共享通常放 conftest.py；本案例单文件演示。",
+      "limits": "切到 `module` 或 `session` 共享作用域后，务必注意不要在某条测试里修改共享状态导致其他测试随机失败。",
       "refs": [
         "pytest-fixtures",
         "pytest-docs"
@@ -536,10 +592,10 @@
       "domain": "fixtures",
       "group": "teardown",
       "level": "basic",
-      "title": "yield fixture：测试后关闭会话",
-      "goal": "用 yield 把 fixture 分成 setup / teardown：测试用完后 close Session。",
+      "title": "用 yield 写“有借有还”的测试夹具：哪怕测试失败也自动关闭清理",
+      "goal": "测试里打开了数据库会话、临时服务器或网络连接，如果只管开不管关，跑久了会占满端口或锁死文件。本案例用 `yield` 把一个 fixture 拆成上下两半：上半段负责准备，下半段在测试结束后自动兜底清理。",
       "result": {
-        "summary": "2 passed；第二个测试确认上一用例 teardown 已写入 closed。",
+        "summary": "2 项测试全部通过，第二条测试验证了第一条测试结束后会话已被自动标记为 `closed`。",
         "sample": "2 passed\n摘要：yield 前是 setup，yield 后是 teardown；第二个测试确认上一用例已执行 close。\nPASS"
       },
       "setup": {
@@ -557,17 +613,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "yield",
-          "text": "yield 之前是准备，之后是清理；即使测试失败也会尽量执行 teardown。"
+          "target": "yield 分割准备与清理",
+          "text": "`yield session` 之前的代码在测试开始前执行，`yield` 之后的代码会在测试运行完毕后自动接管执行。"
+        },
+        {
+          "target": "失败也能兜底清理",
+          "text": "就算测试函数中间断言失败抛出异常，pytest 依然会尽力执行 `yield` 后面的清理步骤，避免留下垃圾进程或未关句柄。"
+        },
+        {
+          "target": "比传统 setup/teardown 更清晰",
+          "text": "准备和清理写在同一个函数里，上下文一目了然，省去来回翻找配对方法。"
         }
       ],
       "modify": [
         {
-          "change": "在 teardown 里写文件",
-          "how": "把 close 改为向 tmp_path 追加一行，验证清理副作用。"
+          "change": "测试结束后清理临时输出文件",
+          "how": "在 `yield` 之后删除或归档测试产生的临时日志，保持工作目录整洁。"
+        },
+        {
+          "change": "配合上下文管理器自动开关资源",
+          "how": "直接在 fixture 里写 `with open_session() as s: yield s`，连手动 `close()` 都省了。"
         }
       ],
-      "limits": "用例顺序依赖仅用于演示 teardown；正式测试应避免隐式顺序耦合。",
+      "limits": "示例用第二条测试观察第一条的清理结果仅作教学演示；真实项目里每条测试必须彼此独立，不能依赖执行顺序。",
       "refs": [
         "pytest-fixtures"
       ],
@@ -594,10 +662,10 @@
       "domain": "parametrize-marks",
       "group": "marks",
       "level": "standard",
-      "title": "skip / xfail / 自定义 mark 与 -m 过滤",
-      "goal": "注册自定义 llm mark；演示 skip、xfail，以及 pytest -m llm 只跑子集。",
+      "title": "给测试贴标签：跳过暂未就绪用例、标注已知缺陷，或只跑指定分组",
+      "goal": "大项目里几百条测试，有的依赖外部密钥暂时跑不了，有的是已知待修 bug，有的跑一次要几分钟不想每次全跑。本案例演示 `skip`（跳过）、`xfail`（预期失败）和自定义标签 `@pytest.mark.llm` 的组合用法。",
       "result": {
-        "summary": "全量含 skipped 与 xfailed；-m llm 仅 1 passed。",
+        "summary": "全量运行清晰区分出 passed、skipped 与 xfailed；用 `-m llm` 过滤后只精准执行了 1 条目标用例。",
         "sample": "1 skipped, 1 xfailed, 2 passed\n== 仅 -m llm ==\n1 passed, 3 deselected\nPASS"
       },
       "setup": {
@@ -615,25 +683,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "pytest.mark.skip",
-          "text": "收集但仍跳过，不计失败；适合未就绪依赖。"
+          "target": "@pytest.mark.skip(reason=...)",
+          "text": "明确跳过某条用例并在报告里写明原因，不把它算成红灯失败，适合缺少特定环境或未完成功能时使用。"
         },
         {
-          "target": "pytest.mark.xfail",
-          "text": "已知失败记为 xfailed；若意外通过则为 xpassed（strict 时失败）。"
+          "target": "@pytest.mark.xfail",
+          "text": "标记“目前已知会失败的 bug”：失败时记为 `xfailed` 不阻断 CI，一旦哪天悄悄修好了会提示 `xpassed`。"
         },
         {
-          "target": "-m llm",
-          "text": "按表达式过滤 mark；需在 conftest/pytest_configure 注册自定义 mark 以免告警。"
+          "target": "-m llm 按标签筛选执行",
+          "text": "给耗时的或调用大模型的测试贴上自定义标签，日常开发用 `-m 'not slow'` 秒跑单元测试，发版前再全量跑。"
         }
       ],
       "modify": [
         {
-          "change": "只跑非 slow",
-          "how": "使用 -m \"not slow\"。"
+          "change": "跳过所有耗时慢测试加速本地开发",
+          "how": "命令行运行 `pytest -m 'not slow'`，只跑轻快的单元测试。"
+        },
+        {
+          "change": "按条件动态跳过（比如没配 API Key 时跳过）",
+          "how": "改用 `@pytest.mark.skipif(not os.getenv('OPENAI_API_KEY'), reason='需要 API Key')`。"
         }
       ],
-      "limits": "自定义 mark 未注册时 pytest 会 warnings；CI 常开 --strict-markers。",
+      "limits": "自定义标签（如 `llm`）必须先在 `pyproject.toml` 或 `pytest_configure` 里注册，否则会报警告；开启 `--strict-markers` 时未注册标签会直接报错。",
       "refs": [
         "pytest-mark"
       ],
@@ -661,10 +733,10 @@
       "domain": "isolation",
       "group": "patch",
       "level": "standard",
-      "title": "monkeypatch 注入假 API Key 与客户端",
-      "goal": "setenv + setattr 替换 get_client，让业务函数不触网即可测通。",
+      "title": "用 monkeypatch 临时注入假密钥和假客户端，测完自动还原不留痕迹",
+      "goal": "业务代码里读了 `os.environ['OPENAI_API_KEY']` 并调用 `get_client()` 连外网，测试时怎么既不改动真实系统环境变量、又不花钱联网？本案例用内置 `monkeypatch` 临时偷梁换柱，测试一结束自动恢复原状。",
       "result": {
-        "summary": "1 passed；环境与客户端在用例结束自动还原。",
+        "summary": "1 项测试通过：全程不触网测通业务函数，退出用例后环境变量与原函数自动复原。",
         "sample": "1 passed\n摘要：setenv 提供假 Key，setattr 替换 get_client；测试不触网、用例结束自动还原。\nPASS"
       },
       "setup": {
@@ -682,21 +754,29 @@
       "input": "驱动写入 app.py + test_client.py 到临时目录。",
       "explain": [
         {
-          "target": "monkeypatch.setenv",
-          "text": "临时设置环境变量，用例结束恢复原值（含「原本不存在」）。"
+          "target": "monkeypatch.setenv('KEY', 'val')",
+          "text": "只在当前这一条测试期间临时塞入一个环境变量；不管测试通过还是崩溃，结束后都会自动删掉或恢复旧值。"
         },
         {
-          "target": "monkeypatch.setattr",
-          "text": "替换模块属性/函数；此处把 get_client 换成返回 FakeClient。"
+          "target": "monkeypatch.setattr(mod, 'get_client', ...)",
+          "text": "临时把模块里的 `get_client` 函数替换成返回 `FakeClient` 的替身，让上层业务逻辑照常跑完而不发真实网络请求。"
+        },
+        {
+          "target": "告别手工保存与还原",
+          "text": "相比手动改 `os.environ` 再写 `try/finally` 还原，monkeypatch 更干净，彻底避免污染后续测试。"
         }
       ],
       "modify": [
         {
-          "change": "改用 monkeypatch.delenv",
-          "how": "删除 Key 并断言业务抛出「缺少 OPENAI_API_KEY」。"
+          "change": "测试“缺少 API Key 时能否友好报错”",
+          "how": "用 `monkeypatch.delenv('OPENAI_API_KEY', raising=False)` 临时删掉密钥，再用 `pytest.raises(...)` 断言抛出预期提示。"
+        },
+        {
+          "change": "替换当前工作目录或系统路径",
+          "how": "直接调用 `monkeypatch.chdir(tmp_path)`，把当前目录临时切进隔离沙盒。"
         }
       ],
-      "limits": "若业务在 import 时就读环境，需在 import 前 patch 或重构延迟读取。",
+      "limits": "如果业务代码在文件刚 `import` 时就把环境变量读进全局常量，事后 `setenv` 会来不及生效，需把读取逻辑改成函数内延迟读取。",
       "refs": [
         "pytest-monkeypatch"
       ],
@@ -723,10 +803,10 @@
       "domain": "parametrize-marks",
       "group": "parametrize",
       "level": "basic",
-      "title": "parametrize：一组逻辑测多组 prompt",
-      "goal": "用 @pytest.mark.parametrize 对翻译/摘要/分类三类 prompt 共用同一断言。",
+      "title": "用 @pytest.mark.parametrize 一套代码批量测多组提示词输入",
+      "goal": "你想测翻译、摘要、分类三种不同提示词是不是都能正常返回结果，但测试步骤一模一样，复制粘贴 3 个几乎相同的函数很难维护。本案例用参数化装饰器把数据表和验证逻辑拆开，一个函数自动展开成 3 条独立测试。",
       "result": {
-        "summary": "3 passed；一条测试函数展开为三条用例。",
+        "summary": "1 个测试函数自动展开执行 3 组输入并全部通过（`3 passed`）。",
         "sample": "3 passed\n摘要：一组测试函数展开为 3 条用例，适合评测多 prompt 回归。\nPASS"
       },
       "setup": {
@@ -744,17 +824,29 @@
       "input": "假 complete 函数按关键词路由，无外网。",
       "explain": [
         {
-          "target": "@pytest.mark.parametrize",
-          "text": "参数列表中每一行变成独立用例；失败时只报告该组输入。"
+          "target": "@pytest.mark.parametrize('task, prompt, expected', [...])",
+          "text": "数据列表里有几行，pytest 就会自动生成几条独立用例分别运行，不用自己写 `for` 循环。"
+        },
+        {
+          "target": "独立报告不互相遮挡",
+          "text": "如果用手写 `for` 循环，第 1 组挂了后面就全不跑了；参数化能让 3 组各自独立跑完，清楚告诉你具体哪一组失败。"
+        },
+        {
+          "target": "评测集驱动思维",
+          "text": "把提示词和预期结果收拢成一张表，以后每发现一个线上坏案例，只需往表里加一行就能永久防回归。"
         }
       ],
       "modify": [
         {
-          "change": "从 CSV/JSON 加载用例表",
-          "how": "把参数列表改为读 fixtures/prompts.json 再传入 parametrize。"
+          "change": "把测试数据抽到外部 JSON/CSV 文件",
+          "how": "在文件顶部 `json.loads(...)` 读取 `fixtures/prompts.json`，直接传给 `parametrize`，非程序员也能补充评测样例。"
+        },
+        {
+          "change": "组合两个维度做笛卡尔积全覆盖",
+          "how": "在同一个测试函数上叠加两个 `@pytest.mark.parametrize`，自动测遍“所有模型 × 所有提示词”的组合。"
         }
       ],
-      "limits": "假模型仅演示结构；真实评测需固定种子或录制响应。",
+      "limits": "本案例用确定性假模型演示测试结构；接入真实大模型做回归评测时，建议配合固定随机种子、录制响应或宽容语义打分。",
       "refs": [
         "pytest-parametrize"
       ],
@@ -781,10 +873,10 @@
       "domain": "common",
       "group": "ids",
       "level": "basic",
-      "title": "parametrize ids：可读的用例节点名",
-      "goal": "为 parametrize 提供 ids=，使 --collect-only / 失败报告显示 zh-hello 等业务名。",
+      "title": "给多组参数化测试起直观的业务别名，报告里一眼看懂哪条挂了",
+      "goal": "参数化用例传了长中文句子后，默认测试报告里的节点名常变成乱码或一串 Unicode 转义（如 `\\u4f60\\u597d`），排查极不直观。本案例用 `ids=` 给每组测试起短小清晰的业务名字，收集列表和失败报告立刻赏心悦目。",
       "result": {
-        "summary": "收集输出含 zh-hello / en-hello / empty；实跑 3 passed。",
+        "summary": "测试收集清单清晰显示 `zh-hello`、`en-hello`、`empty` 三个可读名称，实际运行 3 项全部通过。",
         "sample": "test_nonempty_prompt[zh-hello]\n...\n3 passed\nPASS"
       },
       "setup": {
@@ -802,17 +894,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "ids=",
-          "text": "与参数行一一对应的短名；也可用 id 函数从参数生成。"
+          "target": "ids=['zh-hello', 'en-hello', 'empty']",
+          "text": "与参数行一一对应的短标签列表，让每条自动展开的用例拥有易读且稳定的名字。"
+        },
+        {
+          "target": "支持按别名精准单跑某一条",
+          "text": "起好别名后，命令行可以用 `pytest -k zh-hello` 只重跑挂掉的那一组，调试效率翻倍。"
+        },
+        {
+          "target": "动态生成别名函数",
+          "text": "如果用例有几十条不想手写列表，也可以把 `ids=` 传成一个小函数，自动从每条数据的 `case_id` 字段提取名字。"
         }
       ],
       "modify": [
         {
-          "change": "用 pytest.param(..., id=...)",
-          "how": "逐行写 pytest.param(text, ok, id=\"zh-hello\")。"
+          "change": "把别名和单行数据写在一起防错位",
+          "how": "改用 `pytest.param('你好', True, id='zh-hello')`，数据和名字绑在一起，增删行时不会对错位。"
+        },
+        {
+          "change": "只看用例清单不实际执行",
+          "how": "命令行加上 `--collect-only -q`，快速检查展开后的所有用例名字是否清晰。"
         }
       ],
-      "limits": "ids 仅影响展示与选择节点名，不改变断言逻辑。",
+      "limits": "`ids=` 只影响报告展示和 `-k` 过滤时的节点名称，完全不改变传给测试函数的参数值与断言逻辑。",
       "refs": [
         "pytest-parametrize"
       ],
@@ -839,10 +943,10 @@
       "domain": "isolation",
       "group": "tmp",
       "level": "basic",
-      "title": "tmp_path 写出并比对黄金 JSON",
-      "goal": "用内置 tmp_path fixture 写评测黄金文件，再 json 读回断言。",
+      "title": "用内置 tmp_path 临时目录读写评测黄金文件，测完不留任何垃圾文件",
+      "goal": "测试文件导出、缓存写入或比对黄金快照（Golden File）时，直接往项目目录里写测试文件很容易把仓库弄脏、误提交进 Git。本案例用 pytest 内置的 `tmp_path` 夹具拿到专属临时目录，写完读回核对，测完由系统自动清理。",
       "result": {
-        "summary": "1 passed；临时目录由 pytest 管理，不污染仓库。",
+        "summary": "1 项测试通过：在隔离临时目录完成黄金 JSON 写入与读回校验，项目仓库零污染。",
         "sample": "1 passed\n摘要：用例内用 tmp_path 写黄金文件并 roundtrip；隔离、可复现、无污染仓库。\nPASS"
       },
       "setup": {
@@ -860,17 +964,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "tmp_path",
-          "text": "每个测试一个 pathlib.Path 临时目录；用例结束自动清理。"
+          "target": "tmp_path 内置夹具",
+          "text": "pytest 为每条测试自动分配一个独立的 `pathlib.Path` 临时文件夹，直接用 `tmp_path / 'golden.json'` 就能拼路径。"
+        },
+        {
+          "target": "天然支持并行且互不冲突",
+          "text": "每条测试拿到的目录名字都唯一，哪怕开多进程同时跑测试也不会互相覆盖同名文件。"
+        },
+        {
+          "target": "黄金文件（Golden File）比对思路",
+          "text": "把期望的标准输出存成 JSON 快照，每次代码改动后重新生成并与快照比对，能迅速发现细微的格式退化。"
         }
       ],
       "modify": [
         {
-          "change": "与仓库内固定黄金文件比对",
-          "how": "用 pytest 的 datadir 插件或手动 Path(__file__).parent / 'golden.json'。"
+          "change": "和仓库里提前提交好的真实黄金快照比对",
+          "how": "用 `Path(__file__).parent / 'fixtures/golden.json'` 读取标准答案，与本次写入 `tmp_path` 的新文件逐字段对比。"
+        },
+        {
+          "change": "保留临时文件方便排查失败原因",
+          "how": "pytest 默认会短暂保留最近几次运行的临时目录，可以在系统 `/tmp/pytest-of-...` 里打开检查实际写出的内容。"
         }
       ],
-      "limits": "本案例只做 roundtrip；真实黄金测试通常对比「生成结果 vs 已提交快照」。",
+      "limits": "本案例演示的是临时目录的写入-读回闭环；真正的黄金快照回归测试需要把标准基准文件纳入版本控制并定期审阅更新。",
       "refs": [
         "pytest-tmp-path"
       ],

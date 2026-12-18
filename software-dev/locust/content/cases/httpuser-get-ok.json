@@ -3,35 +3,51 @@
   "domain": "http-user",
   "group": "get",
   "level": "basic",
-  "title": "HttpUser：本地 GET 200",
-  "goal": "对线程内 http.server 发 GET，LocalRunner 统计无失败。",
+  "title": "用 HttpUser 对本地测试服务发起 GET 压测并统计零失败",
+  "goal": "在后台线程起一个标准库 http.server，用 Locust HttpUser 持续发送 GET 请求，通过 LocalRunner 验证至少完成 1 次成功请求且无失败。",
   "result": {
-    "summary": "至少 1 次成功请求。",
+    "summary": "虚拟用户成功对本地回环服务完成 GET 请求，统计 failures 为 0。",
     "sample": "host=http://127.0.0.1:PORT requests=N failures=0\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install locust"],
+    "install": [
+      "pip install locust"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["locust"],
+  "packages": [
+    "locust"
+  ],
   "run": "python examples/httpuser_get_ok.py",
   "input": "无外部输入；脚本内启动 HTTPServer。",
   "explain": [
-    {"target": "Environment.create_local_runner", "text": "无 Web UI，编程驱动用户与统计。"},
-    {"target": "HttpUser.host", "text": "通过 Environment(host=...) 注入，指向动态端口。"}
+    "示例在脚本内部用标准库 HTTPServer(('127.0.0.1', 0), _Handler) 随机绑定空闲端口起了一个临时测试靶机，让你不依赖任何外部网站就能 100% 离线体验真实压测。",
+    "继承 HttpUser 并用 @task 标记业务动作，内部用 self.client.get(...) 发请求（底层基于高速连接池），Locust 会自动记录每次请求的延迟、吞吐量和状态码。",
+    "配合 Environment + create_local_runner 启动压测短跑后收尾停服，验证总请求数 ≥ 1 且失败数为 0。"
   ],
   "modify": [
-    {"change": "并发", "how": "runner.start 的 user_count 改为 5。"}
+    "在 @task(3) 和 @task(1) 中传入权重数字，让高频接口（如查商品详情）和低频接口（如提交订单）按 3:1 的真实比例发压。",
+    "正式压测外部服务时，把 HttpUser 写成 locustfile.py，在终端运行 locust -f locustfile.py --host https://your-staging-api 打开实时 Web 监控大屏。"
   ],
-  "limits": "短跑样例；生产压测需更长时长与真实目标。",
-  "refs": ["locust-docs", "locust-writing"],
-  "tags": ["HttpUser", "GET", "LocalRunner"],
+  "limits": "本例只演示单机极短时长冒烟，且靶机和压测器在同一进程内；真实性能压测应使用独立压测机、拉长持续时间并监控服务端 CPU/内存/数据库瓶颈。",
+  "refs": [
+    "locust-docs",
+    "locust-writing"
+  ],
+  "tags": [
+    "HttpUser",
+    "GET",
+    "LocalRunner"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
   },
-  "related": ["httpuser-post-json", "environment-local-runner"]
+  "related": [
+    "httpuser-post-json",
+    "environment-local-runner"
+  ]
 }

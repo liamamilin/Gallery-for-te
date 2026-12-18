@@ -3,10 +3,10 @@
   "domain": "payload",
   "group": "body",
   "level": "basic",
-  "title": "用 Pydantic 模型接收 POST JSON 请求体",
-  "goal": "定义 ItemIn，POST /items 自动校验并返回带 id 的 ItemOut。",
+  "title": "接收前端提交的新增表单数据，自动校验价格并过滤返回字段",
+  "goal": "当用户在网页或 App 里点击“提交/创建”按钮时，前端会把一整份数据打包成 JSON 发给后端（POST 请求）。本案例用 Pydantic 定义商品数据结构，自动拦住负数价格等脏数据，并只把允许公开的字段返回给调用方。",
   "result": {
-    "summary": "合法 body 返回 201；负数 price 返回 422。",
+    "summary": "合法商品数据返回状态码 201（创建成功）并附带新分配的 id；当价格为负数时自动返回 422，精准定位到 body 里的 price 字段出错。",
     "sample": "创建成功: 201 {'name': 'mug', 'price': 12.5, 'tags': ['kitchen'], 'id': 1001}\n价格非法: 422 ['body', 'price']"
   },
   "setup": {
@@ -25,21 +25,29 @@
   "input": "脚本内 JSON body。",
   "explain": [
     {
-      "target": "item: ItemIn",
-      "text": "参数类型为 BaseModel 时，从 JSON body 解析。"
+      "target": "item: ItemIn（Pydantic 模型）",
+      "text": "只要把函数参数标注为 Pydantic 的 BaseModel 子类，FastAPI 就会自动读取请求体里的 JSON，按你定义的字段类型和约束逐项检查。"
     },
     {
-      "target": "response_model",
-      "text": "过滤/文档化响应字段。"
+      "target": "status_code=201",
+      "text": "HTTP 约定“新建一条资源成功”返回 201（Created）而非普通 200，让前端一眼区分是查询成功还是创建成功。"
+    },
+    {
+      "target": "response_model=ItemOut",
+      "text": "相当于给返回值加了一道“出口安检门”：只输出 ItemOut 里声明的字段，既能生成清晰文档，也能防止不小心把内部敏感字段漏给前端。"
     }
   ],
   "modify": [
     {
-      "change": "加库存字段",
-      "how": "在 ItemIn 增加 stock: int = Field(ge=0)。"
+      "change": "给商品增加库存字段",
+      "how": "在 ItemIn 中新增 `stock: int = Field(default=0, ge=0)`，负数库存会自动被拦截。"
+    },
+    {
+      "change": "隐藏内部字段不返回给前端",
+      "how": "在入参模型里保留敏感字段，但在 response_model（ItemOut）里删掉它，返回时会自动过滤。"
     }
   ],
-  "limits": "大文件请用 UploadFile，不要塞进 BaseModel。",
+  "limits": "JSON 请求体适合传文字、数字、列表等结构化数据；如果是几 MB 以上的图片、PDF 或音视频，请改用 UploadFile 文件上传接口。",
   "refs": [
     "body",
     "testing",

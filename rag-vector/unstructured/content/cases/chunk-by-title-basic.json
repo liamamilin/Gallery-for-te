@@ -3,10 +3,10 @@
   "domain": "elements",
   "group": "chunk",
   "level": "standard",
-  "title": "chunk_by_title 分块",
-  "goal": "chunk_by_title",
+  "title": "按标题把零散文档元素聚合成语义完整的文本块（Chunking）",
+  "goal": "做知识库（RAG）时，如果傻傻地按每 500 个字硬切，经常会把标题和它下面的正文劈成两半，导致搜到标题却丢了答案。用 `chunk_by_title` 可以以每个 `Title` 元素为起点，把紧跟其后的正文自然合并成一块，既控制字数又不割裂上下文。",
   "result": {
-    "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+    "summary": "先解析 `fixtures/sample.txt` 再调用 `chunk_by_title`，打印原始元素数、合并后的分块数与首块前 80 字，断言至少产出 1 个块。",
     "sample": "PASS"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "fixtures",
   "explain": [
     {
-      "target": "chunk_by_title",
-      "text": "chunk_by_title"
+      "target": "chunk_by_title(elements) 做了什么？",
+      "text": "遇到 `Title` 元素就强制开启一个新块，并把后续的 `NarrativeText`、`ListItem` 等依次拼进来，直到遇到下一个标题或达到最大字符上限。"
+    },
+    {
+      "target": "elements 数 vs chunks 数",
+      "text": "原本可能被拆成十几条零散段落的元素，经按标题聚合后往往变成 2～5 个语义完整的大块，直接提升向量检索的命中率。"
+    },
+    {
+      "target": "返回的是 CompositeElement 组合块",
+      "text": "每个 chunk 依然支持 `str(chunk)` 取合并后的完整文本，同时内部还保留了 `chunk.metadata.orig_elements` 用来追溯它是由哪些原始段落拼成的。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的文件",
-      "how": "改 filename= 路径。"
+      "change": "精确控制每块的最大字数和“太短就合并”的阈值",
+      "how": "传入 `chunk_by_title(elements, max_characters=800, new_after_n_chars=600, combine_text_under_n_chars=200)`，防止出现只有十几个字的碎块。"
+    },
+    {
+      "change": "长段落被强制切开时保留一点前后重叠（Overlap）",
+      "how": "加上参数 `overlap=80`，让超长块被拆分时在相邻块之间保留 80 个字符的上下文衔接。"
     }
   ],
-  "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+  "limits": "`chunk_by_title` 非常依赖上游解析器正确识别出了 `Title`；如果文档本身没有标题或标题识别不准，它就会退化成普通的按字数上限切块。",
   "refs": [
     "un-chunking"
   ],

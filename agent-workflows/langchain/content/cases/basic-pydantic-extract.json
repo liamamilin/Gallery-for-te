@@ -3,10 +3,10 @@
   "domain": "extraction",
   "group": "extract",
   "level": "basic",
-  "title": "从短文本抽出经 Pydantic 校验的联系人字段",
-  "goal": "作为文档提取域的基础入口：用 with_structured_output(Contact) 从中文邮件样例抽出 name/email/phone，缺失字段为 null。",
+  "title": "从一段中文邮件里自动抽出姓名、邮箱、电话（Pydantic 结构化提取）",
+  "goal": "每天要从几十封邮件、简历或聊天记录里手动抄联系人进表格？用 `model.with_structured_output(Contact)` 配合 Pydantic 模型定义字段，大模型就会把一段杂乱文字直接变成干净的 JSON 对象，原文没提到的字段乖乖填 `null` 而不瞎编。",
   "result": {
-    "summary": "终端打印经 Pydantic 校验的联系人 JSON。",
+    "summary": "从中文邮件样例中精准抽出 `name`、`email`、`phone` 三个字段并打印经 Pydantic 校验的 JSON（原文缺失项为 `null`）。",
     "sample": "{\"name\":\"林沫\",\"email\":\"lin@example.com\",\"phone\":null}"
   },
   "setup": {
@@ -29,25 +29,29 @@
   "input": "固定中文邮件样例：「你好，我是林沫，邮箱 lin@example.com，电话未提供。」",
   "explain": [
     {
-      "target": "Contact(BaseModel)",
-      "text": "用可空字段描述抽取目标；缺失信息应为 null，而不是模型编造。"
+      "target": "Contact(BaseModel) 全部设为 str | None",
+      "text": "把每个字段都标注为可空并在 `Field(description=...)` 里写明“缺失则为 null”，这是防止大模型在找不到电话或邮箱时硬编假数据的关键技巧。"
     },
     {
-      "target": "with_structured_output(Contact, method='json_schema')",
-      "text": "按 JSON Schema 约束模型输出形状，返回已校验的 Pydantic 实例。"
+      "target": "llm.with_structured_output(Contact)",
+      "text": "给聊天模型套上一层结构化输出约束，调用后拿到的直接就是已经通过类型校验的 `Contact` 对象，不用再自己手写 JSON 解析和报错处理。"
+    },
+    {
+      "target": "结构化提取的最小入口模式",
+      "text": "掌握这 20 行代码后，发票金额抽取、合同条款抽取、简历解析全都是换一个 Pydantic 类定义而已。"
     }
   ],
   "modify": [
     {
-      "change": "增加公司字段",
-      "how": "在 Contact 加 company: str | None = Field(...)，并更新 system 提示。"
+      "change": "一次从一篇文档里抽出多个联系人（列表）",
+      "how": "外层再包一层模型：`class ContactList(BaseModel): contacts: list[Contact]`，把 `ContactList` 传给 `with_structured_output`。"
     },
     {
-      "change": "换成自己的邮件正文",
-      "how": "修改脚本中的 text 字符串或从文件读入。"
+      "change": "对邮箱字段做更严格的格式校验",
+      "how": "把 `email: str | None` 配合 Pydantic 的 `@field_validator` 检查必须包含 `@` 符号。"
     }
   ],
-  "limits": "结构化输出只约束形状；业务真实性仍需人工或规则核对。本地 qwen3.5 带 thinking，需足够 max_tokens，否则可能空 content。",
+  "limits": "结构化输出只保证“字段名和类型合法”，不能 100% 保证模型没抄错数字；关键业务入库前仍建议加正则或人工抽检。另外带思考过程的本地模型需要留足 `max_tokens`，否则思考还没结束就截断会导致空输出。",
   "refs": [
     "structured-output",
     "openai",

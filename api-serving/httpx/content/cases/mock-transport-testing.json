@@ -3,10 +3,10 @@
   "domain": "auth-test",
   "group": "mock",
   "level": "standard",
-  "title": "用 MockTransport 离线测试客户端分支",
-  "goal": "按路径返回预设 JSON，覆盖成功与 404。",
+  "title": "不用连真网！用 MockTransport 在本地模拟接口正常返回与 404 报错",
+  "goal": "测试调用第三方 API 的代码时，连真网又慢又可能花钱，还很难稳定复现 404 或 500 报错。本案例用 `httpx.MockTransport` 接管底层网络层，按访问路径返回预设的 JSON 响应，秒速测通正常读取、新建与 404 三条分支。",
   "result": {
-    "summary": "get/create/missing 三种响应均符合预期。",
+    "summary": "获取、创建和访问不存在路径（404）三种分支均按预期返回并全部通过断言，全程零真实网络请求。",
     "sample": "get user : 200 {'id': 1, 'name': 'Ada'}\ncreate   : 201 {'id': 2, 'created': True}\nmissing  : 404 {'detail': 'not found'}"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无网络。",
   "explain": [
     {
-      "target": "MockTransport",
-      "text": "handler(request)->Response，适合单测。"
+      "target": "httpx.MockTransport(handler)",
+      "text": "把 HTTP 客户端的“网线”插到你写的一个本地 Python 函数上：每次发请求都会转交这个函数，由它直接返回假的 `httpx.Response`。"
+    },
+    {
+      "target": "按 URL 路径分流模拟",
+      "text": "在 `handler(request)` 里检查 `request.url.path` 和 `request.method`，就能在同一套客户端里同时模拟成功和各种异常状态码。"
+    },
+    {
+      "target": "零改动测业务代码",
+      "text": "上层业务代码照常调用 `client.get()`/`client.post()`，完全感知不到底层换成了模拟通道，测试真实度极高。"
     }
   ],
   "modify": [
     {
-      "change": "断言请求体",
-      "how": "在 handler 里读 request.content。"
+      "change": "校验客户端发出去的请求体对不对",
+      "how": "在 `handler` 里用 `json.loads(request.content)` 检查业务代码拼出来的参数是否正确。"
+    },
+    {
+      "change": "模拟网络断连或超时异常",
+      "how": "在 `handler` 里直接 `raise httpx.ConnectTimeout('simulated')`，验证上层异常捕获是否生效。"
     }
   ],
-  "limits": "Mock 不测真实 DNS/TLS/代理。",
+  "limits": "MockTransport 只覆盖应用层 HTTP 逻辑，不会真正经过 DNS 解析、TLS 证书校或系统代理，上线前仍需做真实联调。",
   "refs": [
     "transports",
     "github"

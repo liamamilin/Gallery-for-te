@@ -3,10 +3,10 @@
   "domain": "ocr-api",
   "group": "string",
   "level": "basic",
-  "title": "分析 image_to_string 函数签名",
-  "goal": "用 inspect 读取 image_to_string 参数（lang/config/timeout 等），不调用 OCR。",
+  "title": "掌握最核心的 image_to_string 整图识字函数参数签名",
+  "goal": "用 inspect.signature 拆解 pytesseract.image_to_string 的完整参数（image、lang、config、nice、output_type、timeout）。",
   "result": {
-    "summary": "确认关键参数存在于签名中。",
+    "summary": "清晰列出了 image_to_string 的全部 6 个核心参数，明确日常调用传参规范。",
     "sample": "params=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/image_to_string_signature.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "image_to_string",
-      "text": "最常用入口：图像 → 纯文本。"
-    },
-    {
-      "target": "lang / config",
-      "text": "语言包与 tesseract CLI 额外参数。"
-    }
+    "image_to_string 是日常 80% 场景的直接入口：第一个参数 image 既可以传图片路径字符串、Pillow Image 对象，也可以传 OpenCV 的 NumPy 数组。",
+    "lang 指定语言（如 'chi_sim+eng'），config 传 --psm/--oem 调优参数，timeout 防止超大畸形图把进程卡死（超时抛 RuntimeError）。",
+    "为了提高识字准确率，喂给 image_to_string 前通常先用 Pillow/OpenCV 把图转灰度、放大到等效 300 DPI 并做二值化去噪。"
   ],
   "modify": [
-    {
-      "change": "查看 docstring",
-      "how": "print(inspect.getdoc(...))。"
-    }
+    "写生产 OCR 服务时务必给每次调用都传 timeout=15，避免恶意构造的超大图片拖垮工作线程。",
+    "批量识别多页 PDF 时，先用 PyMuPDF 把每页渲染成 200～300 DPI 的 Pillow Image，再放进线程池并发调 image_to_string。"
   ],
-  "limits": "签名分析不等于 OCR 正确性验证。",
+  "limits": "Tesseract 对倾斜严重、艺术字、复杂彩色背景或低分辨率模糊截图的识别率明显不如现代深度学习 OCR（如 PaddleOCR/Vision 模型），这类场景需要做好图像预处理或换引擎。",
   "refs": [
     "pytess-pypi"
   ],

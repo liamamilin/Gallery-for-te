@@ -3,10 +3,10 @@
   "domain": "core",
   "group": "table",
   "level": "basic",
-  "title": "Core：Table insert 后 select",
-  "goal": "不写 ORM，用 Table/insert/select。",
+  "title": "不定义 ORM 类也能安全写库：用 SQLAlchemy Core 插入并查询商品",
+  "goal": "如果你只是写数据导入脚本或批处理任务，不想把每张表都包装成一套重型 ORM 类，SQLAlchemy 的 Core 层提供了“用 Python 表达 SQL”的轻量写法，既省去手拼字符串的风险，又比 ORM 内存开销更小。",
   "result": {
-    "summary": "查到 sku=A。",
+    "summary": "通过 Core 的 `Table`/`insert`/`select` 成功写入并查回 `sku='A'` 记录。",
     "sample": "A\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "insert",
-      "text": "Core SQL 表达式写入。"
+      "target": "Table + MetaData",
+      "text": "用纯结构声明数据库表的列名和类型，不绑定任何 Python 业务对象类，非常适合批量 ETL 脚本。"
+    },
+    {
+      "target": "insert(tbl).values(...) 与 select(tbl)",
+      "text": "用链式 Python 函数生成标准 SQL，自动做参数绑定防 SQL 注入，还能跨 SQLite/Postgres/MySQL 无缝切换方言。"
+    },
+    {
+      "target": "with engine.begin() as conn",
+      "text": "自动开启事务并在代码块正常结束时提交，中途抛异常则自动回滚，干净省心。"
     }
   ],
   "modify": [
     {
-      "change": "批量",
-      "how": "insert().values([{...},{...}])。"
+      "change": "一次批量插入多条商品记录大幅提速",
+      "how": "传入字典列表：`conn.execute(insert(tbl), [{'sku': 'A'}, {'sku': 'B'}])`。"
+    },
+    {
+      "change": "加上条件过滤只查指定商品",
+      "how": "写成 `select(tbl).where(tbl.c.sku == 'A')`（Core 通过 `.c.列名` 访问列）。"
     }
   ],
-  "limits": "无 ORM 身份映射。",
+  "limits": "Core 层直接返回轻量行对象（`Row`），没有 ORM 的对象身份映射、脏检查和自动关联导航功能。",
   "refs": [
     "sa-docs"
   ],

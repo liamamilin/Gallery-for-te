@@ -3,10 +3,10 @@
   "domain": "rel",
   "group": "line",
   "level": "standard",
-  "title": "lineplot 聚合均值曲线",
-  "goal": "重复观测画均值线。",
+  "title": "用 lineplot 对重复观测自动求均值画趋势线",
+  "goal": "对同一 x 上有多条 y 观测值的表格调用 sns.lineplot(..., errorbar=None)，自动聚合出均值曲线并保存图片。",
   "result": {
-    "summary": "PNG。",
+    "summary": "成功聚合重复观测并输出干净的均值趋势折线图 PNG。",
     "sample": "PASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/lineplot_ci.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "lineplot",
-      "text": "同 x 聚合并可选误差带。"
-    }
+    "与普通 Matplotlib 直接把点连成折返锯齿线不同，sns.lineplot 会自动按相同的 x 值分组求平均，把多轮实验的重复观测聚合成一条清晰的均值曲线。",
+    "显式传入 errorbar=None 关闭阴影误差带，使极简趋势图更清爽；如果想展示波动区间，可以改为 errorbar='sd'（标准差）或 'ci'（置信区间）。",
+    "导出后关闭画布并清理临时文件，确认文件成功生成。"
   ],
   "modify": [
-    {
-      "change": "errorbar",
-      "how": "errorbar=None。"
-    }
+    "把 errorbar=None 改成 errorbar=('ci', 95)（Seaborn 0.12+ 语法），在均值曲线两侧画出半透明 95% 置信区间阴影带。",
+    "加上 hue='model', markers=True, dashes=False，把多组实验的训练收敛曲线画在同一张图里对比。"
   ],
-  "limits": "默认 errorbar 行为随版本。",
+  "limits": "Seaborn 0.12 起用统一的 errorbar 参数取代了旧版 ci 参数；跨版本迁移旧代码时注意避免传已弃用的 ci=None。",
   "refs": [
     "sns"
   ],

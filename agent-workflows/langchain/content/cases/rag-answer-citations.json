@@ -3,10 +3,10 @@
   "domain": "rag",
   "group": "basic",
   "level": "basic",
-  "title": "向量 RAG 作答并做引用接地校验",
-  "goal": "在向量检索基础上强制 structured sources，并断言 sources ⊆ 检索命中 id（相对 basic-vector-rag 多「引用接地」）。",
+  "title": "带“防瞎编引用校验”的向量 RAG：核对答案里的每个出处编号都真实来自本轮检索",
+  "goal": "普通知识库问答就算让模型标出参考编号 `[doc-1]`，大模型有时还是会“张冠李戴”甚至凭空编造一个根本没检索到的编号。本案例在向量检索后要求模型输出结构化 `{answer, sources}`，并在代码里用集合子集断言 `set(sources) <= retrieved_ids` 做硬核接地校验。",
   "result": {
-    "summary": "打印 retrieved_ids、合法 JSON 答案，以及 citation_check=ok；非法引用会抛 ValueError。",
+    "summary": "打印本轮检索命中的 `retrieved_ids`、合法 JSON 答案，以及通过校验的 `citation_check=ok`（若模型瞎编出处会直接抛 `ValueError` 拦截）。",
     "sample": "{\"answer\":\"30 days\",\"sources\":[\"ret\"]}"
   },
   "setup": {
@@ -35,29 +35,29 @@
   "input": "固定查询：What is the return window？语料为 fixtures/rag-answer-citations/policy.md。",
   "explain": [
     {
-      "target": "MarkdownHeaderTextSplitter",
-      "text": "按标题切块，再映射稳定 source id（ret/ship/war）。"
+      "target": "硬校验：sources 必须是 retrieved_ids 的子集",
+      "text": "绝不只靠提示词口头嘱咐“请不要编造出处”——在代码层直接检查模型声明的每一个引用 ID 是否真的在本轮检索结果里出现过，出现幻觉编号立刻拦截。"
     },
     {
-      "target": "JSON + Pydantic Answer",
-      "text": "本地思考模型对 tool-calling structured output 可能卡住；改为要求纯 JSON 再用 Answer 校验。"
+      "target": "针对本地思考模型采用纯 JSON + Pydantic 校验",
+      "text": "部分本地思考模型走 tool-calling 版 `with_structured_output` 容易卡住，本案例巧妙地让模型直接输出 JSON 文本再用 Pydantic 解析校验，既兼容又稳健。"
     },
     {
-      "target": "sources ⊆ retrieved",
-      "text": "用集合差集检测幻觉引用；未知 id 直接抛错，不打印伪造成功。"
+      "target": "给前端展示“可点击核对的出处角标”打基础",
+      "text": "有了校验过的 `sources` ID 列表，前端页面就能放心把每个编号渲染成可点击跳转到原文档段落的引用卡片。"
     }
   ],
   "modify": [
     {
-      "change": "改成 BM25 检索路径",
-      "how": "用 BM25Retriever.from_documents 替换向量 similarity_search，保留引用校验逻辑。"
+      "change": "遇到非法引用时自动让模型重写一次而不是直接报错退出",
+      "how": "捕获 `ValueError` 后把“你引用了不存在的编号，请只从以下编号中选择”拼进提示词再重试一次。"
     },
     {
-      "change": "增加更多 source id",
-      "how": "在 load_chunks 的映射规则中加入新章节关键字。"
+      "change": "要求回答里不仅给文档 ID，还摘录一句原文佐证",
+      "how": "在输出模型里增加 `quotes: list[str]` 字段，并在代码里检查摘录片段是否是检索原文的子串。"
     }
   ],
-  "limits": "只校验引用 ID 是否来自本轮检索结果，不自动判定事实正确；本地模型 structured output 偶发需重试。",
+  "limits": "集合子集校验能确保“引用的文档 ID 真实存在”，但无法自动判断模型是不是曲解了那段原文的意思（深度事实忠实度评测需配合 Ragas / DeepEval 等评估工具）。",
   "refs": [
     "knowledge-base",
     "structured-output",

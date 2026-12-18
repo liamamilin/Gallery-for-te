@@ -3,10 +3,10 @@
   "domain": "multimodal",
   "group": "vision",
   "level": "basic",
-  "title": "用标准 image content block 描述本地样例图",
-  "goal": "演示 LangChain v1 标准 {type:image, base64, mime_type} 块接入本机视觉模型，得到一句中文描述。",
+  "title": "用标准 image content block 把本地图片发给视觉大模型并生成中文描述",
+  "goal": "以前给不同大模型传图片，OpenAI 写 `image_url`、Anthropic 写 `source.base64`，换个模型就得重写消息格式。LangChain v1 推出了跨厂商通用的标准图片内容块（`create_image_block`），把本地图片转成标准块送给本机视觉模型，一套写法通吃各家。",
   "result": {
-    "summary": "打印 vision_model 与一句中文图片描述。",
+    "summary": "打印实际调用的视觉模型名，以及模型针对本地样例图生成的一句中文描述。",
     "sample": "{\"vision_model\": \"qwen3-vl:8b-instruct-q4_K_M\", \"description\": \"...\"}"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "本地 PNG fixtures/describe-image-standard/sample-product.png（纯色示意产品图）。",
   "explain": [
     {
-      "target": "create_image_block",
-      "text": "构造标准 image 块；ChatOpenAI 在发往 Ollama OpenAI 兼容接口前会译成 image_url data URI。"
+      "target": "create_image_block(base64=..., mime_type=...)",
+      "text": "把本地图片读成字节并做 Base64 编码后，用官方辅助函数包成标准 `{type: 'image', base64: ..., mime_type: ...}` 块，底层适配器会自动翻译成目标厂商要求的格式。"
     },
     {
-      "target": "HumanMessage(content_blocks=...)",
-      "text": "文本块 + 图像块同条消息送入视觉模型。"
+      "target": "HumanMessage(content=[文字指令块, 图片块])",
+      "text": "多模态消息的 `content` 不再是纯字符串，而是一个内容块列表——把“用一句中文描述这张图”和图片块拼在一起发出去。"
+    },
+    {
+      "target": "本地隐私图片不出内网",
+      "text": "搭配本机 Ollama 视觉模型，本地截图、发票或合同照片无需上传公网即可完成看图理解。"
     }
   ],
   "modify": [
     {
-      "change": "换公网 URL 图",
-      "how": "改用 create_image_block(url=\"https://...\")，并确保模型/网关可拉取该 URL。"
+      "change": "一次同时传两张图让模型找不同",
+      "how": "在 `HumanMessage(content=[...])` 的列表里连续放入两个 `create_image_block(...)` 即可。"
     },
     {
-      "change": "换视觉模型",
-      "how": "设置 OPENAI_VISION_MODEL=yanying-vision:8b。"
+      "change": "改成看图提取结构化 JSON（如发票金额与日期）",
+      "how": "把图片消息喂给 `vision_model.with_structured_output(InvoiceSchema)`。"
     }
   ],
-  "limits": "依赖本机 Ollama 视觉模型；纯色小图描述可能较简略。勿再用仅 OpenAI-native image_url 作为唯一写法。",
+  "limits": "需要本机 Ollama 已拉取支持视觉输入的多模态模型（普通纯文本模型无法看图）；尺寸极小或纯色测试图的视觉描述可能比较简略。",
   "refs": [
     "messages",
     "models"

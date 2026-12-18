@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "multi",
   "level": "standard",
-  "title": "在同一 Server 上注册并调用多个计算工具",
-  "goal": "展示一个 MCPServer 可挂多个 @mcp.tool，Client 连续调用不同工具完成组合计算。",
+  "title": "在同一个 MCP 服务端注册加、乘、除多个工具并连续调用",
+  "goal": "实际业务中一个 MCP 服务端通常会打包一整套相关工具（比如“数据库工具箱”或“计算器工具箱”），而不是每个函数单起一个进程。本案例在一个 `MCPServer` 上同时挂载 `add`、`multiply`、`divide` 三个工具，演示一次连接连续调用。",
   "result": {
-    "summary": "列出三个工具，并打印 2+3、5*6、20/4 的 structured_content。",
+    "summary": "列出全部 3 个计算工具，并依次算出 `2+3=5`、`5*6=30`、`20/4=5` 的结构化结果。",
     "sample": "tools: ['add', 'multiply', 'divide']\n2+3 = {'result': 5.0}\n5*6 = {'result': 30.0}\n20/4 = {'result': 5.0}"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "固定三组数值调用。",
   "explain": [
     {
-      "target": "@mcp.tool()",
-      "text": "每个函数独立注册；名称默认取函数名，描述取 docstring。"
+      "target": "一个 MCPServer 挂多个 @mcp.tool()",
+      "text": "所有工具共享同一个服务实例和同一条连接通道，客户端连一次就能调用全部工具，省去反复拉起进程的开销。"
     },
     {
-      "target": "连续 call_tool",
-      "text": "同一 Client 会话内可多次调用不同工具，无需重新 initialize。"
+      "target": "清晰的类型注解（a: float, b: float -> float）",
+      "text": "参数和返回值都标明类型后，SDK 会自动生成严格的参数校验规则，并把计算结果放进 `structured_content` 里返回。"
+    },
+    {
+      "target": "按业务域划分服务粒度",
+      "text": "把紧密相关的几个工具放在同一个服务里最便于维护；但单个服务工具太多（比如超过 30 个）会占用大量模型上下文，建议按领域拆分成多个小服务。"
     }
   ],
   "modify": [
     {
-      "change": "加幂运算",
-      "how": "新增 @mcp.tool() def power(base, exp): return base ** exp。"
+      "change": "给 `divide` 加上“除数为 0”的友好错误提示",
+      "how": "在 `divide` 里判断 `if b == 0: raise ToolError('除数不能为 0')`，让模型看懂原因后自行修正。"
     },
     {
-      "change": "改成 stdio",
-      "how": "把 Server 挪到 examples/_servers/，主脚本用 StdioServerParameters 连接（参考 client-call-tool）。"
+      "change": "增加一个接收列表求平均值的工具",
+      "how": "新增 `@mcp.tool() def average(nums: list[float]) -> float:`，SDK 同样能自动生成数组类型 Schema。"
     }
   ],
-  "limits": "本案例为进程内 Client(mcp)；生产桌面集成通常用 stdio。",
+  "limits": "本例用进程内 `Client(mcp)` 演示多工具组织方式；如果准备接入外部桌面端 AI 客户端，仍需通过 `stdio` 或 HTTP/Streamable HTTP 传输对外启动。",
   "refs": [
     "servers-tools",
     "first-steps"

@@ -3,10 +3,10 @@
   "domain": "resources",
   "group": "read",
   "level": "basic",
-  "title": "注册固定 URI 与模板资源并用 Client 读取",
-  "goal": "把只读文档/配置暴露为 MCP Resource，供 Host 注入模型上下文（应用控制，而非模型主动调用）。",
+  "title": "用 @mcp.resource 暴露只读文档和动态笔记，供客户端按地址读取",
+  "goal": "在 MCP 里，**Tool（工具）** 是给模型主动调用去“干活”的，而 **Resource（资源）** 是给应用/用户按地址读取、塞进模型上下文的“只读资料”（比如项目 README、配置或某篇笔记）。本案例同时演示固定地址和带参数的模板地址。",
   "result": {
-    "summary": "列出 resources 与 templates，再读取 doc://readme 与 doc://notes/stdio。",
+    "summary": "成功列出固定资源与模板资源，并分别读出 `doc://readme` 和动态生成的 `doc://notes/stdio` 内容。",
     "sample": "resources: ['doc://readme']\ntemplates: ['doc://notes/{topic}']\nreadme: MCP Gallery：本地可跑的 MCP Python SDK 操作案例。\nnotes: 关于「stdio」的笔记：用 @mcp.resource 暴露只读数据。"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "读取 URI：doc://readme 与 doc://notes/stdio。",
   "explain": [
     {
-      "target": "@mcp.resource",
-      "text": "无参数 URI 进入 list_resources；含 {param} 的进入 list_resource_templates。"
+      "target": "@mcp.resource('doc://readme') 固定地址资源",
+      "text": "像给本地文档配了一个专属网址一样，任何客户端只要请求 `doc://readme`，就能读到最新的纯文本内容，适合暴露静态说明或配置文件。"
     },
     {
-      "target": "read_resource",
-      "text": "传入完整 URI 字符串；对模板需填好参数段。"
+      "target": "@mcp.resource('doc://notes/{topic}') 动态模板资源",
+      "text": "地址里带 `{topic}` 占位符，当客户端读取 `doc://notes/stdio` 时，框架会自动把 `'stdio'` 提取出来传给函数的 `topic` 参数，按需动态生成内容。"
     },
     {
-      "target": "Client(mcp)",
-      "text": "进程内连接，无需子进程，适合单元测试与本案例。"
+      "target": "Resource 为什么不直接全做成 Tool？",
+      "text": "Resource 明确约定“只读、无副作用”，宿主软件（如编辑器里的 `@引用` 下拉框）可以放心提前展示目录和预加载内容，不用担心误触发写库或扣费。"
     }
   ],
   "modify": [
     {
-      "change": "换 MIME",
-      "how": "@mcp.resource('data://cfg', mime_type='application/json') 并返回 JSON 字符串。"
+      "change": "暴露一个返回 JSON 配置的资源",
+      "how": "把 `mime_type` 改成 `'application/json'`，函数返回 `json.dumps(config, ensure_ascii=False)`。"
     },
     {
-      "change": "缺失资源",
-      "how": "在 handler 里 raise ResourceNotFoundError，Client 侧会收到协议错误。"
+      "change": "按路径读取本地真实 Markdown 笔记文件",
+      "how": "在 `notes(topic)` 里配合 `pathlib` 安全拼接路径（注意防 `../` 越权）再 `read_text()` 返回。"
     }
   ],
-  "limits": "Resource 约定为只读/无副作用；有副作用的操作应做成 Tool。",
+  "limits": "按照 MCP 规范，Resource 必须保持只读无副作用；凡是会修改文件、发请求或写数据库的操作，都应该做成 `@mcp.tool()` 而不是 Resource。",
   "refs": [
     "servers-resources",
     "first-steps",

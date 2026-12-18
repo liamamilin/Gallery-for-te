@@ -3,10 +3,10 @@
   "domain": "ctrl",
   "group": "pause",
   "level": "intermediate",
-  "title": "pause/resume 任务",
-  "goal": "暂停后再恢复。",
+  "title": "用 pause_job / resume_job 临时冻结与恢复单个定时任务",
+  "goal": "在不删除任务配置的前提下，调用 job.pause() 暂停它的下次调度（next_run_time 变为 None），再调用 job.resume() 恢复运行。",
   "result": {
-    "summary": "状态切换。",
+    "summary": "暂停后任务 next_run_time 变为 None，恢复后重新生成了有效的下次运行时间。",
     "sample": "paused/running"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/pause_resume_job.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "pause_job",
-      "text": "停止调度。"
-    }
+    "运维维护或上游接口故障期间，你常常想“先让某个同步任务歇一会儿，修完立刻恢复”，删掉再重加既麻烦又容易丢参数。",
+    "调用 job.pause()（或 sched.pause_job(id)）会把该任务的 next_run_time 置为 None，调度器就会跳过它但完整保留其触发规则和参数。",
+    "等维护结束调用 job.resume()，任务立刻按当前时间重新算出下一次触发点并恢复正常节拍。"
   ],
   "modify": [
-    {
-      "change": "pause 调度器",
-      "how": "sched.pause()"
-    }
+    "如果需要一键冻结整个调度器的所有任务，直接调 sched.pause() 和 sched.resume()。",
+    "添加任务时如果希望先登记但暂不生效，直接传 next_run_time=None，等人工点启用按钮再 resume()。"
   ],
-  "limits": "已在跑的实例不打断。",
+  "limits": "pause() 只阻止未来的新触发，不会强行打断此刻已经正在工作线程里跑着的那一次执行。",
   "refs": [
     "aps-docs"
   ],

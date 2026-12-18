@@ -3,10 +3,10 @@
   "domain": "spatial",
   "group": "crs",
   "level": "basic",
-  "title": "to_crs 重投影到 Web Mercator",
-  "goal": "4326 → 3857 后 CRS 改变。",
+  "title": "用 to_crs 把经纬度重投影到 Web Mercator（EPSG:3857）",
+  "goal": "把一个位于东经 120°、北纬 30° 的 GPS 经纬度点（EPSG:4326）重投影转换为互联网地图常用的米制投影（EPSG:3857）。",
   "result": {
-    "summary": "EPSG:3857。",
+    "summary": "坐标系成功从 EPSG:4326 切换为 EPSG:3857，坐标数值转换为投影平面米值。",
     "sample": "3857"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/to_crs_reproject.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "to_crs",
-      "text": "变换坐标参考系。"
-    }
+    "gdf.to_crs(3857) 会调用底层 pyproj 数学变换引擎，把球面经纬度坐标（度）精准换算成平面投影坐标（米），并同步更新表的 .crs 元信息。",
+    "EPSG:3857（Web Mercator）是谷歌地图、OpenStreetMap 等瓦片底图的标准坐标系，叠加网络底图前通常要转到该投影。",
+    "断言 out.crs.to_epsg() == 3857 确认重投影生效。"
   ],
   "modify": [
-    {
-      "change": "目标",
-      "how": "EPSG:32650。"
-    }
+    "要做高精度面积或距离计算时，用 gdf.to_crs(gdf.estimate_utm_crs()) 让 GeoPandas 自动挑选最适合当前经纬度的局部 UTM 投影。",
+    "注意区分 set_crs（仅补声明原本缺失的坐标系标签，不改数值）和 to_crs（真正做坐标数学换算），切勿混用。"
   ],
-  "limits": "跨全球墨卡托变形大。",
+  "limits": "Web Mercator（EPSG:3857）越靠近南北极面积和距离拉伸变形越严重（在纬度 60° 处长度会放大一倍），只适合地图展示，不应用于跨大洲或高纬度的精确面积统计。",
   "refs": [
     "gpd"
   ],

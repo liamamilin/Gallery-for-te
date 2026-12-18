@@ -3,10 +3,10 @@
   "domain": "formula-chart",
   "group": "chart",
   "level": "standard",
-  "title": "根据数据区域添加柱状图",
-  "goal": "BarChart + Reference 锚定工作表。",
+  "title": "根据表格数据自动在 Excel 里插入一张原生柱状图",
+  "goal": "每周导完销售数据还要手动在 Excel 里框选区域插图表非常耗时。本案例用 `openpyxl` 的 `BarChart` 和 `Reference` 指定好数据区和横轴分类，保存后打开文件就能直接看到可交互编辑的原生 Excel 柱状图。",
   "result": {
-    "summary": "工作表 _charts 非空。",
+    "summary": "写入 Q1–Q3 销量数据并在 `E2` 位置插入标题为“销量”的柱状图，重新打开确认图表对象已保存。",
     "sample": "charts=1\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "BarChart",
-      "text": "柱状图对象。"
+      "target": "Reference(ws, min_col=2, min_row=1, max_row=4)",
+      "text": "用行列号精确框出图表的数据区域：第 2 列第 1–4 行包含表头“销量”和三个季度数值，配合 `titles_from_data=True` 自动把第 1 行当图例标题。"
     },
     {
-      "target": "Reference",
-      "text": "数据引用。"
+      "target": "chart.set_categories(cats)",
+      "text": "把第 1 列第 2–4 行（Q1、Q2、Q3，不含表头）设为横坐标分类标签，让每根柱子都有清晰名字。"
+    },
+    {
+      "target": "ws.add_chart(chart, 'E2')",
+      "text": "把图表左上角锚定在 `E2` 单元格旁边，避免遮挡左侧原始数据表。"
     }
   ],
   "modify": [
     {
-      "change": "改折线",
-      "how": "用 LineChart。"
+      "change": "把竖直柱状图改成折线图或饼图",
+      "how": "从 `openpyxl.chart` 改导 `LineChart` 或 `PieChart`，其余框选 `Reference` 的写法几乎一致。"
+    },
+    {
+      "change": "调大图表尺寸或给纵轴加上单位标题",
+      "how": "设置 `chart.width = 16`、`chart.height = 10`，并设置 `chart.y_axis.title = '件数'`。"
     }
   ],
-  "limits": "图表外观依赖客户端。",
+  "limits": "`openpyxl` 写入的是原生图表定义，最终配色、字体渲染和细节样式由打开文件的软件（Excel、WPS、Numbers 或 LibreOffice）决定，在不同软件里观感可能略有差异。",
   "refs": [
     "ox-charts"
   ],

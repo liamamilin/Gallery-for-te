@@ -3,10 +3,10 @@
   "domain": "config",
   "group": "config",
   "level": "basic",
-  "title": "temperature / max_output_tokens",
-  "goal": "GenerateContentConfig 采样参数。",
+  "title": "调节 temperature 和字数上限，控制 Gemini 的创意度与回复长度",
+  "goal": "写广告文案时你希望模型脑洞大开，但做数据提取或写代码时你希望它稳重一致。本案例演示如何用 `GenerateContentConfig` 调节温度（temperature，控制随机性）和 `max_output_tokens`（限制最长输出字数）。",
   "result": {
-    "summary": "返回文本。",
+    "summary": "带着自定义采样参数完成调用并成功返回文本。",
     "sample": "temperature=0.2"
   },
   "setup": {
@@ -27,16 +27,28 @@
   "explain": [
     {
       "target": "GenerateContentConfig",
-      "text": "生成配置对象。"
+      "text": "统一管理所有生成超参数的配置对象，让接口签名保持清爽，且有完整的类型提示防拼错。"
+    },
+    {
+      "target": "temperature（温度）",
+      "text": "控制回答的“发散程度”：数值越低（如 0.0–0.2）越严谨稳定，越适合提取和代码；数值越高（如 0.8–1.2）越有创意。"
+    },
+    {
+      "target": "max_output_tokens",
+      "text": "给单次回复画一条长度红线，既能防止意外长输出拖慢速度，也能有效控制单次调用成本。"
     }
   ],
   "modify": [
     {
-      "change": "top_p",
-      "how": "cfg.top_p=0.9"
+      "change": "配合 top_p 进一步收紧候选词范围",
+      "how": "在配置里加上 `top_p=0.9`，只从累计概率前 90% 的高置信词里采样。"
+    },
+    {
+      "change": "设置停止词让模型写到指定标记就停",
+      "how": "传入 `stop_sequences=['---END---']`，模型一旦生成该标记会立刻收尾。"
     }
   ],
-  "limits": "参数范围依模型。",
+  "limits": "不同 Gemini 型号允许的 `temperature` 范围和最大输出 token 上限略有差异；深度思考模型还会把思考过程计入输出配额。",
   "refs": [
     "genai-docs"
   ],

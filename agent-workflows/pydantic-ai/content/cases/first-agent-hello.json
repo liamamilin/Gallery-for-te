@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "basic",
   "level": "basic",
-  "title": "跑通最小中文问候 Agent",
-  "goal": "不挂工具，用 Agent + instructions + run_sync 得到一句可观察的中文问候。",
+  "title": "10 行代码跑通第一个 PydanticAI 中文问答助手",
+  "goal": "还没挂载复杂工具和结构化校验前，先看清 PydanticAI 最精简的 3 个核心要素：选好模型（`model`）、写清角色指令（`instructions`）、调用 `agent.run_sync('你的问题')` 拿到 `result.output`。",
   "result": {
-    "summary": "终端打印 Agent 最终文本输出（中文打招呼）。",
+    "summary": "终端打印出 Agent 生成的一两句友好中文问候语。",
     "sample": "你好！我是友好的中文助手，可以帮你问答、查资料或调用工具。"
   },
   "setup": {
@@ -31,29 +31,29 @@
   "input": "固定用户消息：「你好，请打个招呼。」",
   "explain": [
     {
-      "target": "Agent(...)",
-      "text": "用模型与 instructions 组装 Agent；无 tools 时直接文本对话。"
+      "target": "Agent(model, instructions=...)",
+      "text": "`instructions` 相当于给助手的岗位说明书，告诉它用什么语言、什么语气回答；一个 `Agent` 实例创建好后可以反复复用处理无数次请求。"
     },
     {
-      "target": "resolve_model",
-      "text": "默认连本机 Ollama；GALLERY_USE_TEST_MODEL=1 时改用 TestModel。"
+      "target": "agent.run_sync('你好，请打个招呼。')",
+      "text": "同步运行入口，适合普通脚本和快速实验；如果你的项目本身是 FastAPI 或 `asyncio` 异步服务，对应改用 `await agent.run(...)` 即可。"
     },
     {
-      "target": "agent.run_sync",
-      "text": "同步运行；result.output 即为最终字符串结果。"
+      "target": "result.output 获取最终回答",
+      "text": "默认输出类型为 `str`，所以 `result.output` 直接就是整理好的纯文本字符串；同时 `result.usage()` 还能查本次消耗的 Token 数。"
     }
   ],
   "modify": [
     {
-      "change": "换成更大本地模型",
-      "how": "export OPENAI_MODEL=qwen3.5:9b-mlx 后重跑。"
+      "change": "把单轮问答变成带记忆的多轮连续对话",
+      "how": "第二次调用时把上一轮的历史传进去：`agent.run_sync('我刚才问了啥？', message_history=result.all_messages())`。"
     },
     {
-      "change": "改问候风格",
-      "how": "编辑 instructions 与用户 prompt。"
+      "change": "切换使用云端 OpenAI / Anthropic / Gemini 模型",
+      "how": "把 `model` 参数换成官方模型字符串（如 `'openai:gpt-4o-mini'` 或 `'google-gla:gemini-2.5-flash'`）并配好对应 API Key 环境变量。"
     }
   ],
-  "limits": "无工具，无法查外部事实。本地需 Ollama 已拉取对应模型，或开启 TestModel。",
+  "limits": "没挂任何工具时，Agent 只能靠模型自身训练知识回答，无法查询实时天气、公司内部数据或当前时间。",
   "refs": [
     "agents",
     "ollama",

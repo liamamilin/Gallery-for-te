@@ -3,10 +3,10 @@
   "domain": "define-parse",
   "group": "model",
   "level": "basic",
-  "title": "定义 User 模型并解析 dict 与 JSON 字符串",
-  "goal": "用 BaseModel 声明字段类型，把 dict 或 JSON 文本解析为带类型的对象，并捕获失败。",
+  "title": "定义用户信息结构：自动把字典或 JSON 文本校验并转成可靠对象",
+  "goal": "外部传进来的字典或 JSON 往往缺字段、类型混乱（比如年龄传成了字符串 `'42'`）。本案例用 Pydantic 的 `BaseModel` 声明一份“数据规格说明书”，既能自动把合法字符串转成整数，也能在遇到脏数据时立刻抛出清晰的校验错误。",
   "result": {
-    "summary": "得到类型已转换的 User 实例（\"42\" 自动变 int 42），非法输入抛出 ValidationError。",
+    "summary": "成功得到类型已自动转好的 User 实例（`'42'` 自动转为整数 `42`），而非法输入会被精准拦截并抛出 `ValidationError`。",
     "sample": "from dict : id=42 name='Ada' is_active=True tags=['admin']\nid 类型   : int 42\nfrom json : id=7 name='Linus' is_active=False tags=[]\n失败类型  : ValidationError"
   },
   "setup": {
@@ -25,28 +25,28 @@
   "explain": [
     {
       "target": "BaseModel",
-      "text": "类型注解即校验规则；未标注默认值的字段为必填。"
+      "text": "Pydantic 的核心基类：只要用普通 Python 类型注解写出字段名和类型，它就自动生成校验逻辑；没写默认值的字段默认必填。"
     },
     {
       "target": "model_validate / model_validate_json",
-      "text": "前者吃 Python 对象，后者直接解析 JSON 文本。"
+      "text": "前者用来校验 Python 字典，后者直接吃 JSON 字符串一步解析加校验，速度更快。"
     },
     {
-      "target": "lax 模式",
-      "text": "默认会做安全的类型强转，如 \"42\" → 42；需要禁止见 config-dict 案例。"
+      "target": "宽松自动转换（lax 模式）",
+      "text": "默认情况下 Pydantic 会做安全的自动转型（如 `'42' → 42`）；如果业务要求零容忍，可开启 `strict=True`。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的字段",
-      "how": "修改 User 的字段与类型注解即可。"
+      "change": "套用到自己的业务数据（如商品或文章）",
+      "how": "直接替换 `User` 里的字段名和类型注解（如 `price: float`、`tags: list[str] = []`）。"
     },
     {
-      "change": "需要不可变默认值",
-      "how": "可变默认（list/dict）pydantic 会拷贝，也可用 Field(default_factory=...)。"
+      "change": "给列表/字典字段加安全默认值",
+      "how": "用 `Field(default_factory=list)` 生成每个实例独立的新列表，避免多个对象误共享同一份默认列表。"
     }
   ],
-  "limits": "默认 lax 模式会隐式转换类型，对严格场景需开启 strict。",
+  "limits": "默认宽松模式会隐式把 `'42'` 转成 `42` 或把 `'true'` 转成 `True`；对金融金额或强类型接口建议显式开启严格模式。",
   "refs": [
     "models",
     "conversion-table",

@@ -4,51 +4,51 @@
   "taxonomy": [
     {
       "id": "train",
-      "name": "训练与持久化",
-      "description": "BPE 训练、保存加载。",
+      "name": "从零训练分词器并保存复用",
+      "description": "用自己的语料从头训练 BPE 子词分词器（Tokenizer），并导出成单个 JSON 文件随时加载复用。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "bpe",
-          "BPE 训练"
+          "从语料训练 BPE"
         ],
         [
           "save",
-          "保存加载"
+          "保存与加载 JSON"
         ]
       ]
     },
     {
       "id": "encode",
-      "name": "编码解码",
-      "description": "单条/批量、截断填充、特殊符号、offsets。",
+      "name": "编码、解码、对齐与词表检查",
+      "description": "掌握单句编解码、批量高速编码、自动截断与补齐、特殊符号互查、原文字符区间对齐（offsets）以及词表规模查看。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "ids",
-          "encode/decode"
+          "单句编码与解码"
         ],
         [
           "batch",
-          "batch"
+          "多句批量编码"
         ],
         [
           "trunc",
-          "截断填充"
+          "统一长度截断补齐"
         ],
         [
           "special",
-          "特殊符号"
+          "特殊符号编号互查"
         ],
         [
           "offset",
-          "offsets"
+          "对齐原文字符位置"
         ],
         [
           "vocab",
-          "词表"
+          "查看词表大小"
         ]
       ]
     }
@@ -69,10 +69,10 @@
       "domain": "encode",
       "group": "batch",
       "level": "basic",
-      "title": "encode_batch：批量编码多句",
-      "goal": "一次编码 3 句，得到 3 组 ids。",
+      "title": "一次批量编码多条句子（encode_batch）",
+      "goal": "将 3 条不同长度的句子打包传给 encode_batch，利用 Rust 底层多线程并行一次拿到 3 组编码结果。",
       "result": {
-        "summary": "batch 长度 3。",
+        "summary": "返回长度为 3 的编码结果列表，且每条句子的 ids 均非空。",
         "sample": "n=3\\nPASS"
       },
       "setup": {
@@ -89,18 +89,15 @@
       "run": "python examples/batch_encode.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "encode_batch",
-          "text": "批量比循环 encode 更高效。"
-        }
+        "调用 tok.encode_batch(['one two', 'three', 'four one'])：相比用 Python for 循环逐句调用 encode，encode_batch 会在 Rust 底层自动并行处理，吞吐量高出一个数量级。",
+        "返回的是 3 个 Encoding 对象组成的列表，每个对象都带有 .ids、.tokens、.attention_mask 等属性。",
+        "断言确认返回数量为 3 且每条句子都产出了有效编号，验证批处理接口工作正常。"
       ],
       "modify": [
-        {
-          "change": "enable_padding",
-          "how": "先 tok.enable_padding 再 batch。"
-        }
+        "传入句对列表 tok.encode_batch([('问题1', '文档1'), ('问题2', '文档2')])，批量编码问答或文本蕴含任务所需的双句输入。",
+        "在需要统一输出长度直接转张量前，先调用 tok.enable_padding() 再执行 encode_batch。"
       ],
-      "limits": "未 enable_padding 时各句长度可不同。",
+      "limits": "默认未开启 enable_padding 时，encode_batch 返回的各条 Encoding 长度可能各不相同，不能直接拼成二维矩阵，需要按需显式开启填充。",
       "refs": [
         "tok"
       ],
@@ -123,10 +120,10 @@
       "domain": "train",
       "group": "bpe",
       "level": "basic",
-      "title": "BPE：从语料迭代器训练分词器",
-      "goal": "用小语料 train_from_iterator 得到可 encode 的 BPE。",
+      "title": "用内存语料迭代器从零训练一个 BPE 分词器",
+      "goal": "不依赖外部文件，把 50 条样例句子作为内存迭代器喂给 BpeTrainer，从头训练出支持未知词兜底和特殊符号的 BPE 子词分词器。",
       "result": {
-        "summary": "编码产生非空 ids。",
+        "summary": "训练完成并用新分词器编码 'hello world'，成功产出非空的整数编号列表。",
         "sample": "ids len>0\\nPASS"
       },
       "setup": {
@@ -143,18 +140,15 @@
       "run": "python examples/bpe_train_from_iterator.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "BPE trainer",
-          "text": "按频次合并子词；vocab_size 控制词表大小。"
-        }
+        "先组装分词器骨架：Tokenizer(BPE(unk_token='[UNK]')) 指定字节对编码算法和未知词兜底符号，tok.pre_tokenizer = Whitespace() 先按空格把句子拆成粗词，避免跨词合并。",
+        "配置 BpeTrainer(vocab_size=100, special_tokens=[...]) 设定目标词表上限和保留符号，然后调用 tok.train_from_iterator(corpus, trainer=trainer) 直接从 Python 生成器/列表里边读边统计词频合并。",
+        "训练完毕立即执行 tok.encode('hello world').ids 并断言非空，验证新词表已经可以正常工作。"
       ],
       "modify": [
-        {
-          "change": "更大词表",
-          "how": "vocab_size=1000。"
-        }
+        "把 Whitespace() 换成 ByteLevel(add_prefix_space=False)（GPT 系列常用）或 Metaspace()（SentencePiece 风格），以支持中文等不靠空格分词的语言。",
+        "把内存列表换成逐行读大文件的 Python 生成器，并传入 length=总行数，即可在低内存占用下训练上百万行语料。"
       ],
-      "limits": "玩具语料仅演示 API。",
+      "limits": "示例里的 50 条重复短句只是玩具语料，训练出的词表只能覆盖演示词汇；真实业务训练通常需要数万到数百万条领域文本，且词表大小常设在 32,000～128,000 之间。",
       "refs": [
         "tok"
       ],
@@ -177,10 +171,10 @@
       "domain": "encode",
       "group": "ids",
       "level": "basic",
-      "title": "encode / decode：文本 ↔ token ids",
-      "goal": "编码再解码，得到可识别文本。",
+      "title": "文本转编号再还原回文字（encode / decode）",
+      "goal": "把英文短句先编码成整数编号列表（ids），再把这串编号解码回可读文本，核对核心单词没有丢失。",
       "result": {
-        "summary": "decode 覆盖原词。",
+        "summary": "成功完成编码与解码往返，还原后的字符串同时包含 'hello' 和 'world'。",
         "sample": "decoded contains hello\\nPASS"
       },
       "setup": {
@@ -197,18 +191,15 @@
       "run": "python examples/encode_decode_ids.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "encode/decode",
-          "text": "核心双向 API。"
-        }
+        "先用 40 条样例短句快速训练出一个小型 BPE 分词器，让 'hello' 和 'world' 进入词表。",
+        "tok.encode('hello world').ids 把字符串切分成子词并查表转成整数列表，这是喂给神经网络的真实输入形态。",
+        "tok.decode(ids) 把整数列表查表拼回文本，并用断言确认原词均被正确还原；模型生成完新编号后正是靠这一步把结果呈现给用户。"
       ],
       "modify": [
-        {
-          "change": "skip_special_tokens",
-          "how": "decode(ids, skip_special_tokens=True)。"
-        }
+        "传入 tok.decode(ids, skip_special_tokens=False)，查看解码结果里是否包含 [CLS]、[SEP] 或 [PAD] 等特殊标记。",
+        "若使用 ByteLevel 或 WordPiece 分词模型，需同时配置对应的 decoder（如 decoders.ByteLevel()），否则还原出的文本会带有特殊前缀符号。"
       ],
-      "limits": "空白/归一化会影响完全相等。",
+      "limits": "因为预分词器和归一化规则会合并多余空格或改变大小写，decode(encode(text)) 并不保证与原始字符串逐字符完全相等，只能保证语义 token 一致。",
       "refs": [
         "tok"
       ],
@@ -231,10 +222,10 @@
       "domain": "encode",
       "group": "offset",
       "level": "basic",
-      "title": "offsets：token 对齐到原文字符区间",
-      "goal": "读取 Encoding.offsets，验证覆盖原文。",
+      "title": "用 offsets 把每个切词精准对齐回原文字符位置",
+      "goal": "编码句子后读取 Encoding.offsets 列表，核对每个 token 对应的 (起始字符下标, 结束字符下标) 都严密落在原文长度范围内。",
       "result": {
-        "summary": "offsets 非空且落在文本长度内。",
+        "summary": "offsets 非空，且每个 token 的起止下标都满足 0 <= start <= end <= 原文长度。",
         "sample": "offsets ok\\nPASS"
       },
       "setup": {
@@ -251,18 +242,15 @@
       "run": "python examples/offset_mapping.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "offsets",
-          "text": "NER/抽取任务对齐字距。"
-        }
+        "调用 enc = tok.encode(text) 后访问 enc.offsets：它返回一组 (start, end) 元组，精确记录每个切出来的子词在原始字符串 text 中的字符切片位置。",
+        "遍历每个 (start, end) 断言 0 <= start <= end <= len(text)：只要按 text[start:end] 切片，就能原样抓出原文对应的片段，这在命名实体识别（NER）和抽取式问答高亮答案时至关重要。",
+        "相比把 token 拼回字符串再去做模糊查找，offsets 不受大小写归一化或子词切分的影响，能 100% 准确定位原文。"
       ],
       "modify": [
-        {
-          "change": "word_ids",
-          "how": "encoding.word_ids 映射到词。"
-        }
+        "在循环里打印 (tok_str, text[s:e])，直观看到每个子词与原文切片的逐一对应关系。",
+        "把示例应用到抽取式问答后处理：拿到模型预测的起止 token 索引后，直接用 enc.offsets[start_tok][0] 和 enc.offsets[end_tok][1] 从原文截取答案。"
       ],
-      "limits": "预分词器影响 offset 粒度。",
+      "limits": "offsets 的对齐粒度取决于预分词器和归一化器（例如某些替换字符长度的归一化会改变映射细节）；特殊符号（如 [CLS]、[SEP]、[PAD]）对应的 offset 通常是 (0, 0)，切原文前需过滤掉。",
       "refs": [
         "tok"
       ],
@@ -285,10 +273,10 @@
       "domain": "train",
       "group": "save",
       "level": "basic",
-      "title": "Tokenizer 保存到 JSON 再加载",
-      "goal": "train 后 save，from_file 加载，编码一致。",
+      "title": "把训练好的分词器保存成单个 JSON 文件再加载",
+      "goal": "将刚训练好的 BPE 分词器通过 tok.save 导出成一个独立 JSON 文件，再用 Tokenizer.from_file 读回，验证两次编码结果分毫不差。",
       "result": {
-        "summary": "两次编码 ids 相同。",
+        "summary": "打印 equal=True，保存前与重新加载后的分词器对同一句子的编码编号完全一致。",
         "sample": "equal=True\\nPASS"
       },
       "setup": {
@@ -305,18 +293,15 @@
       "run": "python examples/save_load_tokenizer.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "save/from_file",
-          "text": "序列化完整分词流水线。"
-        }
+        "辅助函数 build() 封装了 BPE 分词器的初始化与训练过程，产出带 [UNK] 和 [PAD] 特殊符号的完整实例。",
+        "调用 tok.save(str(path))：Hugging Face tokenizers 会把归一化器、预分词器、BPE 合并规则、词表和特殊符号配置全部打包进一个 tok.json 文件，分发和版本管理极方便。",
+        "用 Tokenizer.from_file(str(path)) 读回新实例 tok2，分别编码 'alpha beta' 并断言 a == b，确保持久化往返零偏差。"
       ],
       "modify": [
-        {
-          "change": "目录布局",
-          "how": "配合 transformers 的 tokenizer.json。"
-        }
+        "把导出的 tok.json 传给 transformers 里的 PreTrainedTokenizerFast(tokenizer_file='tok.json', pad_token='[PAD]')，无缝接入 Transformers 模型生态。",
+        "在 tok.save(str(path), pretty=True) 加上格式化参数，方便在代码评审时直接肉眼检查 JSON 里的配置项。"
       ],
-      "limits": "需包含 trainer 配置的 special tokens。",
+      "limits": "如果在训练之后又手动调用过 add_special_tokens 或修改了截断/填充设置，必须重新 save 才能把最新配置写进 JSON 文件。",
       "refs": [
         "tok"
       ],
@@ -339,10 +324,10 @@
       "domain": "encode",
       "group": "special",
       "level": "basic",
-      "title": "特殊符号：token_to_id / id_to_token",
-      "goal": "查询 [PAD] 的 id 并反查 token 字符串。",
+      "title": "按名字查特殊符号编号，再从编号反查回符号文本",
+      "goal": "查询训练时注册的特殊符号 '[PAD]' 在词表中的整数编号，并用该编号反向查回字符串，验证双向映射一致。",
       "result": {
-        "summary": "往返一致。",
+        "summary": "成功查出 '[PAD]' 的非空编号并反向还原为 '[PAD]'，双向映射严格一致。",
         "sample": "pad=[PAD]\\nPASS"
       },
       "setup": {
@@ -359,18 +344,15 @@
       "run": "python examples/special_tokens_ids.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "token_to_id",
-          "text": "特殊符号用于分类头/掩码等。"
-        }
+        "训练时把 ['[UNK]', '[PAD]'] 写进 BpeTrainer 的 special_tokens 参数，确保它们被永久收录在词表开头，不会被拆分。",
+        "用 tok.token_to_id('[PAD]') 获取该符号对应的整数编号（如果词表里没有则返回 None，因此先断言 pid is not None）。",
+        "再用 tok.id_to_token(pid) 反查回字符串并确认等于 '[PAD]'：在给损失函数设置 ignore_index 或给模型传 pad_token_id 时经常需要这套双向核对。"
       ],
       "modify": [
-        {
-          "change": "添加符号",
-          "how": "trainer special_tokens 列表扩展。"
-        }
+        "在已有分词器上通过 tok.add_special_tokens(['<|im_start|>', '<|im_end|>']) 追加对话模板专用标签，再查出它们的新编号。",
+        "遍历 tok.get_added_tokens_decoder() 一次性列出词表里所有已注册的特殊符号及其编号。"
       ],
-      "limits": "训练后添加符号需 resize 模型嵌入。",
+      "limits": "如果在预训练模型基础上事后新增了特殊符号，光改分词器还不够，必须同步调用模型的 resize_token_embeddings(len(tokenizer)) 扩容词嵌入矩阵，否则前向计算会越界崩溃。",
       "refs": [
         "tok"
       ],
@@ -393,10 +375,10 @@
       "domain": "encode",
       "group": "trunc",
       "level": "basic",
-      "title": "enable_truncation / enable_padding：统一序列长度",
-      "goal": "设置 max_length=4，短句 pad、长句截断。",
+      "title": "同时开启截断与填充，把所有句子拉齐成固定长度",
+      "goal": "给分词器配置最大长度 4，短句自动在右侧补 [PAD]、长句自动截断多余部分，让批量编码后的每条序列都严格等于 4。",
       "result": {
-        "summary": "输出 ids 长度均为 4。",
+        "summary": "一短一长两条句子经批量编码后，输出编号长度均为 [4, 4]。",
         "sample": "lens=[4, 4]\\nPASS"
       },
       "setup": {
@@ -413,18 +395,15 @@
       "run": "python examples/truncate_and_pad.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "padding/truncation",
-          "text": "训练批处理常用定长。"
-        }
+        "先训练包含 '[PAD]' 的词表，再调用 tok.enable_padding(length=4, pad_token='[PAD]')：凡是不足 4 个词的短句，都会自动补上 [PAD] 对应的编号。",
+        "紧接着调用 tok.enable_truncation(max_length=4)：凡是超过 4 个词的长句，超出的尾部会被裁掉，避免超出模型最大上下文窗口。",
+        "批量编码 ['a', 'a b c d e'] 后检查两条结果的 len(x.ids)，结果正好都是 4，可直接拼成整齐的矩形批次送进模型。"
       ],
       "modify": [
-        {
-          "change": "pad 方向",
-          "how": "direction='left'。"
-        }
+        "给生成式大模型（如 GPT/Llama）做批量推理时，把填充方向改为左侧：tok.enable_padding(direction='left', pad_token='[PAD]')，避免右侧占位符干扰续写。",
+        "省略 length=4 只保留 tok.enable_padding(pad_token='[PAD]')，即可按每个批次里最长的那句话动态补齐，减少多余计算。"
       ],
-      "limits": "pad_id 必须在词表。",
+      "limits": "enable_padding 指定的 pad_token 必须事先存在于词表中（否则会报错或退化）；此外 enable_padding/enable_truncation 是持久生效的配置，后续不想生效时需调用 no_padding() / no_truncation() 关闭。",
       "refs": [
         "tok"
       ],
@@ -447,10 +426,10 @@
       "domain": "encode",
       "group": "vocab",
       "level": "basic",
-      "title": "get_vocab_size：查看词表大小",
-      "goal": "训练后打印 vocab size，确认 ≥ special tokens。",
+      "title": "查看训练后分词器的实际词表大小（get_vocab_size）",
+      "goal": "训练 BPE 分词器后查询当前词表总条目数，确认它大于保留符号数，为后续配置模型 vocab_size 提供准确数字。",
       "result": {
-        "summary": "词表大小为正。",
+        "summary": "打印实际 vocab_size 并断言大于 1，验证词表已成功学习到语料中的子词。",
         "sample": "vocab_size=...\\nPASS"
       },
       "setup": {
@@ -467,18 +446,15 @@
       "run": "python examples/vocab_size_get.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_vocab_size",
-          "text": "排查词表与模型 embedding 是否对齐。"
-        }
+        "尽管训练器里把上限设为 vocab_size=70，但当训练语料很小、不重复子词不够多时，实际学出来的词表会小于上限。",
+        "调用 tok.get_vocab_size() 返回最终词表里的真实条目总数（默认包含通过 add_special_tokens 加入的特殊符号）。",
+        "初始化神经网络嵌入层（Embedding）时，词表维度必须不小于 get_vocab_size()，否则遇到高编号 token 时会发生下标越界。"
       ],
       "modify": [
-        {
-          "change": "get_vocab",
-          "how": "tok.get_vocab() 返回 token→id。"
-        }
+        "分别对比 tok.get_vocab_size(with_added_tokens=True) 和 False，看清基础词表与新增特殊符号各占多少位置。",
+        "打印 tok.get_vocab() 的前 20 项，检查词表里学到了哪些高频子词以及特殊符号排在什么编号。"
       ],
-      "limits": "与 transformers 包装层 vocab 可能差特殊符。",
+      "limits": "当把底层 tokenizers 包装进 Transformers 的 PreTrainedTokenizerFast 后，若在包装层额外添加了新 token，外层 len(hf_tok) 可能与底层词表数量存在差异，应以最终送入模型的分词器长度为准。",
       "refs": [
         "tok"
       ],

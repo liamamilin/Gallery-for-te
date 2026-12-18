@@ -3,10 +3,10 @@
   "domain": "encode",
   "group": "vocab",
   "level": "basic",
-  "title": "get_vocab_size：查看词表大小",
-  "goal": "训练后打印 vocab size，确认 ≥ special tokens。",
+  "title": "查看训练后分词器的实际词表大小（get_vocab_size）",
+  "goal": "训练 BPE 分词器后查询当前词表总条目数，确认它大于保留符号数，为后续配置模型 vocab_size 提供准确数字。",
   "result": {
-    "summary": "词表大小为正。",
+    "summary": "打印实际 vocab_size 并断言大于 1，验证词表已成功学习到语料中的子词。",
     "sample": "vocab_size=...\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/vocab_size_get.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_vocab_size",
-      "text": "排查词表与模型 embedding 是否对齐。"
-    }
+    "尽管训练器里把上限设为 vocab_size=70，但当训练语料很小、不重复子词不够多时，实际学出来的词表会小于上限。",
+    "调用 tok.get_vocab_size() 返回最终词表里的真实条目总数（默认包含通过 add_special_tokens 加入的特殊符号）。",
+    "初始化神经网络嵌入层（Embedding）时，词表维度必须不小于 get_vocab_size()，否则遇到高编号 token 时会发生下标越界。"
   ],
   "modify": [
-    {
-      "change": "get_vocab",
-      "how": "tok.get_vocab() 返回 token→id。"
-    }
+    "分别对比 tok.get_vocab_size(with_added_tokens=True) 和 False，看清基础词表与新增特殊符号各占多少位置。",
+    "打印 tok.get_vocab() 的前 20 项，检查词表里学到了哪些高频子词以及特殊符号排在什么编号。"
   ],
-  "limits": "与 transformers 包装层 vocab 可能差特殊符。",
+  "limits": "当把底层 tokenizers 包装进 Transformers 的 PreTrainedTokenizerFast 后，若在包装层额外添加了新 token，外层 len(hf_tok) 可能与底层词表数量存在差异，应以最终送入模型的分词器长度为准。",
   "refs": [
     "tok"
   ],

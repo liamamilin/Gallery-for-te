@@ -3,10 +3,10 @@
   "domain": "extract",
   "group": "text",
   "level": "basic",
-  "title": "get_text 合并多节点文本",
-  "goal": "用 separator 与 strip 把多段段落合并成一行可读文本。",
+  "title": "用 get_text(separator=..., strip=True) 干净合并多段落纯文本",
+  "goal": "把嵌套在多个 <p> 标签里的正文提取为纯文本，并用指定分隔符隔开段落、去掉首尾多余空白。",
   "result": {
-    "summary": "段落以 | 连接。",
+    "summary": "两个段落被去除首尾空白后用指定分隔符整齐拼成一段干净正文。",
     "sample": "text=第一段|第二段\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/get_text_separator.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_text(separator, strip)",
-      "text": "递归收集后代文本并拼接。"
-    }
+    "如果直接调默认无参的 tag.get_text()，两个相邻 <p>第一段</p><p>第二段</p> 很容易粘连成“第一段第二段”，或者残留满屏难看的缩进空格和空行。",
+    "传入 separator='\\n'（或 ' '）和 strip=True 后，BeautifulSoup 会把每个文本节点首尾修剪干净，再用统一的分隔符拼起来。",
+    "这是给大模型 RAG 知识库清洗网页正文的必备一步，能大幅减少无意义的空白 Token。"
   ],
   "modify": [
-    {
-      "change": "只取直接子文本",
-      "how": "用 .strings 自行过滤。"
-    }
+    "提取整篇文章前，先用 decompose() 删掉 <script>、<style> 和 <nav> 标签，避免把网页里的 JS 代码和菜单字也混进正文。",
+    "如果只想拿到当前标签直接包含的文字、不把子标签里的附注文字也混进来，改用 tag.find(string=True, recursive=False)。"
   ],
-  "limits": "脚本/样式标签文本也会被收集，需先 decompose。",
+  "limits": "get_text() 会抹掉列表缩进、表格行列结构与加粗语义；如果下游需要保留标题和表格结构，建议转成 Markdown 而非纯文本。",
   "refs": [
     "bs4-docs"
   ],

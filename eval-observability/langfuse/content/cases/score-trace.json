@@ -3,10 +3,10 @@
   "domain": "score",
   "group": "score",
   "level": "basic",
-  "title": "给 Trace 打分",
-  "goal": "correctness=0.9。",
+  "title": "给某次 Trace 挂上质量评分（Score）：接入用户点赞或自动评测分",
+  "goal": "记下几万条大模型对话只是第一步，怎么从中快速筛出“答得特别好”和“被用户点踩”的对话？用 `tr.score(name='correctness', value=0.9, comment='人工')` 给 Trace 打上数值、布尔或分类标签分，看板上立刻就能按分数筛选和画质量趋势图。",
   "result": {
-    "summary": "scores 含 value。",
+    "summary": "给 `eval` Trace 写入 `correctness=0.9` 评分与中文备注并 `flush`，断言记录的 `scores` 中包含 `0.9`。",
     "sample": "value=0.9"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "score",
-      "text": "人工或自动评估回写。"
+      "target": "tr.score(name=..., value=..., comment=...)",
+      "text": "`name` 是指标名（如 `correctness`、`user_feedback`），`value` 可以是 0～1 小数或 0/1 点赞点踩，`comment` 放人工批注或自动裁判的打分理由。"
+    },
+    {
+      "target": "一条 Trace 可以同时挂多个维度的分数",
+      "text": "比如既挂前端用户点的赞（`thumbs_up=1`），又挂后台异步跑完的 `hallucination=0.05`，把线上反馈和离线评测打通在同一张表里。"
+    },
+    {
+      "target": "支持事后异步补打分",
+      "text": "用户往往看完回答 30 秒后才点“赞/踩”；只要前端保留了当时的 `trace_id`，随时可以调 `client.score(trace_id=..., ...)` 事后把分数补挂上去。"
     }
   ],
   "modify": [
     {
-      "change": "多分数",
-      "how": "多次 score"
+      "change": "接入前端“点赞/点踩”按钮",
+      "how": "问答接口把 `trace_id` 一并返回给前端；用户点踩时前端回调 `/feedback`，后端执行 `langfuse.score(trace_id=tid, name='user-feedback', value=0, comment=reason)`。"
+    },
+    {
+      "change": "打分类标签分（如 `'pass'` / `'fail'`）而不是数字",
+      "how": "在真实 SDK 中传入 `data_type='CATEGORICAL'` 和字符串 `value='pass'`，方便按类别做饼图统计。"
     }
   ],
-  "limits": "真实 API 可能要求 trace_id。",
+  "limits": "真实 SDK 中通过客户端直接打分通常要求提供有效的 `trace_id`（且不同 SDK 版本 `tr.score` 与 `client.score` 的签名略有差异），上线前请以当前安装版本的接口为准。",
   "refs": [
     "langfuse-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "ingest",
   "group": "docs",
   "level": "basic",
-  "title": "用 Document 构造内存文档",
-  "goal": "Document(text=...)",
+  "title": "用 Document(text=..., metadata=...) 手动构造内存文档对象",
+  "goal": "当你的文本不是来自本地文件，而是刚从数据库、网页爬虫或接口拿回来的字符串时，只需用 `Document(text=..., metadata={...})` 把它包成 LlamaIndex 认识的标准文档对象，就能直接送进索引和检索流程。",
   "result": {
-    "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+    "summary": "成功在内存中构造包含正文和 `id` 标签的两条 `Document` 对象并验证字段完整。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "Document",
-      "text": "Document(text=...)"
+      "target": "Document(text='...', metadata={'id': 'c1'})",
+      "text": "`text` 存放给向量化和模型阅读的正文内容，`metadata` 存放来源编号、作者、更新时间等结构化标签。"
     },
     {
-      "target": "MockEmbedding / MockLLM",
-      "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+      "target": "metadata 默认会参与向量化与提示词",
+      "text": "LlamaIndex 的一个贴心细节：默认情况下 `metadata` 也会被拼进发给嵌入模型和 LLM 的内容里；如果存了内部 UUID 不想干扰语义，可配置 `excluded_embed_metadata_keys`。"
+    },
+    {
+      "target": "灵活对接任意数据源",
+      "text": "不管是 SQLite 查出来的行、Notion API 拉回来的笔记，还是用户刚贴进来的文本，转成 `list[Document]` 就能复用整套 LlamaIndex 生态。"
     }
   ],
   "modify": [
     {
-      "change": "接 Ollama embedding",
-      "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+      "change": "把内部 ID 排除在向量化计算之外（避免干扰语义相似度）",
+      "how": "构造时加上 `excluded_embed_metadata_keys=['id']`。"
+    },
+    {
+      "change": "指定固定的 `doc_id` 方便日后增量更新或删除",
+      "how": "传入 `Document(text='...', doc_id='cat-001')`。"
     }
   ],
-  "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+  "limits": "单条 `Document` 正文如果长达几万字，建索引时会被自动切分成多个更小的 `Node`（块），切块粒度取决于 `Settings.chunk_size`。",
   "refs": [
     "li-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "rename",
   "level": "basic",
-  "title": "rename_columns / remove_columns：整理列",
-  "goal": "重命名 text→prompt 并删除 label。",
+  "title": "整理表头：给列改名并删除不需要的旧列",
+  "goal": "把样本里的 text 列重命名为模型期望的 prompt，同时删掉多余的 label 列，让数据集只保留干净的目标字段。",
   "result": {
-    "summary": "只剩 prompt 列。",
+    "summary": "整理后 ds.column_names 仅剩 ['prompt']，符合下游接口字段约定。",
     "sample": "cols=['prompt']\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/rename_remove_columns.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "列操作",
-      "text": "对接模型字段名。"
-    }
+    "rename_columns({'text': 'prompt'}) 接收旧名到新名的映射字典，批量修改列名而无需重写底层数据内容，执行几乎是瞬时的。",
+    "链式调用 remove_columns(['label']) 删掉不需要参与训练的辅助列，减少数据加载器（DataLoader）搬运无用字段的开销。",
+    "最后断言 ds.column_names == ['prompt']，确保喂给模型或 SFT 训练器前的字段名严丝合缝。"
   ],
   "modify": [
-    {
-      "change": "cast",
-      "how": "ds.cast_column('label', ClassLabel(...))。"
-    }
+    "若只想改单列名字，也可用单数形式 ds.rename_column('text', 'prompt')；若列很多只想留两列，可先算出差集再传给 remove_columns。",
+    "在多源数据拼接前先用 rename_columns 把不同来源的列名统一（如把 content/question 都改成 prompt），再执行 concatenate_datasets。"
   ],
-  "limits": "remove 不可逆（需保留引用）。",
+  "limits": "这两个操作只影响返回的新对象引用，但如果把结果直接赋回原变量 ds，旧列在当前引用中就不可找回了，重要原始列建议先保留副本。",
   "refs": [
     "ds"
   ],

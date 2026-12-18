@@ -3,10 +3,10 @@
   "domain": "plugins",
   "group": "plugin",
   "level": "basic",
-  "title": "仅渲染行内 Markdown",
-  "goal": "renderInline 得到无块级包装的 HTML。",
+  "title": "用 renderInline() 只渲染行内格式，不自动套 <p> 段落标签",
+  "goal": "把“加 **粗** 文本”这类简短标题或按钮文案渲染成 HTML 时，用 renderInline() 避免外层多出一对 <p>...</p>。",
   "result": {
-    "summary": "输出含 <strong> 且无 <p>。",
+    "summary": "成功渲染出 <strong>粗</strong>，且输出字符串中不包含多余的 <p> 标签。",
     "sample": "inline ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/inline_render.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "renderInline",
-      "text": "适合嵌入已有段落。"
-    }
+    "常规的 md.render('加 **粗** 文本') 会把整段文本包在 <p>...</p> 里，放进 <h1>、表格单元格或通知条里会导致非法嵌套或多余换行边距。",
+    "md.renderInline() 跳过块级规则（标题、段落、列表），只跑行内规则（加粗、斜体、行内代码、链接），输出干净的内联 HTML。",
+    "非常适合渲染表单字段说明、卡片小标题、FAQ 短句等单行富文本。"
   ],
   "modify": [
-    {
-      "change": "加链接",
-      "how": "源文写 [t](url)。"
-    }
+    "在生成表格或提示框模板时，把每条简短文案统一走 md.renderInline() 处理，既支持加粗/链接又不破坏外层排版。",
+    "若要同时解析成 Token 做分析，也有对应的 md.parseInline() 方法。"
   ],
-  "limits": "不处理块级结构。",
+  "limits": "renderInline 不会解析块级语法（如 # 标题、- 列表或代码块），传入多行段落时换行也不会自动切分成多个 <p>。",
   "refs": [
     "md-api"
   ],

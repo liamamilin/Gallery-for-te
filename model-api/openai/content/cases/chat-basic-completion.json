@@ -3,10 +3,10 @@
   "domain": "chat",
   "group": "basic",
   "level": "basic",
-  "title": "一次 Chat Completions 拿到助手回复",
-  "goal": "用 chat.completions.create 发送单轮用户消息并打印助手文本（兼容思考模型 reasoning 回退）。",
+  "title": "给大模型发一句话，拿到完整文字回复与字数统计",
+  "goal": "这是接入大模型最基础的一步：通过 OpenAI 标准对话接口发送一条用户提问，拿到助手的文字回复以及本次消耗的 token（按词元计费的字数单位）统计，同时兼容部分“深度思考模型”把正文放在思考字段里的情况。",
   "result": {
-    "summary": "非空助手文本与 usage。",
+    "summary": "打印出非空的助手回复文本以及本次请求的 token 消耗统计（usage）。",
     "sample": "reply: 向量嵌入把文本映射成可比较的数值向量。"
   },
   "setup": {
@@ -30,20 +30,28 @@
   "explain": [
     {
       "target": "chat.completions.create",
-      "text": "messages 为 role/content 列表；取 choices[0].message。"
+      "text": "OpenAI 最经典的对话生成入口；你需要把对话历史装进 messages 列表，每条消息标明是谁说的（role）和说了什么（content）。"
     },
     {
-      "target": "message_text",
-      "text": "部分 Ollama 思考模型 content 为空，需回退 reasoning。"
+      "target": "choices[0].message",
+      "text": "模型返回的结果默认装在 choices 列表里，日常单条回复直接取第 0 条里的 message 对象即可。"
+    },
+    {
+      "target": "reasoning 字段回退",
+      "text": "部分本地深度思考模型会把内容先放进 reasoning 字段而让 content 为空，脚本里的兼容读取可以避免拿到空白回复。"
     }
   ],
   "modify": [
     {
-      "change": "加系统提示",
-      "how": "messages 前插入 role=system。"
+      "change": "给助手设定固定身份或回答风格",
+      "how": "在 messages 列表最前面加一条 `{'role': 'system', 'content': '你是简洁的技术顾问，只用三句话回答'}`。"
+    },
+    {
+      "change": "限制回复长度以控制费用",
+      "how": "在调用参数里加上 `max_tokens=200`，防止模型长篇大论。"
     }
   ],
-  "limits": "思考模型可能把答案放在 reasoning；请加大 max_tokens 或换模型。",
+  "limits": "深度思考模型在消耗大量思考 token 后可能触发长度上限导致正文为空；遇到这种情况需调大 max_tokens 或切换普通对话模型。",
   "refs": [
     "chat-completions",
     "python-sdk"

@@ -3,10 +3,10 @@
   "domain": "transfer",
   "group": "multipart",
   "level": "standard",
-  "title": "multipart 上传文件字段",
-  "goal": "AsyncClient files= 发送 multipart，服务端回显 size/preview。",
+  "title": "像网页点“上传附件”一样，用 multipart 表单把文件传给服务器",
+  "goal": "上传文档、图片或 CSV 给后端接口时，不能把二进制塞进普通 JSON，而要用标准的 `multipart/form-data` 表单格式。本案例用 `AsyncClient` 的 `files=` 参数上传一段文本文件，并验证服务端准确收到文件字节数与预览内容。",
   "result": {
-    "summary": "上传成功并回显 20 字节。",
+    "summary": "文件上传返回成功，服务端准确回显 20 字节大小和文件内容预览。",
     "sample": "status: 200\njson  : {'filename': 'demo.bin', 'size': 20, 'preview': 'multipart-demo-b'}"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "内存字节；无磁盘文件依赖。",
   "explain": [
     {
-      "target": "files=",
-      "text": "值可以是 (filename, content, content_type) 元组。"
+      "target": "files={'file': (文件名, 字节内容, 文件类型)}",
+      "text": "传给 `files=` 的三元组会自动让 httpx 组装规范的 `multipart/form-data` 边界和请求头，省去手拼协议的痛苦。"
+    },
+    {
+      "target": "支持直接传内存字节或本地文件句柄",
+      "text": "既可以传 `b'...'` 内存字节（测试很方便），也可以直接传 `open('report.pdf', 'rb')` 上传硬盘上的真实文件。"
+    },
+    {
+      "target": "ASGITransport 本地直连验证",
+      "text": "无需真的监听端口，直接把 httpx 连到内存里的 FastAPI 应用上，跑完上传全链路验证。"
     }
   ],
   "modify": [
     {
-      "change": "多文件",
-      "how": "files 里再加一个字段。"
+      "change": "一次同时上传多个文件",
+      "how": "在 `files` 字典里再加一组键值对，或传入列表 `[('files', (...)), ('files', (...))]`。"
+    },
+    {
+      "change": "上传文件的同时附带普通表单字段（如备注）",
+      "how": "在同一次 `post` 调用里同时传入 `data={'note': '3月报表'}` 和 `files={...}`。"
     }
   ],
-  "limits": "ASGI 表单解析需要 python-multipart；ASGITransport 仅 AsyncClient。",
+  "limits": "FastAPI/Starlette 服务端解析表单上传需要安装 `python-multipart`；且 `httpx 0.28+` 的 `ASGITransport` 只能配合 `AsyncClient` 使用。",
   "refs": [
     "multipart",
     "quickstart"

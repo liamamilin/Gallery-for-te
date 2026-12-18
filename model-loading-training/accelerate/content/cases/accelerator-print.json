@@ -3,10 +3,10 @@
   "domain": "core",
   "group": "print",
   "level": "basic",
-  "title": "accelerator.print：仅主进程打印",
-  "goal": "调用 print 封装，确认可执行（单进程即主进程）。",
+  "title": "用 accelerator.print 只在主进程打印干净日志",
+  "goal": "调用 acc.print 输出训练提示并检查 acc.is_main_process，避免多卡并行时每张卡各打一遍导致终端刷屏。",
   "result": {
-    "summary": "is_main_process True。",
+    "summary": "正常输出日志且 acc.is_main_process 为 True（单进程本身即为主进程）。",
     "sample": "main=True\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/accelerator_print.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "print/is_main_process",
-      "text": "避免多进程重复日志。"
-    }
+    "如果直接用 Python 原生 print(...)，在 8 卡分布式训练时同一句日志会瞬间重复刷出 8 遍，日志极难阅读。",
+    "acc.print('hello from accelerator') 内部自动判断当前进程是不是主进程（rank 0），只在主进程打印一次，其余工作进程静默跳过。",
+    "同时可通过 acc.is_main_process 布尔属性来守护其他只需做一次的副作用操作，比如写本地评估报告或上报实验监控。"
   ],
   "modify": [
-    {
-      "change": "wait_for_everyone",
-      "how": "acc.wait_for_everyone() 同步。"
-    }
+    "把 tqdm 进度条包装成 tqdm(loader, disable=not acc.is_local_main_process)，保证每台机器只显示一条清爽的进度条。",
+    "在保存文件或初始化 Weights & Biases/MLflow 实验记录前，加上 if acc.is_main_process: 避免多进程同时写同一个文件互相覆盖。"
   ],
-  "limits": "单进程演示。",
+  "limits": "本例在单进程下运行，只能看到主进程打印的效果；真正体现去重价值是在 accelerate launch 启动多进程多卡训练时。",
   "refs": [
     "acc"
   ],

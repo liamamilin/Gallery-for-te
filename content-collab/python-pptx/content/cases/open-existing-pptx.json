@@ -3,10 +3,10 @@
   "domain": "media-notes",
   "group": "open",
   "level": "basic",
-  "title": "打开已有 pptx 并统计",
-  "goal": "Presentation(path) 加载后统计 slides/shapes。",
+  "title": "打开已有 .pptx 文件并统计幻灯片页数与形状数量",
+  "goal": "把已保存的 .pptx 路径传给 Presentation(path) 重新读入内存，遍历所有页面统计页数、形状和文字。",
   "result": {
-    "summary": "slides>=1。",
+    "summary": "成功重新读取本地 .pptx，准确统计出了幻灯片总数与各页元素信息。",
     "sample": "slides=1 shapes=N\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/open_existing_pptx.py",
   "input": "自建 fixtures/open_me.pptx。",
   "explain": [
-    {
-      "target": "Presentation(path)",
-      "text": "从磁盘加载。"
-    }
+    "Presentation(path) 不仅能写，也能完整解析任意现有 .pptx 文件，把每页幻灯片还原成可遍历的 Python 对象树。",
+    "遍历 for slide in prs.slides: 和 for shape in slide.shapes:，再用 shape.has_text_frame 判断是否有文字，就能写出全自动 PPT 文本抽取器或错别字检查器。",
+    "读进来修改完部分文字（例如把旧季度数字换成新季度）后再调 prs.save('new.pptx')，即可实现“模板批量填空出报告”。"
   ],
   "modify": [
-    {
-      "change": "打印标题",
-      "how": "遍历 shapes.title。"
-    }
+    "批量替换模板里的占位符（如 {{CLIENT_NAME}}）时，务必在 run 级别替换文本而不是直接覆盖 shape.text，这样才能保留原来的字体、字号和颜色样式。",
+    "遇到表格形状时用 if shape.has_table: 遍历行列单元格，可以把整份 PPT 里的所有数据表一键抽成 CSV。"
   ],
-  "limits": "不演示损坏修复。",
+  "limits": "只支持新版 .pptx（Office 2007+ OpenXML 格式），无法打开老旧的二进制 .ppt 文件；另外组合形状（GroupShape）内部的文字需要递归遍历 shape.shapes 才能读全。",
   "refs": [
     "pptx-api",
     "pptx-pypi"

@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "config",
   "level": "basic",
-  "title": "用 dict/config 集中配置 Agent 字段",
-  "goal": "模拟 JSONC 项目配置：用 AGENT_CONFIG 字典喂给 Agent(config=...)，再 kickoff 写卖点句。",
+  "title": "把 Agent 人设和任务单抽成集中配置字典（对齐真实项目 YAML/JSONC 管理方式）",
+  "goal": "真实业务项目里往往有七八个 Agent 和十几段很长的提示词，全硬编码在 Python 代码里改一句文案都得翻半天代码。CrewAI 支持直接把配置字典传给 `Agent(config=AGENT_CONFIG)`，轻松把提示词文本和 Python 业务逻辑彻底分离。",
   "result": {
-    "summary": "打印从 config 解析出的 role 与最终介绍句。",
+    "summary": "打印从 `AGENT_CONFIG` 解析出的 `role` 字段，并启动小队输出不超过 40 字的中文产品卖点介绍。",
     "sample": "role_from_config: 产品说明写手\n便携手冲，一杯好咖啡随身带走。"
   },
   "setup": {
@@ -30,17 +30,29 @@
   "input": "固定产品：便携手冲咖啡壶",
   "explain": [
     {
-      "target": "Agent(config=...)",
-      "text": "可用字典提供 role/goal/backstory 等字段，贴近官方 agents/*.jsonc 配置方式。"
+      "target": "Agent(config=AGENT_CONFIG, llm=llm)",
+      "text": "不用把 `role`、`goal`、`backstory` 一个个手写进构造函数，直接把字典（或从 `.yaml` / `.json` 文件加载出来的配置）整包传给 `config=` 即可自动映射。"
+    },
+    {
+      "target": "提示词与代码解耦，非程序员也能改文案",
+      "text": "把配置放到独立的配置文件里后，产品或运营同学可以直接调优提示词和角色设定，不用动一行 Python 代码。"
+    },
+    {
+      "target": "同一套代码加载多套配置字典",
+      "text": "换一份配置文件就能把“电商卖点小队”秒变成“公众号标题小队”，复用率极高。"
     }
   ],
   "modify": [
     {
-      "change": "改读 JSON 文件",
-      "how": "把 AGENT_CONFIG 改为 json.load(open('agents/writer.json'))。"
+      "change": "改成从真实的 `agents.yaml` 文件加载配置",
+      "how": "用 `yaml.safe_load(Path('agents.yaml').read_text(encoding='utf-8'))['copywriter']` 替换代码里的 `AGENT_CONFIG` 字典。"
+    },
+    {
+      "change": "把 `Task` 的描述和期望输出也收进配置字典",
+      "how": "同样新建 `TASK_CONFIG = {'description': ..., 'expected_output': ...}`，传给 `Task(config=TASK_CONFIG, agent=agent)`。"
     }
   ],
-  "limits": "本案例用 Python dict 演示，不是完整 crewai create crew 工程脚手架。",
+  "limits": "本案例用内存字典演示配置分离思路，不包含 `crewai create crew` 生成的完整多目录工程脚手架；注意配置文件里的键名必须与 CrewAI 参数名严格拼写一致。",
   "refs": [
     "agents",
     "quickstart"

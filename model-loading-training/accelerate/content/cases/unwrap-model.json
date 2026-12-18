@@ -3,10 +3,10 @@
   "domain": "core",
   "group": "unwrap",
   "level": "basic",
-  "title": "unwrap_model：取回原始 nn.Module",
-  "goal": "prepare 后 unwrap，类型仍为 Linear。",
+  "title": "用 unwrap_model 拆掉分布式外壳取回原始模型",
+  "goal": "把经过 acc.prepare 包装的模型通过 acc.unwrap_model 还原，核对取回对象的类型依然是原始的 nn.Linear。",
   "result": {
-    "summary": "unwrap 成功。",
+    "summary": "打印 Linear 且 isinstance(raw, nn.Linear) 断言通过，安全拿到无外壳的原模型。",
     "sample": "Linear\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/unwrap_model.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "unwrap_model",
-      "text": "去掉 DDP/FSDP 包装以便保存。"
-    }
+    "在多卡分布式训练时，acc.prepare(model) 会把原始模型套进 DistributedDataParallel 等外壳里，导致直接调用 model.save_pretrained(...) 或访问自定义属性时找不到方法，且权重键名会多出 'module.' 前缀。",
+    "调用 raw = acc.unwrap_model(model) 会自动剥掉所有分布式和编译包装层，交回干净的原始 nn.Module。",
+    "在训练结束导出最终权重给推理服务使用时，先 unwrap 再保存是避免权重键名不匹配的标准做法。"
   ],
   "modify": [
-    {
-      "change": "保存",
-      "how": "torch.save(acc.unwrap_model(model).state_dict(), ...)。"
-    }
+    "保存 Hugging Face 模型时先写 acc.wait_for_everyone()，再在主进程里执行 acc.unwrap_model(model).save_pretrained(save_dir, save_function=acc.save)。",
+    "如果想在训练中途调用原模型自带的 generate() 方法做抽样预览，也应先用 acc.unwrap_model(model) 取回原对象再调用。"
   ],
-  "limits": "单进程 unwrap 近似恒等。",
+  "limits": "在单进程 CPU 环境下 prepare 不会套 DDP 外壳，因此本例中 unwrap 近似恒等操作；若启用了 FSDP 分片权重，导出完整参数还需配合 acc.get_state_dict(model) 汇总分片。",
   "refs": [
     "acc"
   ],

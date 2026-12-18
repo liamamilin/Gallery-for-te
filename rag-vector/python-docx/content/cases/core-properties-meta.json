@@ -3,10 +3,10 @@
   "domain": "structure-meta",
   "group": "props",
   "level": "basic",
-  "title": "设置并读回 title / author / subject",
-  "goal": "写 core_properties 后 save，再打开断言三项属性。",
+  "title": "给 Word 文档写入并读取内置文件属性（标题、作者、主题）",
+  "goal": "企业批量归档合同或知识库入库时，除了正文，往往还需要记录“这份文件是谁生成的、属于什么主题”。用 `doc.core_properties` 可以直接读写 Word 文件自带的隐藏元数据卡片（右键属性里能看到），无需把这些信息硬塞进正文。",
   "result": {
-    "summary": "title=Gallery Demo, author=gallery-bot, subject=python-docx。",
+    "summary": "写入 `title='Gallery Demo'`、`author='gallery-bot'`、`subject='python-docx'` 并保存，重开后断言三项属性完全一致。",
     "sample": "title='Gallery Demo' author='gallery-bot' subject='python-docx'\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "core_properties",
-      "text": "对应 OOXML 核心文档属性（Dublin Core 一类字段）。"
+      "target": "doc.core_properties 属性对象",
+      "text": "对应 Word 菜单「文件 → 信息/属性」里的标准元数据，支持 `title`（标题）、`author`（作者）、`subject`（主题）、`keywords`（关键词）、`comments`（备注）等常用字段。"
+    },
+    {
+      "target": "保存后重开校验元数据持久化",
+      "text": "修改属性后必须调用 `doc.save()` 才会写入压缩包内的 `docProps/core.xml`；重开后直接读取 `doc2.core_properties` 即可验证。"
+    },
+    {
+      "target": "做文档索引与审计追踪很省事",
+      "text": "在知识库抓取流程中，可以顺手把 `author`、`created`、`modified` 抽出来写进向量库的 metadata，方便按作者或更新时间筛选文档。"
     }
   ],
   "modify": [
     {
-      "change": "加关键词",
-      "how": "设置 cp.keywords = 'docx,gallery'。"
+      "change": "同时写入关键词、分类和备注信息",
+      "how": "继续赋值 `cp.keywords = 'RAG, 合同'`、`cp.category = '法务归档'`、`cp.comments = '由自动化流水线生成'`。"
+    },
+    {
+      "change": "批量扫描整个文件夹下所有 Word 的作者和最后修改时间",
+      "how": "用 `Path('docs').glob('*.docx')` 遍历文件，读 `doc.core_properties.author` 和 `doc.core_properties.modified` 汇总成清单。"
     }
   ],
-  "limits": "自定义属性需其它 API，不在 core_properties。",
+  "limits": "`core_properties` 只涵盖 Office 标准内置属性；如果你需要在 Word 里添加公司专属的“自定义属性”（Custom Properties，如合同编号、审批状态），需要通过其它 XML 扩展或专用 API 实现。",
   "refs": [
     "python-docx-api"
   ],

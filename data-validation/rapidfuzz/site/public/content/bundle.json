@@ -4,82 +4,82 @@
   "taxonomy": [
     {
       "id": "score-strings",
-      "name": "给两段文本打相似度分",
-      "description": "ratio / partial / token 系列与 WRatio、QRatio：选对 scorer，分数才有意义。",
+      "name": "给两段文字打相似度分（0～100）",
+      "description": "选对打分尺子，分数才有意义：搞懂全串比对、子串比对、乱序词袋比对，以及省心的综合打分 `WRatio` / `QRatio`。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "ratio",
-          "fuzz 相似度族"
+          "四种基础打分对比"
         ],
         [
           "convenience",
-          "WRatio / QRatio"
+          "综合打分 WRatio / QRatio"
         ]
       ]
     },
     {
       "id": "search-candidates",
-      "name": "在候选列表里模糊检索",
-      "description": "extractOne / extract / score_cutoff：从名单里找出最像查询的几项。",
+      "name": "从候选名单里模糊找最像的项",
+      "description": "输入有错别字或缩写也没关系：直接从几百几千条名单里捞出最像的第 1 名、前 K 名，并用分数门槛过滤掉“硬凑的假匹配”。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "extract",
-          "extract / extractOne"
+          "找第 1 名与 Top-K"
         ],
         [
           "cutoff",
-          "分数门槛过滤"
+          "设分数门槛拒掉低分"
         ]
       ]
     },
     {
       "id": "distance-matrix",
-      "name": "距离与成对矩阵",
-      "description": "Levenshtein 等编辑距离，以及 process.cdist 批量两两比较。",
+      "name": "算编辑步数与批量两两对比矩阵",
+      "description": "计算一个词改几次能变成另一个词（编辑距离），以及用 `cdist` 一次性算出两组名单的两两相似度矩阵。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "distance",
-          "编辑距离"
+          "编辑距离（Levenshtein）"
         ],
         [
           "cdist",
-          "成对矩阵"
+          "批量成对矩阵（cdist）"
         ]
       ]
     },
     {
       "id": "i18n-dedupe",
-      "name": "中文匹配与近重复去重",
-      "description": "UTF-8 中文模糊匹配；把近似重复的人名/标签合并。",
+      "name": "中文错别字匹配与近重复名单去重",
+      "description": "直接处理 UTF-8 中文地址/地名纠错，以及把通讯录、标签库里长得很像的重复条目自动合并去重。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "chinese",
-          "中文"
+          "中文模糊纠错"
         ],
         [
           "dedupe",
-          "近重复去重"
+          "近重复人名/标签去重"
         ]
       ]
     },
     {
       "id": "llm-routing",
-      "name": "查询路由到工具名",
-      "description": "把自然语言意图模糊匹配到本地工具/标签列表（无外网）。",
+      "name": "零模型成本：把用户意图路由到本地工具",
+      "description": "不用调大模型、不用联网，靠毫秒级本地模糊匹配把用户的自然语言指令快速路由到对应工具名。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "route",
-          "工具路由"
+          "本地工具模糊路由"
         ]
       ]
     }
@@ -121,10 +121,10 @@
       "domain": "i18n-dedupe",
       "group": "chinese",
       "level": "standard",
-      "title": "中文地址/区名模糊匹配（错别字与部分匹配）",
-      "goal": "在 UTF-8 中文候选列表上用 extractOne + ratio/partial_ratio 纠正错别字并匹配子串查询。",
+      "title": "中文地址与区名模糊匹配：自动纠正错别字，精准命中简写子串",
+      "goal": "用户填收货地址时经常打错字（把「北京市朝阳区」打成「北进市朝阳区」），或者只写半截（「南山区」对应「深圳市南山区」）。RapidFuzz 原生支持 UTF-8 中文字符，选对 `ratio` 和 `partial_ratio` 就能轻松兜底。",
       "result": {
-        "summary": "『北进市朝阳区』命中『北京市朝阳区』且分数 ≥80；『南山区』用 partial_ratio 满分命中『深圳市南山区』。",
+        "summary": "错别字查询「北进市朝阳区」用 `ratio` 高分（≥80）命中「北京市朝阳区」；简写子串「南山区」用 `partial_ratio` 以满分 100 命中「深圳市南山区」。",
         "sample": "== 错别字 ==\n结果: ('北京市朝阳区', …)\nPASS"
       },
       "setup": {
@@ -142,21 +142,29 @@
       "input": "中文地址列表写死；无分词库。",
       "explain": [
         {
-          "target": "按字符比较",
-          "text": "rapidfuzz 把 Unicode 字符串当序列；中文无空格时 token_* 几乎等同整句 ratio，错别字场景用 ratio/partial_ratio 更直接。"
+          "target": "原生按 Unicode 汉字字符计算，无需额外转码",
+          "text": "RapidFuzz 直接以每个汉字为一个字符单位算编辑距离，不会像旧库那样把 UTF-8 多字节劈碎，中文开箱即用。"
         },
         {
-          "target": "partial_ratio 子串",
-          "text": "短查询『南山区』对长地址可拿满分，适合『用户只打了末级区名』。"
+          "target": "全称纠错用 ratio，简称/区名匹配用 partial_ratio",
+          "text": "「北进市朝阳区」和「北京市朝阳区」长度相同只错 1 个字，`ratio` 最准；「南山区」只是「深圳市南山区」的后半段，用 `partial_ratio` 才能拿到高分。"
+        },
+        {
+          "target": "避免对无空格中文使用 token_* 打分器",
+          "text": "中文地址中间没空格，`token_sort_ratio` 拆不出词来，直接用 `ratio` 和 `partial_ratio` 组合反而最干净高效。"
         }
       ],
       "modify": [
         {
-          "change": "先按字粗分词再 token_set",
-          "how": "processor=lambda s: ' '.join(s) 把每个汉字隔开，再 scorer=fuzz.token_set_ratio。"
+          "change": "忽略地址里的“省/市/区/自治区”后缀差异",
+          "how": "传自定义 `processor=lambda s: re.sub(r'[省市区县\\s]+', '', s)`，让「北京朝阳」和「北京市朝阳区」直接满分命中。"
+        },
+        {
+          "change": "同时解决同音错别字（比如把「朝阳」打成「朝洋」）",
+          "how": "如果字形完全不同但读音相同，可配合 `pypinyin` 先把地址转拼音再算一层模糊分做加权融合。"
         }
       ],
-      "limits": "不包含同义词（『羊城』≠『广州』）；语义匹配需嵌入或词典，不在本案例范围。",
+      "limits": "纯字面相似度完全不懂语义或别称（比如它不知道「羊城」就是「广州」、「魔都」就是「上海」）；需要理解同义词或别称时，请结合别名词典或向量检索（Embedding）。",
       "refs": [
         "rapidfuzz-fuzz",
         "rapidfuzz-process"
@@ -184,10 +192,10 @@
       "domain": "i18n-dedupe",
       "group": "dedupe",
       "level": "standard",
-      "title": "近重复人名/标签去重（WRatio 门槛）",
-      "goal": "strip 后遍历名单，若与已保留代表项的 fuzz.WRatio ≥ 门槛则丢弃；合并完全重复与英文近重复。",
+      "title": "通讯录与标签库近重复去重：自动合并多余空格、完全重复与英文拼写手误",
+      "goal": "从多个表格合并客户名单或文章标签时，经常出现 `' 张伟 '`、`'张伟'`、`'Alice Smith'`、`'Alice Smth'` 这种“肉眼一看就是同一个”的脏数据。用 `fuzz.WRatio` 配一个合理门槛扫一遍，就能把近重复条目自动归并到代表项下。",
       "result": {
-        "summary": "『张伟』只保留一次；『Alice Smth』合并进『Alice Smith』；打印两两 WRatio。",
+        "summary": "空白归一化后「张伟」只保留一条；拼写少字母的 `'Alice Smth'` 因高于门槛被合并进 `'Alice Smith'`；同时打印两两 `WRatio` 分数便于调门槛。",
         "sample": "== threshold=85 去重后 ==\n['张伟', '李娜', 'Alice Smith', 'Bob Lee']\nPASS"
       },
       "setup": {
@@ -205,25 +213,29 @@
       "input": "名单写死；无外部文件。",
       "explain": [
         {
-          "target": "贪心保留首次出现",
-          "text": "算法 O(n²)：适合几百到几千条；更大名单可先分桶或改用 cdist 分块。"
+          "target": "第一步先做轻量文本归一化（strip / 大小写）",
+          "text": "先去掉首尾多余空格和连续空白，把低级格式差异消掉，再交给模糊打分处理真正的拼写手误。"
         },
         {
-          "target": "threshold / WRatio",
-          "text": "门槛依赖 scorer。简繁差一字的中文人名用 ratio 往往 <90，需业务规则或更低门槛；本例用 WRatio=85 合并英文近重复。"
+          "target": "贪心代表项去重循环",
+          "text": "维护一个 `kept` 代表项列表，每来一条新记录就和已有代表项比 `WRatio`；只要与某条代表项分数 `≥ 门槛` 就视为重复丢弃（或记录映射关系），否则作为新代表项收进来。"
+        },
+        {
+          "target": "适合中小规模标签/人名清洗",
+          "text": "几百到几千条标签、公司名或菜单名跑完只需几十毫秒，比人工肉眼核对省事得多。"
         }
       ],
       "modify": [
         {
-          "change": "改用 ratio",
-          "how": "把 dedupe 里的 fuzz.WRatio 换成 fuzz.ratio，并按打印分数重调 threshold。"
+          "change": "保留“被合并项 → 标准名”的映射表，方便同步清洗业务订单表",
+          "how": "丢弃重复项时顺手记录 `alias_map[raw] = matched_rep`，之后用 `alias_map` 把历史数据里的脏名统一替换成标准名。"
         },
         {
-          "change": "从 CSV 读入",
-          "how": "用 csv 模块读一列名字再调用 dedupe()。"
+          "change": "用 RapidFuzz 内置的 `process.dedupe` 风格的 `extractOne` 加速判断",
+          "how": "把内层循环换成 `if not process.extractOne(name, kept, scorer=fuzz.WRatio, score_cutoff=85): kept.append(name)`。"
         }
       ],
-      "limits": "不是实体解析/同人识别；简繁体、音译中英名不一定高分。",
+      "limits": "模糊去重只是字符级清洗，不是真正的“实体解析”（无法判断「张三」和「Zhang San」或简繁体、中英文音译是不是同一个人）；且对超短词（如两字中文名「张伟」vs「张明」）门槛设低了极易误合并。",
       "refs": [
         "rapidfuzz-fuzz"
       ],
@@ -249,10 +261,10 @@
       "domain": "score-strings",
       "group": "ratio",
       "level": "basic",
-      "title": "对比 ratio / partial_ratio / token_sort_ratio / token_set_ratio",
-      "goal": "对同一对字符串分别用四种 fuzz scorer 打分，理解词序交换、子串、词袋重合时该选哪个。",
+      "title": "一张表看懂四种核心打分器：ratio / partial / token_sort / token_set",
+      "goal": "同样是比较两句话像不像，为什么有时候明明意思一样、只是前后词换了位置，分数却低得离谱？本案例把 `fuzz` 家族最常用的四个打分器并排跑一遍，帮你按场景一眼选对尺子。",
       "result": {
-        "summary": "词序交换时 token_sort/token_set 明显高于 ratio；查询是长串子串时 partial_ratio 高于 ratio；四种分数并排打印便于对照。",
+        "summary": "词序交换时 `token_sort_ratio` 和 `token_set_ratio` 明显高于普通 `ratio`；短查询匹配长串子串时 `partial_ratio` 远高于 `ratio`；四种分数并排输出直观对照。",
         "sample": "== 'fuzzy wuzzy was a bear' vs 'wuzzy fuzzy was a bear' ==\n  ratio              …\n  token_sort_ratio   …\nPASS"
       },
       "setup": {
@@ -270,29 +282,29 @@
       "input": "无外部输入；字符串对写死在脚本内。",
       "explain": [
         {
-          "target": "fuzz.ratio",
-          "text": "基于完整序列的归一化编辑相似度（0–100）。词序一换分数就掉。"
+          "target": "ratio（全串逐字比）vs partial_ratio（子串包含比）",
+          "text": "`ratio` 要求两段话长度和内容整体都像；`partial_ratio` 专门解决“短词找长句”——只要短串能完整嵌在长串某个片段里就能拿高分。"
         },
         {
-          "target": "fuzz.partial_ratio",
-          "text": "在较短串与较长串的最佳对齐窗口上打分；适合『查询是目标的一部分』。"
+          "target": "token_sort_ratio（先把词按字母排好序再比）",
+          "text": "把句子按空格拆词排序后再算分，专治“单词都一样只是前后顺序倒了”（如 `'New York Jets'` vs `'Jets New York'`）。"
         },
         {
-          "target": "fuzz.token_sort_ratio / token_set_ratio",
-          "text": "先按空白分词再排序（sort）或取交集/差集（set），对词序不敏感；set 还能容忍一方多出公共词。"
+          "target": "token_set_ratio（按词集合去重后比）",
+          "text": "不仅忽略词序，还忽略重复词和多余修饰词，适合匹配“标题里多了副标题或重复词”的场景。"
         }
       ],
       "modify": [
         {
-          "change": "换成自己的中英混合句子",
-          "how": "改 pairs 列表里的元组，重新跑看四种分数差。"
+          "change": "忽略大小写和标点符号干扰",
+          "how": "传入 `processor=utils.default_process`，会自动把两端转小写、去首尾空白并清掉非字母数字标点。"
         },
         {
-          "change": "加大小写归一",
-          "how": "调用时传入 processor=utils.default_process（需 from rapidfuzz import utils）。"
+          "change": "中文整句想用词序无关的 `token_sort_ratio` 怎么办？",
+          "how": "先用 `jieba` 分词再用空格拼起来（`' '.join(jieba.cut(s))`），就能让 `token_*` 系列准确识别中文词语。"
         }
       ],
-      "limits": "token_* 默认按空白分词，对无空格的中文整句帮助有限；中文场景见 chinese-fuzzy-match。",
+      "limits": "`token_sort_ratio` 和 `token_set_ratio` 默认按英文空格分词，对没有空格的中文长句基本等同于普通 `ratio`；中文场景请优先选 `ratio`/`partial_ratio` 或先分词（见中文案例）。",
       "refs": [
         "rapidfuzz-fuzz",
         "rapidfuzz-usage"
@@ -320,10 +332,10 @@
       "domain": "distance-matrix",
       "group": "distance",
       "level": "basic",
-      "title": "Levenshtein 编辑距离与归一化相似度",
-      "goal": "用 rapidfuzz.distance.Levenshtein 计算整数编辑距离、normalized_similarity，并演示自定义 weights。",
+      "title": "计算编辑距离（Levenshtein）：最少改几个字能把 A 变成 B，支持自定义权重",
+      "goal": "除了 0～100 的相似度百分比，拼写检查和基因/日志比对经常需要知道精确的“最少增删改步数”（编辑距离）。用 `rapidfuzz.distance.Levenshtein` 既能算出精确整数步数，也能转成 0～1 归一化相似度，还能给“替换”单独加重罚分。",
       "result": {
-        "summary": "kitten→sitting 距离为 3；相同串距离 0、相似度为 1.0；加重替换权重后距离 ≥ 默认。",
+        "summary": "`'kitten' → 'sitting'` 编辑距离精确为 `3`；相同字符串距离 `0`、归一化相似度 `1.0`；加重替换权重后距离大于等于默认距离。",
         "sample": "== Levenshtein.distance / normalized_similarity ==\n  'kitten' vs 'sitting': distance=3  sim=…\nPASS"
       },
       "setup": {
@@ -341,21 +353,29 @@
       "input": "字符串对写死在脚本内。",
       "explain": [
         {
-          "target": "Levenshtein.distance",
-          "text": "最少插入/删除/替换次数。weights=(ins, del, sub) 可改各类操作代价。"
+          "target": "Levenshtein.distance('kitten', 'sitting') == 3",
+          "text": "把 `k→s`（替换）、`e→i`（替换）、末尾加 `g`（插入），最少 3 步就能变过去，这就是经典的莱文斯坦编辑距离。"
         },
         {
-          "target": "normalized_similarity",
-          "text": "把距离映射到 [0,1] 相似度；与 fuzz.* 的 0–100 标度不同。"
+          "target": "normalized_similarity() 映射到 0.0～1.0",
+          "text": "把绝对步数按字符串长度归一化，完全一样是 `1.0`，完全不同是 `0.0`，方便跨长短字符串统一比较。"
+        },
+        {
+          "target": "weights=(insert, delete, replace) 自定义代价权重",
+          "text": "比如默认插入/删除/替换各算 1 步，传 `weights=(1, 1, 2)` 时一次替换算 2 步（相当于先删再插），这正是 `fuzz.ratio` 底层用的 InDel 距离规则。"
         }
       ],
       "modify": [
         {
-          "change": "只要插入代价",
-          "how": "weights=(1, 0, 0) 等组合（注意 0 代价可能产生非常规最优路径）。"
+          "change": "允许相邻两个字母打反（如 `teh` → `the`）只算 1 步",
+          "how": "改用 `from rapidfuzz.distance import DamerauLevenshtein`，它把相邻字符换位也算作单次编辑，特别适合键盘打字纠错。"
+        },
+        {
+          "change": "查看具体的每一步编辑操作清单（哪里插了、哪里删了）",
+          "how": "调用 `Levenshtein.editops('kitten', 'sitting')`，会逐条列出每个位置的 `replace`/`insert`/`delete` 操作。"
         }
       ],
-      "limits": "这是『距离』不是『百分制相似度』；接入 extract 时注意 score_cutoff 语义反转。",
+      "limits": "编辑距离数值越小越相似（0 表示完全相同），与百分制相似度方向相反；把它作为 `scorer` 传给 `process.extract` 时，`score_cutoff` 会变成“最大允许步数”。",
       "refs": [
         "rapidfuzz-distance",
         "rapidfuzz-usage"
@@ -382,10 +402,10 @@
       "domain": "distance-matrix",
       "group": "cdist",
       "level": "standard",
-      "title": "cdist：两组字符串的成对相似度矩阵",
-      "goal": "用 process.cdist(queries, choices) 一次算出 |Q|×|C| 相似度矩阵，用于批量比对或聚类前的距离表。",
+      "title": "用 process.cdist() 一次算出两组名单的成对相似度矩阵，批量比对提速百倍",
+      "goal": "要把左表 500 个商品名和右表 1000 个商品名两两打分，在 Python 里写双层 `for` 循环既慢又难看。用 `process.cdist(queries, choices)` 一行直接算出 `|Q| × |C|` 二维相似度矩阵（底层 C++ 多线程并行），直接对接 NumPy 或聚类算法。",
       "result": {
-        "summary": "3×3 矩阵；apple↔apples、banana↔banan 明显高于与 grape 的分数；可显式指定 WRatio。",
+        "summary": "算出 3×3 相似度矩阵，`apple↔apples`、`banana↔banan` 的高分明显区分于 `grape`；验证可显式指定 `scorer=fuzz.WRatio`。",
         "sample": "== cdist 默认 scorer=fuzz.ratio ==\nshape: (3, 3)\n[[…]]\nPASS"
       },
       "setup": {
@@ -404,21 +424,29 @@
       "input": "两组短列表写死在脚本内。",
       "explain": [
         {
-          "target": "process.cdist",
-          "text": "默认 scorer=fuzz.ratio（注意：与 extractOne 默认的 WRatio 不同）。返回 numpy.ndarray，因此环境需安装 numpy。"
+          "target": "process.cdist(queries, choices) 矩阵化批算",
+          "text": "返回一个 `len(queries) × len(choices)` 的二维 NumPy 数组（安装了 NumPy 时），第 `[i, j]` 格就是 `queries[i]` 和 `choices[j]` 的相似度。"
         },
         {
-          "target": "workers",
-          "text": "可传 workers=-1 用满 CPU；仅对 RapidFuzz C-API scorer 生效。"
+          "target": "workers=-1 一键开启全核多线程加速",
+          "text": "C++ 底层释放了 Python GIL，传入 `workers=-1` 就能把电脑所有 CPU 核心全用起来，几千×几千的矩阵往往毫秒级算完。"
+        },
+        {
+          "target": "轻松对接 NumPy 找每行最佳匹配或热力图",
+          "text": "拿到矩阵后 `mat.argmax(axis=1)` 一步找出每个查询的最像下标，`mat.max(axis=1)` 一步取出最高分。"
         }
       ],
       "modify": [
         {
-          "change": "算编辑距离矩阵",
-          "how": "scorer=Levenshtein.distance（from rapidfuzz.distance import Levenshtein）。"
+          "change": "开启多核并行并过滤掉低于 70 分的杂项（填 0）",
+          "how": "调用 `process.cdist(queries, choices, scorer=fuzz.WRatio, score_cutoff=70, workers=-1)`。"
+        },
+        {
+          "change": "算出单组名单内部的两两相似度，用来做文本聚类",
+          "how": "把同一列表传两次 `process.cdist(items, items)` 得到对称矩阵，再用 `100 - mat` 转成距离矩阵交给 `scikit-learn` 聚类。"
         }
       ],
-      "limits": "Q×C 很大时内存与时间线性增长；先做分块或加 score_cutoff。",
+      "limits": "结果矩阵的内存和耗时按 `|Q| × |C|` 乘积增长（例如 10 万 × 10 万会爆内存）；超大规模比对请先按首字/前缀/向量召回分块，再对候选小批量调用 `cdist`。",
       "refs": [
         "rapidfuzz-process",
         "rapidfuzz-usage"
@@ -445,10 +473,10 @@
       "domain": "search-candidates",
       "group": "extract",
       "level": "basic",
-      "title": "extractOne：从名单里取最相似的一项",
-      "goal": "用 process.extractOne 在固定候选列表中找出最佳匹配；演示默认 WRatio、预处理与低分仍返回最高项的行为。",
+      "title": "用 process.extractOne() 从名单里一键捞出最相似的那一项",
+      "goal": "用户输了一个拼写不规范或带感叹号的名字（如 `'NEW YORK jets!!!'`），想从标准候选名单里自动纠偏匹配到正规名称？用 `process.extractOne` 一行就能返回 `(最佳匹配词, 相似度分, 下标)`。",
       "result": {
-        "summary": "『cowboys』命中 Dallas Cowboys；带 default_process 时『NEW YORK jets!!!』得 100 分命中 New York Jets；无关查询仍返回最高分项而非 None。",
+        "summary": "`'cowboys'` 命中 `'Dallas Cowboys'`；带 `default_process` 预处理时 `'NEW YORK jets!!!'` 以满分 100 命中 `'New York Jets'`；同时验证无关查询在不设门槛时仍会硬返回最高分项。",
         "sample": "== 默认 WRatio，无预处理 ==\n结果: ('Dallas Cowboys', …, 3)\nPASS"
       },
       "setup": {
@@ -466,29 +494,29 @@
       "input": "候选名单写死；查询字符串在脚本内。",
       "explain": [
         {
-          "target": "process.extractOne",
-          "text": "返回 (choice, score, index)；choices 为 Mapping 时第三项是 key。默认 scorer=fuzz.WRatio。"
+          "target": "返回三元组 (choice, score, index)",
+          "text": "不仅告诉你匹配到了哪个候选词和得了多少分，还顺带返回它在原列表里的下标 `index`（如果是字典则返回对应的 `key`），方便直接反查整条业务记录。"
         },
         {
-          "target": "utils.default_process",
-          "text": "转小写并去掉非字母数字字符，常显著提高真实用户输入的命中率。"
+          "target": "processor=utils.default_process 抹平大小写与符号噪音",
+          "text": "把 `'NEW YORK jets!!!'` 自动规整成 `'new york jets'` 再比对，大小写混杂和多余标点再也不会拉低分数。"
         },
         {
-          "target": "无 cutoff 时的行为",
-          "text": "即使分数很低也会返回『相对最好』的一项；需要『不够像就当作没有』请用 score_cutoff（见 score-cutoff-filter）。"
+          "target": "不设门槛时“矮子里拔将军”的陷阱",
+          "text": "哪怕输入一串毫无关系的乱码，只要没传 `score_cutoff`，`extractOne` 依然会硬挑一个分数最高（比如 22 分）的项返回，而不是 `None`！"
         }
       ],
       "modify": [
         {
-          "change": "换 scorer",
-          "how": "传 scorer=fuzz.ratio 或 fuzz.partial_ratio。"
+          "change": "直接在“ID → 名称”字典里搜索，一步拿到对应的业务 ID",
+          "how": "把 `choices` 传成字典 `{'team_1': 'New York Jets', ...}`，返回的第三项就是匹配的键 `'team_1'`。"
         },
         {
-          "change": "用 dict 候选",
-          "how": "choices={'a': 'Dallas Cowboys', ...}，返回值第三项变为 key。"
+          "change": "线上必加：给匹配结果设一条最低及格线",
+          "how": "加上参数 `score_cutoff=75`，只要最高分低于 75 就干净地返回 `None`。"
         }
       ],
-      "limits": "返回值不是『是否足够像』的判定；生产路由务必加 score_cutoff。",
+      "limits": "`extractOne` 本身只负责找“当前名单里最像的一个”，不代表“它真的够像”；任何用于自动纠错或路由的生产代码，务必配合 `score_cutoff` 设好及格门槛。",
       "refs": [
         "rapidfuzz-process",
         "rapidfuzz-usage"
@@ -516,10 +544,10 @@
       "domain": "search-candidates",
       "group": "extract",
       "level": "basic",
-      "title": "extract：取 Top-K 相似候选",
-      "goal": "用 process.extract(..., limit=K) 返回按分数降序的前 K 项，用于『给用户几个选项』而非只取第一名。",
+      "title": "用 process.extract(..., limit=K) 返回前 K 个最像候选，做搜索联想下拉框",
+      "goal": "很多时候只取第一名风险太大（比如输 `'New York'` 时可能对应好几支纽约球队）。用 `process.extract` 设 `limit=3`，按相似度从高到低一次返回前 K 个候选项，既适合做前端自动补全，也适合做人工复核候选列表。",
       "result": {
-        "summary": "『new york jets』Top-1 为 New York Jets(100)，Top-3 分数降序且包含另一支 New York / New England 队；『Dallas』Top-1 为 Dallas Cowboys。",
+        "summary": "`'new york jets'` 的 Top-1 为 `New York Jets (100)`，Top-3 按分降序且涵盖同城/相近队名；`'Dallas'` 的 Top-1 准确命中 `Dallas Cowboys`。",
         "sample": "== extract Top-3 ==\n  ('New York Jets', 100.0, …)\nPASS"
       },
       "setup": {
@@ -537,21 +565,29 @@
       "input": "候选与查询写死在脚本内。",
       "explain": [
         {
-          "target": "process.extract",
-          "text": "返回 list[(choice, score, index)]，已按 score 降序。limit 控制条数；limit=None 返回全部。"
+          "target": "process.extract(query, choices, limit=3)",
+          "text": "返回按分数降序排列的 `[(词, 分数, 下标), ...]` 列表，默认 `limit=5`，设为 `None` 则返回全部候选的排序结果。"
         },
         {
-          "target": "与 extractOne 的关系",
-          "text": "extractOne 等价于取 extract(..., limit=1) 的首项（若为空则 None）。"
+          "target": "底层 C++ 实现 + 堆排提速",
+          "text": "当你只需要从几万条候选里取前 5 名时，RapidFuzz 底层用 C++ 维护小顶堆并自动剪枝，速度比纯 Python 算完再排序快几个数量级。"
+        },
+        {
+          "target": "适合做“人机协同”二次确认",
+          "text": "如果第 1 名和第 2 名分数很接近（比如 88 分 vs 85 分），把前 3 名都展示出来让用户点选，比盲目取第一名稳得多。"
         }
       ],
       "modify": [
         {
-          "change": "只要分数 ≥75 的项",
-          "how": "同时传 score_cutoff=75 与 limit=None。"
+          "change": "同时限制数量和最低分数（只返回 70 分以上的前 5 名）",
+          "how": "传入 `process.extract(query, choices, limit=5, score_cutoff=70)`，不足 5 条合格时只返回实际达标的几条。"
+        },
+        {
+          "change": "流式返回所有达标结果而不一次性排序（适合百万级名单）",
+          "how": "改用 `process.extract_iter(query, choices, score_cutoff=80)` 逐条产出达标项，内存占用极低。"
         }
       ],
-      "limits": "候选很大时优先依赖 C 实现的 scorer；自定义纯 Python scorer 会慢很多。",
+      "limits": "当候选列表达到数万甚至数十万条时，务必使用 RapidFuzz 内置的 C++ 打分器（如 `fuzz.ratio`/`fuzz.WRatio`）；如果传入自己写的纯 Python 函数作为 `scorer`，速度会大幅退化。",
       "refs": [
         "rapidfuzz-process"
       ],
@@ -577,10 +613,10 @@
       "domain": "llm-routing",
       "group": "route",
       "level": "standard",
-      "title": "把自然语言查询路由到本地工具名",
-      "goal": "无外网、无 LLM：用 partial_ratio 匹配工具描述字典，按 score_cutoff 决定是否路由。",
+      "title": "零大模型、零外网：用本地模糊匹配把自然语言查询秒级路由到工具名",
+      "goal": "不是每次意图识别都非得花钱等 2 秒调一次大模型！对于固定几十个快捷命令或本地工具，把每个工具的中文关键词描述放进字典，用 `partial_ratio` + `score_cutoff` 就能在不到 1 毫秒内完成离线路由，没命中再兜底交给大模型。",
       "result": {
-        "summary": "五条业务查询分别路由到对应工具；无关乱码因低于门槛返回 None。",
+        "summary": "5 条业务自然语言查询全部精准路由到对应的本地工具名；无关乱码因分数低于 `score_cutoff` 干净返回 `None`。",
         "sample": "query='查一下文档里怎么配置'\n  → tool='search_docs' score=100.00\nPASS"
       },
       "setup": {
@@ -598,25 +634,29 @@
       "input": "工具字典与查询用例写死；不调用任何网络 API。",
       "explain": [
         {
-          "target": "extractOne(query, TOOLS)",
-          "text": "传入 Mapping 时比较 value（描述），返回元组第三项是 key（工具名）。"
+          "target": "工具名 → 描述短语的路由表设计",
+          "text": "把每个工具的常见用户说法（如 `'查询天气 温度 降雨'`、`'计算汇率 美元 人民币'`）写成描述串，作为候选池供模糊匹配。"
         },
         {
-          "target": "partial_ratio + score_cutoff",
-          "text": "描述里放入与查询重叠的关键词；低于门槛返回 None，避免乱码误路由。"
+          "target": "partial_ratio 抓住长句里的核心动作词",
+          "text": "用户可能说“帮我查一下明天北京的天气怎么样”，只要句中出现与工具描述高度重合的子串，`partial_ratio` 就能把它稳稳捞出来。"
+        },
+        {
+          "target": "score_cutoff 充当“快速通道闸门”",
+          "text": "高分命中直接零成本执行本地工具，返回 `None` 时再交给语义向量检索或大模型做深度意图理解——这就是工程里经典的“级联路由（Cascading Router）”。"
         }
       ],
       "modify": [
         {
-          "change": "加新工具",
-          "how": "在 TOOLS 字典增加一项，并在 cases 里加一条期望断言。"
+          "change": "为每个工具配置多条同义例句提升召回率",
+          "how": "把字典展开成 `(例句, 工具名)` 列表去匹配，命中某条例句后反查对应工具名，比把所有词堆在一行更精准。"
         },
         {
-          "change": "返回 Top-3 供 LLM 再选",
-          "how": "改用 process.extract(..., limit=3) 把候选交给上层。"
+          "change": "设置双门槛：高分直通、低分回退大模型",
+          "how": "`score >= 85` 直接调用工具，`< 85` 时打印 `fallback_to_llm` 并转交大模型分类器处理。"
         }
       ],
-      "limits": "纯字面相似度，不懂真正意图；复杂路由仍需分类器或 LLM。本案例只验证本地模糊路由管线。",
+      "limits": "基于字面相似度的本地路由完全不理解深层语义或反话（比如“千万别查天气”依然会命中“查天气”）；它只适合作为高频确定指令的快速前置分流，复杂语义路由仍需分类器或大模型。",
       "refs": [
         "rapidfuzz-process",
         "rapidfuzz-fuzz"
@@ -644,10 +684,10 @@
       "domain": "search-candidates",
       "group": "cutoff",
       "level": "basic",
-      "title": "score_cutoff：低于门槛当作不匹配",
-      "goal": "给 extractOne / extract / fuzz.ratio 设置 score_cutoff，让低分匹配返回 None、被过滤或记为 0。",
+      "title": "用 score_cutoff 设好相似度及格线：不够像就干脆返回 None，绝不硬凑",
+      "goal": "做模糊匹配最怕“指鹿为马”——用户搜一个库里压根没有的词，系统却硬塞回一个 35 分的毫不相干结果。给 `extractOne`、`extract` 或单个 `fuzz.ratio` 加上 `score_cutoff`，低于及格线直接拦截，顺带还能触发底层提前剪枝大幅提速！",
       "result": {
-        "summary": "cutoff=80 时『alphabt』命中 alphabet；cutoff=95 对无关词返回 None；fuzz.ratio(..., score_cutoff=90) 对不足 90 的对返回 0。",
+        "summary": "`cutoff=80` 时 `'alphabt'` 成功命中 `'alphabet'`；`cutoff=95` 对无关词返回 `None`；单个 `fuzz.ratio(..., score_cutoff=90)` 对不达标字符串直接返回 `0`。",
         "sample": "== extractOne：cutoff=95，无合格项 → None ==\n结果: None\nPASS"
       },
       "setup": {
@@ -665,21 +705,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "score_cutoff（process）",
-          "text": "extractOne 在无任何 ≥ cutoff 的项时返回 None；extract 只保留达标项。"
+          "target": "extractOne / extract 里的 score_cutoff",
+          "text": "对 `extractOne`，所有候选都低于门槛时直接返回 `None`；对 `extract`，所有低分项自动被过滤掉，不会出现在结果列表里。"
         },
         {
-          "target": "score_cutoff（scorer）",
-          "text": "fuzz.* 在分数会低于 cutoff 时直接返回 0，可提前剪枝加速。"
+          "target": "fuzz.ratio(..., score_cutoff=90) 不仅过滤还加速",
+          "text": "RapidFuzz 底层发现两个字符串的长度差或前半段已经注定拿不到 90 分时，会直接中途放弃计算并返回 `0`，在大规模比对时能省掉大量 CPU。"
+        },
+        {
+          "target": "门槛数值怎么定比较合理？",
+          "text": "经验上：拼写微调/去重常用 `85`～`92`，宽松搜索联想常用 `65`～`75`，最好拿自己业务的一批正负样例实际画一遍分布来定。"
         }
       ],
       "modify": [
         {
-          "change": "调高/调低门槛",
-          "how": "改 score_cutoff=60 或 90，观察命中集合变化。"
+          "change": "用 `if match is None:` 优雅处理“未命中”分支",
+          "how": "写成 `m = process.extractOne(q, choices, score_cutoff=80); if not m: return '未找到匹配项'`。"
+        },
+        {
+          "change": "按命中分数分级处理（高分自动过，中分转人工，低分拒掉）",
+          "how": "先用 `score_cutoff=65` 捞出候选，若 `score >= 88` 自动采纳，`65 <= score < 88` 标为待人工复核。"
         }
       ],
-      "limits": "cutoff 语义依赖 scorer：相似度用『≥』；若换用 distance scorer，cutoff 表示『距离上限』。",
+      "limits": "`score_cutoff` 的方向取决于打分器类型：对相似度打分器（`fuzz.*`）它代表**最低及格分（≥）**；但如果换成了编辑距离（`distance.Levenshtein.distance`），它代表**最大允许距离（≤）**，语义正好相反，切换时务必留神。",
       "refs": [
         "rapidfuzz-process",
         "rapidfuzz-fuzz"
@@ -706,10 +754,10 @@
       "domain": "score-strings",
       "group": "convenience",
       "level": "basic",
-      "title": "WRatio 与 QRatio：加权组合 vs 快速 ratio",
-      "goal": "弄清 fuzz.WRatio / fuzz.QRatio 的差异：大小写预处理、子串场景、空串约定。",
+      "title": "WRatio 与 QRatio 怎么选？搞懂智能加权打分和快速打分的区别",
+      "goal": "看官方文档时常见 `fuzz.WRatio`（`extractOne` 的默认打分器）和 `fuzz.QRatio`，它们跟普通 `ratio` 到底差在哪？本案例通过大小写差异、长短子串和空字符串三个边界对比，让你彻底用明白。",
       "result": {
-        "summary": "无 processor 时大小写不同 QRatio 很低；加 default_process 后可达 100。子串场景 WRatio ≥ QRatio。QRatio('', '') == 0。",
+        "summary": "未加预处理时大小写不同导致 `QRatio` 偏低，加 `default_process` 后直达 100；长短子串场景下 `WRatio ≥ QRatio`；确认空串 `QRatio('', '') == 0`。",
         "sample": "== 大小写 ==\n  QRatio raw=…  QRatio+proc=100.00\nPASS"
       },
       "setup": {
@@ -727,21 +775,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "fuzz.WRatio",
-          "text": "按长度比等启发式组合 ratio / partial / token 系列；extractOne 的默认 scorer。"
+          "target": "WRatio（Weighted Ratio，智能综合打分）",
+          "text": "会自动根据两段文本的长度差，在 `ratio`、`partial_ratio`、`token_sort`、`token_set` 之间择优并乘以合理折扣权重，不知道选哪个打分器时用它通常最省心。"
         },
         {
-          "target": "fuzz.QRatio",
-          "text": "自 v3 起行为接近 fuzz.ratio，但对两个空串返回 0；常配合 processor 做『干净输入上的快速打分』。"
+          "target": "QRatio（Quick Ratio，轻量快速全串比）",
+          "text": "本质是快速全串比对，计算极快但不做子串或词序宽容；注意它与 `WRatio` 在 RapidFuzz 3.x 中默认不再自动做大小写清洗，需要显式传 `processor=utils.default_process`。"
+        },
+        {
+          "target": "空串边界约定（返回 0 而非 100）",
+          "text": "两个空字符串比对时 `QRatio('', '')` 返回 `0`，防止脏数据里的空单元格互相匹配成 100 分满分假阳性。"
         }
       ],
       "modify": [
         {
-          "change": "强制只用 QRatio 做 extract",
-          "how": "process.extractOne(q, choices, scorer=fuzz.QRatio, processor=utils.default_process)。"
+          "change": "统一加上大小写与标点预处理",
+          "how": "引入 `from rapidfuzz import utils`，调用 `fuzz.WRatio(a, b, processor=utils.default_process)`。"
+        },
+        {
+          "change": "在需要向业务方解释“为什么这两条算 85 分”时替换 WRatio",
+          "how": "显式改用 `fuzz.ratio` 或 `fuzz.partial_ratio`，避免 `WRatio` 内部多策略切换导致分数难以直观解释。"
         }
       ],
-      "limits": "WRatio 更『聪明』也更不透明；需要可解释分数时优先显式选 ratio/partial/token_*。",
+      "limits": "`WRatio` 虽然省心聪明，但内部会根据长度比自动切换算法并乘折扣系数，导致分数可解释性不如单一打分器；对规则透明度和严格阈值有要求时，请显式指定 `ratio`/`partial_ratio`/`token_*`。",
       "refs": [
         "rapidfuzz-fuzz",
         "rapidfuzz-usage"

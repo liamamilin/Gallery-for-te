@@ -3,10 +3,10 @@
   "domain": "join-sql",
   "group": "join",
   "level": "standard",
-  "title": "DataFrame 等值 inner join",
-  "goal": "订单连接维表拿 category。",
+  "title": "用 inner join 把订单表与商品维表按 sku 关联",
+  "goal": "把含 sku='A' 的订单表和含 sku→category 映射的维表按 sku 做等值内连接，拿到对应的类目 'food'。",
   "result": {
-    "summary": "命中 food。",
+    "summary": "关联成功，订单记录准确带出类目 'food'。",
     "sample": "food"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/join_inner.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "join",
-      "text": "按键连接。"
-    }
+    "o.join(d, on='sku', how='inner') 以字符串列名 'sku' 作为连接键：这种写法不仅清晰，还会自动把两张表同名的连接键合并成一列，避免后续引用 sku 时报字段歧义。",
+    "how='inner' 只保留两张表都匹配上的记录；拿到关联后的表并取出 category 断言等于 'food'。",
+    "订单事实表关联商品/用户维表是数仓宽表加工（ETL）最核心的步骤。"
   ],
   "modify": [
-    {
-      "change": "left",
-      "how": "how='left'。"
-    }
+    "保留没匹配上维表的订单时改成 how='left'；如果维表很小（几十 MB 以内），用 o.join(F.broadcast(d), on='sku', how='left') 开启广播连接，省去大表 Shuffle 提速数倍。",
+    "当两张表连接列名不同时，写成 o.join(d, o.sku == d.item_code, 'inner')。"
   ],
-  "limits": "重复键膨胀。",
+  "limits": "如果维表里同一个 sku 存在重复行，inner join 会引发笛卡尔积式行数膨胀（fan-out），关联前务必确认维表主键唯一或先做去重。",
   "refs": [
     "sql"
   ],

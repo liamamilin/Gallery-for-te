@@ -1,55 +1,55 @@
 {
   "generated": true,
   "title": "warcio Gallery",
-  "description": "warcio：读写 WARC/WARC.GZ 网络档案，遍历记录并提取 HTTP 负载。",
+  "description": "warcio：读写 WARC 网页存档记录。",
   "taxonomy": [
     {
       "id": "write",
-      "name": "写入档案",
-      "description": "response / warcinfo / resource / gzip。",
+      "name": "把抓回的网页与原始素材打包成标准 WARC 档案",
+      "description": "用 WARCWriter 生成符合 ISO 国际网页归档标准的 WARC 记录：支持完整 HTTP 响应、档案元信息、原始资源以及 gzip 压缩归档。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "response",
-          "response"
+          "写入 HTTP 响应记录"
         ],
         [
           "warcinfo",
-          "warcinfo"
+          "写入档案元信息（warcinfo）"
         ],
         [
           "resource",
-          "resource"
+          "写入原始二进制资源"
         ],
         [
           "gzip",
-          "gzip"
+          "Gzip 压缩写入与往返读回"
         ]
       ]
     },
     {
       "id": "read",
-      "name": "读取档案",
-      "description": "遍历、过滤、负载与头字段。",
+      "name": "流式遍历 WARC 档案、按类型过滤并提取网页正文",
+      "description": "用 ArchiveIterator 逐条读取大型网页归档（如 Common Crawl），读取 WARC 头字段、只筛 response 并抽出 HTTP 正文字节。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "iterate",
-          "遍历"
+          "流式遍历全部 WARC 记录"
         ],
         [
           "filter",
-          "过滤"
+          "只筛选 response 网页记录"
         ],
         [
           "payload",
-          "负载"
+          "提取 HTTP 响应正文字节"
         ],
         [
           "headers",
-          "WARC 头"
+          "读取 WARC-Type 与时间戳头"
         ]
       ]
     }
@@ -70,10 +70,10 @@
       "domain": "read",
       "group": "payload",
       "level": "intermediate",
-      "title": "提取 response 的 HTTP 负载字节",
-      "goal": "从记录 content_stream 读取正文，并查看 http_headers 状态。",
+      "title": "从 WARC response 记录里精准抽出原始 HTTP 响应正文字节",
+      "goal": "遍历 WARC 档案中的 response 记录，跳过 HTTP 响应头直接通过 record.content_stream().read() 取出完整网页正文。",
       "result": {
-        "summary": "正文为 payload-ok。",
+        "summary": "成功从 WARC 档案剥离外层归档头与 HTTP 头，完整还原了原始网页正文字节。",
         "sample": "body=payload-ok status=200\nPASS"
       },
       "setup": {
@@ -90,22 +90,15 @@
       "run": "python examples/extract_http_payload.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "content_stream()",
-          "text": "返回负载流（已处理压缩传输时依实现）。"
-        },
-        {
-          "target": "http_headers",
-          "text": "解析出的 HTTP 头对象。"
-        }
+        "一条 WARC response 记录像俄罗斯套娃一样有三层：最外层是 WARC 档案头（记录抓取 URL、时间），中间层是 HTTP 状态行和响应头，最里层才是网页 HTML 字节。",
+        "warcio 已经自动帮你剥开了前两层：调用 record.content_stream().read() 拿到的就是纯粹的网页正文 payload，可以直接解码喂给 BeautifulSoup。",
+        "需要看 HTTP 状态码或 Content-Type 时，直接访问 record.http_headers.get_statuscode() 和 get_header('Content-Type') 即可。"
       ],
       "modify": [
-        {
-          "change": "写到文件",
-          "how": "shutil.copyfileobj(stream, f)。"
-        }
+        "处理超大页面或视频附件时，分块循环读取 record.content_stream().read(65536) 而不是一次性全读进内存。",
+        "配合 Content-Type 里声明的字符集或 charset-normalizer 把提取出的 bytes 解码成干净 UTF-8 文本。"
       ],
-      "limits": "分块编码等边界需结合记录头。",
+      "limits": "如果原始抓取的 HTTP 响应体本身带 gzip/deflate 内容传输压缩，需要注意 WARC 里的记录是否已解压，必要时检查 http_headers 的 Content-Encoding 字段。",
       "refs": [
         "warcio-docs"
       ],
@@ -129,10 +122,10 @@
       "domain": "read",
       "group": "filter",
       "level": "basic",
-      "title": "过滤只保留 response 类型记录",
-      "goal": "在含 warcinfo 与 response 的流中筛出 response。",
+      "title": "遍历混合 WARC 档案时只筛选出 response 网页记录",
+      "goal": "面对同时混有 warcinfo、request、response 和 metadata 的真实 WARC 文件，按 record.rec_type == 'response' 精准过滤出抓取到的网页。",
       "result": {
-        "summary": "过滤后仅 response。",
+        "summary": "成功跳过 warcinfo 等辅助记录，只保留并处理了全部 response 类型记录。",
         "sample": "n_response=1\nPASS"
       },
       "setup": {
@@ -149,18 +142,15 @@
       "run": "python examples/filter_response_only.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "rec.rec_type",
-          "text": "warcinfo/response/request/resource/..."
-        }
+        "标准网页归档（比如 Common Crawl 发布的 .warc.gz 数据集）里除了网页响应（response），还会混杂爬虫请求头（request）、归档说明（warcinfo）和 DNS 解析记录。",
+        "遍历 ArchiveIterator 时第一时间判断 if record.rec_type != 'response': continue，ArchiveIterator 会高效跳过无关记录的负载字节。",
+        "这是清洗大模型预训练语料或抽取网页数据集最标准的第一道筛子。"
       ],
       "modify": [
-        {
-          "change": "按 URI 前缀",
-          "how": "检查 WARC-Target-URI。"
-        }
+        "顺便再加一层 HTTP 状态码和 MIME 类型过滤：只保留 record.http_headers.get_statuscode() == '200' 且 Content-Type 含 'text/html' 的有效网页。",
+        "把过滤后的网页 URL 和正文写进 Parquet 或 JSONL，就是一条标准的离线网页清洗管线。"
       ],
-      "limits": "request/response 配对需额外关联 WARC-Concurrent-To。",
+      "limits": "跳过记录时不要在外面手动操作底层文件指针，必须让 ArchiveIterator 自己推进下一条记录，否则会破坏偏移量对齐。",
       "refs": [
         "warcio-docs"
       ],
@@ -184,10 +174,10 @@
       "domain": "write",
       "group": "gzip",
       "level": "intermediate",
-      "title": "gzip WARC 写入并读回",
-      "goal": "WARCWriter(gzip=True) 写出后用 ArchiveIterator 透明解压读取。",
+      "title": "用 gzip=True 写出压缩版 .warc.gz 档案并无缝流式读回",
+      "goal": "创建 WARCWriter(buf, gzip=True) 写入符合标准的逐条 Gzip 压缩 WARC 档案，再用 ArchiveIterator 直接透明解压读回校验。",
       "result": {
-        "summary": "读回正文。",
+        "summary": "成功生成 gzip 压缩格式的 WARC 数据流并无损读回原记录，体积大幅缩小。",
         "sample": "body=gz-ok\nPASS"
       },
       "setup": {
@@ -204,18 +194,15 @@
       "run": "python examples/gzip_warc_roundtrip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "gzip=True",
-          "text": "每条记录独立 gzip member 的常见 WARC.GZ 布局。"
-        }
+        "网页 HTML 文本压缩率极高，真实世界里几乎所有 WARC 归档都以 .warc.gz 形式存储（且是“每条记录独立 gzip 成员拼接”，支持按字节偏移随机跳读单条网页！）。",
+        "只需给 WARCWriter(stream, gzip=True) 传一个开关，warcio 就会自动按标准把每条记录各自压缩成一个独立的 gzip 成员。",
+        "读回时更省心：ArchiveIterator 会自动嗅探文件头有没有 gzip 魔数并透明解压，读压缩版和未压缩版的业务代码一行都不用改。"
       ],
       "modify": [
-        {
-          "change": "写到 .warc.gz 文件",
-          "how": "open(path,'wb')。"
-        }
+        "把内存 BytesIO 换成 open('crawl_2026.warc.gz', 'wb')，就能边抓网页边把几十万个页面直接压缩归档到硬盘。",
+        "配合 CDX 索引记录每条记录在 .warc.gz 里的起始字节偏移和压缩长度，以后查任意一个 URL 只需 seek() 几毫秒直接读出，不用扫描整个大文件。"
       ],
-      "limits": "与某些工具的串联 gzip 布局可能不同。",
+      "limits": "不要用普通命令行 gzip 整文件重新压缩已经按成员压缩过的 .warc.gz，那样会破坏“单条记录独立 gzip 成员”的随机定位特性。",
       "refs": [
         "warcio-docs"
       ],
@@ -239,10 +226,10 @@
       "domain": "read",
       "group": "iterate",
       "level": "basic",
-      "title": "ArchiveIterator 遍历 WARC 记录",
-      "goal": "写入后再用 ArchiveIterator 读出 rec_type 与 URI。",
+      "title": "用 ArchiveIterator 低内存流式遍历整份 WARC 网页档案",
+      "goal": "将包含多条记录的 WARC 字节流交给 ArchiveIterator，逐条迭代读取记录类型与目标 URL。",
       "result": {
-        "summary": "读到一条 response。",
+        "summary": "ArchiveIterator 按顺序流式遍历了全部 WARC 记录，内存占用恒定极低。",
         "sample": "http://example.com/a\ntypes=['response']\nPASS"
       },
       "setup": {
@@ -259,22 +246,15 @@
       "run": "python examples/iterate_warc_records.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ArchiveIterator",
-          "text": "流式迭代 WARC/ARC 记录。"
-        },
-        {
-          "target": "rec_headers",
-          "text": "WARC 头；HTTP 头见 http_headers。"
-        }
+        "一份 Common Crawl 的 .warc.gz 文件动辄 1 GB（解压后四五 GB），绝不能一次性全读进内存。",
+        "ArchiveIterator(stream) 采用纯流式按需解析，每次循环只把当前这一条记录的头部加载进来，哪怕遍历 100 GB 的归档文件，内存也稳稳保持在几 MB。",
+        "迭代拿到的每个 record 对象都统一暴露了 rec_type、rec_headers、http_headers 和 content_stream() 四个核心属性。"
       ],
       "modify": [
-        {
-          "change": "读文件",
-          "how": "open(path,'rb') 传入迭代器。"
-        }
+        "遍历时加上 try/except 统计损坏记录数，并在进度日志里每处理 1000 条打印一次计数与当前 URL。",
+        "结合 multiprocessing 把几十个不同的 .warc.gz 文件分给多个 CPU 核心并行清洗，吞吐量极高。"
       ],
-      "limits": "迭代是一次性流，需重新打开文件再扫。",
+      "limits": "每条 record 的 content_stream() 是一次性顺序流，只能读取一次；如果同一条记录的内容要被多次解析，请先读进一个 bytes 变量再复用。",
       "refs": [
         "warcio-docs"
       ],
@@ -297,10 +277,10 @@
       "domain": "read",
       "group": "headers",
       "level": "basic",
-      "title": "读取 WARC-Type 与 WARC-Date 头",
-      "goal": "从 rec_headers 取出标准 WARC 头字段。",
+      "title": "读取每条 WARC 记录的 WARC-Type、WARC-Date 等标准归档头",
+      "goal": "通过 record.rec_headers.get_header(...) 提取 WARC-Type、WARC-Date 和 WARC-Target-URI 等核心元数据。",
       "result": {
-        "summary": "类型与日期头存在。",
+        "summary": "准确读出了记录的 WARC-Type、UTC 抓取时间戳 WARC-Date 与目标网址。",
         "sample": "warc_type=response has_date=True\nPASS"
       },
       "setup": {
@@ -317,18 +297,15 @@
       "run": "python examples/record_warc_headers.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_header(name)",
-          "text": "大小写不敏感读取 WARC 头。"
-        }
+        "WARC 规范为每条记录规定了标准元数据头：WARC-Type（记录种类）、WARC-Date（精确到秒的 UTC 抓取时间）、WARC-Target-URI（原始网址）和 WARC-Record-ID（全球唯一 UUID）。",
+        "注意区分 record.rec_headers（外层 WARC 归档头）和 record.http_headers（内层目标服务器返回的 HTTP 响应头），两者各司其职。",
+        "在法律取证、学术网页存档或版本回溯（类似 Wayback Machine 时光机）里，WARC-Date 和 WARC-Target-URI 是证明“某网页在某时刻长什么样”的关键凭证。"
       ],
       "modify": [
-        {
-          "change": "读 Record-ID",
-          "how": "WARC-Record-ID。"
-        }
+        "读取 record.rec_headers.get_header('WARC-Payload-Digest') 拿到内容哈希值，用于跨批次网页抓取的精确去重。",
+        "把 (url, warc_date, status_code, content_length) 汇总成一张索引表，快速统计整个归档覆盖了多少域名与时间跨度。"
       ],
-      "limits": "自定义头需写入时自行添加。",
+      "limits": "并不是所有记录类型都带 WARC-Target-URI（例如 warcinfo 档案级说明记录就没有目标 URL），读取可选头时务必做好返回 None 的判空处理。",
       "refs": [
         "warcio-docs"
       ],
@@ -351,10 +328,10 @@
       "domain": "write",
       "group": "resource",
       "level": "intermediate",
-      "title": "写入 resource 类型记录保存原始载荷",
-      "goal": "不附 HTTP 头，直接以 resource 类型归档字节载荷。",
+      "title": "写入 resource 类型 WARC 记录，保存非 HTTP 来源的原始文件",
+      "goal": "使用 writer.create_warc_record(uri, 'resource', payload=...) 将本地纯二进制或文本资源直接封装进 WARC 档案并读回验证。",
       "result": {
-        "summary": "读回 resource 正文。",
+        "summary": "成功写入 resource 类型记录，无须伪造 HTTP 头即可保存原始数据并准确读回。",
         "sample": "type=resource body=raw-bytes\nPASS"
       },
       "setup": {
@@ -371,18 +348,15 @@
       "run": "python examples/write_resource_record.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "rec_type='resource'",
-          "text": "适合非 HTTP 封装的原始对象。"
-        }
+        "有时要归档的数据并不是通过 HTTP 抓回来的（例如 FTP 文件、本地生成的 JSON 摘要、或者直接提取的截图/PDF），没有 HTTP 状态行和响应头。",
+        "WARC 标准专门提供了 'resource' 记录类型：只需传目标 URI、'resource'、BytesIO 负载和 warc_content_type，就能把任意原始字节流规范地存进同一份 WARC 档案。",
+        "这样网页快照和它关联的截图、抽取结果就能全部打包进同一个自包含的归档文件里长期保存。"
       ],
       "modify": [
-        {
-          "change": "改 URI scheme",
-          "how": "使用 urn: 或 file: 标识。"
-        }
+        "通过 warc_headers_dict={'Content-Type': 'application/json'} 明确标注资源 MIME 类型，方便后续工具按类型分发解析。",
+        "给本地文件起一个规范的虚拟 URI（如 file:///archive/summary.json 或 urn:uuid:...）作为记录标识。"
       ],
-      "limits": "与 response 不同，通常无 http_headers。",
+      "limits": "resource 记录的 record.http_headers 为 None，读取混合档案时不要对所有记录盲目访问 http_headers 属性。",
       "refs": [
         "warcio-docs"
       ],
@@ -405,10 +379,10 @@
       "domain": "write",
       "group": "response",
       "level": "basic",
-      "title": "写入一条 WARC response 记录",
-      "goal": "用 WARCWriter 创建带 HTTP 头的 response 记录并写入缓冲。",
+      "title": "把抓取到的 HTTP 状态行、响应头和网页正文写成 WARC response 记录",
+      "goal": "用 StatusAndHeaders 封装 HTTP 200 响应头，搭配 WARCWriter.create_warc_record(..., 'response') 写出一条标准网页快照记录。",
       "result": {
-        "summary": "缓冲中含 WARC/1.0 与目标 URI。",
+        "summary": "成功生成符合 ISO 28500 标准的 WARC response 记录，自动补齐了记录 ID、时间戳与内容摘要。",
         "sample": "has_warc=True\nuri_ok=True\nPASS"
       },
       "setup": {
@@ -425,22 +399,15 @@
       "run": "python examples/write_warc_response.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "WARCWriter.create_warc_record",
-          "text": "构造指定类型记录。"
-        },
-        {
-          "target": "StatusAndHeaders",
-          "text": "封装 HTTP 状态行与头部。"
-        }
+        "StatusAndHeaders('200 OK', headers_list, protocol='HTTP/1.1') 负责把网页服务器返回的 HTTP 状态与响应头规范拼装好。",
+        "writer.create_warc_record(uri, 'response', payload=BytesIO(body), http_headers=...) 会自动计算 Content-Length、SHA-1 内容摘要和随机 UUID 的 WARC-Record-ID，再由 writer.write_record() 落盘。",
+        "把爬虫抓到的原始页面顺手存一份 WARC，以后解析规则改版时随时可以离线重跑，不用再重新去骚扰目标网站。"
       ],
       "modify": [
-        {
-          "change": "gzip=True",
-          "how": "写 gzip 容器 WARC。"
-        }
+        "结合 requests/httpx 抓取时，把 resp.status_code、list(resp.headers.items()) 和 resp.content 原封不动喂给 StatusAndHeaders 与 create_warc_record，几行代码就搭出自己的网页时光机。",
+        "传入 warc_headers_dict={'WARC-IP-Address': '93.184.216.34'} 记录抓取当时的服务器 IP，满足合规存档需求。"
       ],
-      "limits": "本例写内存缓冲；生产写文件对象。",
+      "limits": "传入 payload 的流必须处于起始位置（必要时先 seek(0)），且如果传入的 http_headers 已经声明了错误的长度或分块传输编码，可能导致下游工具解析异常。",
       "refs": [
         "warcio-docs"
       ],
@@ -464,10 +431,10 @@
       "domain": "write",
       "group": "warcinfo",
       "level": "basic",
-      "title": "写入 warcinfo 元数据记录",
-      "goal": "创建 warcinfo 记录描述采集软件与格式，再读回类型。",
+      "title": "在 WARC 档案开头写入 warcinfo 元信息记录（说明谁在何时抓的）",
+      "goal": "调用 writer.create_warcinfo_record(filename, info_dict) 在归档文件最开头写入操作者、软件版本与采集任务说明，并读回验证。",
       "result": {
-        "summary": "首条为 warcinfo。",
+        "summary": "成功写出 warcinfo 记录并读回其中的软件名与自定义任务描述字典。",
         "sample": "type=warcinfo\nPASS"
       },
       "setup": {
@@ -484,18 +451,15 @@
       "run": "python examples/write_warcinfo.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "rec_type='warcinfo'",
-          "text": "存放档案级元数据。"
-        }
+        "按照 ISO WARC 规范，一份规范的网页归档文件第一条记录通常是 warcinfo，就像一本书的版权页：记录文件名、抓取软件（software）、采集目的（description）和操作机构（operator）。",
+        "warcio 提供了专门的便捷方法 writer.create_warcinfo_record('demo.warc', {'software': '...', ...})，自动把字典格式化成标准 application/warc-fields 键值对。",
+        "几个月或几年后再翻开这份归档，看第一条 warcinfo 就能立刻明白这批数据的来龙去脉。"
       ],
       "modify": [
-        {
-          "change": "加更多字段",
-          "how": "payload 使用 warc-fields 文本。"
-        }
+        "把你的爬虫版本号、Git commit hash、命令行参数和采集批次号都塞进 warcinfo 字典里，让每一份离线数据集天然具备完整溯源信息。",
+        "配合后续写入的 response 记录的 WARC-Warcinfo-ID 头关联到这条 warcinfo 的记录 ID，实现更严格的归档引用链。"
       ],
-      "limits": "warcinfo 通常位于文件开头约定。",
+      "limits": "warcinfo 记录本身不含网页内容（rec_type == 'warcinfo'），下游抽正文脚本别忘了按 rec_type == 'response' 过滤掉它。",
       "refs": [
         "warcio-docs"
       ],

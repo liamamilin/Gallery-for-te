@@ -3,10 +3,10 @@
   "domain": "compat",
   "group": "openai",
   "level": "standard",
-  "title": "用 OpenAI SDK 经 /v1 调用 Ollama",
-  "goal": "OpenAI(base_url=…/v1).chat.completions.create 访问本地模型。",
+  "title": "用 OpenAI 官方代码库直接连本机 Ollama，几乎零改动切离线",
+  "goal": "很多现有项目和开源框架都是按 OpenAI SDK 写的，如果你想把它们无缝切到本机免费的 Ollama 上跑，不需要重写代码。本案例演示只需把 `base_url` 指向本机的 `/v1`，就能直接用 OpenAI SDK 对话。",
   "result": {
-    "summary": "content 或 reasoning 非空。",
+    "summary": "通过 OpenAI SDK 成功调用本机模型，拿到非空的回复文本（兼容 content 与 reasoning 字段）。",
     "sample": "text: pong"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "只回复 pong",
   "explain": [
     {
-      "target": "/v1/chat/completions",
-      "text": "便于复用 OpenAI 生态客户端；思考模型可能把文本放 reasoning。"
+      "target": "OpenAI(base_url='.../v1', api_key='ollama')",
+      "text": "Ollama 内置了 OpenAI 兼容层，只要把地址改成本机 `/v1` 并填任意占位 `api_key`，就能让 SDK 直接连本机。"
+    },
+    {
+      "target": "生态无缝迁移",
+      "text": "这意味着 LangChain、Instructor、LiteLLM 等上百个围绕 OpenAI 构建的工具，都能直接复用到本地离线模型。"
+    },
+    {
+      "target": "兼容思考模型字段",
+      "text": "部分本地思考模型经兼容层返回时可能把内容放在 `reasoning` 里，脚本做了兼容兜底确保读得到文本。"
     }
   ],
   "modify": [
     {
-      "change": "流式",
-      "how": "stream=True 迭代 delta。"
+      "change": "同样开启流式打字输出",
+      "how": "在 `chat.completions.create` 里加上 `stream=True` 并遍历 `chunk.choices[0].delta.content`。"
+    },
+    {
+      "change": "随时一键切回云端 OpenAI",
+      "how": "把 `base_url`、`api_key` 和 `model` 抽成环境变量，改三行配置即可在本地免费版和云端旗舰版之间切换。"
     }
   ],
-  "limits": "并非 100% 覆盖 OpenAI 全部端点（如 Responses）。",
+  "limits": "Ollama 的 `/v1` 兼容层覆盖了最常用的对话与嵌入接口，但并非 100% 实现 OpenAI 的所有新端点（如新版 Responses API）。",
   "refs": [
     "ollama-openai"
   ],

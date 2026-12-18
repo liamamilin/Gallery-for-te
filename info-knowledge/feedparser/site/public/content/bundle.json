@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "feedparser Gallery",
-  "description": "feedparser：解析 RSS/Atom 订阅源，统一读取频道元数据与条目字段。",
+  "description": "feedparser：解析 RSS/Atom 订阅源并读取更新条目。",
   "taxonomy": [
     {
       "id": "parse",
-      "name": "解析订阅",
-      "description": "RSS / Atom。",
+      "name": "统一解析 RSS 2.0 与 Atom 两种主流订阅源",
+      "description": "不用关心网站提供的是 RSS 还是 Atom 格式，feedparser.parse() 一套接口全兼容并输出统一数据结构。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "rss",
-          "RSS"
+          "解析 RSS 2.0 订阅源"
         ],
         [
           "atom",
-          "Atom"
+          "解析 Atom 订阅源"
         ]
       ]
     },
     {
       "id": "feed",
-      "name": "频道信息",
-      "description": "源级元数据。",
+      "name": "提取频道（博客/播客）的基础元信息",
+      "description": "通过 d.feed 读取订阅源本身的标题、官网链接与简介描述，用于展示订阅卡片。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "meta",
-          "元数据"
+          "读取频道元数据"
         ]
       ]
     },
     {
       "id": "entries",
-      "name": "条目处理",
-      "description": "字段、时间、正文、批量过滤。",
+      "name": "读取文章字段、标准时间、全文与批量关键词筛选",
+      "description": "深入处理 d.entries 文章列表：拿标题链接摘要、把五花八门的日期字符串转成标准时间元组、读完整 HTML 正文并按关键词过滤。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "fields",
-          "字段"
+          "读取标题/链接/摘要"
         ],
         [
           "time",
-          "时间"
+          "解析标准化发布时间"
         ],
         [
           "content",
-          "正文"
+          "读取完整 HTML 正文"
         ],
         [
           "batch",
-          "批量"
+          "批量遍历与关键词过滤"
         ]
       ]
     },
     {
       "id": "robust",
-      "name": "容错",
-      "description": "畸形源与 bozo。",
+      "name": "面对残缺畸形 XML 时优雅容错并检查 bozo 标记",
+      "description": "真实互联网上大量 RSS 源存在标签未闭合或编码错误，学会用 d.bozo 和 d.bozo_exception 识别并尽量抢救可用条目。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "bozo",
-          "bozo"
+          "畸形订阅源容错（bozo）"
         ]
       ]
     }
@@ -88,10 +88,10 @@
       "domain": "robust",
       "group": "bozo",
       "level": "intermediate",
-      "title": "处理畸形 XML 时的 bozo 标记",
-      "goal": "解析不严格 XML，观察 bozo/bozo_exception，并尽量读取已恢复内容。",
+      "title": "面对格式残缺的坏 RSS 源，用 bozo 标记识别并优雅容错",
+      "goal": "解析一段标签未闭合的畸形 XML 订阅源，观察 feedparser 不会直接崩溃，而是置位 d.bozo=True 并保留异常原因与抢救出的数据。",
       "result": {
-        "summary": "bozo 为真但仍可能有部分字段。",
+        "summary": "畸形 XML 未导致程序崩溃，d.bozo 准确置为 True 且 d.bozo_exception 记录了具体解析错误。",
         "sample": "bozo=True\nexc_type=SAXParseException\nPASS"
       },
       "setup": {
@@ -108,22 +108,15 @@
       "run": "python examples/bozo_malformed.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "bozo",
-          "text": "为 True 表示检测到格式问题。"
-        },
-        {
-          "target": "bozo_exception",
-          "text": "具体异常对象。"
-        }
+        "互联网上充斥着缺少闭合标签、非法控制字符或声明编码错误的“野路子”RSS 源；普通 XML 解析器遇到就直接抛异常中断。",
+        "feedparser 的设计哲学是“永不轻易崩溃”：遇到坏源时会尽力抢救能读出来的频道和文章，同时把 d.bozo 设为 True、把具体错误放进 d.bozo_exception。",
+        "实战中不要一看到 d.bozo == True 就把整份源丢掉，而是先看 len(d.entries) 有没有抢救出文章，同时把 d.bozo_exception 记进警告日志。"
       ],
       "modify": [
-        {
-          "change": "严格失败",
-          "how": "生产中可在 bozo 时拒绝入库。"
-        }
+        "在订阅抓取器里写：if d.bozo and not d.entries: 才判定为彻底抓取失败，这样既能容忍轻微格式瑕疵，又能拦截真正的死链/404 页面。",
+        "针对常见编码告警（CharacterEncodingOverride）可以降级为 DEBUG 日志，不必每次都触发告警。"
       ],
-      "limits": "容错结果不保证完整正确。",
+      "limits": "如果源站返回的根本不是 XML（例如被 Cloudflare 拦截返回了一页 HTML 登录页），d.bozo 会为 True 且 d.entries 为空，需要结合 HTTP 状态码进一步排查。",
       "refs": [
         "fp-docs"
       ],
@@ -146,10 +139,10 @@
       "domain": "entries",
       "group": "content",
       "level": "intermediate",
-      "title": "读取 content:encoded 正文内容列表",
-      "goal": "解析带 content:encoded 的 RSS，从 entry.content 取 HTML 正文。",
+      "title": "读取 <content:encoded> 里的完整文章正文（而不只是简短摘要）",
+      "goal": "解析带命名空间扩展 <content:encoded> 的 RSS 条目，从 entry.content 列表中提取完整 HTML 全文。",
       "result": {
-        "summary": "读出 content value。",
+        "summary": "成功从 entry.content[0].value 中读取到了完整的文章正文内容。",
         "sample": "html=<p>正文<b>粗体</b></p>\nPASS"
       },
       "setup": {
@@ -166,22 +159,15 @@
       "run": "python examples/content_encoded.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "entry.content",
-          "text": "列表，元素含 type/value。"
-        },
-        {
-          "target": "content:encoded",
-          "text": "常用全文扩展命名空间。"
-        }
+        "很多博客的 RSS 里 <description> 只放了一两句简短摘要，真正的完整图文正文藏在 <content:encoded> 扩展标签里。",
+        "feedparser 会把 <content:encoded> 和 Atom 的 <content> 统一归一化为 entry.content（一个列表，每项包含 value 和 type）。",
+        "读取全文时最稳健的兜底顺序是：先看 entry.get('content') 取首项 value，没有再回退到 entry.get('summary', '')。"
       ],
       "modify": [
-        {
-          "change": "去 HTML",
-          "how": "再用 BeautifulSoup 抽文本。"
-        }
+        "拿到 entry.content[0].value 这段 HTML 后，直接喂给 BeautifulSoup(...).get_text() 即可提取干净纯文本做摘要或入库。",
+        "如果列表里同时有多个版本，可以按 c.get('type') == 'text/html' 优先挑选 HTML 版本。"
       ],
-      "limits": "无 content 时回退 summary。",
+      "limits": "并不是所有站点都会在 RSS 里输出全文（很多媒体只提供前 200 字引流），如果 entry.content 不存在，只能回退到 summary 或按 entry.link 去抓原文网页。",
       "refs": [
         "fp-docs"
       ],
@@ -205,10 +191,10 @@
       "domain": "entries",
       "group": "time",
       "level": "intermediate",
-      "title": "解析 pubDate 为 published_parsed 时间元组",
-      "goal": "读取 entry.published_parsed，转为可比较的时间结构。",
+      "title": "用 published_parsed 把各种日期字符串统一变成标准 UTC 时间元组",
+      "goal": "解析 RSS 里的 RFC-822 格式 <pubDate> 字符串，直接读取 feedparser 自动转换好的 published_parsed（time.struct_time）。",
       "result": {
-        "summary": "年份为 2024。",
+        "summary": "成功从 published_parsed 拿到准确的年、月、日与时分秒结构化时间元组。",
         "sample": "year=2024 month=1\nPASS"
       },
       "setup": {
@@ -225,18 +211,15 @@
       "run": "python examples/date_parsed.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "published_parsed",
-          "text": "time.struct_time；解析失败则为 None。"
-        }
+        "不同博客的 RSS 日期格式五花八门（RFC-822、ISO-8601、带 +0800 或 GMT 时区缩写），自己写 datetime.strptime() 几乎必踩坑。",
+        "feedparser 会自动识别十几种日期格式并统一换算成 UTC 的 9 元组 published_parsed（time.struct_time），可直接用来排序或比大小。",
+        "配合 calendar.timegm(entry.published_parsed) 或 datetime(*entry.published_parsed[:6], tzinfo=timezone.utc)，一行就能转成标准时区感知的 datetime 对象。"
       ],
       "modify": [
-        {
-          "change": "用 updated_parsed",
-          "how": "Atom 常用 updated。"
-        }
+        "有些 Atom 源只有 updated 没有 published，取时间时写成 entry.get('published_parsed') or entry.get('updated_parsed') 更保险。",
+        "把转换出的 UTC datetime 转成用户本地时区（如 ZoneInfo('Asia/Shanghai')）再展示到日报或通知卡片里。"
       ],
-      "limits": "时区/格式怪异时 bozo 可能为真。",
+      "limits": "如果源站把日期写成了彻底无法识别的中文自定义格式（如“昨天下午”），published_parsed 会返回 None，代码里必须判空兜底。",
       "refs": [
         "fp-docs"
       ],
@@ -259,10 +242,10 @@
       "domain": "entries",
       "group": "fields",
       "level": "basic",
-      "title": "读取条目 title/link/summary 字段",
-      "goal": "遍历 entries，抽取标题、链接与摘要组成字典列表。",
+      "title": "提取每篇文章最核心的标题、原文链接与摘要三件套",
+      "goal": "从解析后的 d.entries[0] 中安全读取 title、link 和 summary 字段，满足绝大多数资讯聚合与早报推送需求。",
       "result": {
-        "summary": "得到规范化条目列表。",
+        "summary": "准确抽取了条目的标题、原文 URL 与摘要文本。",
         "sample": "items=[{'title': 'T', 'link': 'https://example.com/t', 'summary': 'S'}]\nPASS"
       },
       "setup": {
@@ -279,22 +262,15 @@
       "run": "python examples/entry_title_link.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "entry.link",
-          "text": "主链接；多链接时见 entry.links。"
-        },
-        {
-          "target": "entry.summary",
-          "text": "摘要或描述映射。"
-        }
+        "不管源站是 RSS 0.9/1.0/2.0 还是 Atom，feedparser 都把每篇文章的标题、链接和摘要统一映射成了 entry.title、entry.link 和 entry.summary。",
+        "虽然 feedparser 支持点号属性访问（entry.title），但生产代码里更推荐用 entry.get('title', '')，防止某条缺字段的奇葩条目抛 AttributeError。",
+        "同时还可以读取 entry.get('id') 或 entry.get('guid') 作为文章全局唯一去重键，避免定时抓取时重复推送同一篇文章。"
       ],
       "modify": [
-        {
-          "change": "取 guid",
-          "how": "entry.get('id') 或 entry.guid。"
-        }
+        "做每日资讯简报时，把每条整理成 {'id': entry.get('id') or entry.get('link'), 'title': entry.get('title', ''), 'url': entry.get('link', ''), 'summary': entry.get('summary', '')}。",
+        "如果 summary 里夹杂了 HTML 标签（如 <p>、<img>），先用 BeautifulSoup 剥离标签再截断前 120 字展示。"
       ],
-      "limits": "缺字段时可能 AttributeKeyError，宜用 .get。",
+      "limits": "极少数播客或微动态源的条目可能没有 title 或 link（例如只有音频 enclosure 附件），字段读取务必带默认值。",
       "refs": [
         "fp-docs"
       ],
@@ -318,10 +294,10 @@
       "domain": "feed",
       "group": "meta",
       "level": "basic",
-      "title": "读取频道 title/link/description 元数据",
-      "goal": "从 d.feed 读取订阅源级元数据字段。",
+      "title": "读取订阅源频道本身的标题、官网链接与简介描述",
+      "goal": "访问解析结果顶层的 d.feed 对象，获取整个博客/播客站点的元数据信息。",
       "result": {
-        "summary": "打印频道信息。",
+        "summary": "准确读出了频道标题、官网地址与频道简介。",
         "sample": "feed={'title': '元数据源', 'link': 'https://example.com/', 'description': '说明'}\nPASS"
       },
       "setup": {
@@ -338,18 +314,15 @@
       "run": "python examples/feed_metadata.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "d.feed",
-          "text": "FeedParserDict，支持属性与字典访问。"
-        }
+        "feedparser.parse() 返回的对象分为两大块：d.feed 存放“这个频道是谁”（站点级信息），d.entries 存放“这个频道发了哪些文章”（条目列表）。",
+        "feedparser 同样抹平了 RSS <description> 和 Atom <subtitle> 的命名差异，你统一读 d.feed.get('subtitle') 或 d.feed.get('description') 都能拿到简介。",
+        "在搭建 RSS 阅读器或监控看板时，常用 d.feed 的信息来自动填充订阅源名称和站点图标。"
       ],
       "modify": [
-        {
-          "change": "读 language",
-          "how": "d.feed.get('language')。"
-        }
+        "可以顺便读取 d.feed.get('language') 和 d.feed.get('updated')，自动给订阅源打语言标签并监控该博客是否已经停更。",
+        "如果是远程 HTTP 抓取，保存 d.get('etag') 和 d.get('modified')，下次请求传给 feedparser.parse(url, etag=..., modified=...)，没更新时返回 304 零流量省带宽。"
       ],
-      "limits": "不同格式字段完备性不同。",
+      "limits": "如果订阅源缺少某些可选频道标签（如 description 或 author），直接点号访问 d.feed.author 会抛 AttributeError，应始终用 .get() 访问。",
       "refs": [
         "fp-docs"
       ],
@@ -373,10 +346,10 @@
       "domain": "entries",
       "group": "batch",
       "level": "basic",
-      "title": "批量遍历多条目并过滤标题关键字",
-      "goal": "解析含多 item 的源，过滤标题包含「发布」的条目。",
+      "title": "批量遍历全部文章条目并按标题关键词精准筛选",
+      "goal": "遍历 d.entries 列表，筛出标题中包含特定业务关键词（如 'AI' 或指定主题）的目标文章。",
       "result": {
-        "summary": "过滤后剩一条。",
+        "summary": "成功从多篇条目中筛出了命中关键词的文章，过滤掉了无关日常笔记。",
         "sample": "hit=['产品发布']\nPASS"
       },
       "setup": {
@@ -393,18 +366,15 @@
       "run": "python examples/iterate_entries.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "for entry in d.entries",
-          "text": "按源中顺序迭代。"
-        }
+        "d.entries 是一个标准 Python 列表，天然支持列表推导式、排序和切片（比如 d.entries[:10] 只看最新 10 篇）。",
+        "做关键词匹配时把标题和关键词都 .lower() 转小写，可以避免错过 'Ai'、'AI'、'ai' 等大小写差异。",
+        "这是搭“行业情报关键词雷达”或“特定主题每日速递”的最简核心循环。"
       ],
       "modify": [
-        {
-          "change": "按时间排序",
-          "how": "用 published_parsed 作 key。"
-        }
+        "把单关键词扩展成关键词列表 any(kw in text for kw in keywords)，同时检查标题和摘要（title + ' ' + summary）提高召回率。",
+        "结合本地 SQLite 或 JSON 记录已推送过的 entry.link，配合定时任务每小时跑一次，新文章一发出来就自动发通知。"
       ],
-      "limits": "分页/增量需结合 etag/modified（另案）。",
+      "limits": "简单的子串关键词匹配无法区分一词多义（例如搜 'apple' 会同时命中水果和苹果公司），高精度筛选可对初筛结果再加一层正则词边界或轻量语义打分。",
       "refs": [
         "fp-docs"
       ],
@@ -428,10 +398,10 @@
       "domain": "parse",
       "group": "atom",
       "level": "basic",
-      "title": "解析 Atom 订阅源字符串",
-      "goal": "解析 Atom feed，读取 feed.title 与 entry.id。",
+      "title": "解析 Atom 1.0 订阅源字符串，无缝复用同一套读取代码",
+      "goal": "将标准 Atom XML 字符串喂给 feedparser.parse()，验证其 d.version 识别为 atom 且 d.feed / d.entries 接口与 RSS 完全一致。",
       "result": {
-        "summary": "读出 Atom 条目标题。",
+        "summary": "成功解析 Atom 订阅源，准确识别频道名、版本号和条目列表。",
         "sample": "title=Atom源\nentry=Hello\nPASS"
       },
       "setup": {
@@ -448,18 +418,15 @@
       "run": "python examples/parse_atom_string.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Atom",
-          "text": "feedparser 统一映射到 feed/entries 结构。"
-        }
+        "Atom（常见于 GitHub Releases、YouTube 频道、Substack 和现代技术博客）的底层 XML 标签叫 <feed>/<entry>，和 RSS 的 <channel>/<item> 完全不同。",
+        "feedparser 的最大价值就是帮你在底层做完了格式归一化：不管喂进去的是 RSS 还是 Atom，拿出来的永远是统一的 d.feed 和 d.entries。",
+        "查看 d.version（如 'atom10' 或 'rss20'）还能准确知道原始订阅源采用的是哪种协议版本。"
       ],
       "modify": [
-        {
-          "change": "读 summary",
-          "how": "entry.summary / content。"
-        }
+        "监控任意 GitHub 开源项目的新版本发布，只需把 https://github.com/<owner>/<repo>/releases.atom 丢给 feedparser 即可。",
+        "Atom 的一个条目里可能有多个 <link>（网页链接、回复链接等），完整列表保存在 entry.links 里，可按 rel='alternate' 精确筛选。"
       ],
-      "limits": "命名空间扩展字段可能落在 entry 的非常规键。",
+      "limits": "当解析直接传入的在线 URL 时，feedparser 内置 HTTP 客户端超时和代理控制较弱；生产环境建议先用 httpx/requests 带超时抓回响应文本，再把文本传给 feedparser.parse(resp.text)。",
       "refs": [
         "fp-docs"
       ],
@@ -482,10 +449,10 @@
       "domain": "parse",
       "group": "rss",
       "level": "basic",
-      "title": "解析 RSS 2.0 字符串订阅源",
-      "goal": "feedparser.parse 读入 RSS XML，读取 channel 标题与条目数。",
+      "title": "解析标准 RSS 2.0 字符串并检查频道与文章列表",
+      "goal": "把离线 RSS 2.0 XML 字符串传给 feedparser.parse()，零网络依赖快速提取频道标题与文章列表。",
       "result": {
-        "summary": "解析成功且 bozo 为假。",
+        "summary": "成功解析 RSS 2.0 订阅源，准确拿到了频道标题与全部 <item> 条目。",
         "sample": "title=示例源\nn=1 bozo=False\nPASS"
       },
       "setup": {
@@ -502,22 +469,15 @@
       "run": "python examples/parse_rss_string.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "feedparser.parse",
-          "text": "可接受 URL、文件路径或字符串/字节。"
-        },
-        {
-          "target": "feed / entries",
-          "text": "频道元数据与条目列表。"
-        }
+        "feedparser.parse() 既可以接收在线 URL、本地文件路径，也可以直接接收内存里的 XML 字符串或字节流（最适合离线测试和与 httpx 配合）。",
+        "解析后 d.feed.title 对应 <channel><title>，d.entries 里的每一项对应一个 <item>，开箱即用无需手写任何 XPath 或 XML 命名空间代码。",
+        "而且它内部自带 HTML 安全清洗（sanitizer），会自动剔除文章摘要里危险的 <script> 脚本标签。"
       ],
       "modify": [
-        {
-          "change": "parse(url)",
-          "how": "传入 http(s) 地址（需网络）。"
-        }
+        "在正式爬虫里用 httpx.get(url, timeout=15, follow_redirects=True) 抓回 resp.content 字节流后直接传给 feedparser.parse(resp.content)，兼顾网络可控性和强大解析力。",
+        "把多个 RSS 源的解析结果合并到一个列表里，再按 published_parsed 倒序排列，就是一份完整的聚合时间线。"
       ],
-      "limits": "远程 URL 依赖网络与源站可用性。",
+      "limits": "直接把字符串传入 parse() 时，如果文本非常短且长得像本地文件名，feedparser 可能会先尝试当文件路径找；传入完整 XML（以 <?xml 或 <rss 开头）或 BytesIO 可完全避免歧义。",
       "refs": [
         "fp-docs"
       ],

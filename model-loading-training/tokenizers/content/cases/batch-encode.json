@@ -3,10 +3,10 @@
   "domain": "encode",
   "group": "batch",
   "level": "basic",
-  "title": "encode_batch：批量编码多句",
-  "goal": "一次编码 3 句，得到 3 组 ids。",
+  "title": "一次批量编码多条句子（encode_batch）",
+  "goal": "将 3 条不同长度的句子打包传给 encode_batch，利用 Rust 底层多线程并行一次拿到 3 组编码结果。",
   "result": {
-    "summary": "batch 长度 3。",
+    "summary": "返回长度为 3 的编码结果列表，且每条句子的 ids 均非空。",
     "sample": "n=3\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/batch_encode.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "encode_batch",
-      "text": "批量比循环 encode 更高效。"
-    }
+    "调用 tok.encode_batch(['one two', 'three', 'four one'])：相比用 Python for 循环逐句调用 encode，encode_batch 会在 Rust 底层自动并行处理，吞吐量高出一个数量级。",
+    "返回的是 3 个 Encoding 对象组成的列表，每个对象都带有 .ids、.tokens、.attention_mask 等属性。",
+    "断言确认返回数量为 3 且每条句子都产出了有效编号，验证批处理接口工作正常。"
   ],
   "modify": [
-    {
-      "change": "enable_padding",
-      "how": "先 tok.enable_padding 再 batch。"
-    }
+    "传入句对列表 tok.encode_batch([('问题1', '文档1'), ('问题2', '文档2')])，批量编码问答或文本蕴含任务所需的双句输入。",
+    "在需要统一输出长度直接转张量前，先调用 tok.enable_padding() 再执行 encode_batch。"
   ],
-  "limits": "未 enable_padding 时各句长度可不同。",
+  "limits": "默认未开启 enable_padding 时，encode_batch 返回的各条 Encoding 长度可能各不相同，不能直接拼成二维矩阵，需要按需显式开启填充。",
   "refs": [
     "tok"
   ],

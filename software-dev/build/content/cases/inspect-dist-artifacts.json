@@ -3,10 +3,10 @@
   "domain": "inspect",
   "group": "artifacts",
   "level": "basic",
-  "title": "检查 dist：文件名符合 tiny-pkg 版本",
-  "goal": "构建后断言 sdist/wheel 文件名包含 name 与 version。",
+  "title": "核验 dist 目录下产物的包名与版本号命名规范",
+  "goal": "执行默认打包后遍历输出目录文件名，断言同时包含带版本号 '0.1.0' 的 .tar.gz 和 .whl 文件以及包名关键字 'tiny'。",
   "result": {
-    "summary": "产物命名符合预期。",
+    "summary": "成功列出 dist 产物并验证包名与版本号 0.1.0 均符合分发命名约定。",
     "sample": "artifacts ok\nPASS"
   },
   "setup": {
@@ -28,18 +28,15 @@
   "run": "python examples/inspect_dist_artifacts.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "dist/",
-      "text": "默认输出目录，含 sdist 与 wheel。"
-    }
+    "Python 分发包的文件名遵循严格的规范化格式（如 tiny_pkg-0.1.0.tar.gz 和 tiny_pkg-0.1.0-py3-none-any.whl），包管理器（pip/uv）靠文件名就能判断版本与平台兼容性。",
+    "打包后用自动化断言检查版本号 '0.1.0'、包名前缀和两类扩展名都齐全，可以防止忘记改版本号或误打成空包。",
+    "这是一种非常轻量的发版前门禁检查（Release Gate）。"
   ],
   "modify": [
-    {
-      "change": "解析 METADATA",
-      "how": "用 zipfile 读 .whl 内 METADATA。"
-    }
+    "结合 packaging.utils.parse_wheel_filename(name) 严格解析 wheel 文件名里的名称、版本、Python 标签、ABI 标签和平台标签。",
+    "在 Git Tag 触发的 CI 里断言产物里的版本号与 Git Tag（去掉 v 前缀）完全一致，杜绝版本错发。"
   ],
-  "limits": "规范化名字可能把下划线变成连字符（tiny_pkg → tiny_pkg/tiny-pkg 视配置）。",
+  "limits": "不同打包后端和规范化规则会把包名里的连字符与下划线统一转成下划线（PEP 625/627），做字符串匹配时应注意忽略大小写和 -/_ 差异。",
   "refs": [
     "build-docs",
     "pyproject"

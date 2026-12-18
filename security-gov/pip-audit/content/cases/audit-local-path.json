@@ -2,10 +2,10 @@
   "id": "audit-local-path",
   "domain": "cli-audit",
   "group": "path",
-  "title": "审计本地项目路径",
-  "goal": "审计 fixtures/local_proj（失败回退 -r）。",
+  "title": "直接审计本地项目目录（pyproject.toml）的依赖安全风险",
+  "goal": "对包含项目元数据的本地目录运行 pip-audit，自动解析项目声明的依赖并查验是否存在已知漏洞（必要时回退 -r）。",
   "result": {
-    "summary": "输出含 jinja2。",
+    "summary": "成功对本地项目夹具完成依赖解析与漏洞扫描并输出报告。",
     "sample": "...\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/audit_local_path.py",
   "input": "fixtures；需外网。",
   "explain": [
-    {
-      "target": "路径参数",
-      "text": "不同版本对 pyproject 支持有差异。"
-    }
+    "现代 Python 项目通常把依赖写在 pyproject.toml 而不是手维护 requirements.txt；pip-audit 可以直接指向项目路径完成依赖解析与漏洞比对。",
+    "它背后默认查询官方 PyPI 漏洞库（同步自 PyPA Advisory Database / OSV），能给出精确的漏洞编号（如 GHSA / CVE）以及已修复的安全版本号。",
+    "示例在离线或受限解析时还演示了平滑回退到 -r 清单文件的稳健策略。"
   ],
   "modify": [
-    {
-      "change": "当前 venv",
-      "how": "省略 -r 审计已装包。"
-    }
+    "在自己项目根目录跑 python -m pip_audit --strict，可以把无法解析的本地包也当成硬错误拦截，适合正式发布前体检。",
+    "加上 --fix 参数可以让 pip-audit 尝试自动把有漏洞的依赖升级到安全版本（修改前建议先确保 Git 工作区干净）。"
   ],
-  "limits": "版本差异。",
+  "limits": "默认需要联网查询 PyPI/OSV 漏洞数据库；完全断网的内网环境需要自建内部 OSV 镜像并通过 --vulnerability-service 或缓存目录离线比对。",
   "refs": [
     "pip-audit-gh",
     "pip-audit-pypi"

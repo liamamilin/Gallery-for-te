@@ -1,78 +1,78 @@
 {
   "generated": true,
   "title": "dnspython Gallery",
-  "description": "",
+  "description": "dnspython：DNS 查询与解析核对。",
   "taxonomy": [
     {
       "id": "query",
-      "name": "查询",
-      "description": "A/MX/TXT。",
+      "name": "查询域名的 A、MX 和 TXT 三类核心 DNS 记录",
+      "description": "用 dns.resolver.resolve() 查网站 IP 地址（A）、企业邮箱服务器（MX）以及域名验证/SPF 防伪文本记录（TXT）。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "a",
-          "A"
+          "查网站 IP（A 记录）"
         ],
         [
           "mx",
-          "MX"
+          "查邮件服务器（MX 记录）"
         ],
         [
           "txt",
-          "TXT"
+          "查验证与防伪文本（TXT 记录）"
         ]
       ]
     },
     {
       "id": "name",
-      "name": "名称",
-      "description": "dns.name。",
+      "name": "按标准 RFC 规则拆解与校验域名标签",
+      "description": "用 dns.name.from_text() 把域名拆成规范标签序列，方便做子域名判定、根域对齐与国际化域名处理。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "parse",
-          "解析"
+          "解析与拆解域名结构"
         ]
       ]
     },
     {
       "id": "msg",
-      "name": "报文",
-      "description": "make_query。",
+      "name": "纯离线构造 DNS 查询报文与解析记录类型编号",
+      "description": "无需发网络请求，用 dns.message.make_query 构造标准 DNS 查询包，并用 dns.rdatatype 互转记录名和协议编号。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "build",
-          "构造"
+          "构造查询报文与记录类型"
         ]
       ]
     },
     {
       "id": "cfg",
-      "name": "配置",
-      "description": "Resolver 超时等。",
+      "name": "自定义 Resolver 超时与重试生命周期",
+      "description": "不依赖默认全局超时，实例化独立 Resolver 精确设置单次 timeout 和总 lifetime，防批量探测卡死。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "resolver",
-          "Resolver"
+          "自定义解析器超时配置"
         ]
       ]
     },
     {
       "id": "rev",
-      "name": "反向",
-      "description": "PTR。",
+      "name": "从 IP 地址反向查询对应的主机域名（PTR 记录）",
+      "description": "用 dns.resolver.resolve_address() 对公网 IP（如 8.8.8.8）发起反向解析，核验归属主机名。",
       "color": "slate",
       "kind": "outcome",
       "groups": [
         [
           "ptr",
-          "PTR"
+          "IP 反向域名查询（PTR）"
         ]
       ]
     }
@@ -97,10 +97,10 @@
       "domain": "name",
       "group": "parse",
       "level": "basic",
-      "title": "dns.name.from_text",
-      "goal": "解析名称并看 labels。",
+      "title": "用 dns.name.from_text() 把域名拆成规范标签并识别层级",
+      "goal": "将域名字符串 'www.example.com' 解析为 dns.name.Name 对象，查看其 labels 标签元组与完整根点表示。",
       "result": {
-        "summary": "labels 可打印。",
+        "summary": "成功解析域名对象并提取出规范标签列表 [b'www', b'example', b'com', b'']。",
         "sample": "labels=..."
       },
       "setup": {
@@ -117,18 +117,15 @@
       "run": "python examples/dns_name_parse.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "from_text",
-          "text": "不需网络。"
-        }
+        "普通字符串按点 split('.') 处理域名时，经常在大小写、末尾根点（example.com.）和中文/多语种国际化域名（Punycode）上翻车。",
+        "dns.name.from_text() 严格遵循 DNS 协议规范，把域名转为 Name 对象：不仅自动补全末尾空根标签，还能直接调 n.is_subdomain(parent) 安全判断子域名归属。",
+        "整个过程完全在本地离线计算，不发出任何网络包。"
       ],
       "modify": [
-        {
-          "change": "相对名",
-          "how": "origin 参数"
-        }
+        "校验用户输入的回调域名是否属于公司主域名时，用 dns.name.from_text(user_host).is_subdomain(dns.name.from_text('company.com'))，彻底防 evilcompany.com 绕过。",
+        "处理含中文的域名时，Name 对象内置 .to_unicode() 和 .to_text() 方便在 Punycode 和可读文字之间互转。"
       ],
-      "limits": "非法标签抛异常。",
+      "limits": "dns.name.from_text() 只做语法和标签规范化解析，不会联网检查该域名是否真的在互联网上注册或存在。",
       "refs": [
         "dns-docs"
       ],
@@ -150,10 +147,10 @@
       "domain": "msg",
       "group": "build",
       "level": "basic",
-      "title": "make_query 构造报文",
-      "goal": "构造 A 查询并 to_text。",
+      "title": "离线构造标准 DNS 查询报文并查看可读文本格式",
+      "goal": "用 dns.message.make_query('example.com', dns.rdatatype.A) 组装一个标准 DNS 请求报文，并打印其完整文本结构。",
       "result": {
-        "summary": "报文含 QUESTION。",
+        "summary": "离线成功构造 A 记录查询报文，准确包含随机查询 ID、RD 递归标志与 QUESTION 段。",
         "sample": "QUESTION..."
       },
       "setup": {
@@ -170,18 +167,15 @@
       "run": "python examples/make_query_message.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "make_query",
-          "text": "离线构造。"
-        }
+        "日常用 dns.resolver.resolve() 时，底层发给 DNS 服务器的其实就是这样的二进制 UDP/TCP 查询报文。",
+        "dns.message.make_query() 让你能脱离网络直接生成、检查甚至通过 dns.query.udp() / dns.query.https()（DoH）自定义发送到指定 DNS 服务器。",
+        "调用 q.to_text() 会输出和运维常用命令 dig 几乎一模一样的清晰分段文本，方便调试和教学。"
       ],
       "modify": [
-        {
-          "change": "类型",
-          "how": "AAAA"
-        }
+        "如果想直接跳过系统 DNS、向指定服务器（如 1.1.1.1）发这个查询包，紧接着调用 resp = dns.query.udp(q, '1.1.1.1', timeout=3)。",
+        "把 q.to_wire() 拿到原始二进制字节流，就能用于网络抓包单测或自研 DNS 代理转发。"
       ],
-      "limits": "未发送。",
+      "limits": "make_query() 只是在内存构造请求包，本身不发网、不收响应；真发包需配合 dns.query.udp / tcp / https。",
       "refs": [
         "dns-docs"
       ],
@@ -203,10 +197,10 @@
       "domain": "msg",
       "group": "build",
       "level": "basic",
-      "title": "rdatatype.from_text",
-      "goal": "把 'A'/'MX' 转枚举值。",
+      "title": "用 dns.rdatatype.from_text() 在记录名与协议编号间互转",
+      "goal": "将常见的 'A'、'MX'、'TXT' 文本记录类型转为标准整数协议码（1、15、16），便于校验用户输入的查询类型。",
       "result": {
-        "summary": "数值正确。",
+        "summary": "准确将 A、MX、TXT 转为标准 IANA 整数编号，离线校验通过。",
         "sample": "A=1"
       },
       "setup": {
@@ -223,18 +217,15 @@
       "run": "python examples/rdatatype_from_text.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "rdatatype",
-          "text": "类型常量。"
-        }
+        "DNS 协议底层用整数区分记录类型（例如 A=1、NS=2、CNAME=5、MX=15、TXT=16、AAAA=28）。",
+        "用 dns.rdatatype.from_text(name) 既可以把配置或命令行传进来的字符串安全转成枚举/整数，也能在用户输错无效记录类型时立刻抛出 UnknownRdatatype 拦截。",
+        "反向调用 dns.rdatatype.to_text(16) 则能把抓包里的数字编号还原成可读的 'TXT'。"
       ],
       "modify": [
-        {
-          "change": "类型",
-          "how": "试 CNAME"
-        }
+        "写域名体检命令行工具时，先用 dns.rdatatype.from_text(arg.upper()) 校验用户传入的 --type 参数是否合法，再发起网络查询。",
+        "支持同时检查 AAAA（IPv6）、CNAME（别名）和 CAA（证书颁发机构授权）等现代记录。"
       ],
-      "limits": "未知类型抛错。",
+      "limits": "极少数最新草案中的实验性记录类型在旧版 dnspython 中可能尚未收录，会以 TYPE12345 通用格式表示。",
       "refs": [
         "dns-docs"
       ],
@@ -256,10 +247,10 @@
       "domain": "query",
       "group": "a",
       "level": "basic",
-      "title": "解析 example.com A 记录",
-      "goal": "dns.resolver.resolve A。",
+      "title": "解析域名的 IPv4 地址（A 记录）并安全处理无网异常",
+      "goal": "调用 dns.resolver.resolve('example.com', 'A') 获取域名对应的全部 IPv4 地址列表，并在离线或解析失败时优雅提示。",
       "result": {
-        "summary": "有地址或 SKIP。",
+        "summary": "在线环境成功解析出 example.com 的 A 记录 IPv4 地址；无网受限环境诚实捕获异常跳过。",
         "sample": "A=..."
       },
       "setup": {
@@ -276,18 +267,15 @@
       "run": "python examples/resolve_a_record.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "resolve",
-          "text": "返回 Answer。"
-        }
+        "A 记录（Address Record）是互联网最基础的“电话簿映射”，负责把人类好记的域名翻译成机器通信用的 IPv4 地址。",
+        "一个高可用网站往往背后挂了多个 A 记录 IP 做负载均衡，dns.resolver.resolve() 返回的 Answer 对象可直接 for 循环遍历出全部 IP。",
+        "通过 ans.rrset.ttl 还能顺便读出这条解析结果允许缓存多少秒（TTL），排查 DNS 切流量何时生效非常有用。"
       ],
       "modify": [
-        {
-          "change": "域名",
-          "how": "换目标"
-        }
+        "如果要查 IPv6 地址，把第二个参数从 'A' 换成 'AAAA' 即可。",
+        "在企业内网或受限网络里排查时，把异常细分捕获 NXDOMAIN（域名不存在）、NoAnswer（无该类型记录）和 LifetimeTimeout（超时）。"
       ],
-      "limits": "需出网。",
+      "limits": "实时查询依赖当前机器具备外网或内网 DNS 服务器可达性；离线沙箱或防火墙阻断 53 端口环境下会超时失败。",
       "refs": [
         "dns-resolver"
       ],
@@ -309,10 +297,10 @@
       "domain": "query",
       "group": "mx",
       "level": "basic",
-      "title": "解析 MX",
-      "goal": "example.com MX。",
+      "title": "查询域名的邮件交换记录（MX）与优先级顺序",
+      "goal": "调用 dns.resolver.resolve(domain, 'MX') 获取负责接收该域名邮件的服务器列表，读取每条记录的 preference 优先级和 exchange 主机名。",
       "result": {
-        "summary": "MX 或 SKIP。",
+        "summary": "成功查询并输出 MX 记录的优先级数值与邮件服务器主机名（离线环境优雅跳过）。",
         "sample": "MX=..."
       },
       "setup": {
@@ -329,18 +317,15 @@
       "run": "python examples/resolve_mx_record.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "MX",
-          "text": "preference + exchange。"
-        }
+        "当你给 someone@company.com 发邮件时，发信服务器就是先查 company.com 的 MX 记录，才知道该把信投递给哪台邮件服务器。",
+        "每条 MX 记录都有 preference（数字越小优先级越高）和 exchange（目标邮件服务器域名），按 preference 排序就能看出主备投递顺序。",
+        "在用户注册表单做邮箱有效性预检时，查一下邮箱域名的 MX 记录能一秒拦掉大量瞎填的假域名（如 user@gmial.con）。"
       ],
       "modify": [
-        {
-          "change": "域名",
-          "how": "换邮箱域"
-        }
+        "用 sorted(ans, key=lambda r: r.preference) 按真实优先级从高到低排好序展示。",
+        "如果没有 MX 记录但邮箱域名有 A/AAAA 记录，按照 RFC 5321 兜底规则部分邮件系统仍会尝试直接投递给 A 记录主机。"
       ],
-      "limits": "需出网。",
+      "limits": "查出 MX 记录存在只证明该域名配置了邮件服务，无法验证具体的用户名（@ 前面的部分）是否真实存在。",
       "refs": [
         "dns-resolver"
       ],
@@ -362,10 +347,10 @@
       "domain": "query",
       "group": "txt",
       "level": "basic",
-      "title": "解析 TXT",
-      "goal": "example.com TXT。",
+      "title": "读取域名的 TXT 记录（核验 SPF、DKIM、DMARC 与所有权）",
+      "goal": "查询域名的 TXT 文本记录，用于检查邮件反垃圾防伪配置（SPF/DMARC）或云服务商域名所有权验证串。",
       "result": {
-        "summary": "TXT 或 SKIP。",
+        "summary": "成功获取域名的 TXT 文本记录内容并截断展示（离线环境优雅跳过）。",
         "sample": "TXT=..."
       },
       "setup": {
@@ -382,18 +367,15 @@
       "run": "python examples/resolve_txt_record.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "TXT",
-          "text": "可能多字符串。"
-        }
+        "TXT 记录允许域名管理员在 DNS 里挂载任意短文本，如今广泛用于站长所有权验证（如 google-site-verification=...）和邮件安全策略（v=spf1 ...）。",
+        "用 dns.resolver.resolve(domain, 'TXT') 可以把所有 TXT 条目一次性拉下来，自动化核验域名上线前的安全配置有没有漏配。",
+        "注意单条超过 255 字节的 TXT 记录在 DNS 里会被拆成多段字节串，用 b''.join(r.strings).decode() 就能无缝拼回完整字符串。"
       ],
       "modify": [
-        {
-          "change": "类型",
-          "how": "试 SPF 域"
-        }
+        "巡检企业域名邮件安全时，分别查 domain 的 TXT（找 v=spf1）和 _dmarc.<domain> 的 TXT（找 v=DMARC1），一键生成安全体检报告。",
+        "把解析器 nameservers 显式设为 ['8.8.8.8', '1.1.1.1']，可以绕过本地缓存第一时间确认刚加的域名验证记录是否已全球生效。"
       ],
-      "limits": "需出网。",
+      "limits": "新添加或修改的 TXT 记录在全球 DNS 节点生效存在 TTL 传播延迟（几分钟到几小时不等），刚改完立刻查可能还会拿到旧缓存。",
       "refs": [
         "dns-resolver"
       ],
@@ -415,10 +397,10 @@
       "domain": "cfg",
       "group": "resolver",
       "level": "intermediate",
-      "title": "自定义 Resolver 超时",
-      "goal": "lifetime/timeout 配置后查询。",
+      "title": "实例化独立 Resolver 并精确配置 timeout 与 lifetime 超时上限",
+      "goal": "创建 dns.resolver.Resolver(configure=True)，分别设置单次尝试超时 timeout=2.0 与总生命周期上限 lifetime=3.0。",
       "result": {
-        "summary": "配置生效或 SKIP。",
+        "summary": "成功构建独立配置好的 Resolver 实例，timeout 与 lifetime 均按预期生效。",
         "sample": "timeout=..."
       },
       "setup": {
@@ -435,18 +417,15 @@
       "run": "python examples/resolver_timeout_config.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Resolver",
-          "text": "可设 nameservers。"
-        }
+        "dnspython 的全局默认解析器一旦遇到某个响应极慢的 DNS 服务器，可能卡住好几秒；在并发扫描或 Web 接口里必须自己掌控超时。",
+        "分清两个极易混淆的参数：timeout 是“问单个 DNS 服务器等几秒没回就换下一个”，而 lifetime 是“整次查询不管试几个服务器，总共最多只能花几秒”。",
+        "独立创建 Resolver 实例还能让你只给这批查询指定专用 DNS（如 r.nameservers = ['1.1.1.1']），绝不干扰进程里其他代码。"
       ],
       "modify": [
-        {
-          "change": "nameservers",
-          "how": "8.8.8.8"
-        }
+        "在高并发批量域名检测脚本里，同时给 r.cache = dns.resolver.LRUCache() 打开内存缓存，重复查同一域名直接毫秒级命中。",
+        "在完全没有 /etc/resolv.conf 的极简容器或自定义网络里，传 Resolver(configure=False) 再手动赋 r.nameservers = ['223.5.5.5', '1.1.1.1']。"
       ],
-      "limits": "网络失败则 SKIP。",
+      "limits": "lifetime 必须大于或等于 timeout；如果设得太短（如 0.1 秒），跨洲际解析冷门权威域名时极易误报超时。",
       "refs": [
         "dns-resolver"
       ],
@@ -468,10 +447,10 @@
       "domain": "rev",
       "group": "ptr",
       "level": "intermediate",
-      "title": "反向 PTR 查询",
-      "goal": "对 8.8.8.8 做 PTR（可 SKIP）。",
+      "title": "用 resolve_address() 从 IP 地址反查归属主机名（PTR 反向解析）",
+      "goal": "调用 dns.resolver.resolve_address('8.8.8.8') 自动把 IP 转成 in-addr.arpa 格式并查回对应的 PTR 主机名（如 dns.google.）。",
       "result": {
-        "summary": "PTR 或 SKIP。",
+        "summary": "成功对 8.8.8.8 执行反向 PTR 解析并打印主机名（离线环境优雅跳过）。",
         "sample": "PTR=..."
       },
       "setup": {
@@ -488,18 +467,15 @@
       "run": "python examples/reverse_ptr_lookup.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "resolve_address",
-          "text": "便捷反向。"
-        }
+        "普通 DNS 是“给域名查 IP”，而反向解析（PTR）是反过来“给 IP 查它声称自己是谁”，安全审计和日志分析里常用来识别来访爬虫是不是真 Googlebot。",
+        "手动查 PTR 需要把 IP 倒序拼成 8.8.8.8.in-addr.arpa（IPv6 更麻烦），dnspython 的 resolve_address() 全自动帮你拼好并查完。",
+        "同样原生兼容 IPv4 和 IPv6 地址，一套调用全覆盖。"
       ],
       "modify": [
-        {
-          "change": "IP",
-          "how": "换地址"
-        }
+        "验证自称是搜索引擎爬虫的访客 IP 时，必须做“双向核验（FCrDNS）”：先对 IP 查 PTR 拿到域名，再对这个域名正向查 A 记录确认确实指回同一个 IP。",
+        "结合批量日志分析，对异常高频访问的前 20 个 IP 做 PTR 反查，快速分辨是云厂商机房、家庭宽带还是正规抓取机器人。"
       ],
-      "limits": "需出网且有 PTR。",
+      "limits": "很多普通云服务器或家庭宽带 IP 根本没有配置 PTR 反向记录，查不到（NXDOMAIN）是正常现象，代码必须捕获异常处理。",
       "refs": [
         "dns-resolver"
       ],

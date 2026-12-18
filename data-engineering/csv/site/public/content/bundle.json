@@ -1,69 +1,69 @@
 {
   "generated": true,
   "title": "csv Gallery",
-  "description": "csv 标准库：reader/writer、Dict*、方言引用、Sniffer、坏行与批量写。",
+  "description": "csv：标准库读写 CSV 与字典行。",
   "taxonomy": [
     {
       "id": "rw",
-      "name": "读写基础",
-      "description": "reader/writer 与 Dict*。",
+      "name": "基础表格读写与按列名访问",
+      "description": "用标准库 csv.writer/reader 按列号读写，或用 DictWriter/DictReader 按表头列名直观操作。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础"
+          "按列号读写往返"
         ],
         [
           "dict",
-          "字典"
+          "按列名字典读写"
         ]
       ]
     },
     {
       "id": "dialect",
-      "name": "方言与引用",
-      "description": "分隔符、引用、Sniffer。",
+      "name": "处理逗号转义、制表符与自动猜分隔符",
+      "description": "应对单元格内含逗号的引号包裹、TSV 制表符格式（excel-tab），以及用 Sniffer 自动探测未知文件的分隔符。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "quote",
-          "引用"
+          "引号与 TSV 方言"
         ],
         [
           "sniff",
-          "探测"
+          "自动探测分隔符"
         ]
       ]
     },
     {
       "id": "robust",
-      "name": "容错处理",
-      "description": "坏行与额外字段。",
+      "name": "清洗脏数据：跳过坏行与兜底多余列",
+      "description": "遇到列数错乱的损坏行时安全跳过，或用 restkey 把多出来的无表头字段收进单独列表不丢失。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "errors",
-          "坏行"
+          "跳过列数异常坏行"
         ],
         [
           "extra",
-          "额外列"
+          "收集表头外多余列"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "批量写。",
+      "name": "批量写出多行",
+      "description": "用 writerows 一次把多行记录高效写入文本文件。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "bulk",
-          "批量"
+          "一次批量写多行"
         ]
       ]
     }
@@ -84,10 +84,10 @@
       "domain": "rw",
       "group": "dict",
       "level": "basic",
-      "title": "DictWriter/DictReader 按字段名",
-      "goal": "用字段名读写订单。",
+      "title": "用 DictWriter / DictReader 按表头列名读写订单",
+      "goal": "通过字段名列表 fieldnames 把字典写入带表头的 CSV，再用 DictReader 按列名直接读取 qty 字段值。",
       "result": {
-        "summary": "读回 qty=2。",
+        "summary": "成功写出表头与一条订单并按列名读回 row['qty'] == '2'。",
         "sample": "PASS"
       },
       "setup": {
@@ -102,18 +102,15 @@
       "run": "python examples/dict_reader_writer.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "DictReader",
-          "text": "每行变 dict。"
-        }
+        "csv.DictWriter(f, fieldnames=['sku', 'qty']) 先调 writeheader() 写出第一行表头，再调 writerow({'sku': 'A', 'qty': '2'}) 按列名对齐写入，不用死记每列排第几。",
+        "读取时用 next(csv.DictReader(f)) 自动把第一行当键名，后续每一行直接映射成字典，哪怕以后表头列顺序调整了，row['qty'] 依然准确。",
+        "相比按索引 row[1] 取值，字典写法代码自解释、极不易因插列而取错字段。"
       ],
       "modify": [
-        {
-          "change": "restval",
-          "how": "缺列默认值。"
-        }
+        "如果传入字典里多出不需要写入的字段，构造 DictWriter 时加 extrasaction='ignore' 自动忽略，避免报 ValueError。",
+        "如果源文件第一行不是表头，可以给 DictReader(f, fieldnames=['sku', 'qty']) 手动指定列名。"
       ],
-      "limits": "字段顺序由 fieldnames 决定。",
+      "limits": "DictWriter 写出列的先后顺序完全由 fieldnames 决定；此外 DictReader 每行都要构造一个字典对象，在千万行级超大文件上比普通 csv.reader 略慢。",
       "refs": [
         "csv-doc"
       ],
@@ -134,10 +131,10 @@
       "domain": "dialect",
       "group": "quote",
       "level": "basic",
-      "title": "excel-tab 方言读写 TSV",
-      "goal": "用 excel-tab 写制表符分隔。",
+      "title": "用 excel-tab 方言读写制表符分隔的 TSV 文件",
+      "goal": "使用内置方言 dialect='excel-tab' 写入并读回以制表符（Tab）分隔的两列数据。",
       "result": {
-        "summary": "两列读回。",
+        "summary": "成功读写 TSV 文件并还原列表 ['a', 'b']。",
         "sample": "PASS"
       },
       "setup": {
@@ -152,18 +149,15 @@
       "run": "python examples/excel_tab_dialect.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "excel-tab",
-          "text": "内置制表符方言。"
-        }
+        "TSV（Tab-Separated Values）用制表符 \\t 分隔列，天然避开了英文地址、金额和自然语言文本里频繁出现的逗号。",
+        "直接传 dialect='excel-tab' 等价于预设好 delimiter='\\t' 及配套换行引号规则，读写两端保持同一方言即可无缝往返。",
+        "在生物信息学、NLP 语料标注表和粘贴自 Excel 剪贴板的数据中，TSV 是非常常见的交换格式。"
       ],
       "modify": [
-        {
-          "change": "自定义",
-          "how": "register_dialect。"
-        }
+        "如需分号或竖线分隔（如欧洲版 CSV），可省略 dialect 直接传 delimiter=';' 或 delimiter='|'。",
+        "用 csv.register_dialect('my_pipe', delimiter='|', quoting=csv.QUOTE_MINIMAL) 注册项目内统一复用的自定义方言。"
       ],
-      "limits": "真正 Excel 还有编码问题。",
+      "limits": "excel-tab 只统一了分隔符和引号规则，并不解决真实桌面 Excel 打开 UTF-8 无 BOM 文件时的中文乱码或长数字变科学计数法问题。",
       "refs": [
         "csv-doc"
       ],
@@ -184,10 +178,10 @@
       "domain": "dialect",
       "group": "quote",
       "level": "standard",
-      "title": "QUOTE_MINIMAL 处理逗号字段",
-      "goal": "字段含逗号时正确加引号往返。",
+      "title": "用 QUOTE_MINIMAL 正确处理单元格里自带逗号的内容",
+      "goal": "写入包含英文逗号的姓名 'Ada, Lin'，利用按需加双引号机制保证读回时不会被误拆成两列。",
       "result": {
-        "summary": "字段完整。",
+        "summary": "读回后 row[0] 完整保持为 'Ada, Lin'，未因内部逗号错位。",
         "sample": "PASS"
       },
       "setup": {
@@ -202,18 +196,15 @@
       "run": "python examples/quoting_minimal.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "QUOTE_MINIMAL",
-          "text": "仅必要时加引号。"
-        }
+        "如果直接用字符串 join(',') 拼 CSV，'Ada, Lin' 里的逗号会把这一行拆成 3 列导致后续全部错位。",
+        "csv.writer(f, quoting=csv.QUOTE_MINIMAL) 是最省空间的稳妥策略：只有当单元格内容里包含分隔符、引号或换行符时，才自动在两侧包上双引号。",
+        "csv.reader 读回时会自动剥离外层保护引号，精准还原原始字符串 'Ada, Lin'。"
       ],
       "modify": [
-        {
-          "change": "全部引用",
-          "how": "QUOTE_ALL。"
-        }
+        "如果下游系统要求所有字符串一律加引号，可改为 quoting=csv.QUOTE_ALL 或 csv.QUOTE_NONNUMERIC。",
+        "当字段本身包含双引号时（如 15\" 屏幕），默认会用双写引号 \"\" 转义；若对接老系统需反斜杠转义，可设 doublequote=False, escapechar='\\\\'。"
       ],
-      "limits": "嵌套引号需 escapechar。",
+      "limits": "遇到非标准手工拼接、引号未正确闭合的脏 CSV 文件时，严格按引号解析可能把多行吞成一行，需提前检查或指定 escapechar。",
       "refs": [
         "csv-doc"
       ],
@@ -234,10 +225,10 @@
       "domain": "rw",
       "group": "basic",
       "level": "basic",
-      "title": "writer/reader 往返两行",
-      "goal": "写入再读回列表相等。",
+      "title": "用 csv.writer / reader 写入两行数据再完整读回",
+      "goal": "把包含表头和两条订单记录的二维列表写入本地 CSV 文件，再读回核对内容完全一致并清理临时文件。",
       "result": {
-        "summary": "往返成功。",
+        "summary": "成功写入 3 行并读回列表，确认第 1 条数据行等于 ['A', '1']。",
         "sample": "PASS"
       },
       "setup": {
@@ -252,18 +243,15 @@
       "run": "python examples/reader_writer_roundtrip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "csv.writer",
-          "text": "按行写列表。"
-        }
+        "打开文件时必须加上 newline='' 和 encoding='utf-8'：Python 官方 csv 模块自己控制行尾换行符，不写 newline='' 在 Windows 上会导致每两行之间多出空行。",
+        "csv.writer(f).writerows(...) 接收二维列表并自动按逗号拼接各列，csv.reader(f) 逐行解析回字符串列表（注意数字 '1' 读回后仍是字符串）。",
+        "验证 rows[1] == ['A', '1'] 后调用 p.unlink(missing_ok=True) 清理临时文件，保持工作目录干净。"
       ],
       "modify": [
-        {
-          "change": "分隔符",
-          "how": "delimiter=';'。"
-        }
+        "如果要给国内 Excel 双击直接打开且不乱码，把写出编码改成 encoding='utf-8-sig'（带 BOM 头的 UTF-8）。",
+        "处理几百 MB 大文件时不要用 list(csv.reader(f)) 一次全载入内存，直接用 for row in csv.reader(f): 逐行流式处理。"
       ],
-      "limits": "Excel 方言差异。",
+      "limits": "标准库 csv 读回的所有单元格都是字符串，数值与日期需要手工转换；此外不同地区版 Excel 默认分隔符可能是分号而非逗号。",
       "refs": [
         "csv-doc"
       ],
@@ -285,10 +273,10 @@
       "domain": "robust",
       "group": "extra",
       "level": "advanced",
-      "title": "DictReader restkey 收集多余列",
-      "goal": "多余字段进入 restkey 列表。",
+      "title": "用 DictReader 的 restkey 把表头之外的多余列收进兜底列表",
+      "goal": "面对表头只有 a、b 两列但数据行却有 3 个值的 CSV，通过 restkey='_extra' 把多出的 'x' 安全归拢到指定键下。",
       "result": {
-        "summary": "extras=['x']。",
+        "summary": "读出 row['a'] == '1' 且多出的列被完整收入 row['_extra'] == ['x']。",
         "sample": "PASS"
       },
       "setup": {
@@ -303,18 +291,15 @@
       "run": "python examples/restkey_extras.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "restkey",
-          "text": "额外列放入指定键。"
-        }
+        "默认情况下，当某行数据比表头多出几列时，DictReader 会把多余的值全塞进键名为 None 的列表里，很容易被忽略或导致 JSON 序列化报错。",
+        "显式传入 restkey='_extra' 后，所有超出表头范围的列都会整齐放进 row['_extra'] 列表里，既不丢失数据，又方便统一检查和告警。",
+        "前两列依然正常按表头映射到 row['a'] 和 row['b']。"
       ],
       "modify": [
-        {
-          "change": "restval",
-          "how": "缺列填充。"
-        }
+        "同时设置 restval=''（或 None），当某行数据比表头少列时，给缺失字段填上统一的默认占位值。",
+        "在入库前检查 if '_extra' in row: 触发数据模式漂移（Schema Drift）告警，及时发现上游偷偷加了新列。"
       ],
-      "limits": "表头仍决定主字段。",
+      "limits": "主字段结构仍严格依赖第一行表头；如果上游把整行中间某一列写漏导致整体左移，restkey 无法自动纠正错位。",
       "refs": [
         "csv-doc"
       ],
@@ -335,10 +320,10 @@
       "domain": "robust",
       "group": "errors",
       "level": "standard",
-      "title": "跳过字段数不一致的坏行",
-      "goal": "读文件时捕获 Error 并跳过。",
+      "title": "按表头列数过滤并跳过错位的损坏行",
+      "goal": "读取包含一行多出字段的脏 CSV 文本，对比每行长度与表头长度，跳过列数不一致的坏行，只保留正常记录。",
       "result": {
-        "summary": "保留 1 行好数据。",
+        "summary": "成功跳过 3 列的异常行 ['1', '2', '3']，干净保留正常行 [['4', '5']]。",
         "sample": "PASS"
       },
       "setup": {
@@ -353,18 +338,15 @@
       "run": "python examples/skip_bad_rows.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Error",
-          "text": "字段数不匹配抛错。"
-        }
+        "先用 header = next(reader) 取出表头并确定标准列数（2 列），再用循环逐行检查 len(row) != len(header)。",
+        "当遇到因缺少引号或手工编辑出错而多出一列/少一列的脏行时，直接 continue 跳过，防止后续按列解包时程序崩溃。",
+        "配合 io.StringIO(raw) 可以直接把内存里的测试文本当文件来跑，非常适合给清洗逻辑写单元测试。"
       ],
       "modify": [
-        {
-          "change": "strict",
-          "how": "调整 restval。"
-        }
+        "不要静默丢弃坏行：把被跳过的行号（用 enumerate(reader, start=2)）和原始内容记到 bad_rows.log 或单独的隔离文件里，方便事后人工复核。",
+        "同时用 try/except csv.Error 包住迭代步骤，捕获空字节（NUL）或超长字段导致的底层解析异常。"
       ],
-      "limits": "静默跳过可能丢数据。",
+      "limits": "静默跳过坏行虽然保证了流程不中断，但可能掩盖上游数据导出 Bug 导致静默丢数据；财务或核心业务表应记录坏行比例并在超阈值时告警。",
       "refs": [
         "csv-doc"
       ],
@@ -385,10 +367,10 @@
       "domain": "dialect",
       "group": "sniff",
       "level": "standard",
-      "title": "Sniffer 探测分隔符",
-      "goal": "对样本文本 sniff 出 delimiter。",
+      "title": "用 csv.Sniffer 自动探测未知 CSV 的分隔符",
+      "goal": "把一段分号分隔的样本文本交给 csv.Sniffer().sniff，在候选分隔符中自动识别出真实的分隔符 ';'。",
       "result": {
-        "summary": "delimiter=; 。",
+        "summary": "准确探测出 dialect.delimiter == ';' 并通过断言。",
         "sample": "PASS"
       },
       "setup": {
@@ -403,18 +385,15 @@
       "run": "python examples/sniffer_delimiter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Sniffer",
-          "text": "启发式探测方言。"
-        }
+        "拿到第三方导出的未知格式文本表时，常常不确定对方用的是逗号、分号还是制表符。",
+        "csv.Sniffer().sniff(sample, delimiters=',;\\t') 会统计各行候选分隔符的出现频次和对齐一致性，推导出最可能的方言对象 dialect。",
+        "限定 delimiters=',;\\t' 缩小猜测范围，可以大幅降低把正文中常见标点误判为分隔符的概率。"
       ],
       "modify": [
-        {
-          "change": "样本更大",
-          "how": "喂更多行。"
-        }
+        "再配合 csv.Sniffer().has_header(sample) 自动判断文件第一行是不是表头。",
+        "实际读文件时先 f.read(4096) 截前 4 KB 探测，探测完务必 f.seek(0) 回到文件开头再传给 csv.reader(f, dialect)。"
       ],
-      "limits": "启发式非完美。",
+      "limits": "Sniffer 基于启发式规则，遇到单列文件、样本太短或单元格文本内包含大量标点时可能猜错甚至抛出 csv.Error，生产环境必须包 try/except 并准备默认回退分隔符。",
       "refs": [
         "csv-doc"
       ],
@@ -435,10 +414,10 @@
       "domain": "common",
       "group": "bulk",
       "level": "basic",
-      "title": "writerows 批量写多行",
-      "goal": "一次写入三行数据。",
+      "title": "用 writerows 一次性批量写出多行记录",
+      "goal": "用单次 writerows 调用把表头和 3 行数据共 4 行写入临时 CSV 文件，并统计文件行数确认全部落盘。",
       "result": {
-        "summary": "3 行数据。",
+        "summary": "文件总行数准确为 4 行（1 行表头 + 3 行数据），验证批量写入完成。",
         "sample": "PASS"
       },
       "setup": {
@@ -453,18 +432,15 @@
       "run": "python examples/writerows_bulk.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "writerows",
-          "text": "批量写可迭代行。"
-        }
+        "csv.writer(f).writerows(rows) 接收任意可迭代对象（列表或生成器），在 C 层循环写入所有行，比在 Python 里逐行调用 writerow 更简洁、函数调用开销更低。",
+        "读回时用生成器表达式 sum(1 for _ in f) 统计物理行数，不把整张表全装进内存，验证了 4 行数据均已落盘。",
+        "适合把内存里整理好的二维结果或数据库游标 fetchmany 批次快速导出为报表。"
       ],
       "modify": [
-        {
-          "change": "生成器",
-          "how": "传入生成器节省内存。"
-        }
+        "把内存列表换成生成器表达式 (transform(item) for item in source)，边处理边通过 writerows 流式落盘，处理百万行也不爆内存。",
+        "大批量导出需要更高压缩率和查询速度时，改用 pyarrow 或 duckdb 写出 Parquet 格式。"
       ],
-      "limits": "仍是文本格式，非二进制加速。",
+      "limits": "CSV 本质上仍是无压缩纯文本格式，没有列类型元信息也不支持随机跳读，超大规模数据流转建议优先使用 Parquet。",
       "refs": [
         "csv-doc"
       ],

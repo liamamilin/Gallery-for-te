@@ -3,10 +3,10 @@
   "domain": "orm",
   "group": "crud",
   "level": "basic",
-  "title": "ORM：内存 SQLite 创建并查询模型",
-  "goal": "用 settings.configure + django.setup() 在内存库创建 Book 并 filter 查询。",
+  "title": "不建整套脚手架，在内存 SQLite 上体验 Django ORM 建表与查询",
+  "goal": "用 settings.configure 和 django.setup() 启动单文件最小 Django 环境，定义 Book 模型、创建表、写入记录并按条件查回。",
   "result": {
-    "summary": "创建 1 本 Book，按 title 查回。",
+    "summary": "成功在内存 SQLite 中创建 Book 表、插入 1 条记录并按标题精确查回。",
     "sample": "Book(id=1, title='Django Gallery')\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/orm_model_create_query.py",
   "input": "无外部输入；脚本内 configure settings。",
   "explain": [
-    {
-      "target": "settings.configure",
-      "text": "无需完整项目即可 setup ORM。"
-    },
-    {
-      "target": ":memory:",
-      "text": "SQLite 内存库，进程结束即丢。"
-    }
+    "常规 Django 项目需要十几个目录文件，但在单文件演示或轻量脚本中，只需调用 settings.configure(DATABASES={...':memory:'}) 和 django.setup() 就能完整激活 ORM。",
+    "定义继承自 models.Model 的 Book 类（含 title 和 pages 字段），并显式声明 Meta.app_label = '__main__' 让单文件脚本里的模型能被 Django 识别。",
+    "通过 schema_editor 建表后，即可用 Book.objects.create(...) 和 Book.objects.filter(...) 体验 Django 声明式 ORM 增删改查。"
   ],
   "modify": [
-    {
-      "change": "多字段过滤",
-      "how": "在 Book 加 author，用 filter(author=...)。"
-    }
+    "在查询链里尝试 Book.objects.filter(pages__gte=100).order_by('-pages').values('title', 'pages')，体验双下划线过滤语法。",
+    "在真实 Django 项目中不要手动用 schema_editor 建表，而应使用 python manage.py makemigrations 和 migrate 管理表结构演进。"
   ],
-  "limits": "需安装 Django；本馆形式验证未实跑。",
+  "limits": "需要环境已安装 Django；单文件内存库模式仅适合学习、原型验证和极简脚本，进程退出后数据即清空，正式项目请使用 django-admin startproject 规范布局。",
   "refs": [
     "django-orm",
     "django-docs"

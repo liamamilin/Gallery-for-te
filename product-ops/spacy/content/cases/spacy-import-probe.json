@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "probe",
   "level": "basic",
-  "title": "探测本机能否 import spaCy",
-  "goal": "打印版本或失败原因。",
+  "title": "探测本机能否导入 spaCy 并查看版本",
+  "goal": "尝试导入 spacy 并打印版本号，若未安装或二进制依赖异常则捕获并输出清晰原因，不伪装模型已就绪。",
   "result": {
-    "summary": "不假装模型已加载。",
+    "summary": "成功打印 spaCy 版本号（或缺失时诚实输出 SKIP 及报错详情）。",
     "sample": "spacy=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/spacy_import_probe.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "import spacy",
-      "text": "先确认包可导入。"
-    }
+    "把 import spacy 放进 try/except，第一时间确认当前 Python 环境里是否装好了 spaCy 及其 Cython/thinc 底层依赖。",
+    "打印 spacy.__version__：spaCy v2 与 v3 的组件注册和配置 API 差异很大，先看版本号能避免照着旧教程踩坑。",
+    "即使导入成功，也只代表框架本身可用，并不意味着已经下载了英文或中文统计语言模型。"
   ],
   "modify": [
-    {
-      "change": "版本",
-      "how": "pip show spacy"
-    }
+    "调用 spacy.info() 或在终端运行 python -m spacy info，一次性列出已安装的全部语言模型包名和平台信息。",
+    "把探测结果作为项目启动检查，缺失时自动引导运行 pip install spacy。"
   ],
-  "limits": "不含语言模型。",
+  "limits": "仅验证框架包本身可导入，不包含任何预训练词性标注或命名实体识别权重。",
   "refs": [
     "spacy-docs"
   ],

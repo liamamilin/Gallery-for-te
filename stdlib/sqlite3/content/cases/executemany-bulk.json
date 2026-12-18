@@ -3,10 +3,10 @@
   "domain": "crud",
   "group": "many",
   "level": "basic",
-  "title": "executemany：批量插入多行",
-  "goal": "一次插入 3 行并 COUNT。",
+  "title": "用 executemany 一次批量插入多行数据（比循环单插快得多）",
+  "goal": "需要往数据库里导入几千条 CSV 或接口数据时，如果在 `for` 循环里每插一条就 `commit()` 一次，磁盘会疯狂反复刷写、慢如蜗牛。用 `executemany` 配合单次 `commit()`，能把整批数据在同一个事务里一口气灌进去。",
   "result": {
-    "summary": "行数为 3。",
+    "summary": "一条 `executemany` 语句批量写入 3 行数据，最终统计总行数为 3。",
     "sample": "count=3\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "executemany",
-      "text": "对参数序列反复执行同一 SQL。"
+      "target": "con.executemany('INSERT INTO t VALUES (?)', rows)",
+      "text": "第一参数是带 `?` 占位符的 SQL 模板，第二参数是参数元组列表（如 `[(0,), (1,), (2,)]`）；数据库只编译一次 SQL 就能复用插入全部行。"
+    },
+    {
+      "target": "注意单元素元组的逗号 (i,)",
+      "text": "Python 里 `(1)` 只是带括号的整数，`[(i,) for i in range(3)]` 里那个逗号才是把它变成单元素元组的关键，漏写会报类型错误。"
+    },
+    {
+      "target": "整批插完再统一 con.commit()",
+      "text": "把所有插入包进同一个事务，只需落盘一次，成千上万行数据的写入速度可以提升几十甚至上百倍。"
     }
   ],
   "modify": [
     {
-      "change": "用 executemany 更新",
-      "how": "UPDATE ... WHERE id=?。"
+      "change": "批量插入多列数据（如姓名和年龄）",
+      "how": "写成 `con.executemany('INSERT INTO users VALUES (?, ?)', [('alice', 28), ('bob', 31)])`。"
+    },
+    {
+      "change": "用字典列表直接按字段名批量写入",
+      "how": "把 `?` 换成命名占位符 `:name, :age`，第二参数直接传 `[{'name': 'alice', 'age': 28}, ...]`。"
     }
   ],
-  "limits": "极大批量可考虑事务包起来或 COPY 类方案（非 sqlite 标准）。",
+  "limits": "遇到几百万行超大导入时，一次性把整个列表塞进内存可能占内存偏多；此时可以传一个生成器（generator）给 `executemany`，分批 `commit` 既省内存又快。",
   "refs": [
     "py-sqlite"
   ],

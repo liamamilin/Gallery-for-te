@@ -3,10 +3,10 @@
   "domain": "tasks",
   "group": "map",
   "level": "basic",
-  "title": "一批 remote 并行 map",
-  "goal": "8 个 heavy.remote 一次 get。",
+  "title": "一行列表推导式并行跑 8 个任务，再一次性 ray.get() 齐收结果",
+  "goal": "如果你把 `ray.get(heavy.remote(i))` 写进 `for` 循环里，每派发 1 个就原地干等它算完，就白白变成了串行！正确的“并行 Map”姿势是：先用列表推导式把 8 个任务一口气全派发出去，最后一次性 `ray.get(refs)` 收网。",
   "result": {
-    "summary": "得到 1..8。",
+    "summary": "并发提交 8 个 `heavy.remote(i)` 任务并一次性 `ray.get(refs)`，按原顺序准确收齐 `[1, 2, ..., 8]`。",
     "sample": "out=[1..8]"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "ray.get(list)",
-      "text": "批量等待。"
+      "target": "先全发出去：refs = [heavy.remote(i) for i in range(8)]",
+      "text": "循环里只做非阻塞提交，瞬间把 8 个任务全塞进 Ray 调度队列，所有空闲 CPU 核立刻满载开工。"
+    },
+    {
+      "target": "再统一收网：ray.get(refs)",
+      "text": "`ray.get()` 直接支持传凭证列表，并且保证返回结果的顺序与输入 `refs` 列表一一对应，不会因为谁先算完而乱序。"
+    },
+    {
+      "target": "切忌写成 [ray.get(heavy.remote(i)) for i in range(8)]",
+      "text": "这是 Ray 新手最容易踩的“伪并行”反模式——每次循环都卡在 `get()` 上，8 个任务变成一个个排队串行。"
     }
   ],
   "modify": [
     {
-      "change": "规模",
-      "how": "增大 range"
+      "change": "当任务有几万个时，按每批 100 个控制并发水位避免内存爆掉",
+      "how": "配合 `ray.wait` 维护一个固定长度的在途队列：每完成 1 个就补交 1 个新任务。"
+    },
+    {
+      "change": "每个任务计算量极小时，把 100 条数据打包成一批传给一个任务",
+      "how": "把 `heavy` 改成接收 `chunk: list[int]`，减少任务调度和序列化开销。"
     }
   ],
-  "limits": "受 num_cpus 限制并发。",
+  "limits": "同时真正跑起来的并发数受集群/本机 `num_cpus` 总核数限制（本机设 2 核时最多同时跑 2 个，其余自动排队）；如果单个任务耗时极短（微秒级），调度开销可能高于计算本身。",
   "refs": [
     "ray-tasks"
   ],

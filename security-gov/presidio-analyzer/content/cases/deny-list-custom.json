@@ -2,10 +2,10 @@
   "id": "deny-list-custom",
   "domain": "config",
   "group": "registry",
-  "title": "deny_list 自定义词表",
-  "goal": "PatternRecognizer(deny_list=...) 识别代号。",
+  "title": "用 deny_list 一行注册企业专属敏感词黑名单识别器",
+  "goal": "用 PatternRecognizer(supported_entity=..., deny_list=[...]) 把公司内部代号、绝密项目名等固定敏感词注册进 Presidio 自动拦截。",
   "result": {
-    "summary": "命中 ProjectZephyr。",
+    "summary": "成功注册自定义 deny_list 识别器，精准命中了文本中出现的内部敏感词。",
     "sample": "[...]\nPASS"
   },
   "packages": [
@@ -15,18 +15,15 @@
   "run": "python examples/deny_list_custom.py",
   "input": "脚本内。",
   "explain": [
-    {
-      "target": "deny_list",
-      "text": "精确词表匹配。"
-    }
+    "很多企业级防泄密需求不只是手机号和邮箱，还包括“绝密项目代号（如 Project Titan）”“内部未公开产品名”或“高管花名”——这些词不在任何通用字典里。",
+    "PatternRecognizer 的 deny_list 参数专门为此设计：只需传入一个字符串列表，再通过 analyzer.registry.add_recognizer() 挂载进去，就能立刻像内置实体一样被统一检测和打码。",
+    "默认命中 deny_list 的词会给出极高置信分（1.0），保证绝不漏网。"
   ],
   "modify": [
-    {
-      "change": "扩展词表",
-      "how": "追加代号。"
-    }
+    "把敏感词清单存成外部 YAML/JSON 配置文件，服务启动时动态读入 deny_list，运营或法务随时加词不用改代码。",
+    "如果敏感词可能大小写混写，可以在创建 PatternRecognizer 时注意大小写匹配策略或配合正则 (?i) 实现忽略大小写。"
   ],
-  "limits": "词表过大注意性能。",
+  "limits": "deny_list 基于精确词项匹配，不会识别拼写变体、错别字或语义近义词；遇到变体绕过需结合模糊匹配或正则规则。",
   "refs": [
     "presidio-docs",
     "presidio-analyzer"

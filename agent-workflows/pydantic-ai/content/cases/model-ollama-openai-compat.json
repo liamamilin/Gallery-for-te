@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "models",
   "level": "basic",
-  "title": "用 OpenAIChatModel 接本地 Ollama 兼容端点",
-  "goal": "显式构造 OpenAIProvider(base_url=...) + OpenAIChatModel，验证 OpenAI 兼容通路。",
+  "title": "显式配置 OpenAIChatModel + base_url，对接本机 Ollama 或任意兼容服务",
+  "goal": "除了官方 OpenAI，现在 Ollama、vLLM、DeepSeek、硅基流动等大量本地或国产模型服务都提供“OpenAI 兼容接口（`/v1`）”。本案例演示如何用 `OpenAIProvider(base_url=...)` 显式指向本机 Ollama，以后换任何兼容端点都照此修改。",
   "result": {
-    "summary": "打印一句连通确认，以及当前模型名与 base URL。",
+    "summary": "成功连上本机 Ollama 的 `/v1` 兼容端点（或测试模式），打印连通确认句、模型名和实际请求的 `base_url`。",
     "sample": "已连通本地模型。\nmodel: qwen3.5:2b\nbase: http://127.0.0.1:11434/v1"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "固定用户消息：「ping」。",
   "explain": [
     {
-      "target": "OpenAIChatModel",
-      "text": "走 Chat Completions；适合 Ollama /v1/chat/completions。"
+      "target": "OpenAIProvider(base_url=..., api_key=...)",
+      "text": "把请求地址从默认 OpenAI 官网改指到本机 `http://127.0.0.1:11434/v1`（或任意兼容中转地址）；本机 Ollama 不校验真实密钥，但 SDK 通常要求传一个非空占位串如 `'ollama'`。"
     },
     {
-      "target": "OpenAIProvider(base_url=...)",
-      "text": "把请求指到本机 Ollama；也可用官方 OllamaModel/OllamaProvider。"
+      "target": "OpenAIChatModel(model_name, provider=provider)",
+      "text": "把具体模型名字和刚才配好的连接提供方组装成模型对象，再交给 `Agent(model=...)` 使用。"
+    },
+    {
+      "target": "一套代码无缝切换本地与云端",
+      "text": "业务里的工具、结构化输出和依赖注入代码完全不用改，只需要改环境变量里的 `base_url` 和模型名就能自由切换后端。"
     }
   ],
   "modify": [
     {
-      "change": "换成云端 OpenAI",
-      "how": "去掉自定义 base_url，设置真实 OPENAI_API_KEY 与模型名。"
+      "change": "改连 DeepSeek、Qwen 或公司内网的 vLLM 服务",
+      "how": "把 `base_url` 换成对应服务的 `/v1` 端点地址，把 `api_key` 换成真实密钥，再把模型名改成对方支持的 ID。"
+    },
+    {
+      "change": "调低输出随机性让回答更稳定",
+      "how": "在 `Agent(..., model_settings={'temperature': 0.1})` 里传入模型参数。"
     }
   ],
-  "limits": "兼容端点行为因服务而异；结构化/工具能力取决于具体模型。",
+  "limits": "各家兼容端点的实现细节并不 100% 一致，尤其是工具调用（Tool Calling）和严格 JSON Schema 结构化输出能力，高度依赖具体底座模型本身的能力。",
   "refs": [
     "openai",
     "ollama",

@@ -3,10 +3,10 @@
   "domain": "split",
   "group": "tts",
   "level": "basic",
-  "title": "train_test_split：划分训练/测试",
-  "goal": "10 条数据按 test_size=0.2 划分。",
+  "title": "按比例把数据集切分成训练集和测试集",
+  "goal": "把 10 条带标签样本按 8:2 比例随机划分为 train 和 test 两部分，并固定随机种子确保切分可复现。",
   "result": {
-    "summary": "8/2 划分。",
+    "summary": "切分出 8 条训练样本和 2 条测试样本，封装在标准 DatasetDict 容器中。",
     "sample": "train=8 test=2\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/train_test_split.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "train_test_split",
-      "text": "返回 DatasetDict 含 train/test。"
-    }
+    "调用 ds.train_test_split(test_size=0.2, seed=0)：test_size=0.2 表示留出 20% 做测试集（也可直接传整数如 test_size=2），seed=0 保证每次运行切分结果一致。",
+    "返回值是一个 DatasetDict，包含 'train' 和 'test' 两个键，可直接用 split['train'] 和 split['test'] 分别喂给训练与评估阶段。",
+    "断言验证训练集 8 条、测试集 2 条，确认没有样本遗漏或比例计算偏差。"
   ],
   "modify": [
-    {
-      "change": "分层",
-      "how": "stratify_by_column='label'。"
-    }
+    "分类任务中如果担心随机切分导致某类样本全跑进测试集，可先把 label 列转为 ClassLabel 类型，再传 stratify_by_column='label' 做分层抽样。",
+    "需要切出训练/验证/测试三份数据时，可对第一次切出的 train 再调一次 train_test_split 得到验证集。"
   ],
-  "limits": "极小样本分层可能失败。",
+  "limits": "当总样本数极少或某类别只有 1 条样本时，开启分层抽样（stratify_by_column）会因无法分配到两边而报错；另外切分前若有按用户/文档分组防泄露需求，需按组切分而非直接随机行切分。",
   "refs": [
     "ds"
   ],

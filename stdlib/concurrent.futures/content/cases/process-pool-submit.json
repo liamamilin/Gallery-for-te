@@ -3,10 +3,10 @@
   "domain": "process-cpu",
   "group": "process-submit",
   "level": "standard",
-  "title": "进程池 submit：并行打文档重叠分",
-  "goal": "submit 可 pickle 顶层函数，as_completed 收集 score。",
+  "title": "向进程池逐条提交顶层函数并用 Future 回收打分结果",
+  "goal": "使用 ProcessPoolExecutor.submit 配合 as_completed，把文档重合度打分任务并行派给多进程并逐个汇总。",
   "result": {
-    "summary": "3 条含 score 的字典。",
+    "summary": "所有文档对均在子进程中完成重合度计算，主进程按完成顺序顺利收回全部分数。",
     "sample": "[{'score': ...}, ...]\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/process_pool_submit.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "submit",
-      "text": "返回 Future；参数/返回值需可序列化。"
-    }
+    "与 map 相比，submit 更适合“每次提交参数结构各异、或者想边算完边汇总”的场景，每次 submit 返回一个独立的 Future。",
+    "传给 ProcessPoolExecutor.submit 的 score_doc 必须是模块顶层定义的函数（不能是嵌套局部函数或 lambda），因为子进程要靠模块名和函数名反序列化找到它。",
+    "搭配 as_completed 遍历，主进程可以一边收子进程算完的分数一边做聚合统计。"
   ],
   "modify": [
-    {
-      "change": "改评分",
-      "how": "替换 score_doc 内逻辑。"
-    }
+    "需要把结果和原文档编号绑定时，在函数返回值里顺手带上 doc_id（如 (doc_id, score)），或者用 {fut: doc_id} 映射表。",
+    "在提交前把超大只读词典放到 initializer 参数里让每个子进程初始化一次，避免每条任务都重复 pickle 发送大对象。"
   ],
-  "limits": "闭包/lambda/局部函数通常无法 pickle。",
+  "limits": "同样受限于 pickle 序列化和进程启动开销；在 Windows 和 macOS 上务必保留 if __name__ == '__main__': 保护。",
   "refs": [
     "py-cf"
   ],

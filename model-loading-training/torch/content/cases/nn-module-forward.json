@@ -3,10 +3,10 @@
   "domain": "nn",
   "group": "module",
   "level": "basic",
-  "title": "nn.Module：自定义两层 MLP 前向",
-  "goal": "定义 TinyMLP，输入 (4,8) 得到 (4,2)。",
+  "title": "继承 nn.Module 搭一个两层神经网络（TinyMLP），走通标准前向传播",
+  "goal": "无论是最简单的两层全连接网络，还是千亿参数的 Transformer 大模型，在 PyTorch 里都是继承 `nn.Module` 写出来的！只要记住两个方法：`__init__` 里组装零件、`forward` 里规定数据怎么流过去，你就掌握了 PyTorch 搭模型的全部秘密。",
   "result": {
-    "summary": "输出 shape 正确。",
+    "summary": "定义两层 `TinyMLP`（8 → 16 → ReLU → 2），喂入形状 `(4, 8)` 的批量输入，断言前向输出形状精确为 `(4, 2)`。",
     "sample": "torch.Size([4, 2])\\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "nn.Module",
-      "text": "参数注册与 forward 约定。"
+      "target": "super().__init__() 千万别忘写",
+      "text": "必须在 `__init__` 第一行调用 `super().__init__()`，否则后续挂在 `self` 上的网络层无法注册进模型参数列表，训练时优化器根本找不到权重！"
+    },
+    {
+      "target": "nn.Sequential 把顺序堆叠的层串成一根管道",
+      "text": "`Linear(8, 16) → ReLU() → Linear(16, 2)` 按顺序依次执行，代码干净利落；有分支或残差连接时再在 `forward()` 里手写逻辑。"
+    },
+    {
+      "target": "调用模型写 m(x)，不要直接写 m.forward(x)",
+      "text": "`m(x)` 除了执行 `forward()`，还会触发 PyTorch 注册的各类前向/后向钩子（Hooks），这是官方强制推荐的调用方式。"
     }
   ],
   "modify": [
     {
-      "change": "加 Dropout",
-      "how": "self.drop = nn.Dropout(0.1)。"
+      "change": "在隐藏层中间加入 Dropout 防止小数据集过拟合",
+      "how": "在 `nn.ReLU()` 后面插入 `nn.Dropout(p=0.2)`，注意训练时用 `m.train()`、评估时用 `m.eval()`。"
+    },
+    {
+      "change": "查看自定义网络总共有多少个可训练参数",
+      "how": "打印 `sum(p.numel() for p in m.parameters() if p.requires_grad)`，本例为 `8*16+16 + 16*2+2 = 178` 个参数。"
     }
   ],
-  "limits": "训练模式/评估模式影响 Dropout/BN。",
+  "limits": "一旦网络中加入了 `Dropout` 或 `BatchNorm` 等层，训练模式（`m.train()`）和评估模式（`m.eval()`）的前向输出行为会不同，务必在对应阶段正确切换模式。",
   "refs": [
     "torch-nn"
   ],

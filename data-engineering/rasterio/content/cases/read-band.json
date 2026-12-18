@@ -3,10 +3,10 @@
   "domain": "read",
   "group": "band",
   "level": "basic",
-  "title": "read(1) 读取第一波段数组",
-  "goal": "读回数组 shape 匹配。",
+  "title": "用 read(1) 把第一波段像素读成 NumPy 二维数组",
+  "goal": "打开单波段 GeoTIFF，调用 ds.read(1) 提取全部像元数值并验证返回数组形状为 (8, 8)。",
   "result": {
-    "summary": "(8,8)。",
+    "summary": "成功读出形状为 (8, 8) 的 NumPy 数组，可直接做波段运算与滤波。",
     "sample": "(8, 8)"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/read_band.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "read",
-      "text": "波段号从 1 开始。"
-    }
+    "ds.read(1) 按 1-based 编号读取第 1 波段，返回标准的二维 NumPy 数组（高×宽），与 NumPy、SciPy 和 PyTorch 生态无缝衔接。",
+    "如果不传参数调用 ds.read()，则会一次读出全部波段，返回三维数组 (count, height, width)。",
+    "验证 data.shape == (8, 8) 确认像素维度与写入时一致。"
   ],
   "modify": [
-    {
-      "change": "多波段",
-      "how": "read([1,2])。"
-    }
+    "传入 masked=True（ds.read(1, masked=True)），自动把等于 nodata 的空白像元包装成 NumPy MaskedArray，做均值统计时自动忽略无效区。",
+    "在卫星遥感里常分别读近红外和红光波段（如 nir = ds.read(4).astype('float32')），套公式计算 NDVI 植被指数。"
   ],
-  "limits": "大图勿一次全读。",
+  "limits": "对于上万×上万像素的高分卫星大图，直接 ds.read(1) 全量载入可能瞬间吃光几十 GB 内存，大图务必改用分块窗口读取。",
   "refs": [
     "rio"
   ],

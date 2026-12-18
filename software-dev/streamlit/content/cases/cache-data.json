@@ -3,10 +3,10 @@
   "domain": "dataflow",
   "group": "cache",
   "level": "basic",
-  "title": "st.cache_data：缓存求和",
-  "goal": "用 cache_data 包装 heavy(n) 并在页面展示。",
+  "title": "用 @st.cache_data 缓存耗时计算结果，避免用户每点一下控件就全盘重算",
+  "goal": "Streamlit 有一个重要机制：用户每拨一下滑块或改一下数字，整个脚本都会从头重新跑一遍。如果里面有读大表或跑模型的耗时函数，页面会卡得没法用。本案例用 `@st.cache_data` 把相同输入的结果存进缓存，秒级响应。",
   "result": {
-    "summary": "number_input 变更无异常。",
+    "summary": "修改数字输入框触发页面重跑时，`heavy(n)` 命中缓存并无异常稳定展示结果。",
     "sample": "ok cache_data\nPASS"
   },
   "setup": {
@@ -25,16 +25,28 @@
   "explain": [
     {
       "target": "@st.cache_data",
-      "text": "按参数缓存返回值。"
+      "text": "给读取数据或计算结果的函数贴上缓存标签：只要传入参数 `n` 没变，下次页面重跑就直接交出缓存副本，不重新算。"
+    },
+    {
+      "target": "理解 Streamlit 的整页重跑（Rerun）",
+      "text": "任何交互控件的值改变都会触发脚本自上而下重新执行；缓存就是把“慢步骤”隔离在重跑之外的关键武器。"
+    },
+    {
+      "target": "自动返回安全副本",
+      "text": "`cache_data` 会把缓存的表格/字典深拷贝一份给当前用户，防止某个用户改数据影响了别人。"
     }
   ],
   "modify": [
     {
-      "change": "ttl",
-      "how": "@st.cache_data(ttl=60)。"
+      "change": "给缓存加上过期时间（如每 60 秒自动刷新一次）",
+      "how": "把装饰器改成 `@st.cache_data(ttl=60)`，适合定时拉取最新接口或数据库报表。"
+    },
+    {
+      "change": "缓存数据库连接池或 AI 模型对象",
+      "how": "这类不能拷贝的全局共享资源要改用 `@st.cache_resource` 而不是 `cache_data`。"
     }
   ],
-  "limits": "不可哈希参数需自定义 hash。",
+  "limits": "传给 `@st.cache_data` 的函数参数必须可哈希（如数字、字符串、DataFrame）；如果传入自定义复杂对象，需在参数名前加下划线（`_obj`）跳过哈希或自定义 `hash_funcs`。",
   "refs": [
     "st-docs"
   ],

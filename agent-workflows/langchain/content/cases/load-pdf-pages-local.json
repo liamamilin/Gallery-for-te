@@ -3,10 +3,10 @@
   "domain": "extraction",
   "group": "loaders",
   "level": "basic",
-  "title": "按页加载本地文本层 PDF 并保留页码元数据",
-  "goal": "用自写 BaseLoader + pypdf 读取 fixtures/load-pdf-pages-local/sample-pages.pdf，得到每页 Document（metadata.page），打印预览。不依赖已日落的 community PyPDFLoader。",
+  "title": "按页读取本地 PDF 文本，并自动保留每页页码（metadata.page）方便引用溯源",
+  "goal": "把 PDF 手册或合同喂给知识库之前，第一步是把文字一页页抽出来，同时记住“这段话来自第几页”，否则后面回答问题时没法告诉用户出处。本案例直接用 `pypdf` 封装一个极简 `BaseLoader`，按页生成带 `page` 页码的 `Document`，干净利落且零弃用警告。",
   "result": {
-    "summary": "打印总页数与每页 page 索引及文本预览。",
+    "summary": "读取本地样例 PDF，打印总页数以及每一页的 0 基页码索引与文本预览。",
     "sample": "pages=2\\npage=0 Return within 30 days...\\npage=1 Contact support@example.com..."
   },
   "setup": {
@@ -27,21 +27,29 @@
   "input": "fixtures/load-pdf-pages-local/sample-pages.pdf（2 页可选中文本）",
   "explain": [
     {
-      "target": "LocalPdfPagesLoader(BaseLoader)",
-      "text": "薄封装 pypdf.PdfReader：每页一个 Document，metadata 含 source 与 0-based page。"
+      "target": "用 pypdf + 轻量 BaseLoader 替代旧版 community PyPDFLoader",
+      "text": "核心代码不到 15 行，完全掌控提取逻辑和异常处理，不再受旧版 `langchain_community` 弃用警告和多余重依赖拖累。"
     },
     {
-      "target": "lazy_load()",
-      "text": "按 BaseLoader 约定惰性产出 Document，可直接接切分/检索链路。"
+      "target": "每页生成一个 Document 并写入 metadata={'source': ..., 'page': idx}",
+      "text": "保留文件名和页码（从 0 开始计数，展示给人类时加 1 即可），后续无论切块还是建向量库，每块都会继承这份出处信息。"
+    },
+    {
+      "target": "lazy_load() 逐页产出节省内存",
+      "text": "面对几百页的大型技术手册也能一页一页流式读取，不会瞬间把内存占满。"
     }
   ],
   "modify": [
     {
-      "change": "换成自己的 PDF",
-      "how": "改脚本中的 pdf 路径；确认文件含可选中文本而非纯扫描件。"
+      "change": "跳过空白页或纯图片无文字页",
+      "how": "在 `yield` 前加一句 `if not text.strip(): continue`，避免把空文档塞进向量库。"
+    },
+    {
+      "change": "把页码改成人类习惯的从 1 开始编号",
+      "how": "在写入 metadata 时存 `'page': idx + 1`（注意团队内部统一约定即可）。"
     }
   ],
-  "limits": "仅提取嵌入文本层；扫描件需 OCR（另案）。page 为 0-based。勿在新案例默认导入 langchain_community.document_loaders.PyPDFLoader。",
+  "limits": "`pypdf` 只能提取 PDF 里自带的“可选中文字层”；如果是扫描件或纯图片拼成的 PDF，提取出来会是空字符串，必须先走 OCR（如 `pytesseract` 或视觉大模型）识别文字。",
   "refs": [
     "document-loaders"
   ],

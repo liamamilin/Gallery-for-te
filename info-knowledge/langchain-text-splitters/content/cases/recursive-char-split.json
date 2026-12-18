@@ -3,10 +3,10 @@
   "domain": "char",
   "group": "recursive",
   "level": "basic",
-  "title": "RecursiveCharacter 按长度切分长文",
-  "goal": "用 RecursiveCharacterTextSplitter 把长文本切成固定大小块并保留 overlap。",
+  "title": "用 RecursiveCharacterTextSplitter 兼顾段落完整性与字数上限",
+  "goal": "使用 RAG 场景最推荐的默认通用切分器，按“段落 -> 换行 -> 空格 -> 字符”逐级回退切分长文，并设置 chunk_overlap 重叠窗。",
   "result": {
-    "summary": "得到多块且块长不超过 chunk_size。",
+    "summary": "长文被切分成多个不超过 chunk_size 的均匀切片，且相邻块间保留了指定重叠上下文。",
     "sample": "n_chunks=9\nmax_len=50\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/recursive_char_split.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "chunk_size / chunk_overlap",
-      "text": "目标块大小与相邻块重叠字符数。"
-    },
-    {
-      "target": "separators",
-      "text": "按优先级尝试分隔符，尽量在自然边界切开。"
-    }
+    "RecursiveCharacterTextSplitter 是通用纯文本切分的首选：它按 ['\\n\\n', '\\n', ' ', ''] 的顺序依次尝试切分——能按段落切绝不拆句子，能按句子切绝不拆单词。",
+    "chunk_size 控制每块最大长度，chunk_overlap（通常设为 chunk_size 的 10%～20%）让相邻两块首尾共享一小段过渡文本，防止跨块语义断裂。",
+    "无论喂进来的是论文、新闻还是会议纪要，它都能稳定产出大小均衡、语义尽量完整的切片。"
   ],
   "modify": [
-    {
-      "change": "增大 overlap",
-      "how": "提升检索上下文连续性。"
-    }
+    "切分纯中文长文时，默认分隔符里没有中文标点，强烈建议显式传入 separators=['\\n\\n', '\\n', '。', '！', '？', '；', '，', ' ', '']，切口会自然得多。",
+    "如果下游严格按模型 Token 数而非字符数计费/截断，可以把 length_function 换成 tiktoken 的 Token 计数函数（或用 from_tiktoken_encoder）。"
   ],
-  "limits": "按字符而非 token；多语言词边界需自定义 separators。",
+  "limits": "默认按 Python len() 字符数计量，1 个汉字和 1 个英文字母都算长度 1，但大模型里 1 个汉字往往占 1.5～2 个 Token，给中文设 chunk_size 时应留出余量。",
   "refs": [
     "lts-docs"
   ],

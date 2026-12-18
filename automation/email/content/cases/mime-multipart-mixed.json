@@ -3,10 +3,10 @@
   "domain": "mime",
   "group": "multi",
   "level": "intermediate",
-  "title": "MIMEMultipart mixed",
-  "goal": "经典 MIMEText+MIMEBase 结构。",
+  "title": "认识传统 MIMEMultipart('mixed') + MIMEText 的组合写法",
+  "goal": "使用老式 MIME 类构造 multipart/mixed 复合邮件并挂载 MIMEText 正文，便于阅读和维护存量项目中的历史发信代码。",
   "result": {
-    "summary": "multipart/mixed。",
+    "summary": "成功组装包含 MIMEText 子部件的 MIMEMultipart 复合邮件。",
     "sample": "mixed"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/mime_multipart_mixed.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "MIMEMultipart",
-      "text": "旧式 API 仍常见。"
-    }
+    "在无数老教程和历史代码库里，你都会见到 MIMEMultipart('mixed') 配 msg.attach(MIMEText(..., 'plain', 'utf-8')) 的写法。",
+    "它的底层概念依然清晰：'mixed' 容器用来装“正文 + 附件”，'alternative' 容器用来装“纯文本 + HTML 备选版本”，每个子部件通过 .attach() 挂上去。",
+    "虽然新项目强烈推荐直接用更简洁的 EmailMessage，但看懂这套传统 MIME 拼装能帮你轻松接手和排查旧系统的邮件 Bug。"
   ],
   "modify": [
-    {
-      "change": "related",
-      "how": "multipart/related"
-    }
+    "如果在维护老项目时顺手升级，把 MIMEMultipart + MIMEText 替换为 EmailMessage + set_content + add_attachment，代码量通常会减少一半且更不容易中文乱码。",
+    "老式代码里如果 Subject 含中文，记得用 from email.header import Header 包装为 Header('中文主题', 'utf-8')。"
   ],
-  "limits": "优先 EmailMessage。",
+  "limits": "MIMEMultipart 属于传统 compat32 接口族，容易在中文附件名编码、HTML 换行和头字段折行上踩坑，新写代码应优先采用 EmailMessage。",
   "refs": [
     "py-email"
   ],

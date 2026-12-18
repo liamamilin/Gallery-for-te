@@ -3,10 +3,10 @@
   "domain": "basics",
   "group": "basic",
   "level": "basic",
-  "title": "basicConfig：控制台 INFO",
-  "goal": "force=True 配置根 logger，agent.info 可见、debug 不可见。",
+  "title": "用 basicConfig 快速开启带时间与级别的控制台日志",
+  "goal": "几行代码替代零散的 print()，在控制台输出带日志级别和消息内容的 INFO 级日志。",
   "result": {
-    "summary": "打印 INFO session start 后 PASS。",
+    "summary": "清理旧 Handler 后通过 basicConfig 配置控制台输出，成功打出 INFO 日志并自动屏蔽更低的 DEBUG 日志。",
     "sample": "INFO agent: session start\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/basic_config_console.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "basicConfig",
-      "text": "便捷配置；生产更推荐 dictConfig。force=True 需 3.8+。"
-    }
+    "logging.basicConfig(level=logging.INFO, format=...) 是最省心的入门配置，一行就能规定最低输出级别（INFO 以下的 DEBUG 会自动静默）和输出格式。",
+    "因为 basicConfig 默认只在根 logger 还没有任何 Handler 时才生效，示例先清理了 root.handlers（或者在 Python 3.8+ 传 force=True），避免在笔记本或测试环境里配置不生效。",
+    "相比 print()，logging 天生自带时间戳、级别过滤和一键切到写文件的能力，上线时不用满世界删 print。"
   ],
   "modify": [
-    {
-      "change": "改格式",
-      "how": "调整 format 字符串。"
-    }
+    "开发调试期把 level 改成 logging.DEBUG 查看详细过程，上线前只需改回 logging.INFO 就能一键收口。",
+    "加上 filename='app.log' 参数即可把日志直接落盘，或者用 force=True 覆盖已有第三方库的默认配置。"
   ],
-  "limits": "多次 basicConfig 默认无效，案例用 force=True。",
+  "limits": "basicConfig 只适合单脚本或小型工具；一旦需要同时输出到控制台和文件、或者给不同模块设不同格式，就应该升级到 dictConfig。",
   "refs": [
     "py-logging"
   ],

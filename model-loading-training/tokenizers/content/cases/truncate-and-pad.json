@@ -3,10 +3,10 @@
   "domain": "encode",
   "group": "trunc",
   "level": "basic",
-  "title": "enable_truncation / enable_padding：统一序列长度",
-  "goal": "设置 max_length=4，短句 pad、长句截断。",
+  "title": "同时开启截断与填充，把所有句子拉齐成固定长度",
+  "goal": "给分词器配置最大长度 4，短句自动在右侧补 [PAD]、长句自动截断多余部分，让批量编码后的每条序列都严格等于 4。",
   "result": {
-    "summary": "输出 ids 长度均为 4。",
+    "summary": "一短一长两条句子经批量编码后，输出编号长度均为 [4, 4]。",
     "sample": "lens=[4, 4]\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/truncate_and_pad.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "padding/truncation",
-      "text": "训练批处理常用定长。"
-    }
+    "先训练包含 '[PAD]' 的词表，再调用 tok.enable_padding(length=4, pad_token='[PAD]')：凡是不足 4 个词的短句，都会自动补上 [PAD] 对应的编号。",
+    "紧接着调用 tok.enable_truncation(max_length=4)：凡是超过 4 个词的长句，超出的尾部会被裁掉，避免超出模型最大上下文窗口。",
+    "批量编码 ['a', 'a b c d e'] 后检查两条结果的 len(x.ids)，结果正好都是 4，可直接拼成整齐的矩形批次送进模型。"
   ],
   "modify": [
-    {
-      "change": "pad 方向",
-      "how": "direction='left'。"
-    }
+    "给生成式大模型（如 GPT/Llama）做批量推理时，把填充方向改为左侧：tok.enable_padding(direction='left', pad_token='[PAD]')，避免右侧占位符干扰续写。",
+    "省略 length=4 只保留 tok.enable_padding(pad_token='[PAD]')，即可按每个批次里最长的那句话动态补齐，减少多余计算。"
   ],
-  "limits": "pad_id 必须在词表。",
+  "limits": "enable_padding 指定的 pad_token 必须事先存在于词表中（否则会报错或退化）；此外 enable_padding/enable_truncation 是持久生效的配置，后续不想生效时需调用 no_padding() / no_truncation() 关闭。",
   "refs": [
     "tok"
   ],

@@ -3,10 +3,10 @@
   "domain": "chat",
   "group": "estimate",
   "level": "basic",
-  "title": "估算 chat messages 的 prompt token 数（Cookbook 写法）",
-  "goal": "按 OpenAI Cookbook 的公式，为 role/content/name 组成的消息列表估算 prompt token，并计算窗口内还能留给多少 token。",
+  "title": "按 OpenAI 官方公式估算整组对话消息（Chat Messages）的 Prompt Token",
+  "goal": "为什么把 `messages` 里每句话的 `content` 字数加起来算完，真实账单里的 `prompt_tokens` 总是多出一截？因为聊天接口还会给每条消息偷偷加上角色标签（`role`）、分隔符和结尾引导符！本案例按 OpenAI Cookbook 公式逐条拆解真实开销，并算出窗口还剩多少余量。",
   "result": {
-    "summary": "对同一组 4 条中文消息，gpt-4o 系估算 71 tokens，gpt-4/gpt-3.5 系估算 88 tokens，并逐条拆解。",
+    "summary": "对同一组 4 条中文消息，`gpt-4o` 系估算 71 Tokens、`gpt-4`/`gpt-3.5` 系估算 88 Tokens，并逐条拆解每条消息的固定封装开销与正文开销。",
     "sample": "gpt-4o-2024-08-06   估算 prompt tokens = 71\ngpt-4-0613          估算 prompt tokens = 88\n  #0 system 13 / #1 user 17 / #2 assistant 27 / #3 user 11  合计 68 + 回复引导 3 = 71"
   },
   "setup": {
@@ -26,33 +26,29 @@
   "input": "4 条固定中文消息（system / user 含 name / assistant / user）。",
   "explain": [
     {
-      "target": "tokens_per_message = 3, tokens_per_name = 1",
-      "text": "Cookbook 中对所列模型采用：每条消息 +3，带 name 字段再 +1。"
+      "target": "每条消息的固定封装费（tokens_per_message = 3）",
+      "text": "每条 `{'role': ..., 'content': ...}` 除了文字本身，还会加上起止标记和换行，固定多花约 3 个 Token；如果带 `name` 字段还要再加 `tokens_per_name`。"
     },
     {
-      "target": "total += 3",
-      "text": "回复以 <|start|>assistant<|message|> 引导，Cookbook 记为 +3。"
+      "target": "整轮对话末尾固定加 3 个“回复引导 Token”",
+      "text": "服务端会在消息列表最后自动拼上 `<|start|>assistant<|message|>` 引导模型开口回答，因此总账还要额外 +3。"
     },
     {
-      "target": "enc.encode_ordinary(value)",
-      "text": "改编处：Cookbook 用 encode；这里换成 encode_ordinary，用户内容含特殊字样也不抛错。"
-    },
-    {
-      "target": "_PER_MESSAGE_3 与前缀分支",
-      "text": "未列出的版本别名会回落到最近的已登记版本；完全未知的模型抛 NotImplementedError，而不是静默给错数。"
+      "target": "计算剩余可用窗口（为模型回复留足空间）",
+      "text": "用 `context_window - prompt_tokens` 就能知道最多还能设多大的 `max_tokens` 给模型生成回复，防止触发上下文超限报错。"
     }
   ],
   "modify": [
     {
-      "change": "换模型",
-      "how": "传入 model 参数；先确认 Cookbook 当前对该模型的规则，再登记。"
+      "change": "给预算额外预留 10% 安全缓冲应对新模型或 Tool Calling 开销",
+      "how": "在估算值上乘以 `1.1` 或预留固定 200～500 Tokens 余量，尤其在传入 `tools` 函数定义时务必留足空间。"
     },
     {
-      "change": "加入 tools/函数",
-      "how": "本脚本不含；需自行查阅官方文档并以 API 返回的 usage 校准。"
+      "change": "上线后把估算值和真实返回的 `response.usage.prompt_tokens` 做对账",
+      "how": "记录 `diff = abs(est - usage.prompt_tokens)`，如果换新模型后偏差突然变大，立刻就知道封装规则更新了。"
     }
   ],
-  "limits": "只是估算：Cookbook 明确说明各模型封装开销可能变化，且用 tools/functions 时会有额外 token（本案例未计入）。未与真实 API 的 usage.prompt_tokens 对照验证（本机无 OpenAI 密钥/未联调）。gpt-5、o 系列等新模型的规则本案例未覆盖。context_window=8192 仅为示例变量。",
+  "limits": "该公式属于 OpenAI Cookbook 提供的估算方法（本机未联调真实 API 对照 `usage.prompt_tokens`），且未计入传入 `tools`/图片时的额外开销，也未覆盖 gpt-5、o 系列等新模型的特殊规则；示例中的 `context_window=8192` 仅作演示变量。",
   "refs": [
     "cookbook-count-tokens",
     "tiktoken-model"

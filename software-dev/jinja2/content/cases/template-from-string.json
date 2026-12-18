@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "string",
   "level": "basic",
-  "title": "Template：从字符串渲染问候",
-  "goal": "用 jinja2.Template 渲染含变量的字符串，断言输出文本。",
+  "title": "用 jinja2.Template 快速渲染带变量的问候字符串",
+  "goal": "直接把含占位符 '你好，{{ name }}' 的字符串交给 Template，传入 name='Ada' 渲染出最终文本。",
   "result": {
-    "summary": "渲染得到固定问候语。",
+    "summary": "成功渲染出 '你好，Ada'，零配置完成最小模板替换。",
     "sample": "你好，Ada\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/template_from_string.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Template.render",
-      "text": "把模板中的 {{ name }} 替换为传入上下文。"
-    }
+    "jinja2.Template('你好，{{ name }}') 是最轻量的上手方式，双花括号 {{ ... }} 会在调用 .render(name='Ada') 时被替换成对应变量值。",
+    "相比 Python 原生 f-string，模板字符串可以存进数据库、配置文件或由运营人员编辑，运行时再安全注入数据。",
+    "断言输出严格等于 '你好，Ada'。"
   ],
   "modify": [
-    {
-      "change": "多变量",
-      "how": "模板加 {{ title }}，render 时一并传入。"
-    }
+    "把整段邮件正文、Prompt 提示词或通知文案做成模板，通过 tpl.render(**context_dict) 批量填充生成。",
+    "如果模板需要渲染 HTML 给浏览器查看，务必改用带 autoescape 的 Environment，不要裸用默认不转义的 Template。"
   ],
-  "limits": "字符串模板无法 include 磁盘文件；复杂项目改用 Environment。",
+  "limits": "裸 Template() 默认不开启 HTML 自动转义，也不支持 {% extends %} 或 {% include %} 引用磁盘上的其他模板文件；正式项目应统一使用 Environment。",
   "refs": [
     "jinja2-docs"
   ],

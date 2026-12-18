@@ -3,10 +3,10 @@
   "domain": "flush",
   "group": "ctx",
   "level": "basic",
-  "title": "@observe 或 mock 等价包装",
-  "goal": "有密钥用装饰器；否则 mock span。",
+  "title": "用 @observe() 装饰器零侵入追踪普通函数，无密钥时平滑降级",
+  "goal": "如果每个业务函数里都要手动写 `tr.span(...)` 和 `sp.end(...)`，业务代码很快就会被监控代码淹没。Langfuse 提供 `@observe()` 装饰器：往函数头上一贴，自动把入参、返回值、耗时和嵌套调用全记下来；本案例也演示无密钥时的 Mock 降级写法。",
   "result": {
-    "summary": "输出 sum 或 mock dump。",
+    "summary": "有密钥且未强制 Mock 时通过 `@observe(name='add')` 追踪函数并输出 `sum=5`；无密钥时自动走等价 Mock 包装并打印追踪结构。",
     "sample": "sum=5 或 mock output=5"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "observe",
-      "text": "函数级自动建 span。"
+      "target": "@observe(name='add') 一行接管入参、出参与耗时",
+      "text": "不用改函数体内的任何一行代码：函数调用时的参数自动成为 `input`，返回值自动成为 `output`，连嵌套调用的另一个 `@observe` 函数也会自动变成子 Span！"
+    },
+    {
+      "target": "自动捕获异常并标红，不吞掉业务错误",
+      "text": "被装饰的函数如果中途抛错，`@observe` 会把异常堆栈记录到 Span 里然后原样继续抛出，不影响你原本的错误处理逻辑。"
+    },
+    {
+      "target": "支持 LANGFUSE_FORCE_MOCK 随时切回本地测试",
+      "text": "通过环境变量开关，哪怕本机配了密钥，跑单测时也可以强制走 Mock，避免测试垃圾数据污染真实看板。"
     }
   ],
   "modify": [
     {
-      "change": "as_type",
-      "how": "generation"
+      "change": "把一个调用大模型的函数标记为 `generation` 而不是普通 `span`",
+      "how": "在装饰器里传 `@observe(as_type='generation')`，看板就会把它按大模型调用节点展示。"
+    },
+    {
+      "change": "嵌套追踪一整条 RAG 函数链",
+      "how": "给外层 `def answer(q)`、内层 `def retrieve(q)` 和 `def call_llm(ctx, q)` 都贴上 `@observe()`，调用 `answer()` 自动生成完整的三层调用树。"
     }
   ],
-  "limits": "装饰器 API 随 SDK 版本变化。",
+  "limits": "`@observe` 装饰器的导入路径（如 `langfuse.decorators.observe` vs `langfuse.observe`）和参数签名随 SDK v2/v3 升级有所变化，迁移环境时请对照当前安装版本的文档。",
   "refs": [
     "langfuse-py"
   ],

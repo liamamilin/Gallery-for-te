@@ -3,10 +3,10 @@
   "domain": "meta",
   "group": "size",
   "level": "basic",
-  "title": "对比：同权重 safetensors 与 torch.save 均可读回",
-  "goal": "同一张量分别存两种格式并读回，确认都可用（不比较绝对大小承诺）。",
+  "title": "同一份权重分别用 safetensors 与 torch.save 互验",
+  "goal": "把同一张 32×32 随机权重分别保存为 .safetensors 和传统 .pt（pickle）文件，再分别读回比对，确认两种格式恢复出的数值完全一致。",
   "result": {
-    "summary": "两种格式都能恢复。",
+    "summary": "打印 both ok，safetensors 与 torch.load(weights_only=True) 恢复出的张量与原权重逐位相等。",
     "sample": "both ok\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/file_size_vs_pickle.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "安全格式",
-      "text": "safetensors 避免 pickle 任意代码执行风险。"
-    }
+    "分别用 safetensors.torch.save_file 写出 a.safetensors，用 torch.save 写出传统 PyTorch 文件 a.pt，模拟从旧格式向安全格式迁移的场景。",
+    "读回传统 .pt 文件时显式传了 map_location='cpu', weights_only=True：这是 PyTorch 官方推荐的安全加载参数，用于尽量降低 pickle 执行恶意代码的风险。",
+    "断言 torch.equal(w, w1) and torch.equal(w, w2)：证明把旧项目里的 .pt 权重迁移成 .safetensors 不会改变任何参数数值，且还能获得免代码执行的安全保障与更快加载速度。"
   ],
   "modify": [
-    {
-      "change": "打印字节数",
-      "how": "path.stat().st_size。"
-    }
+    "打印 st.stat().st_size 和 pt.stat().st_size 对比两种格式在当前张量规模下的文件字节数差异（小张量下主要体现文件头开销）。",
+    "把这段逻辑封装成一个小转换脚本，批量把旧项目的 .bin / .pt 权重转存为更安全的 .safetensors。"
   ],
-  "limits": "大小因对齐/元数据而异，不作性能基准。",
+  "limits": "两种格式的文件体积会随头部元数据、ZIP 压缩选项和字节对齐而略有差异，本例仅验证数值等价性，不作为体积或加载速度的基准测试。",
   "refs": [
     "st"
   ],

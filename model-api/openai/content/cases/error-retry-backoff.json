@@ -3,10 +3,10 @@
   "domain": "reliability",
   "group": "retry",
   "level": "standard",
-  "title": "模拟 429 后指数退避重试",
-  "goal": "MockTransport 前两次返回 429，客户端循环退避后第三次成功。",
+  "title": "接口报 429 限流时自动等待重试，避免批量任务中途崩溃",
+  "goal": "短时间连续调用大模型接口时，经常会撞上平台的频率限制（HTTP 429 错误）。本案例用可控的模拟通道故意让前两次请求触发限流，演示如何用“指数退避”（每次等待时间翻倍）优雅重试，在第三次成功拿到结果。",
   "result": {
-    "summary": "第三次拿到 ok-after-retry。",
+    "summary": "前两次触发 RateLimitError 并自动等待重试，第三次成功收到 `ok-after-retry` 回复。",
     "sample": "attempt=3 reply=ok-after-retry"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无；内置 Mock 429。",
   "explain": [
     {
-      "target": "RateLimitError",
-      "text": "捕获 SDK 异常后 sleep 再重试；生产可接 Retry-After。"
+      "target": "RateLimitError 异常捕获",
+      "text": "只针对 429 限流这类“稍后再试就能好”的临时错误进行重试，不会把密钥错误（401）或参数错误（400）也死循环重试。"
+    },
+    {
+      "target": "指数退避（Exponential Backoff）",
+      "text": "等待时间按 1s → 2s → 4s 逐步拉长，既给服务器喘息空间，又避免所有客户端同时挤爆接口。"
+    },
+    {
+      "target": "可控 MockTransport 演练",
+      "text": "不用真的去把自己的付费账号刷到限流，就能在本地 100% 复现并验收重试逻辑是否生效。"
     }
   ],
   "modify": [
     {
-      "change": "改最大次数",
-      "how": "调整 max_retries 与 delay。"
+      "change": "调整最大重试次数与初始等待秒数",
+      "how": "修改循环里的 `max_retries` 和基础 `delay`，批量离线任务可以把重试次数设大一些。"
+    },
+    {
+      "change": "优先遵守服务端返回的 Retry-After 提示",
+      "how": "从异常响应头里读取 `Retry-After` 秒数，若有值就按服务端要求的时间等待。"
     }
   ],
-  "limits": "这是可控 Mock，不是真实 OpenAI 429 流量验证。",
+  "limits": "本案例使用本地模拟通道验证重试机制，并非真实触发云端 429 限流；高并发生产环境建议额外加入随机抖动（jitter）防止重试风暴。",
   "refs": [
     "error-codes",
     "python-sdk"

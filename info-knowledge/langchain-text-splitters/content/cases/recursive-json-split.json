@@ -3,10 +3,10 @@
   "domain": "structure",
   "group": "json",
   "level": "intermediate",
-  "title": "RecursiveJsonSplitter 切分嵌套 JSON",
-  "goal": "把大型嵌套 JSON 转成多段较小 JSON 字符串，便于嵌入。",
+  "title": "用 RecursiveJsonSplitter 把超大嵌套 JSON 拆成多个合法小 JSON 块",
+  "goal": "面对嵌套字典和列表的大 JSON（如 API 响应或配置树），按 JSON 结构深度拆分成多个体积可控、且每一块依然是合法 JSON 的片段。",
   "result": {
-    "summary": "输出多段 JSON 文本块。",
+    "summary": "嵌套 JSON 对象被拆成多个不超过 max_chunk_size 的合法 JSON 片段，键路径完整保留。",
     "sample": "n=5\n{\"users\": {\"0\": {\"id\": 0, \"name\": \"u0\", \"bio\": \"xxxxxxxxxxxxxxxxxxxx\"}, \"1\": {\"i\nPASS"
   },
   "setup": {
@@ -23,26 +23,15 @@
   "run": "python examples/recursive_json_split.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "RecursiveJsonSplitter",
-      "text": "尽量在 JSON 结构边界处切分。"
-    },
-    {
-      "target": "split_json(..., convert_lists=True)",
-      "text": "大列表默认可能整块保留；convert_lists=True 才能拆开。"
-    }
+    "如果拿普通纯文本切分器去切一大段 JSON，切口几乎必把花括号和引号劈断，得到一堆根本解析不了的残废碎片。",
+    "RecursiveJsonSplitter 会沿着字典键层级向下递归拆分，保证吐出来的每一个小块都依然保留父级键路径，且本身就是合法的 JSON 对象。",
+    "这在给大模型喂大型 OpenAPI 接口文档、商品目录 JSON 或系统配置树时非常救命。"
   ],
   "modify": [
-    {
-      "change": "调 max_chunk_size",
-      "how": "控制每块大致体积。"
-    },
-    {
-      "change": "convert_lists=False",
-      "how": "观察大列表不被拆分的行为。"
-    }
+    "如果 JSON 里包含很长的数组（如 'users': [...]），调用 splitter.split_json(data, convert_lists=True) 可以先把列表转成带下标键的字典再深度切分，防止整个大列表切不开。",
+    "需要直接拿到字符串列表喂给向量库时，调 splitter.split_text(data) 即可自动把每块序列化为 JSON 字符串。"
   ],
-  "limits": "切分后单块可能不是完整可独立解析的业务对象。",
+  "limits": "默认 convert_lists=False 时，如果 JSON 里某个单个长列表本身就远超 max_chunk_size，切分器不会拆开该列表，必须显式开启 convert_lists=True。",
   "refs": [
     "lts-docs"
   ],

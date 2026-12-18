@@ -4,82 +4,82 @@
   "taxonomy": [
     {
       "id": "sync",
-      "name": "同步 HTTP 调用",
-      "description": "用 Client 发 GET/POST，拿到状态码与 JSON。",
+      "name": "最常用的同步网页请求（GET / POST）",
+      "description": "像 requests 一样简单直白地发起 GET 读取和 POST 提交 JSON，并拿到响应结果。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "get",
-          "GET"
+          "读取数据（GET）"
         ],
         [
           "post",
-          "POST"
+          "提交 JSON（POST）"
         ]
       ]
     },
     {
       "id": "async",
-      "name": "异步客户端",
-      "description": "在 async 上下文中复用连接池发请求。",
+      "name": "高并发异步请求客户端",
+      "description": "在 `async` 异步程序里复用连接池高效发请求，适合同时抓多个接口。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "client",
-          "AsyncClient"
+          "异步客户端（AsyncClient）"
         ]
       ]
     },
     {
       "id": "resilience",
-      "name": "超时与重试",
-      "description": "控制等待上限，并对瞬时失败做有限次重试。",
+      "name": "超时保护与失败自动重试",
+      "description": "防止慢接口无限卡死程序，并在服务端临时 503 繁忙时自动退避重试。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "timeout",
-          "Timeout"
+          "超时控制（Timeout）"
         ],
         [
           "retry",
-          "重试模式"
+          "失败自动重试"
         ]
       ]
     },
     {
       "id": "transfer",
-      "name": "流式下载与上传",
-      "description": "边下边读大响应，或以 multipart 上传文件。",
+      "name": "大文件流式下载与表单上传",
+      "description": "边下载边读避免撑爆内存，或把本地文件按表单格式上传给后端。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "stream",
-          "流式响应"
+          "分块流式读取"
         ],
         [
           "multipart",
-          "multipart 上传"
+          "文件表单上传"
         ]
       ]
     },
     {
       "id": "auth-test",
-      "name": "认证头与 Mock 测试",
-      "description": "注入 Authorization，或用 MockTransport 离线测客户端逻辑。",
+      "name": "统一携带认证令牌与离线模拟测试",
+      "description": "给所有请求自动加上身份认证头，或不连真网直接用 Mock 测通客户端逻辑。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "auth",
-          "认证头"
+          "统一认证请求头"
         ],
         [
           "mock",
-          "MockTransport"
+          "离线模拟测试（MockTransport）"
         ]
       ]
     }
@@ -134,10 +134,10 @@
       "domain": "async",
       "group": "client",
       "level": "basic",
-      "title": "用 AsyncClient 发异步 GET",
-      "goal": "async with AsyncClient 连续请求 /ping。",
+      "title": "用异步客户端（AsyncClient）复用连接池，高效发起异步 GET 请求",
+      "goal": "在 FastAPI、爬虫或需要同时调用几十个接口的异步程序里，同步发请求会把整个程序卡住。本案例用 `async with httpx.AsyncClient()` 创建异步客户端，在同一连接池上连续发起异步请求并自动回收连接。",
       "result": {
-        "summary": "两次均 pong=True。",
+        "summary": "两次异步请求 `/ping` 均成功返回 `pong=True`，且退出代码块时连接池自动关闭。",
         "sample": "r1: 200 {'pong': True}\nr2: 200 {'pong': True}\nclient closed after async with"
       },
       "setup": {
@@ -156,17 +156,29 @@
       "input": "无外网。",
       "explain": [
         {
-          "target": "AsyncClient",
-          "text": "与 asyncio 集成；退出 async with 关闭连接池。"
+          "target": "async with httpx.AsyncClient()",
+          "text": "创建一个支持 `await` 的异步 HTTP 客户端并复用底层 TCP 连接；离开 `async with` 块会自动安全关闭所有连接。"
+        },
+        {
+          "target": "await client.get(...)",
+          "text": "等待网络响应期间把控制权交还给事件循环，让程序能同时干别的事，不会原地死等。"
+        },
+        {
+          "target": "连接池复用优势",
+          "text": "对同一个网站连续发多条请求时，复用同一个 `AsyncClient` 能省去反复握手建连的开销，速度明显更快。"
         }
       ],
       "modify": [
         {
-          "change": "并发请求",
-          "how": "asyncio.gather 多个 client.get。"
+          "change": "同时并发请求 10 个接口大幅提速",
+          "how": "用 `await asyncio.gather(*(client.get(u) for u in urls))` 一次性并发发出所有请求。"
+        },
+        {
+          "change": "限制最大并发连接数防被对方封禁",
+          "how": "初始化时传入 `limits=httpx.Limits(max_connections=20)` 控制并发上限。"
         }
       ],
-      "limits": "勿在已运行的 loop 里再 asyncio.run。",
+      "limits": "不要在已经运行事件循环的环境（如 FastAPI 路由函数或 Jupyter Notebook）里再次调用 `asyncio.run()`，直接 `await` 即可。",
       "refs": [
         "async",
         "quickstart"
@@ -193,10 +205,10 @@
       "domain": "auth-test",
       "group": "auth",
       "level": "basic",
-      "title": "注入 Authorization 与自定义请求头",
-      "goal": "Client(headers=...) 默认携带 Authorization 与自定义头。",
+      "title": "在客户端统一配置身份认证令牌与追踪头，省去每次手动传参",
+      "goal": "对接第三方 API 时，几乎每个请求都要带 `Authorization: Bearer ...` 令牌和自定义的请求追踪编号（`X-Request-Id`）。本案例在初始化 `Client` 时把公共请求头一次配好，后续发请求自动带上，且允许单次请求按需覆盖。",
       "result": {
-        "summary": "Bearer 与 X-Request-Id 均被收到。",
+        "summary": "服务端成功收到统一注入的 `Bearer` 认证头和自定义 `X-Request-Id` 请求头。",
         "sample": "status: 200\necho  : {'authorization': 'Bearer tok_abc', 'x_request_id': 'req-1'}"
       },
       "setup": {
@@ -214,17 +226,29 @@
       "input": "脚本内起标准库 HTTPServer；无外网。",
       "explain": [
         {
-          "target": "headers=",
-          "text": "Client 级默认头，可被单次请求覆盖。"
+          "target": "Client(headers={...})",
+          "text": "在客户端级别设定默认请求头，之后用这个客户端发出的每一条 GET/POST 都会自动携带，避免漏传。"
+        },
+        {
+          "target": "Authorization: Bearer <token>",
+          "text": "现代 Web API 最通用的身份通行证格式，把令牌放进请求头比放进网址更安全（不会留在浏览器历史里）。"
+        },
+        {
+          "target": "单次请求按需覆盖",
+          "text": "如果某一条特殊请求需要换一个 `X-Request-Id`，在 `client.get(..., headers={...})` 里单独传入即可覆盖默认值。"
         }
       ],
       "modify": [
         {
-          "change": "用 auth=",
-          "how": "httpx.Auth 子类或 BasicAuth。"
+          "change": "对接账号密码基础认证（Basic Auth）",
+          "how": "无需手动拼 Base64，直接传 `auth=('username', 'password')` 即可。"
+        },
+        {
+          "change": "自动刷新过期的 OAuth 令牌",
+          "how": "继承 `httpx.Auth` 编写自定义认证类，在遇到 401 时自动续期并重发请求。"
         }
       ],
-      "limits": "勿把密钥写进仓库；用环境变量。",
+      "limits": "千万不要把真实的 API Key 或 Bearer Token 写死在代码仓库里，务必通过 `os.environ` 从环境变量读取。",
       "refs": [
         "auth",
         "quickstart"
@@ -251,10 +275,10 @@
       "domain": "auth-test",
       "group": "mock",
       "level": "standard",
-      "title": "用 MockTransport 离线测试客户端分支",
-      "goal": "按路径返回预设 JSON，覆盖成功与 404。",
+      "title": "不用连真网！用 MockTransport 在本地模拟接口正常返回与 404 报错",
+      "goal": "测试调用第三方 API 的代码时，连真网又慢又可能花钱，还很难稳定复现 404 或 500 报错。本案例用 `httpx.MockTransport` 接管底层网络层，按访问路径返回预设的 JSON 响应，秒速测通正常读取、新建与 404 三条分支。",
       "result": {
-        "summary": "get/create/missing 三种响应均符合预期。",
+        "summary": "获取、创建和访问不存在路径（404）三种分支均按预期返回并全部通过断言，全程零真实网络请求。",
         "sample": "get user : 200 {'id': 1, 'name': 'Ada'}\ncreate   : 201 {'id': 2, 'created': True}\nmissing  : 404 {'detail': 'not found'}"
       },
       "setup": {
@@ -272,17 +296,29 @@
       "input": "无网络。",
       "explain": [
         {
-          "target": "MockTransport",
-          "text": "handler(request)->Response，适合单测。"
+          "target": "httpx.MockTransport(handler)",
+          "text": "把 HTTP 客户端的“网线”插到你写的一个本地 Python 函数上：每次发请求都会转交这个函数，由它直接返回假的 `httpx.Response`。"
+        },
+        {
+          "target": "按 URL 路径分流模拟",
+          "text": "在 `handler(request)` 里检查 `request.url.path` 和 `request.method`，就能在同一套客户端里同时模拟成功和各种异常状态码。"
+        },
+        {
+          "target": "零改动测业务代码",
+          "text": "上层业务代码照常调用 `client.get()`/`client.post()`，完全感知不到底层换成了模拟通道，测试真实度极高。"
         }
       ],
       "modify": [
         {
-          "change": "断言请求体",
-          "how": "在 handler 里读 request.content。"
+          "change": "校验客户端发出去的请求体对不对",
+          "how": "在 `handler` 里用 `json.loads(request.content)` 检查业务代码拼出来的参数是否正确。"
+        },
+        {
+          "change": "模拟网络断连或超时异常",
+          "how": "在 `handler` 里直接 `raise httpx.ConnectTimeout('simulated')`，验证上层异常捕获是否生效。"
         }
       ],
-      "limits": "Mock 不测真实 DNS/TLS/代理。",
+      "limits": "MockTransport 只覆盖应用层 HTTP 逻辑，不会真正经过 DNS 解析、TLS 证书校或系统代理，上线前仍需做真实联调。",
       "refs": [
         "transports",
         "github"
@@ -309,10 +345,10 @@
       "domain": "transfer",
       "group": "multipart",
       "level": "standard",
-      "title": "multipart 上传文件字段",
-      "goal": "AsyncClient files= 发送 multipart，服务端回显 size/preview。",
+      "title": "像网页点“上传附件”一样，用 multipart 表单把文件传给服务器",
+      "goal": "上传文档、图片或 CSV 给后端接口时，不能把二进制塞进普通 JSON，而要用标准的 `multipart/form-data` 表单格式。本案例用 `AsyncClient` 的 `files=` 参数上传一段文本文件，并验证服务端准确收到文件字节数与预览内容。",
       "result": {
-        "summary": "上传成功并回显 20 字节。",
+        "summary": "文件上传返回成功，服务端准确回显 20 字节大小和文件内容预览。",
         "sample": "status: 200\njson  : {'filename': 'demo.bin', 'size': 20, 'preview': 'multipart-demo-b'}"
       },
       "setup": {
@@ -331,17 +367,29 @@
       "input": "内存字节；无磁盘文件依赖。",
       "explain": [
         {
-          "target": "files=",
-          "text": "值可以是 (filename, content, content_type) 元组。"
+          "target": "files={'file': (文件名, 字节内容, 文件类型)}",
+          "text": "传给 `files=` 的三元组会自动让 httpx 组装规范的 `multipart/form-data` 边界和请求头，省去手拼协议的痛苦。"
+        },
+        {
+          "target": "支持直接传内存字节或本地文件句柄",
+          "text": "既可以传 `b'...'` 内存字节（测试很方便），也可以直接传 `open('report.pdf', 'rb')` 上传硬盘上的真实文件。"
+        },
+        {
+          "target": "ASGITransport 本地直连验证",
+          "text": "无需真的监听端口，直接把 httpx 连到内存里的 FastAPI 应用上，跑完上传全链路验证。"
         }
       ],
       "modify": [
         {
-          "change": "多文件",
-          "how": "files 里再加一个字段。"
+          "change": "一次同时上传多个文件",
+          "how": "在 `files` 字典里再加一组键值对，或传入列表 `[('files', (...)), ('files', (...))]`。"
+        },
+        {
+          "change": "上传文件的同时附带普通表单字段（如备注）",
+          "how": "在同一次 `post` 调用里同时传入 `data={'note': '3月报表'}` 和 `files={...}`。"
         }
       ],
-      "limits": "ASGI 表单解析需要 python-multipart；ASGITransport 仅 AsyncClient。",
+      "limits": "FastAPI/Starlette 服务端解析表单上传需要安装 `python-multipart`；且 `httpx 0.28+` 的 `ASGITransport` 只能配合 `AsyncClient` 使用。",
       "refs": [
         "multipart",
         "quickstart"
@@ -368,10 +416,10 @@
       "domain": "resilience",
       "group": "retry",
       "level": "standard",
-      "title": "对 503 做有限次退避重试",
-      "goal": "应用层包装 get_with_retries，Mock 前两次 503、第三次成功。",
+      "title": "对方服务临时报 503 繁忙时，自动拉长间隔重试直到成功",
+      "goal": "网络抖动或上游服务重启时，经常会短暂返回 503（服务暂不可用），隔一两秒再试就能恢复。由于 httpx 默认只重试连接失败、不自动重试 503，本案例演示如何在应用层写一个带退避等待的重试包装函数。",
       "result": {
-        "summary": "重试后 200，总尝试 3 次。",
+        "summary": "前两次请求收到 503 后自动等待重试，第 3 次成功拿到 200 状态码。",
         "sample": "retry#1 status=503 sleep=0.010s\nretry#2 status=503 sleep=0.020s\nfinal status: 200 {'ok': True, 'n': 3}\nserver saw attempts: 3"
       },
       "setup": {
@@ -389,21 +437,29 @@
       "input": "MockTransport，无网络。",
       "explain": [
         {
-          "target": "应用层重试",
-          "text": "httpx 不内置通用重试；用循环+退避即可。"
+          "target": "应用层有限次重试循环",
+          "text": "明确限定最大重试次数，只对 502/503/504/429 等临时故障重试，避免遇到 404 或 401 时无意义死循环。"
         },
         {
-          "target": "MockTransport",
-          "text": "可控地模拟瞬时失败。"
+          "target": "退避等待（Backoff）",
+          "text": "每次失败后稍微多等一会儿再试，既给上游服务恢复时间，也防止把刚恢复的服务器瞬间打挂。"
+        },
+        {
+          "target": "用 MockTransport 稳定复现 503",
+          "text": "通过计数器让前两次固定吐 503、第三次吐 200，保证这段容错代码在本地随时可测。"
         }
       ],
       "modify": [
         {
-          "change": "只重试幂等",
-          "how": "限制方法为 GET/HEAD。"
+          "change": "限制只对安全的只读请求重试",
+          "how": "只在 `GET`/`HEAD` 等幂等请求上启用自动重试，防止重复提交订单或重复扣款。"
+        },
+        {
+          "change": "接入更专业的 tenacity 重试库",
+          "how": "需要指数退避 + 随机抖动 + 日志回调时，可用 `@retry` 装饰器替代手写循环。"
         }
       ],
-      "limits": "生产可接 tenacity；注意非幂等 POST 的重试风险。",
+      "limits": "对非幂等 `POST`（如创建订单、扣费）盲目重试可能造成重复操作，必须配合服务端幂等键（Idempotency-Key）才能安全重试。",
       "refs": [
         "transports",
         "quickstart"
@@ -431,10 +487,10 @@
       "domain": "transfer",
       "group": "stream",
       "level": "standard",
-      "title": "用 iter_bytes 流式读取响应",
-      "goal": "用 AsyncClient.stream + aiter_bytes 分块读取响应。",
+      "title": "下载大文件或长响应时边下边读，不一次性塞爆内存（流式响应）",
+      "goal": "如果一次性把几百 MB 的文件或长视频读进 `resp.content`，程序内存会瞬间暴涨甚至崩溃。本案例用 `client.stream()` 配合 `aiter_bytes()`，把响应拆成小块边接收边处理，内存占用始终保持极低。",
       "result": {
-        "summary": "收到 3 个 chunk 并拼接。",
+        "summary": "按顺序分 3 个数据块流式接收全部响应字节并完整拼接。",
         "sample": "got chunk: b'chunk-A\\nchunk-B\\nchunk-C\\n'\njoined: chunk-A\nchunk-B\nchunk-C\nchunks: 1"
       },
       "setup": {
@@ -453,21 +509,29 @@
       "input": "无外网。",
       "explain": [
         {
-          "target": "client.stream",
-          "text": "保持连接，按需拉取 body。"
+          "target": "async with client.stream('GET', ...)",
+          "text": "只先读取响应头，不急着把整个正文拉进内存，等你主动迭代时才一点点从网络读取。"
         },
         {
-          "target": "aiter_bytes",
-          "text": "异步迭代原始字节块；ASGITransport 需配 AsyncClient。"
+          "target": "async for chunk in resp.aiter_bytes()",
+          "text": "每次只取一小块原始字节（chunk），读完立刻处理或写盘，内存里永远只留当前这一小块。"
+        },
+        {
+          "target": "实时进度与早停能力",
+          "text": "流式读取还能顺便累加已下载字节数画进度条，或者发现文件头不对时中途直接断开省流量。"
         }
       ],
       "modify": [
         {
-          "change": "写文件",
-          "how": "边读边 write 到磁盘。"
+          "change": "边下载边直接写入本地磁盘文件",
+          "how": "在 `with open('out.bin', 'wb') as f:` 里循环执行 `f.write(chunk)`，下载 10 GB 文件也只占几 MB 内存。"
+        },
+        {
+          "change": "按行流式读取文本日志或 SSE 事件",
+          "how": "把 `aiter_bytes()` 换成 `aiter_lines()`，每来一行文本立刻解析。"
         }
       ],
-      "limits": "httpx 0.28+ ASGITransport 不支持同步 Client。",
+      "limits": "在 `httpx 0.28+` 中，本地测试用的 `ASGITransport` 仅支持异步 `AsyncClient`，若要测试同步 `Client.stream` 需连真实或本地 `HTTPServer`。",
       "refs": [
         "streaming",
         "quickstart"
@@ -494,10 +558,10 @@
       "domain": "sync",
       "group": "get",
       "level": "basic",
-      "title": "同步 Client GET 获取 JSON",
-      "goal": "用同步 httpx.Client 对本机短生命周期 HTTP 服务发 GET 并解析 JSON。",
+      "title": "最简同步 GET 请求：访问接口并直接把返回的 JSON 转成 Python 字典",
+      "goal": "写日常脚本、调公开 API 或查内部服务数据时，同步 GET 是使用频率最高的操作。本案例启动一个轻量本机临时服务，用 `httpx.Client` 发出 GET 请求、检查状态码并一键解析 JSON。",
       "result": {
-        "summary": "200 与 hello 字段。",
+        "summary": "拿到状态码 200，并成功从返回的 JSON 中读取 `hello` 字段。",
         "sample": "status: 200\njson  : {'hello': 'httpx', 'path': '/api/hello'}\nheader content-type: application/json"
       },
       "setup": {
@@ -515,21 +579,29 @@
       "input": "脚本内起标准库 HTTPServer；无外网。",
       "explain": [
         {
-          "target": "Client",
-          "text": "同步 API，适合脚本与多数业务代码。"
+          "target": "with httpx.Client() as client",
+          "text": "httpx 的同步客户端，写法和大家熟悉的 `requests` 几乎一致，但原生支持 HTTP/2 且资源管理更规范。"
         },
         {
-          "target": "HTTPServer",
-          "text": "本案例用标准库起本地服务，避免 ASGITransport 仅支持 AsyncClient 的限制。"
+          "target": "resp.raise_for_status() 与 resp.json()",
+          "text": "前者在状态码不是 2xx 时立刻抛异常（防静默吞错），后者直接把响应体解析成 Python 字典或列表。"
+        },
+        {
+          "target": "内置短生命周期 HTTPServer",
+          "text": "本案例在本地起一个用完即关的微型服务，让你不依赖外网也能跑通完整的真实同步 HTTP 往返。"
         }
       ],
       "modify": [
         {
-          "change": "换真实 URL",
-          "how": "设 base_url 为线上地址，去掉本地 server。"
+          "change": "改成请求真实的线上接口",
+          "how": "删掉本机临时服务代码，给 `httpx.Client(base_url=...)` 填上目标网站域名即可。"
+        },
+        {
+          "change": "附带网址查询参数（如 ?page=1&limit=10）",
+          "how": "传入 `client.get('/items', params={'page': 1, 'limit': 10})`，httpx 会自动帮你做 URL 编码。"
         }
       ],
-      "limits": "httpx 0.28+ 的 ASGITransport 只能配 AsyncClient。",
+      "limits": "同步客户端会阻塞当前线程直到响应返回；如果要同时抓几百个网址，建议切到 `AsyncClient`。",
       "refs": [
         "quickstart",
         "github"
@@ -557,10 +629,10 @@
       "domain": "sync",
       "group": "post",
       "level": "basic",
-      "title": "同步 Client POST 发送 JSON",
-      "goal": "用同步 Client 的 json= 向本机 HTTP 服务 POST 并读取回显。",
+      "title": "同步 POST 提交 JSON 数据：把 Python 字典发给后端并读取回显",
+      "goal": "向后端创建记录、提交表单或调用 Webhook 通知时，最常见的是发一个带 JSON 正文的 POST 请求。本案例演示用 `client.post(..., json=...)` 自动完成编码和请求头设置，并读取服务端回显确认。",
       "result": {
-        "summary": "服务端回显 name/qty。",
+        "summary": "成功提交商品数据，服务端正确回显 `name` 和 `qty` 字段。",
         "sample": "status: 201\njson  : {'id': 7, 'echo': {'name': 'pen', 'qty': 2}}"
       },
       "setup": {
@@ -578,21 +650,29 @@
       "input": "脚本内起标准库 HTTPServer；无外网。",
       "explain": [
         {
-          "target": "json=",
-          "text": "自动序列化并设置 application/json。"
+          "target": "json={...} 参数",
+          "text": "传给 `json=` 的 Python 字典会自动被转成 UTF-8 编码的 JSON 字节，并自动添上 `Content-Type: application/json` 请求头。"
         },
         {
-          "target": "HTTPServer",
-          "text": "本地短生命周期服务，演示真实同步 Client。"
+          "target": "resp.json() 验收回显",
+          "text": "服务端处理完通常会返回新建记录的 ID 或回显数据，直接调用 `.json()` 即可取出做后续逻辑。"
+        },
+        {
+          "target": "本地真实 HTTP 闭环",
+          "text": "通过标准库微型服务验证真实的 POST 请求体收发，零外网依赖即可反复演练。"
         }
       ],
       "modify": [
         {
-          "change": "改成 content=",
-          "how": "手动 dumps 并自设 headers。"
+          "change": "自己控制 JSON 序列化（如保留中文不转义）",
+          "how": "改用 `content=json.dumps(payload, ensure_ascii=False).encode('utf-8')` 并手动传 `headers={'Content-Type': 'application/json'}`。"
+        },
+        {
+          "change": "提交传统表单（application/x-www-form-urlencoded）",
+          "how": "把 `json=` 换成 `data={'user': 'alice', 'role': 'admin'}` 即可。"
         }
       ],
-      "limits": "生产请对接真实 API；本案例不测 TLS。",
+      "limits": "本案例在本地回环地址演示，不涉及 HTTPS 证书验证；生产环境请确保目标接口使用 HTTPS 并保持默认证书校验开启。",
       "refs": [
         "quickstart",
         "github"
@@ -619,10 +699,10 @@
       "domain": "resilience",
       "group": "timeout",
       "level": "standard",
-      "title": "配置 Timeout 并捕获 ReadTimeout",
-      "goal": "在 AsyncClient 上配置 Timeout，对慢接口捕获 ReadTimeout。",
+      "title": "给网络请求设好超时红线，遇到慢接口果断中止并优雅捕获异常",
+      "goal": "外部接口偶尔会卡死几十秒甚至永不响应；如果不设超时，你的整个程序或后台任务就会被拖死。本案例演示如何用 `httpx.Timeout` 精细控制连接、读取和写入超时，并安全捕获 `ReadTimeout` 异常。",
       "result": {
-        "summary": "快请求成功；慢请求抛 ReadTimeout。",
+        "summary": "快速接口正常返回结果；超过读取时限的慢接口精准触发 `httpx.ReadTimeout` 并被安全捕获。",
         "sample": "fast: 200 {'ok': True}\ntimeout cfg: Timeout(connect=1.0, read=0.05, write=1.0, pool=1.0)"
       },
       "setup": {
@@ -641,21 +721,29 @@
       "input": "无外网。",
       "explain": [
         {
-          "target": "Timeout",
-          "text": "可分别设置 connect/read/write/pool。"
+          "target": "httpx.Timeout(connect=, read=, write=, pool=)",
+          "text": "把一次请求拆成 4 个阶段分别限时：连不上服务器（connect）可以很快放弃，但等大模型回复（read）可以给长一点。"
         },
         {
-          "target": "ASGITransport",
-          "text": "与 AsyncClient 搭配做本地慢接口演示。"
+          "target": "except httpx.ReadTimeout",
+          "text": "专门捕获“服务器接了请求但迟迟不吐数据”的超时错误，方便记录告警、重试或给用户返回友好降级提示。"
+        },
+        {
+          "target": "httpx 默认自带 5 秒超时",
+          "text": "相比 `requests` 默认永不超时，httpx 默认 5 秒更安全，但调用慢接口（如大模型推理）时通常需要主动调大 `read` 超时。"
         }
       ],
       "modify": [
         {
-          "change": "统一超时",
-          "how": "Timeout(0.5) 四段相同。"
+          "change": "四个阶段统一设成同一个超时秒数",
+          "how": "简写为 `httpx.Timeout(10.0)`，连接、读取、写入和等待连接池都统一限 10 秒。"
+        },
+        {
+          "change": "给单次慢请求临时放宽超时",
+          "how": "在具体的 `client.get('/slow', timeout=30.0)` 里单独覆盖客户端默认超时。"
         }
       ],
-      "limits": "ASGI 下超时语义接近真实，但仍非完整网络栈。",
+      "limits": "在本地 `ASGITransport` 下超时行为接近真实网络，但无法模拟 TCP 建连缓慢或 DNS 卡顿，上线前需针对真实外网调优。",
       "refs": [
         "timeouts",
         "async"

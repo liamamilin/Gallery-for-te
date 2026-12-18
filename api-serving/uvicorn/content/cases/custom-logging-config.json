@@ -3,10 +3,10 @@
   "domain": "ops",
   "group": "logging",
   "level": "standard",
-  "title": "把 dictConfig 交给 uvicorn 自定义日志",
-  "goal": "提供 LOGGING_CONFIG，启动后用自定义 logger 打一条。",
+  "title": "把自定义 logging dictConfig 交给 Uvicorn，统一项目和框架的日志格式",
+  "goal": "默认情况下，Uvicorn 自己打的访问日志和你业务代码用 `logging` 打的日志格式各玩各的，排查线上问题时时间戳都对不齐！把标准 Python `dictConfig` 字典传给 `uvicorn.Config(..., log_config=...)`，就能让整个服务的日志长得整齐划一。",
   "result": {
-    "summary": "请求成功；打印 loggers 键。",
+    "summary": "将自定义 `LOGGING_CONFIG` 传入 `uvicorn.Config`，服务正常响应请求并按自定义格式输出 logger 记录。",
     "sample": "response: 200 logged\nlog_config keys: ['gallery', 'uvicorn', 'uvicorn.access', 'uvicorn.error']"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "本机回环。",
   "explain": [
     {
-      "target": "log_config",
-      "text": "传入 dictConfig 结构或 ini 路径。"
+      "target": "uvicorn.Config(..., log_config=LOGGING_CONFIG)",
+      "text": "接收标准 `logging.config.dictConfig` 格式字典，可以一次性定制 `uvicorn`、`uvicorn.error`、`uvicorn.access` 以及你自己业务 logger 的格式与输出目标。"
+    },
+    {
+      "target": "统一时间戳与级别前缀（%(levelname)s %(name)s）",
+      "text": "加上统一的 ISO 时间、模块名和日志级别，方便对接 ELK、Loki 或直接 `grep` 排障。"
+    },
+    {
+      "target": "慎用 disable_existing_loggers: True",
+      "text": "在自定义 `dictConfig` 里务必显式设为 `'disable_existing_loggers': False`，否则你在启动 Uvicorn 之前已经初始化好的第三方库 logger 会被静默静音！"
     }
   ],
   "modify": [
     {
-      "change": "落盘",
-      "how": "handlers 改 FileHandler。"
+      "change": "在现有 Uvicorn 默认日志配置基础上只微调时间戳格式",
+      "how": "复制一份 `cfg = copy.deepcopy(uvicorn.config.LOGGING_CONFIG)`，只改里面的 `formatters['default']['fmt']` 即可，不用从头手写整份字典。"
+    },
+    {
+      "change": "上线生产环境把日志改成一行一条 JSON 方便采集",
+      "how": "配合 `python-json-logger` 把 formatter 类换成 `pythonjsonlogger.jsonlogger.JsonFormatter`。"
     }
   ],
-  "limits": "与根 logger 配置冲突时需 disable_existing_loggers 谨慎使用。",
+  "limits": "如果应用外层（如 pytest 或主框架）已经配置过根 logger，随意覆盖 `log_config` 可能导致日志重复打印两遍或丢失；记得控制 `propagate` 和 `disable_existing_loggers`。",
   "refs": [
     "logging",
     "settings"

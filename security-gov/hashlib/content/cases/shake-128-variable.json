@@ -3,10 +3,10 @@
   "domain": "digest",
   "group": "sha3",
   "level": "basic",
-  "title": "SHAKE128 可变长度输出",
-  "goal": "hexdigest(8) 与 hexdigest(32)。",
+  "title": "用 SHAKE128 按需输出任意长度的可变长摘要（XOF）",
+  "goal": "调用 hashlib.shake_128(data).hexdigest(length)，按需要自由输出 8 字节短摘要或 32 字节长摘要。",
   "result": {
-    "summary": "短输出是长输出前缀。",
+    "summary": "同一输入分别按需生成了 8 字节（16 十六进制字符）与更长字节的可变长摘要，且短摘要恰好是长摘要的前缀。",
     "sample": "<16-hex>\n<64-hex>\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/shake_128_variable.py",
   "input": "脚本内构造。",
   "explain": [
-    {
-      "target": "hexdigest(n)",
-      "text": "n 为输出字节数。"
-    }
+    "SHAKE128 和 SHAKE256 属于 SHA-3 家族里的“可扩展输出函数（XOF）”，就像一个能按你要求持续挤出任意长度密码学随机流的海绵。",
+    "和固定只吐 32 字节的 SHA-256 不同，调用 .hexdigest(n) 或 .digest(n) 时你传 n 字节它就吐 n 字节，非常适合需要非标准长度密钥材料或短校验码的场景。",
+    "而且同一输入的 8 字节输出正好是 32 字节输出的前 8 字节，行为优雅一致。"
   ],
   "modify": [
-    {
-      "change": "shake_256",
-      "how": "换构造器。"
-    }
+    "需要更高安全强度（256 位安全级）的可变长输出时，把 shake_128 换成 hashlib.shake_256()。",
+    "从一段种子字节确定性地派生出多段不同长度的测试密钥或模拟向量时，用 shake_256(seed).digest(total_len) 再切片非常干净。"
   ],
-  "limits": "普通 sha256 无 length 参数。",
+  "limits": "SHAKE 的 .digest(length) 和 .hexdigest(length) **必须显式传入字节长度参数**，无参调用会直接报 TypeError。",
   "refs": [
     "py-hashlib"
   ],

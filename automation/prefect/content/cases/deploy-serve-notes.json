@@ -3,10 +3,10 @@
   "domain": "deploy",
   "group": "notes",
   "level": "advanced",
-  "title": "deploy/serve 说明（不连服务）",
-  "goal": "检查 flow.serve/deploy 是否存在并打印说明。",
+  "title": "核对 flow.serve() 与 flow.deploy() 两种上线调度入口",
+  "goal": "检查 @flow 装饰后的函数是否提供 serve 和 deploy 方法，理清“常驻单机跑”与“推给远端 Work Pool 跑”的分工。",
   "result": {
-    "summary": "仅结构，不启动。",
+    "summary": "确认 @flow 对象具备 serve 与 deploy 入口方法，未连接任何外部云服务。",
     "sample": "has_serve=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/deploy_serve_notes.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "serve/deploy",
-      "text": "需基础设施。"
-    }
+    "写好一个本地能跑的 @flow 后，最简单的上线方式就是调 my_flow.serve(name='daily-etl', cron='0 8 * * *')——它会让当前进程常驻并按 Cron 定时调度，零基础设施门槛。",
+    "当团队需要用 Docker/Kubernetes 动态拉起容器扩缩容时，再升级到 my_flow.deploy(name=..., work_pool_name=...)，把定时调度与实际算力节点彻底解耦。",
+    "在离线检查阶段只需确认入口存在即可，无需提前注册云账号或连服务器。"
   ],
   "modify": [
-    {
-      "change": "工作池",
-      "how": "work pool"
-    }
+    "单机服务器上同时托管多个定时流水线时，用 prefect.serve(flow_a.to_deployment(...), flow_b.to_deployment(...)) 在一个进程里统一接管。",
+    "配合本地自建的开源 Prefect Server（一条命令 prefect server start），完全不依赖官方云服务也能拥有完整 Web 监控面板。"
   ],
-  "limits": "本案例不启动服务。",
+  "limits": "真实调用 .serve() 会阻塞当前进程常驻运行，.deploy() 则需要已配置的远端 Prefect API Server 和 Work Pool。",
   "refs": [
     "prefect-docs"
   ],

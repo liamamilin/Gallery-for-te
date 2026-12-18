@@ -3,10 +3,10 @@
   "domain": "query",
   "group": "filter",
   "level": "basic",
-  "title": "按 entry_type 过滤 article 条目",
-  "goal": "从混合类型书目中筛出 article。",
+  "title": "按 entry_type 过滤出期刊论文（article）或专著（book）",
+  "goal": "遍历 Library.entries，根据 entry.entry_type 属性把 @article 和 @book 等不同类型的文献分门别类。",
   "result": {
-    "summary": "仅保留 article。",
+    "summary": "从混合文献库中准确筛出了所有 entry_type == 'article' 的条目并排除书籍条目。",
     "sample": "articles=['x1']\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/filter_entry_type.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "entry.entry_type",
-      "text": "如 article/book/inproceedings。"
-    }
+    "BibTeX 每条记录开头 @ 后面的词（如 @article、@inproceedings、@book、@misc）就是文献类型，解析后统一保存在 entry.entry_type（小写字符串）。",
+    "用列表推导 [e for e in lib.entries if e.entry_type == 'article'] 就能一行完成按类型切分。",
+    "这在写文献综述统计“期刊论文 vs 会议论文占比”或按类型检查必填字段（如期刊必须有 journal、会议必须有 booktitle）时非常顺手。"
   ],
   "modify": [
-    {
-      "change": "按年份过滤",
-      "how": "int(entry['year']) >= 2020。"
-    }
+    "用 collections.Counter(e.entry_type for e in lib.entries) 一行统计整份文献库里各类文献的数量分布。",
+    "组合过滤条件：筛出 2020 年以后的期刊论文 [e for e in lib.entries if e.entry_type == 'article' and int(e['year']) >= 2020]。"
   ],
-  "limits": "类型大小写通常小写。",
+  "limits": "部分数据库导出时年份字段可能带有非数字字符（如 '2020a' 或 'in press'），做年份比较前应做健壮的字符串/正则清洗。",
   "refs": [
     "bib-docs"
   ],

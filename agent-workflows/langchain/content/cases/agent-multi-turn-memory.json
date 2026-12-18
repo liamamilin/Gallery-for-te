@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "dialogue",
   "level": "basic",
-  "title": "用 checkpointer 在同一 thread 记住用户名字",
-  "goal": "两轮 create_agent.invoke 共用 thread_id；第二轮应叫出第一轮登记的名字，并与错误 thread 对照。",
+  "title": "给 Agent 挂上会话记忆：同一聊天窗口（thread_id）跨两轮记住用户名字",
+  "goal": "默认情况下，每次调用 `agent.invoke(...)` 都是失忆的全新对话。只要给 `create_agent` 传入一个 `checkpointer`（存档器）并在每次请求时带上同一个 `thread_id`（会话编号），助手就会自动记住前面聊过的话，而且不同用户的会话彼此完全隔离。",
   "result": {
-    "summary": "同一 thread 第二轮回答含「林沫」；其他 thread 不记得该名字。",
+    "summary": "同一会话第二轮提问时，助手准确叫出第一轮登记的“林沫”；换成另一个 `thread_id` 提问时则完全不知道这个名字。",
     "sample": "same thread → 你是林沫 / other thread → 尚不知道名字"
   },
   "setup": {
@@ -32,29 +32,29 @@
   "input": "第一轮：「你好，我叫林沫。」第二轮：「请问我是谁？请直接说出我的名字。」另用不同 thread_id 再问一次对照。",
   "explain": [
     {
-      "target": "checkpointer=InMemorySaver()",
-      "text": "把短期对话状态按 thread 存入内存；进程结束即丢失。"
+      "target": "InMemorySaver() 自动保存每轮消息历史",
+      "text": "每跑完一轮问答，存档器都会按 `thread_id` 把用户提问和助手回复存进状态快照，下一轮不用自己手动拼接长长的 `messages` 列表。"
     },
     {
-      "target": "config.configurable.thread_id",
-      "text": "同一 thread_id 共享历史；换 id 等于新会话，看不到先前名字。"
+      "target": "config={'configurable': {'thread_id': 'user-1'}}",
+      "text": "`thread_id` 相当于聊天室房间号：同一个房间的对话自动连续，换一个新 `thread_id` 就是一张白纸，互不串台。"
     },
     {
-      "target": "create_agent",
-      "text": "官方多轮路径是 create_agent + checkpointer，而非手写裸 StateGraph。"
+      "target": "对照组验证隔离性",
+      "text": "案例专门用另一个新 `thread_id` 发问做对照，直观确认记忆不会在不同用户之间泄露。"
     }
   ],
   "modify": [
     {
-      "change": "持久化到磁盘/数据库",
-      "how": "把 InMemorySaver 换成 SqliteSaver / PostgresSaver 等生产 checkpointer。"
+      "change": "让对话记忆在程序重启后不丢失",
+      "how": "把 `InMemorySaver()` 换成 `SqliteSaver` 或 `PostgresSaver`，对话记录就会持久化落盘到数据库里。"
     },
     {
-      "change": "改登记信息",
-      "how": "修改第一轮用户消息内容与 system_prompt 记忆指令。"
+      "change": "聊了上百轮后防止历史记录塞爆模型上下文",
+      "how": "配合 `trim_messages`（参见本库裁剪案例）或摘要中间件，只保留最近 N 轮对话。"
     }
   ],
-  "limits": "InMemorySaver 仅进程内有效。模型需真正读历史；弱模型可能偶发忘记名字。",
+  "limits": "`InMemorySaver` 重启程序即清空，且不会自动限制历史长度；参数量很小的本地模型在历史变长后偶尔也会遗忘早先提到的细节。",
   "refs": [
     "create-agent",
     "short-term-memory"

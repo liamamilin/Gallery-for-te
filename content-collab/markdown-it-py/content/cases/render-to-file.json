@@ -3,10 +3,10 @@
   "domain": "plugins",
   "group": "html-out",
   "level": "basic",
-  "title": "渲染结果写入 HTML 文件",
-  "goal": "render 后写 fixtures/out.html。",
+  "title": "把 Markdown 渲染结果直接保存成本地 .html 文件",
+  "goal": "将 Markdown 源文本转成 HTML 后，用 Path.write_text(..., encoding='utf-8') 写入本地输出文件并验证可读。",
   "result": {
-    "summary": "文件含文章标题。",
+    "summary": "成功生成 fixtures/out.html 文件，内容为完整的 UTF-8 编码 HTML 片段。",
     "sample": "wrote html\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/render_to_file.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "Path.write_text",
-      "text": "落盘 HTML。"
-    }
+    "先确保输出目录存在（OUT.parent.mkdir(parents=True, exist_ok=True)），再把 md.render() 返回的字符串显式以 UTF-8 编码落盘，避免中文乱码。",
+    "把渲染逻辑和文件写入解耦，可以轻松扩展成遍历整个 docs/ 文件夹批量生成静态网页的小工具。",
+    "写入后再读回检查核心标签，确保产出文件非空且编码正确。"
   ],
   "modify": [
-    {
-      "change": "加 CSS 链接",
-      "how": "包一层完整 HTML 模板。"
-    }
+    "如果要双击直接在浏览器里美观预览，在写入前把 html 片段套进一个带 <!DOCTYPE html>、<meta charset='utf-8'> 和简洁 CSS 的完整 HTML 骨架模板里。",
+    "搭配 Jinja2 模板引擎，把提取出的文章标题、目录和渲染后的正文分别注入统一页面布局。"
   ],
-  "limits": "本案例不做 XSS 清洗。",
+  "limits": "md.render() 只产出正文片段而不含 <!DOCTYPE html> 与 <meta charset='utf-8'>，直接裸存并在某些旧浏览器打开可能会出现中文编码识别偏差。",
   "refs": [
     "md-docs",
     "md-pypi"

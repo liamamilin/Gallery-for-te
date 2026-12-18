@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "svg",
   "level": "advanced",
-  "title": "pipe 获取渲染字节流",
-  "goal": "format=plain 或 svg 的 pipe()。",
+  "title": "用 pipe 直接在内存里拿到渲染后的 SVG 字节流",
+  "goal": "不向磁盘写任何临时文件，直接调用 g.pipe(format='svg') 获取渲染结果字节流，适合 Web 接口实时返回图片。",
   "result": {
-    "summary": "返回 bytes/str 或 SKIP。",
+    "summary": "系统引擎可用时返回非空 bytes（含 svg 标签）并打印字节长度；无引擎时输出 SKIP。",
     "sample": "b'...'"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/pipe_dot_bytes.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "pipe",
-      "text": "不写文件拿输出。"
-    }
+    "相比 g.render() 会把文件写到硬盘上，g.pipe(format='svg') 通过标准输入/输出管道与系统 dot 进程通信，直接把渲染好的二进制字节流（bytes）返回给 Python 变量。",
+    "检查返回的 bytes 长度并确认包含 b'svg'，验证拿到的是完整的矢量图内容。",
+    "在 FastAPI/Django 网页后端、Streamlit 看板或无写入权限的云函数里动态生成流程图时，pipe 是最干净高效的做法。"
   ],
   "modify": [
-    {
-      "change": "format",
-      "how": "svg/png"
-    }
+    "拿到 SVG 字节流后用 data.decode('utf-8') 转成字符串，直接嵌进 HTML 页面或 Markdown/Jupyter 富文本展示。",
+    "把 format='svg' 改成 'png'，再把 bytes 包装成 FastAPI 的 Response(content=data, media_type='image/png') 直接对外提供图片接口。"
   ],
-  "limits": "需系统引擎。",
+  "limits": "依然需要宿主机安装系统级 Graphviz 引擎；如果图非常庞大（上千节点），同步调用 pipe 可能阻塞数秒，Web 服务中建议放入后台任务或加缓存。",
   "refs": [
     "gv-docs"
   ],

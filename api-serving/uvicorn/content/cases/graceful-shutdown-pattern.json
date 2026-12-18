@@ -3,10 +3,10 @@
   "domain": "lifecycle",
   "group": "shutdown",
   "level": "standard",
-  "title": "请求进行中设置 should_exit 优雅停机",
-  "goal": "在途请求仍完成，再让 Server 线程退出。",
+  "title": "优雅停机实战：收到退出信号时，等正在跑的请求全部答完再关停服务",
+  "goal": "线上发版重启服务时，如果直接 `kill -9` 暴力杀进程，正在处理中的用户请求（比如刚生成到一半的大模型回复或支付回调）会瞬间报错断线！本案例模拟一个耗时请求正在跑的过程中触发 `should_exit`，验证 Uvicorn 会先耐心等它答完再干净退出。",
   "result": {
-    "summary": "finished>=1 且线程结束。",
+    "summary": "在耗时请求处理中途设置 `server.should_exit = True`，验证在途请求完整返回（`finished >= 1`）后服务线程才安全退出。",
     "sample": "signal should_exit while request in flight\nfinished requests: 1\nthread alive    : False\npattern: 生产环境用 SIGTERM；库内短跑用 server.should_exit=True"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "本机回环。",
   "explain": [
     {
-      "target": "should_exit",
-      "text": "通知 Server 在合适点退出循环。"
+      "target": "should_exit = True 相当于收到温和的 SIGTERM / Ctrl+C",
+      "text": "Uvicorn 立刻停止接收新的外部连接，但会放行已经在处理中的在途请求（In-flight Requests）把响应完整发回客户端，再触发 `lifespan` 停机并退出。"
     },
     {
-      "target": "SIGTERM",
-      "text": "生产由进程管理器发信号；库内短跑用标志位。"
+      "target": "STATE['inflight'] 与 STATE['finished'] 追踪在途水位",
+      "text": "案例用计数器精准验证：发出停机指令时确实有请求正在跑，而且退出后该请求确凿完成了而不是被腰斩。"
+    },
+    {
+      "target": "配合 timeout_graceful_shutdown 设最长宽限期",
+      "text": "防止某个死锁长连接拖着服务永远退不出去，Uvicorn 支持设定宽限秒数（如 30 秒），超时再强制关闭。"
     }
   ],
   "modify": [
     {
-      "change": "加超时强杀",
-      "how": "join 超时后记录告警。"
+      "change": "在命令行或 Config 里设置 30 秒优雅停机宽限期",
+      "how": "在 `uvicorn.Config(..., timeout_graceful_shutdown=30)` 或 CLI 加 `--timeout-graceful-shutdown 30`。"
+    },
+    {
+      "change": "对接 Kubernetes 零停机滚动发布",
+      "how": "容器收到 `SIGTERM` 时 Uvicorn 自动进入优雅停机；搭配 K8s 的 `preStop` 钩子稍等 2 秒让负载均衡摘掉流量，即可实现用户零感知发版。"
     }
   ],
-  "limits": "极端情况下仍可能截断长连接；需结合超时与健康检查。",
+  "limits": "极端情况下如果存在无限期不结束的 SSE/WebSocket 长连接且未设置宽限超时，服务可能会卡住退出，或在达到 `timeout_graceful_shutdown` 后被强制截断；长连接接口应主动监听停机标志尽早收尾。",
   "refs": [
     "server-behavior",
     "deployment"

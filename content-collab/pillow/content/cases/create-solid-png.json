@@ -3,10 +3,10 @@
   "domain": "create-io",
   "group": "new",
   "level": "basic",
-  "title": "创建纯色 PNG 并保存",
-  "goal": "Image.new RGB 后 save。",
+  "title": "从零创建一张纯色 PNG 图片并保存到硬盘",
+  "goal": "用 Image.new('RGB', (w, h), color) 生成一块指定宽高和颜色的纯色画布并落盘保存。",
   "result": {
-    "summary": "文件存在且 size 匹配。",
+    "summary": "在本地成功写出 solid.png，重读校验尺寸与色彩模式完全符合预期。",
     "sample": "size=160x90\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/create_solid_png.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "Image.new",
-      "text": "按模式与尺寸创建。"
-    }
+    "Image.new(mode, size, color) 是所有程序化绘图的起点：mode 常用 'RGB'（不透明）或 'RGBA'（带透明），size 是 (宽, 高) 像素元组。",
+    "color 既可以传 RGB 元组如 (30, 120, 200)，也可以直接传十六进制色值 '#1e78c8' 或英文颜色名 'navy'，非常直观。",
+    "调用 .save(path) 时 Pillow 会根据文件后缀名（.png/.jpg/.webp）自动选择对应的编码器。"
   ],
   "modify": [
-    {
-      "change": "改颜色",
-      "how": "改 RGB 元组。"
-    }
+    "把生成的纯色图作为测试夹具（fixture），就能在不依赖任何外部素材照片的前提下自动化测试所有图片处理流程。",
+    "创建透明贴纸或图标底板时，把参数改成 Image.new('RGBA', (512, 512), (0, 0, 0, 0))。"
   ],
-  "limits": "模式需与像素格式匹配。",
+  "limits": "Image.new 会立刻在内存里分配整张未压缩像素缓冲区（例如 10000x10000 RGBA 约占 400 MB 内存），批量生成超大画布时注意及时关闭释放。",
   "refs": [
     "pil-image"
   ],

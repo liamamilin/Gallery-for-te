@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "env",
   "level": "basic",
-  "title": "解析 Langfuse 运行模式",
-  "goal": "有 PUBLIC+SECRET → external，否则 mock。",
+  "title": "自动检测 Langfuse 密钥：有 Key 连真实服务，没 Key 无缝切本地 Mock",
+  "goal": "开发和测试环境往往不想把脏调试数据一股脑推到线上 Langfuse 看板，或者新同事本地还没配密钥。用统一的 `make_client()` 检查 `LANGFUSE_PUBLIC_KEY` 和 `LANGFUSE_SECRET_KEY`，有就走外部真服务，没有就平滑退到本地 Mock 客户端。",
   "result": {
-    "summary": "打印 mode。",
+    "summary": "打印密钥探测状态与最终解析出的运行模式（`mock` 或 `external`）及客户端类名，确保零密钥环境也能顺畅跑通。",
     "sample": "mode=mock|external"
   },
   "setup": {
@@ -29,17 +29,29 @@
   "input": "",
   "explain": [
     {
-      "target": "LANGFUSE_PUBLIC_KEY",
-      "text": "官方环境变量。"
+      "target": "LANGFUSE_PUBLIC_KEY + LANGFUSE_SECRET_KEY 双密钥约定",
+      "text": "Langfuse 采用公钥 + 私钥成对鉴权（自建部署时还需加 `LANGFUSE_HOST`）；只有两把钥匙齐全才走真实上报，缺任何一把都自动退回离线模式。"
+    },
+    {
+      "target": "为什么要在业务代码里封装一层模式切换？",
+      "text": "本地单测和 CI 跑自动化时通常没有外网或监控密钥，封装一层切换机制能让同一套观测代码在离线、测试、生产三套环境零报错运行。"
+    },
+    {
+      "target": "明确打印当前 mode 防止“以为上报了其实没上报”",
+      "text": "启动时直接打出来当前是 `mock` 还是 `external`，排查“看板怎么没数据”时一眼就能看出是不是忘配环境变量。"
     }
   ],
   "modify": [
     {
-      "change": "强制 mock",
-      "how": "LANGFUSE_FORCE_MOCK=1"
+      "change": "接入公司自己私有化部署的 Langfuse 服务器",
+      "how": "除了公私钥，额外配置 `export LANGFUSE_HOST=https://langfuse.your-company.com` 即可指向内网看板。"
+    },
+    {
+      "change": "在真实 SDK 里一键临时关闭上报（不改业务代码）",
+      "how": "官方 SDK 支持设置 `export LANGFUSE_ENABLED=false`，打开后所有追踪调用自动变成空操作。"
     }
   ],
-  "limits": "本机默认无密钥。",
+  "limits": "本机默认未配置 Langfuse 密钥时会走本地 Mock 模式，只在内存里验证结构，不会真正把数据发送到云端看板。",
   "refs": [
     "langfuse-docs"
   ],

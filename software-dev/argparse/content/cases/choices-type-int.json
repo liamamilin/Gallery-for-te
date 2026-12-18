@@ -3,10 +3,10 @@
   "domain": "cli-shape",
   "group": "typed",
   "level": "basic",
-  "title": "choices 与 type=int",
-  "goal": "限制 level 枚举并把 workers 转为 int。",
+  "title": "用 choices 限制合法枚举值并校验非法输入被拒",
+  "goal": "限定 --level 只能取 debug/info/warn 之一、--workers 自动转整数，并测试传入非法值 'trace' 时正确触发 SystemExit(2)。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "合法参数解析为 warn 和 4；非法枚举值 'trace' 被拦截并退出码为 2。",
     "sample": "level=warn workers=4\nPASS"
   },
   "setup": {
@@ -21,22 +21,15 @@
   "run": "python examples/choices_type_int.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "choices",
-      "text": "非法值触发退出码 2。"
-    },
-    {
-      "target": "type=int",
-      "text": "自动把字符串转成整数。"
-    }
+    "choices=['debug', 'info', 'warn'] 让 argparse 自动替你做白名单校验，省去业务代码里手写 if level not in (...) 的样板检查。",
+    "同时帮助文档 --help 会自动把允许的枚举值列出来，提示用户怎么填。",
+    "脚本后半段故意传入非法值 ['--level', 'trace'] 并用 try/except SystemExit 验证 e.code == 2，正反两面都测到位。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "把整数参数限制在合理范围（如 1～16）时，可以传 choices=range(1, 17) 或自定义校验函数传给 type=positive_int。",
+    "对于布尔开关不要用 type=bool（字符串 'false' 转 bool 仍是 True！），而应使用 action='store_true' 或 argparse.BooleanOptionalAction。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "parse_args 遇到非法 choices 默认打印报错并 SystemExit(2)；若枚举列表很长，--help 里的默认展开会显得冗长，可搭配 metavar='LEVEL' 精简展示。",
   "refs": [
     "py-argparse"
   ],

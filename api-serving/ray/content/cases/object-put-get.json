@@ -3,10 +3,10 @@
   "domain": "objects",
   "group": "put",
   "level": "basic",
-  "title": "ray.put / ray.get 对象",
-  "goal": "字典放入 object store。",
+  "title": "用 ray.put() 把大对象一次存进共享内存，供多个任务零拷贝复用",
+  "goal": "假设你有一张 500 MB 的特征矩阵要传给 10 个并行任务处理：如果直接 `task.remote(big_data)` 传 10 次，数据会被重复序列化和拷贝 10 遍！先用 `ref = ray.put(big_data)` 一次放进共享内存对象库，再把轻量凭证 `ref` 传给任务，省时又省内存。",
   "result": {
-    "summary": "读回中文字段。",
+    "summary": "将含中文内容的字典 `{'msg': '你好', 'n': 42}` 存入对象存储并通过 `ray.get(ref)` 完整无损读回。",
     "sample": "got.msg=你好"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "ray.put",
-      "text": "大对象共享避免反复序列化。"
+      "target": "ray.put(payload) 存入 Plasma 共享内存对象库",
+      "text": "把 Python 对象写入本机共享内存并返回极轻量的 `ObjectRef` 凭证；同一节点上的多个 Worker 进程可以直接零拷贝读取 NumPy 数组。"
+    },
+    {
+      "target": "ray.get(ref) 从共享内存读回",
+      "text": "任何持有 `ref` 的任务或主进程都能读回原对象（注意取出来的共享 NumPy 数组默认只读，防止多进程互相写乱）。"
+    },
+    {
+      "target": "什么时候该显式用 ray.put()？",
+      "text": "当同一份较大只读数据（模型权重、大字典、大表）需要被多个远程任务反复共享时，先 `put` 一次再传 `ref` 收益最大。"
     }
   ],
   "modify": [
     {
-      "change": "numpy",
-      "how": "put ndarray"
+      "change": "把一份共享配置字典传给 10 个并行任务",
+      "how": "先 `cfg_ref = ray.put(big_cfg)`，再 `[worker.remote(cfg_ref, i) for i in range(10)]`，任务函数形参直接收到解包后的字典。"
+    },
+    {
+      "change": "对只读 NumPy 大数组做零拷贝共享处理",
+      "how": "直接 `arr_ref = ray.put(np.zeros((10000, 1000)))`，传给各 Worker 读取计算几乎不额外占内存。"
     }
   ],
-  "limits": "小对象收益有限。",
+  "limits": "对于只有几十字节的小字典或整数，显式 `ray.put()` 反而多一次对象库读写，性能收益有限；Ray 本身会自动内联小对象，只有共享较大数据时才值得手动 `put`。",
   "refs": [
     "ray-objects"
   ],

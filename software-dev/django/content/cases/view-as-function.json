@@ -3,10 +3,10 @@
   "domain": "http",
   "group": "views",
   "level": "basic",
-  "title": "函数视图：HttpRequest → JsonResponse",
-  "goal": "定义函数视图并直接调用，返回 JSON。",
+  "title": "编写返回 JSON 的函数视图（HttpRequest → JsonResponse）",
+  "goal": "定义一个读取查询参数 name（默认 guest）并返回 JsonResponse 的视图函数，构造模拟请求直接调用验证返回体。",
   "result": {
-    "summary": "视图返回 {\"ok\": true, \"name\": \"guest\"}。",
+    "summary": "直接调用视图函数成功返回 {'ok': true, 'name': 'guest'} JSON 响应。",
     "sample": "{\"ok\": true, \"name\": \"guest\"}\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/view_as_function.py",
   "input": "脚本构造 HttpRequest。",
   "explain": [
-    {
-      "target": "JsonResponse",
-      "text": "把 dict 序列化为 application/json。"
-    }
+    "Django 最基础的视图就是一个普通 Python 函数：接收 HttpRequest，返回 HttpResponse 或 JsonResponse，逻辑极其直白。",
+    "hello(request) 通过 request.GET.get('name', 'guest') 安全读取 URL 查询参数，再用 JsonResponse({'ok': True, 'name': name}) 自动完成 JSON 序列化并附带 Content-Type: application/json 响应头。",
+    "测试时无需启动 Web 服务器，直接构造 HttpRequest 传给函数并解析 resp.content，毫秒级完成单测。"
   ],
   "modify": [
-    {
-      "change": "读 GET 参数",
-      "how": "request.GET.get('q') 写入响应。"
-    }
+    "测试时改用 Django 自带的 RequestFactory().get('/hello/?name=Ada')，比手工填 req.META 更简洁逼真。",
+    "给视图加上 @require_GET 装饰器，当客户端误发 POST 请求时自动返回 HTTP 405 Method Not Allowed。"
   ],
-  "limits": "未挂 WSGI/ASGI；形式验证。",
+  "limits": "本例直接以函数调用方式验证视图，未经过完整 WSGI/ASGI 服务器、路由匹配和中间件请求栈。",
   "refs": [
     "django-views"
   ],

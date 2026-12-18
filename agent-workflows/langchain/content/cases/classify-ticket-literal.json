@@ -3,10 +3,10 @@
   "domain": "extraction",
   "group": "classify",
   "level": "basic",
-  "title": "把客服工单分到 Literal 封闭标签集合",
-  "goal": "用 Literal 约束 label ∈ {billing,shipping,product,other}，对丢件投诉分类并给出简短 reason。",
+  "title": "用 Literal 封闭标签给客服工单自动分类，杜绝模型自创奇怪分类名",
+  "goal": "让大模型做工单分类时，如果不加约束，它今天返回“物流问题”、明天返回“快递丢件”、后天返回“Shipping”，下游统计表根本没法汇总。用 Python 的 `Literal['billing', 'shipping', 'product', 'other']` 把标签死死锁进 4 个固定值里，再附一句分类理由，直接对接生产系统。",
   "result": {
-    "summary": "得到固定枚举内的 label 与一句话 reason。",
+    "summary": "对丢件投诉输出封闭集合内的合法 `label`（如 `shipping`）以及一句简短中文 `reason`。",
     "sample": "{\"label\":\"shipping\",\"reason\":\"包裹丢失\"}"
   },
   "setup": {
@@ -29,21 +29,29 @@
   "input": "固定投诉句：「我的包裹丢了，运单号 SF123。」",
   "explain": [
     {
-      "target": "Literal[...]",
-      "text": "把分类结果限制在固定枚举，避免模型自由发挥标签名。"
+      "target": "Literal['billing', 'shipping', 'product', 'other'] 封闭枚举",
+      "text": "在 Pydantic 模型里用 `Literal` 锁死可选值范围，模型只能四选一，绝不会自由发挥造出第 5 个标签名。"
     },
     {
-      "target": "with_structured_output(Ticket)",
-      "text": "同时拿到 label 与 reason，便于下游路由或人工复核。"
+      "target": "要求同时输出简短 reason（理由字段）",
+      "text": "让模型先给一句理由再定分类（或同步输出理由），既方便人工抽检定位误判原因，也往往能顺带提升分类准确率。"
+    },
+    {
+      "target": "始终保留 'other' 兜底分类",
+      "text": "遇到确实不属于账单、物流、产品的杂项留言时给模型一个合法出口，避免它被逼着硬塞进错误类别。"
     }
   ],
   "modify": [
     {
-      "change": "增加 refund 类别",
-      "how": "扩展 Literal 并同步改 system 提示与评测样本。"
+      "change": "允许一条复合工单同时打多个标签（如既要退款又投诉物流）",
+      "how": "把 `label` 改成 `labels: list[Literal['billing', 'shipping', 'product', 'other']]`。"
+    },
+    {
+      "change": "增加一个分类置信度字段方便低置信度转人工",
+      "how": "加上 `confidence: Literal['high', 'medium', 'low']`，遇到 `low` 自动路由给人工复核。"
     }
   ],
-  "limits": "类别变更时需同步改 schema、提示词与评测集；多意图工单本例只取单一主标签。",
+  "limits": "以后业务增加或修改分类标签时，必须同步更新 Pydantic Schema、提示词说明和离线评测集；本案例只取单一主标签，无法直接表达多意图工单。",
   "refs": [
     "structured-output",
     "openai"

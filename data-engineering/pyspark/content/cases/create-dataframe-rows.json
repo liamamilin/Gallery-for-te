@@ -3,10 +3,10 @@
   "domain": "session",
   "group": "create",
   "level": "basic",
-  "title": "createDataFrame 从行列表",
-  "goal": "创建两列 DF 并 count。",
+  "title": "用 Python 元组列表快速创建 Spark DataFrame",
+  "goal": "把两条包含 id 和 sku 的元组记录交给 spark.createDataFrame，验证分布式表行数等于 2。",
   "result": {
-    "summary": "2 行。",
+    "summary": "成功建出 2 行 2 列的 Spark DataFrame，count() 返回 2。",
     "sample": "2"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/create_dataframe_rows.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "createDataFrame",
-      "text": "从 Python 行构造。"
-    }
+    "spark.createDataFrame([(1, 'A'), (2, 'B')], ['id', 'sku']) 会自动推断每列数据类型并把数据分发成分布式数据集，是写单元测试和造小型维表最方便的入口。",
+    "调用 df.count() 触发一次真实计算动作（Action），返回总行数 2。",
+    "拿到结果后立即 spark.stop() 清理会话，断言 n == 2。"
   ],
   "modify": [
-    {
-      "change": "schema",
-      "how": "显式 StructType。"
-    }
+    "显式传入 StructType Schema（含 StructField('id', IntegerType(), False)），避免当首行含 None 时自动类型推断失败。",
+    "加上 df.printSchema() 和 df.show() 在终端打印树状表结构和前 20 行预览。"
   ],
-  "limits": "大对象序列化成本高。",
+  "limits": "createDataFrame 需要把 Python 对象序列化后传给 JVM Driver，只适合造小样本或单元测试；海量生产数据应始终用 spark.read.parquet / spark.read.csv 直接由各 Executor 并行读取。",
   "refs": [
     "spark"
   ],

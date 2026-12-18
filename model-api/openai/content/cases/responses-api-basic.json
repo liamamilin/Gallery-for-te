@@ -3,10 +3,10 @@
   "domain": "responses",
   "group": "basic",
   "level": "standard",
-  "title": "Responses API 一次 input→output_text",
-  "goal": "调用 client.responses.create；本机 Ollama 无此端点时强制 Mock 演示 SDK 形状。",
+  "title": "使用新版 Responses 统一接口：一行输入直接拿回生成文本",
+  "goal": "OpenAI 推出了更简洁的新一代 `responses.create` 入口，不用像旧接口那样层层翻找 `choices[0].message.content`。本案例演示用 `input` 直接发请求并从 `output_text` 直接拿结果（本机 Ollama 暂未实现该端点时自动走模拟演示）。",
   "result": {
-    "summary": "output_text 非空；若 Mock 会注明。",
+    "summary": "返回非空的 `output_text` 文本；若处于本地模拟模式会在输出中如实注明。",
     "sample": "output_text: mock-ok"
   },
   "setup": {
@@ -28,17 +28,29 @@
   "input": "短英文问答提示。",
   "explain": [
     {
-      "target": "responses.create",
-      "text": "较新的统一入口；字段为 input / output_text，与 chat.completions 不同。"
+      "target": "client.responses.create",
+      "text": "OpenAI 新一代统一生成入口，把纯对话、内置工具和状态管理整合在一个更直观的接口里。"
+    },
+    {
+      "target": "input 与 output_text",
+      "text": "入参直接传字符串 `input`，出参直接读 `resp.output_text`，大幅减少嵌套取值代码。"
+    },
+    {
+      "target": "诚实的兼容降级",
+      "text": "由于许多第三方兼容网关和本机 Ollama 尚未提供 `/v1/responses` 端点，脚本在无官方 Key 时明确走 Mock 而非伪造云端结果。"
     }
   ],
   "modify": [
     {
-      "change": "接官方云",
-      "how": "export OPENAI_API_KEY=sk-... 并去掉 FORCE_MOCK。"
+      "change": "切换到真实 OpenAI 云端实测",
+      "how": "配置 `export OPENAI_API_KEY=sk-...` 并取消 `OPENAI_FORCE_MOCK` 环境变量即可真实调用。"
+    },
+    {
+      "change": "加上系统级指令约束输出",
+      "how": "传入 `instructions='请用一句不超过20字的中文回答'` 来控制回复风格。"
     }
   ],
-  "limits": "Ollama OpenAI 兼容层通常无 /v1/responses；无 Key 时为 Mock，不是云实测。",
+  "limits": "目前主要受 OpenAI 官方云端支持，本机 Ollama 或部分兼容代理网关可能报 404；跨平台部署时仍建议保留 Chat Completions 兼容。",
   "refs": [
     "responses-api",
     "python-sdk"

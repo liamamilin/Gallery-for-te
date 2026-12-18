@@ -3,10 +3,10 @@
   "domain": "msg",
   "group": "text",
   "level": "basic",
-  "title": "EmailMessage 纯文本",
-  "goal": "构造 From/To/Subject/正文。",
+  "title": "用现代 EmailMessage 几行代码写一封标准纯文本邮件",
+  "goal": "创建 EmailMessage()，像操作字典一样填好 From、To、Subject 头并用 set_content() 写入正文。",
   "result": {
-    "summary": "as_string 含正文。",
+    "summary": "成功构造包含标准发件人、收件人、主题和正文的纯文本邮件对象。",
     "sample": "Hello"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/emailmessage_text.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "EmailMessage",
-      "text": "现代 API。"
-    }
+    "从 Python 3.6 起，email.message.EmailMessage 就是官方推荐的首选现代接口，彻底取代了繁琐的老式 MIMEText。",
+    "邮件头（From、To、Cc、Subject）直接用 msg['Subject'] = '...' 赋值即可，邮件正文调用 msg.set_content('...')，自动处理 UTF-8 编码。",
+    "发件人和收件人既可以写裸邮箱 'a@example.com'，也可以用 email.utils.formataddr(('张三', 'a@example.com')) 带上中文显示名。"
   ],
   "modify": [
-    {
-      "change": "Cc",
-      "how": "加抄送"
-    }
+    "同时抄送多人时，用逗号把多个地址拼起来赋给 msg['To'] = 'a@example.com, b@example.com' 和 msg['Cc'] = 'c@example.com'。",
+    "给系统告警邮件加上 msg['Message-ID'] = email.utils.make_msgid() 和 msg['Date'] = email.utils.formatdate(localtime=True)，避免被企业邮件网关拒收。"
   ],
-  "limits": "未发送。",
+  "limits": "EmailMessage 里同一个头字段（如 Subject）不要重复赋值两次——msg['Subject'] = ... 会追加第二个同名头而不是覆盖，修改前需先 del msg['Subject']。",
   "refs": [
     "py-email"
   ],

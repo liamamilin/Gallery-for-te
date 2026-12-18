@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "time",
   "level": "standard",
-  "title": "DatetimeIndex 按日 resample 求和",
-  "goal": "事件时间设索引，按 D 重采样金额。",
+  "title": "把零散时间戳记录按天自动合并求和（时间重采样）",
+  "goal": "流水账、点击日志或传感器数据通常是精确到秒/分钟的零散记录，看趋势时需要把它们折算成“每天总额”或“每小时均值”。本案例把时间列设为索引，用 `resample('D')` 一行代码按自然日自动打包求和。",
   "result": {
-    "summary": "日汇总序列。",
+    "summary": "把同一天内的多笔零散金额自动合并，输出按自然日排列的日汇总序列（如 2024-01-01 合计 30）。",
     "sample": "2024-01-01 30\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "resample",
-      "text": "需 DatetimeIndex。"
+      "target": "pd.to_datetime(...) + set_index",
+      "text": "先把时间列转成标准日期时间格式并设为行索引（DatetimeIndex），这是告诉 pandas “这张表是按时间顺序排的”。"
+    },
+    {
+      "target": "resample('D').sum()",
+      "text": "相当于针对时间的“自动分组器”：`'D'` 代表按天（Day）切桶，把落进同一天的所有金额自动加总。"
+    },
+    {
+      "target": "自动补齐时间粒度",
+      "text": "如果某天没有任何记录，重采样结果里仍会保留那一天（求和为 0），画折线图时时间轴不会突然跳空。"
     }
   ],
   "modify": [
     {
-      "change": "按小时",
-      "how": "rule='h'。"
+      "change": "改成按小时、按周或按月汇总",
+      "how": "把 `'D'` 换成 `'h'`（每小时）、`'W'`（每周）或 `'ME'`（每月末），就能瞬间切换统计周期。"
+    },
+    {
+      "change": "把求和改成求平均值或笔数",
+      "how": "把 `.sum()` 换成 `.mean()`（均值）或 `.count()`（记录条数）。"
     }
   ],
-  "limits": "时区需 localize/convert。",
+  "limits": "遇到跨时区日志（如 UTC 转北京时间）时，重采样前应先用 `tz_localize('UTC').tz_convert('Asia/Shanghai')` 统一时区，否则“哪一天”的切分边界会错位。",
   "refs": [
     "pd-user"
   ],

@@ -3,10 +3,10 @@
   "domain": "text-bytes",
   "group": "modes",
   "level": "basic",
-  "title": "check_output：bytes 与 text 两种模式",
-  "goal": "演示默认 bytes 与 text=True 两种 check_output。",
+  "title": "用 check_output 直接拿结果，分清原始 bytes 和文本模式",
+  "goal": "调用 subprocess.check_output() 直接拿到子进程的标准输出，对比默认返回原始字节串（bytes）与传 text=True 返回字符串的区别。",
   "result": {
-    "summary": "分别得到 b'ABC' 与 'xyz'。",
+    "summary": "默认模式下拿到了原始 bytes 字节流，传 text=True 后直接拿到了解码后的 str 字符串。",
     "sample": "bytes: b'ABC\\\n'\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/check_output_bytes.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "check_output",
-      "text": "成功返回 stdout；失败抛 CalledProcessError。"
-    }
+    "当你只关心命令的正常输出内容、且要求失败时必须抛错时，subprocess.check_output() 是比 run() 更精简的一行写法。",
+    "默认返回 bytes 是为了安全处理图片、压缩包、二进制协议或编码未知的原始输出，不会因为遇到非 UTF-8 字节就炸掉解码。",
+    "如果明确知道工具吐的是纯文本（如 JSON 或版本号），加上 text=True, encoding='utf-8' 就能直接拿到 str 省去手动 .decode()。"
   ],
   "modify": [
-    {
-      "change": "只取 stderr",
-      "how": "改用 run(capture_output=True)。"
-    }
+    "遇到老旧工具偶尔混杂乱码字节导致解码报错时，加上 errors='replace'（与 text=True 配合）就能稳健读完文本不崩溃。",
+    "如果需要同时读取 returncode 或把 stderr 一起拿到手，还是切回功能更全的 subprocess.run()。"
   ],
-  "limits": "混用 text 模式时注意编码错误处理。",
+  "limits": "check_output 默认不会捕获 stderr（错误输出会直接打到当前终端），若需一并抓走错误文本要显式传 stderr=subprocess.STDOUT。",
   "refs": [
     "py-subprocess"
   ],

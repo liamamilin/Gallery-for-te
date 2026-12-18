@@ -3,10 +3,10 @@
   "domain": "tcp",
   "group": "echo",
   "level": "basic",
-  "title": "TCP 本地回显",
-  "goal": "线程服务器 echo 客户端消息。",
+  "title": "用多线程在 127.0.0.1 跑通完整的 TCP 客户端-服务端回显通信",
+  "goal": "后台线程启动本地 TCP 监听服务端（bind/listen/accept/recv/sendall），主线程发起连接发消息并核对原样回显。",
   "result": {
-    "summary": "收到 PONG。",
+    "summary": "TCP 服务端与客户端在本地自动分配端口上完成可靠握手、双向收发与干净关闭。",
     "sample": "PONG"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/tcp_echo_localhost.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "bind/listen/accept",
-      "text": "标准阻塞套接字。"
-    }
+    "这段 20 来行代码浓缩了整个互联网 TCP 编程的骨架：服务端按 socket -> setsockopt -> bind -> listen -> accept 五步接单，客户端 connect 连上去，双方用 sendall/recv 读写字节流。",
+    "示例把服务端放进后台线程并绑端口 0，主线程直接连 srv.getsockname()，零端口冲突、毫秒级自给自足跑通完整双向通信。",
+    "使用 with socket.socket(...) as s: 上下文管理器能确保哪怕中间报错也能立刻关闭套接字释放文件描述符。"
   ],
   "modify": [
-    {
-      "change": "端口",
-      "how": "0 表示临时端口"
-    }
+    "真实 TCP 是“字节流”而不是“消息包”（一次 sendall 发 100 字节，对方 recv 可能分两次收到 40+60 字节），正式协议里务必约定消息边界（例如末尾加 \\n 换行符或开头加 4 字节长度头）。",
+    "要同时服务成百上千个并发客户端时，别给每个连接起一个线程，改用标准库 asyncio.start_server() 或 selectors 多路复用。"
   ],
-  "limits": "仅演示 localhost。",
+  "limits": "示例里的单次 recv(1024) 仅适用于极短消息演示；在真实公网环境里绝不能假设一次 recv() 就能收全整条大消息，必须循环读取直到收齐协议结束符或长度。",
   "refs": [
     "py-socket"
   ],

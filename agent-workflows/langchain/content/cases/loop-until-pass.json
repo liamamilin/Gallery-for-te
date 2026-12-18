@@ -3,10 +3,10 @@
   "domain": "workflows",
   "group": "loops",
   "level": "standard",
-  "title": "生成到评审循环直到通过或达到尝试上限",
-  "goal": "用条件边回环做 Evaluator-optimizer 风格质量门：generate → evaluate，未通过则回到 generate；attempts 达上限强制结束，防止无限循环。",
+  "title": "搭一条“生成 → 评审 → 不合格打回重写”的质量把关循环（带上限防死循环）",
+  "goal": "AI 写初稿常有疏漏，想让它自动按标准反复打磨直到达标，就需要一个“生成 → 检查 → 没过就回炉重写”的循环（Evaluator-Optimizer 模式）。本案例用条件边搭出这条闭环，并配好 `MAX_ATTEMPTS = 4` 强行兜底，绝不让程序陷入死循环。",
   "result": {
-    "summary": "打印最终 draft、attempts、passed 与 critique；默认第 3 次通过。",
+    "summary": "草稿在前两轮未达标被自动打回改进，第 3 轮满足要求（含“完成”且长度 ≥ 8）顺利通过，打印最终草稿、尝试次数与评审意见。",
     "sample": "draft=草稿1草稿2完成\\nattempts=3\\npassed=True\\ncritique=pass"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "空 draft 起步；MAX_ATTEMPTS=4；无交互、无 Key。",
   "explain": [
     {
-      "target": "回边循环",
-      "text": "evaluate 后条件边可回到 generate；这是业务级循环，不同于节点 RetryPolicy（瞬时异常重试）。"
+      "target": "generate → evaluate → 条件边判断是否回跳",
+      "text": "每次生成新草稿后交给评审节点打分；条件边看到 `passed=False` 且 `attempts < MAX_ATTEMPTS` 就指回 `generate` 继续改，达标或超次就走 `END`。"
     },
     {
-      "target": "终止条件",
-      "text": "passed 或 attempts>=MAX_ATTEMPTS 时路由到 END，保证有限次。"
+      "target": "硬计数器 MAX_ATTEMPTS 兜底防无限烧钱",
+      "text": "只要图里有环，就必须有明确的次数上限，防止评审标准过严时模型反复重写几百次拖垮预算。"
     },
     {
-      "target": "规则质量门",
-      "text": "本例用「含完成且长度≥8」作门控；可换成 LLM 评审。"
+      "target": "把 critique 意见喂回下一轮生成",
+      "text": "评审节点指出具体哪里不达标（例如“长度不足”），下一轮生成才能有的放矢地补齐。"
     }
   ],
   "modify": [
     {
-      "change": "更严的质量门",
-      "how": "改 evaluate 规则或接入评分模型；同步调大 MAX_ATTEMPTS。"
+      "change": "把规则检查换成真实代码单测或大模型打分",
+      "how": "在 `evaluate` 里运行校验函数或让另一个评审 LLM 返回 `{passed: bool, critique: str}`。"
     },
     {
-      "change": "失败也要落盘",
-      "how": "在 END 前加 finalize 节点，把 critique=max_attempts 的草稿写入文件。"
+      "change": "区分“质量没达标重改”与“接口网络报错重试”",
+      "how": "质量打回靠这里的图循环；单次节点抛网络异常的自动重试则用 LangGraph 的 `RetryPolicy`。"
     }
   ],
-  "limits": "规则版不冒充模型评审；无限循环风险靠计数器硬停。节点异常重试请另见 RetryPolicy 案例。",
+  "limits": "本例用确定性规则模拟质量门，不依赖外部模型；真实大模型自评有时会“自己给自己打高分”，建议尽可能用客观代码/规则检查或换更强的独立评审模型。",
   "refs": [
     "langgraph",
     "graph-api",

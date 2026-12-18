@@ -5,68 +5,68 @@
   "taxonomy": [
     {
       "id": "commands",
-      "name": "命令与参数",
-      "description": "命令、Argument/Option、多值、Enum。",
+      "name": "定义命令行参数、多值选项与枚举限制",
+      "description": "用普通 Python 函数加类型标注，直接生成带参数校验的命令行工具，覆盖必选位置参数、可选开关、重复多值和限定枚举选项。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "hello",
-          "最小命令"
+          "最小可用命令"
         ],
         [
           "params",
-          "参数"
+          "必选参数与可选开关"
         ],
         [
           "multi",
-          "多值"
+          "可重复传入的多值选项"
         ],
         [
           "enum",
-          "枚举"
+          "限定候选值的枚举选项"
         ]
       ]
     },
     {
       "id": "app-structure",
-      "name": "应用结构",
-      "description": "子应用、callback、Context。",
+      "name": "拆分多级子命令与共享全局上下文",
+      "description": "把大工具按模块拆成 git 风格的分组子命令，并通过回调和 Context 把公共配置（如环境名、调试开关）向下传递给所有子命令。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "sub",
-          "子命令"
+          "嵌套子命令组"
         ],
         [
           "ctx",
-          "回调与上下文"
+          "全局回调与共享上下文"
         ]
       ]
     },
     {
       "id": "ux-test",
-      "name": "体验与测试",
-      "description": "帮助、退出码、CliRunner、prompt。",
+      "name": "美化帮助文档、退出码、交互输入与单测",
+      "description": "完善命令行工具的交互体验与可测试性：定制清晰帮助说明、返回规范退出码、模拟用户输入，并用 CliRunner 自动断言输出。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "help",
-          "帮助"
+          "帮助文本与底部说明"
         ],
         [
           "exit",
-          "退出码"
+          "自定义进程退出码"
         ],
         [
           "test",
-          "CliRunner"
+          "免启动子进程的单元测试"
         ],
         [
           "prompt",
-          "交互提示"
+          "交互式提问与默认值"
         ]
       ]
     }
@@ -87,10 +87,10 @@
       "domain": "app-structure",
       "group": "ctx",
       "level": "advanced",
-      "title": "callback 与 Context.obj",
-      "goal": "全局 -v 写入 ctx.obj 供子命令读取。",
+      "title": "用全局回调和 Context 把公共配置传给子命令",
+      "goal": "在主命令入口统一接收公共选项（如调试开关或环境配置），存入 ctx.obj 供下面所有子命令直接读取。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "主回调把全局选项写入 Context.obj，子命令成功读取该配置并按预期输出。",
         "sample": "verbose=True\nPASS"
       },
       "setup": {
@@ -107,18 +107,15 @@
       "run": "python examples/callback_and_context.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "typer.Context",
-          "text": "在 callback 里设置 ctx.obj，命令函数注入 ctx。"
-        }
+        "@app.callback() 定义的函数会在具体子命令执行前先跑一遍，非常适合处理像 --verbose、--config 这样所有子命令都要用到的全局参数。",
+        "在函数参数里声明 ctx: typer.Context，Typer 就会自动把上下文对象注入进来，你可以把共享字典或配置对象塞进 ctx.obj。",
+        "下游子命令同样声明 ctx: typer.Context 就能取出 ctx.obj，既避免了难维护的全局变量，又让各个子命令保持清晰独立。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "把 ctx.obj 换成一个 dataclass 配置类（如 AppConfig），编辑器就能对子命令里访问的配置字段做自动补全和类型检查。",
+        "在主回调里统一初始化日志级别或数据库连接，这样每个子命令只需专注写自己的业务逻辑。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "如果子命令被直接单独调用而未经过主回调，ctx.obj 可能仍是 None，子命令里最好使用 ctx.ensure_object(dict) 或显式判空。",
       "refs": [
         "typer-docs"
       ],
@@ -142,10 +139,10 @@
       "domain": "ux-test",
       "group": "test",
       "level": "basic",
-      "title": "CliRunner 断言输出",
-      "goal": "测试 sum 命令 3+5=8。",
+      "title": "用 CliRunner 像普通函数一样测试命令行工具",
+      "goal": "不真正启动外部终端进程，在内存里直接模拟用户敲命令并断言返回码和打印内容。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "CliRunner.invoke() 捕获了命令的退出码与标准输出，断言完全通过。",
         "sample": "sum=8\nPASS"
       },
       "setup": {
@@ -162,18 +159,15 @@
       "run": "python examples/clirunner_invoke.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "CliRunner.invoke",
-          "text": "进程内调用 CLI，便于单元测试。"
-        }
+        "CliRunner().invoke(app, ['...']) 会把传入的参数列表当作用户在终端里敲的命令来解析，并把 print/typer.echo 的内容全部截获到 result.stdout。",
+        "通过检查 result.exit_code == 0 和输出文本，你可以在 pytest 里毫秒级跑完几十条 CLI 测试，不必开 subprocess。",
+        "创建 Typer 时设 add_completion=False 可以关闭自动补全选项干扰，让帮助文本和测试参数更简洁可控。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "传入 env={'API_KEY': 'test'} 参数可以临时注入环境变量，测试命令对环境变量的读取和优先级逻辑。",
+        "故意传缺失参数或非法类型，断言 result.exit_code != 0 且报错信息包含清晰提示，防回归效果更好。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "CliRunner 在同一进程内劫持标准输入输出流，涉及多线程打印、真实 TTY 终端宽度检测或信号中断（Ctrl+C）时，仍需补少量真实子进程测试。",
       "refs": [
         "typer-docs"
       ],
@@ -196,10 +190,10 @@
       "domain": "commands",
       "group": "enum",
       "level": "intermediate",
-      "title": "Enum 选项取值",
-      "goal": "Color Enum 限制 --color。",
+      "title": "用 Enum 把命令行选项锁死在固定几个候选值里",
+      "goal": "通过标准库 Enum 定义合法取值范围，让 Typer 自动拦截拼错的参数值并生成清晰报错。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "传入合法枚举值时命令正常执行，传入不在枚举里的非法值时自动报错并返回非零退出码。",
         "sample": "color=blue\nPASS"
       },
       "setup": {
@@ -216,18 +210,15 @@
       "run": "python examples/enum_choices.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "Enum",
-          "text": "非法值导致非零退出码。"
-        }
+        "定义一个继承自 str 和 Enum 的类（如 class Color(str, Enum)），然后把它作为函数参数的类型标注传给命令函数。",
+        "Typer 会自动从枚举里提取所有允许的选项写进 --help 帮助页，并在用户输入非法值时拒绝执行并列出可选范围。",
+        "命令内部拿到的参数已经是强类型的枚举成员，省去了手写 if val not in (...) 校验和拼写容错代码。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "在 typer.Option(..., case_sensitive=False) 里关闭大小写敏感，用户敲 json 或 JSON 都能顺利通过。",
+        "把日志级别（debug/info/warning/error）或导出格式（csv/json/xlsx）都改成 Enum，既规范接口又自文档化。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "枚举类必须同时继承 str（或使用 Python 3.11+ 的 StrEnum），否则直接把枚举成员当字符串拼接时容易输出带类名的值。",
       "refs": [
         "typer-docs"
       ],
@@ -250,10 +241,10 @@
       "domain": "ux-test",
       "group": "exit",
       "level": "basic",
-      "title": "typer.Exit 自定义退出码",
-      "goal": "--fail 时 Exit(code=3)。",
+      "title": "用 typer.Exit 主动返回成功或失败的进程退出码",
+      "goal": "根据业务检查结果主动抛出 typer.Exit(code=...)，让脚本调用方和 CI 流水线能准确判断命令是否成功。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "正常分支退出码为 0，触发异常分支抛出 typer.Exit(code=...) 后返回了对应的非零退出码。",
         "sample": "good=0 bad=3\nPASS"
       },
       "setup": {
@@ -270,18 +261,15 @@
       "run": "python examples/exit_codes.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "typer.Exit",
-          "text": "抛出后 CliRunner 报告对应 exit_code。"
-        }
+        "在命令行世界里，退出码 0 代表成功，非 0（如 1、2）代表不同类型的失败，上游 Shell 脚本的 && 或 CI 流水线都靠它判断下一步。",
+        "raise typer.Exit(code=1) 会在不打印丑陋 Python 堆栈跟踪的前提下，优雅地结束当前命令并把指定状态码交给操作系统。",
+        "配合 typer.echo(..., err=True) 把错误原因打到标准错误流，可以防止错误信息污染管道下游要解析的正常数据输出。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "约定不同退出码代表不同原因（例如 2 表示参数校验失败、3 表示远端超时），方便自动化运维脚本精准重试。",
+        "把 raise typer.Abort() 用在用户取消敏感操作的分支，自动打印 Aborted! 并返回退出码 1。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "在代码里用 try/except Exception 捕获异常时注意不要把 typer.Exit（继承自 Click 的 Exit 异常）吞掉，否则会导致退出码意外变成 0。",
       "refs": [
         "typer-docs"
       ],
@@ -304,10 +292,10 @@
       "domain": "commands",
       "group": "hello",
       "level": "basic",
-      "title": "最小 hello 命令",
-      "goal": "定义 hello NAME 并用 CliRunner 调用。",
+      "title": "写一个带必选名字参数的最小 Typer 命令行程序",
+      "goal": "只用几行带类型标注的 Python 函数，搭起一个能解析位置参数并打印问候语的 CLI 工具。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "向最小 hello 命令传入名字参数后，返回退出码 0 并输出预期的问候文本。",
         "sample": "Hello Ada\nPASS"
       },
       "setup": {
@@ -324,18 +312,15 @@
       "run": "python examples/hello_command.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "typer.Typer",
-          "text": "创建 CLI 应用；@app.command 注册命令。"
-        }
+        "实例化 app = typer.Typer() 并用 @app.command() 装饰普通函数，函数参数 name: str 会自动变成命令行的必选位置参数。",
+        "如果整个应用只有一个命令，Typer 会智能地把函数直接提升为根命令；有多个命令时才会要求先输入子命令名。",
+        "示例用 CliRunner 直接验证命令行为，你在真实脚本里只需在末尾加上 if __name__ == '__main__': app() 就能从终端运行。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "把参数类型改成 count: int = 1，Typer 会自动把终端传入的字符串转成整数，传字母时自动报类型错误。",
+        "用 typer.echo() 替代内置 print()，在 Windows 终端和重定向输出场景下对编码和颜色兼容性更稳。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "单命令模式与多命令模式的调用语法不同（前者不带函数名，后者必须带子命令名），后期新增第二个 @app.command() 时要注意对外命令格式会变化。",
       "refs": [
         "typer-docs"
       ],
@@ -359,10 +344,10 @@
       "domain": "commands",
       "group": "multi",
       "level": "intermediate",
-      "title": "重复 Option 收集列表",
-      "goal": "-n a -n b -n c → 列表。",
+      "title": "允许同一个选项重复出现多次并收集成列表",
+      "goal": "把选项类型标注为 List[str]，让用户能通过多次传 --tag a --tag b 一次输入多个值。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "重复传入多个同名选项后，命令函数准确收到了包含全部条目的列表。",
         "sample": "a,b,c\nPASS"
       },
       "setup": {
@@ -379,18 +364,15 @@
       "run": "python examples/multiple_values.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "List[str] Option",
-          "text": "同一选项可重复出现并累积。"
-        }
+        "当选项参数标注为 Optional[List[str]]（或 list[str]）并配合 typer.Option(None) 时，Typer 会自动开启“可重复传参”模式。",
+        "用户在终端里每写一次 --item foo --item bar，Typer 就按顺序把值追加进列表里传给函数，不需要自己用逗号拆分字符串。",
+        "如果用户一次都没传该选项，函数收到的是默认值（如 None 或空列表），处理起来非常直观。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "给选项同时设短别名 typer.Option(None, '--tag', '-t')，用户就能写成 -t work -t urgent，敲起来更省事。",
+        "如果需要限制必填至少一个值，把默认值改成 ...（Ellipsis），不传该选项时命令行会自动报错提示。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "重复选项写法比逗号分隔更安全（不怕值本身含逗号），但如果要传几百个条目，还是改用读取文件或标准输入更合适。",
       "refs": [
         "typer-docs"
       ],
@@ -414,10 +396,10 @@
       "domain": "commands",
       "group": "params",
       "level": "basic",
-      "title": "Argument 与 Option",
-      "goal": "必选 src + --dest/--force。",
+      "title": "区分必选位置参数（Argument）和可选开关（Option）",
+      "goal": "结合 typer.Argument 与 typer.Option，定义“必传文件路径 + 可选布尔开关”的标准命令行接口。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "命令正确解析了 Path 类型的必选路径参数与可选布尔开关，并按开关状态输出对应结果。",
         "sample": "src=in.txt dest=out.bin force=True\nPASS"
       },
       "setup": {
@@ -434,22 +416,15 @@
       "run": "python examples/option_and_argument.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "typer.Argument",
-          "text": "位置参数。"
-        },
-        {
-          "target": "typer.Option",
-          "text": "可选 flag/选项。"
-        }
+        "Argument 是按位置传的必选核心对象（比如要处理的文件路径），而 Option 是带 -- 名字的可选修饰项（比如 --dry-run 或 --verbose）。",
+        "把路径参数标注为 pathlib.Path，Typer 收到字符串后会自动帮你包装成 Path 对象，省去手动转换。",
+        "给 Option 设布尔默认值（如 verbose: bool = False），Typer 会自动生成 --verbose / --no-verbose 开关，使用起来符合直觉。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "在 typer.Argument(..., exists=True, file_okay=True, dir_okay=False) 里加上路径校验，文件不存在时在进入函数前就自动拦截。",
+        "给 Option 加上 envvar='APP_VERBOSE'，让用户既能通过命令行传参，也能通过环境变量统一配置。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "在单命令应用里参数过多会降低可读性，通常建议位置参数不超过 1～2 个，其余配置全部做成带名字的 Option。",
       "refs": [
         "typer-docs"
       ],
@@ -473,10 +448,10 @@
       "domain": "ux-test",
       "group": "help",
       "level": "basic",
-      "title": "帮助文本与 epilog",
-      "goal": "invoke --help 检查描述与选项。",
+      "title": "给命令和参数加上清晰的中文帮助文档与底部提示",
+      "goal": "配置应用的 help 描述、参数说明和 epilog 结语，让用户敲 --help 就能看懂怎么用。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "执行 --help 后返回退出码 0，输出中包含自定义的命令说明与 epilog 结语。",
         "sample": "help_ok=True\nPASS"
       },
       "setup": {
@@ -493,18 +468,15 @@
       "run": "python examples/rich_help_text.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "help / epilog",
-          "text": "Typer/Click 生成帮助；可配合 rich 美化。"
-        }
+        "在 typer.Typer(help=..., epilog=...) 和函数的 docstring 里写的文字，都会被自动排版进 --help 帮助界面。",
+        "epilog 会固定展示在帮助页最底部，适合放常见用法示例、文档链接或注意事项，不用用户翻源码。",
+        "如果环境里装了 rich，Typer 还会自动给帮助页加上分组框线和彩色高亮，阅读体验比传统命令行工具好很多。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "给每个 Argument/Option 填上 help='说明文字'，让用户在 --help 表格里一眼看清每个参数的作用和默认值。",
+        "用 rich_help_panel='高级选项' 把十几个参数分成“常用”和“高级”两块，避免帮助页密密麻麻。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "当环境安装了 rich 时，自动换行和 ANSI 颜色码可能随终端宽度变化；写自动化测试断言 --help 文本时建议检查关键短语而非整行精确排版。",
       "refs": [
         "typer-docs"
       ],
@@ -527,10 +499,10 @@
       "domain": "app-structure",
       "group": "sub",
       "level": "intermediate",
-      "title": "add_typer 嵌套子应用",
-      "goal": "db init / db migrate。",
+      "title": "用 add_typer 组装多级嵌套子命令应用",
+      "goal": "把不同业务模块的命令拆成独立的 Typer 子应用（例如 db init、db migrate），再挂到主命令行下。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "通过 app.add_typer(db_app, name='db') 挂载子命令组后，成功调用了 db init 与 db migrate。",
         "sample": "db-init | migrate=002\nPASS"
       },
       "setup": {
@@ -547,18 +519,15 @@
       "run": "python examples/subcommand_app.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "add_typer",
-          "text": "把子 Typer 挂到父应用命名空间。"
-        }
+        "当一个工具功能变多时，把所有命令塞在一个文件里很快会失控；做法是为每个模块各建一个 typer.Typer() 实例。",
+        "主应用调用 app.add_typer(db_app, name='db')，就把子应用下的 init 和 migrate 挂载成了二级命令 db init 和 db migrate。",
+        "这样既能把各模块代码拆分到不同 .py 文件里独立维护，又让用户拥有类似 git 或 docker 的清晰命令层级。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "继续在子应用里调用 add_typer 可以搭建三级命令（如 cloud db backup），同时自动生成每一级的独立 --help 页面。",
+        "把 db_app 挪到单独的 db_cli.py 文件里再由主入口 import，团队多人并行开发不同子命令时互不冲突。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "子命令层级一般控制在 2～3 层以内最顺手，嵌套太深会让用户记不住命令路径，每次都要敲很长一串。",
       "refs": [
         "typer-docs"
       ],
@@ -581,10 +550,10 @@
       "domain": "ux-test",
       "group": "prompt",
       "level": "intermediate",
-      "title": "Option prompt 交互输入",
-      "goal": "用 input 模拟 prompt。",
+      "title": "用 Option(prompt=True) 做交互提问并在测试里自动喂输入",
+      "goal": "当用户没在命令行里直接传某个选项时，自动在终端发问请用户输入，并用 CliRunner 的 input 参数自动化测试。",
       "result": {
-        "summary": "命令行为符合预期。",
+        "summary": "未传选项时触发了交互提示，通过 input 注入模拟回答后命令顺利完成并输出预期内容。",
         "sample": "hi Neo\nPASS"
       },
       "setup": {
@@ -601,18 +570,15 @@
       "run": "python examples/typer_prompt_default.py",
       "input": "CliRunner 注入 argv。",
       "explain": [
-        {
-          "target": "Option(..., prompt=...)",
-          "text": "缺省时向用户提问；测试可注入 input。"
-        }
+        "给参数加上 typer.Option(..., prompt=True) 后，如果用户直接传了 --name Alice 就直接用；如果没传，程序会自动停下来提示用户输入。",
+        "这种“命令行传参优先、缺失时交互补问”的设计，同时照顾了人工操作友好性和自动化脚本无交互运行。",
+        "测试时在 CliRunner().invoke(..., input='...\\n') 里喂入模拟敲击的内容（带换行符），就能完整覆盖交互分支。"
       ],
       "modify": [
-        {
-          "change": "改选项名",
-          "how": "调整 Option 的长/短选项。"
-        }
+        "把 prompt 设为中文提示语（如 prompt='请输入项目名称'），比默认的英文参数名对非技术用户友好得多。",
+        "收集密码或密钥时加上 hide_input=True 和 confirmation_prompt=True，输入时不回显并要求二次确认。"
       ],
-      "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+      "limits": "在无交互的定时任务或 CI 环境里，如果忘记传参触发了 prompt，进程会因为读不到标准输入而报错退出，自动化调用时应显式传全参数。",
       "refs": [
         "typer-docs"
       ],

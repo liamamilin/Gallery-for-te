@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "probe",
   "level": "basic",
-  "title": "探测本机能否 import vLLM",
-  "goal": "打印 importable 与默认模型。",
+  "title": "环境自检：诚实探测本机能否导入 vLLM（避免在 Mac 上瞎折腾）",
+  "goal": "vLLM 是专为 Linux + NVIDIA CUDA 显卡打造的超高吞吐推理引擎，在普通 Mac（Apple Silicon）或纯 CPU 机器上通常无法直接跑官方 GPU 路径。动手写推理代码前先跑一遍环境探针，几秒看清当前机器能不能用。",
   "result": {
-    "summary": "不假装成功。",
+    "summary": "探测并打印 `vllm` 的可导入状态、详细原因及默认模型 ID，不可用时诚实报告而不假装成功。",
     "sample": "importable=False/True"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "import vllm",
-      "text": "安装失败常见于非 Linux GPU。"
+      "target": "vllm_importable() 清晰区分“没装”和“缺 CUDA”",
+      "text": "尝试导入 `vllm` 并打印版本号或真实失败原因，让你一眼知道是没安装还是当前平台不支持。"
+    },
+    {
+      "target": "Apple Silicon Mac 上想本地跑开源模型该用什么？",
+      "text": "Mac 统一内存环境首选 `Ollama`、`mlx-lm` 或 `llama.cpp`；Linux 独立 NVIDIA 显卡服务器再上 `vLLM` 榨干吞吐。"
+    },
+    {
+      "target": "统一通过环境变量指定默认测试模型",
+      "text": "通过 `model_id()` 统一读取模型配置，有 GPU 时随时换成 `Qwen/Qwen2.5-1.5B-Instruct` 等任意小模型即可实跑全套案例。"
     }
   ],
   "modify": [
     {
-      "change": "模型",
-      "how": "VLLM_MODEL=..."
+      "change": "在 Linux GPU 服务器上顺手核对 CUDA 与显存容量",
+      "how": "加一句 `import torch; print('cuda=', torch.cuda.is_available(), 'vram_gb=', torch.cuda.get_device_properties(0).total_memory / 1e9 if torch.cuda.is_available() else 0)`。"
+    },
+    {
+      "change": "通过环境变量指定本地离线下载好的模型目录",
+      "how": "运行前执行 `export VLLM_MODEL=/data/models/Qwen2.5-1.5B-Instruct`，无需联网拉 Hugging Face。"
     }
   ],
-  "limits": "Apple Silicon 一般不支持官方 vLLM GPU 路径。",
+  "limits": "官方 vLLM 主力面向 Linux + NVIDIA CUDA（及部分 AMD ROCm / TPU）；Apple Silicon Mac 一般不支持官方 GPU 推理路径，本探针会诚实报告不可用。",
   "refs": [
     "vllm-docs"
   ],

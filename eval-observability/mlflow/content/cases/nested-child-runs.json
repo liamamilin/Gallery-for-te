@@ -3,10 +3,10 @@
   "domain": "nested",
   "group": "child",
   "level": "basic",
-  "title": "嵌套子 Run 扫超参",
-  "goal": "父 run 下开两个 nested child 记不同 lr。",
+  "title": "用父子嵌套 Run（nested=True）把一组超参网格搜索整整齐齐归成一叠",
+  "goal": "跑一次学习率网格搜索（试 0.1、0.01、0.001）或者 5 折交叉验证时，如果每组都平铺成顶层 Run，看板很快就会被几百行杂乱记录淹没。开一个父 Run，里面用 `nested=True` 开子 Run，看板里自动折叠成可展开的树形分组！",
   "result": {
-    "summary": "children 长度=2。",
+    "summary": "在 `parent` Run 下以 `nested=True` 创建 2 个不同学习率（`0.1`、`0.01`）的子 Run 并分别记录指标，断言子 Run 数量为 `2`。",
     "sample": "children=[id1,id2]"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "nested=True",
-      "text": "子 run 挂在父 run 树下。"
+      "target": "mlflow.start_run(run_name=..., nested=True)",
+      "text": "在已有活跃父 Run 的 `with` 块内部，加上 `nested=True` 开启子 Run；MLflow 会自动给子 Run 打上 `mlflow.parentRunId` 标签建立父子关联。"
+    },
+    {
+      "target": "父 Run 放汇总信息，子 Run 放单次尝试明细",
+      "text": "外层父 Run 记录本次扫描的名称（如 `grid='lr'`）和最终最优分，每个子 Run 记录具体的 `lr` 和当次 `score`，层次分明。"
+    },
+    {
+      "target": "为什么必须传 nested=True？",
+      "text": "如果不传 `nested=True`，在父 Run 还没结束时直接再次调用 `start_run()` 会立刻报错（防止误操作嵌套）。"
     }
   ],
   "modify": [
     {
-      "change": "更多 lr",
-      "how": "扩展循环"
+      "change": "所有子 Run 跑完后，把最优子 Run 的得分同步记到父 Run 上",
+      "how": "在 `for` 循环外维护 `best_score = max(...)`，等循环结束（回到父 Run 上下文）后调用 `mlflow.log_metric('best_score', best_score)`。"
+    },
+    {
+      "change": "通过 `search_runs` 一次性查出某个父 Run 底下的全部子 Run",
+      "how": "传入 `filter_string=f\"tags.mlflow.parentRunId = '{parent.info.run_id}'\"` 即可精准捞出该组所有子实验。"
     }
   ],
-  "limits": "结束父 run 前勿手动结束子 run。",
+  "limits": "务必用 `with` 语句管理父子 Run 的生命周期，不要在父 Run 内部提前手动调用 `mlflow.end_run()` 把父 Run 误关掉，否则后续子 Run 会脱离归属关系。",
   "refs": [
     "mlflow-tracking"
   ],

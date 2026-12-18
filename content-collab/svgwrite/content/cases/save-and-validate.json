@@ -3,10 +3,10 @@
   "domain": "path-style",
   "group": "save",
   "level": "basic",
-  "title": "保存 SVG 并校验 XML 声明与根元素",
-  "goal": "saveas 后读回检查。",
+  "title": "保存 SVG 后用标准库 ElementTree 校验 XML 结构与根元素",
+  "goal": "把画好的 SVG 保存落盘后，用 Python 内置 xml.etree.ElementTree 解析验证它是结构完整的合法 SVG XML。",
   "result": {
-    "summary": "以 <svg 开头结构正确。",
+    "summary": "成功写出 validated.svg 并通过 XML 解析校验，确认根元素为带标准命名空间的 <svg>。",
     "sample": "svg valid root\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/save_and_validate.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "saveas",
-      "text": "写文件。"
-    }
+    "dwg.save(pretty=True) 会把生成的 SVG 排版缩进后写入磁盘，方便人类阅读；写入后再用标准库 xml.etree.ElementTree.parse() 读回检验，能百分之百保证没有非法 XML 字符或残缺标签。",
+    "合法的独立 SVG 文件根节点必须带有 W3C 命名空间 {http://www.w3.org/2000/svg}svg，否则浏览器直接打开 .svg 文件时会把它当成普通 XML 源码树显示。",
+    "把这段校验放进自动化出图流水线的最后一步，可以低成本兜底产出质量。"
   ],
   "modify": [
-    {
-      "change": "改画布尺寸",
-      "how": "size=('400px','300px')。"
-    }
+    "如果不需要落地文件、只想把 SVG 直接内联塞进 HTML 网页里，用 dwg.tostring() 就能直接拿到完整 SVG 字符串。",
+    "验证完 SVG 后若需要同步出一份 PNG 缩略图，可在后续流水线接入 cairosvg 或 resvg 将这份校验过的 SVG 渲染为位图。"
   ],
-  "limits": "不做完整 SVG schema 校验。",
+  "limits": "XML 语法校验只能保证标签闭合和命名空间合法，无法检查视觉上元素是不是重叠或文字有没有超出画布边界（视觉质检仍需渲染成图后查看）。",
   "refs": [
     "svg-drawing",
     "svg-pypi"

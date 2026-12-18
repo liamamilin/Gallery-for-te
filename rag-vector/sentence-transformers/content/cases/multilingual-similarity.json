@@ -3,10 +3,10 @@
   "domain": "multilingual-rerank",
   "group": "multi",
   "level": "standard",
-  "title": "多语言模型上中英近义相似度",
-  "goal": "paraphrase-multilingual-MiniLM",
+  "title": "用多语言嵌入模型打通中英文跨语言匹配（中文问也能搜到英文文档！）",
+  "goal": "很多技术文档是英文的，但用户习惯用中文提问。用普通纯英文模型算中文和英文的相似度几乎全是乱的；换上多语言模型 `paraphrase-multilingual-MiniLM-L12-v2`，它能把中英文同义句映射到同一个向量空间里，实现“中文问、搜英文文档”！",
   "result": {
-    "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+    "summary": "验证中文“今天天气很好”与英文“The weather is nice today”的跨语言相似度远高于无关的英文数据库句子。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无（需可下载 Hugging Face 模型）",
   "explain": [
     {
-      "target": "multilingual",
-      "text": "paraphrase-multilingual-MiniLM"
+      "target": "paraphrase-multilingual-MiniLM-L12-v2（支持 50+ 语言）",
+      "text": "经过多语言平行语料对齐训练，不管用中文、英文、日文还是法文说“今天天气很好”，编出来的向量在空间里都紧挨在一起。"
+    },
+    {
+      "target": "中英跨语言 RAG 零翻译成本",
+      "text": "不需要先调翻译接口把用户中文问题翻成英文再去搜文档——直接把英文手册和中文提问都喂给同一个多语言嵌入模型即可一步召回。"
+    },
+    {
+      "target": "纯英文模型切忌直接拿来搜中文",
+      "text": "这是新手最常踩的坑之一：拿默认英文模型搜中文知识库看似不报错，实则召回效果形同随机；凡是涉及中文，第一步就该换多语言或中文模型。"
     }
   ],
   "modify": [
     {
-      "change": "换更小/更大模型",
-      "how": "改脚本顶部 MODEL 常量。"
+      "change": "升级到中文与多语言评测榜更强的开源模型",
+      "how": "把 `MODEL` 换成 `'BAAI/bge-m3'`（支持超长 8192 token 上下文与百种语言）。"
+    },
+    {
+      "change": "把中英对照的 3 句话扩展成双语 FAQ 检索库",
+      "how": "把所有英文文档放进列表一起 `encode`，然后用中文提问调 `util.semantic_search` 直接跨语言召回。"
     }
   ],
-  "limits": "依赖网络下载模型；本库统一 device=cpu。",
+  "limits": "多语言模型词表更大，体积（约 470 MB）和推理耗时会比纯英文 MiniLM 略大一些；如果业务 100% 只有纯中文，中文专用模型（如 `bge-small-zh-v1.5`）通常更轻更准。",
   "refs": [
     "st-pretrained"
   ],

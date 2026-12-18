@@ -3,10 +3,10 @@
   "domain": "metadata",
   "group": "get",
   "level": "basic",
-  "title": "按 id get 文档",
-  "goal": "collection.get",
+  "title": "不用做向量搜索，直接按文档 ID 精确把原文和标签取出来（collection.get）",
+  "goal": "有时候你已经明确知道某篇文档的编号（比如用户点了引用角标 `[doc-2]`，或者你想检查某条记录有没有入库成功），这时候不需要算向量相似度，直接用 `collection.get(ids=[...])` 就能像查主键一样秒速精准取出原文和元数据。",
   "result": {
-    "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+    "summary": "按指定 ID 精确读取回对应的文档正文和 `metadata` 标签，无需触发任何向量检索。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "get",
-      "text": "collection.get"
+      "target": "collection.get(ids=['...']) 精确主键查询",
+      "text": "直接按唯一 ID 拉取记录，不经过近似向量搜索，100% 确定且速度极快。"
     },
     {
-      "target": "HashEmbeddingFunction",
-      "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+      "target": "与 collection.query() 的返回结构差异",
+      "text": "`query()` 因为支持一次查多个问题，返回的是嵌套两层列表（`res['documents'][0]`）；而 `get()` 直接返回扁平一层列表（`res['documents']`），别混用下标！"
+    },
+    {
+      "target": "用 include=[...] 按需只取想要的字段",
+      "text": "默认返回 `documents` 和 `metadatas`；如果调试时想把底层向量数组也一起拉出来看，传 `include=['documents', 'metadatas', 'embeddings']` 即可。"
     }
   ],
   "modify": [
     {
-      "change": "换官方默认 embedding",
-      "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+      "change": "不按 ID，而是直接列出集合里所有 `lang='zh'` 的中文文档",
+      "how": "调用 `col.get(where={'lang': 'zh'})` 就能把满足标签条件的全部记录拉出来。"
+    },
+    {
+      "change": "数据多时分页预览前 10 条文档",
+      "how": "调用 `col.get(limit=10, offset=0)` 实现分页浏览。"
     }
   ],
-  "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+  "limits": "如果传入的 `ids` 里包含不存在的编号，`get()` 不会报错，而是静默忽略它只返回存在的那部分；核对入库完整性时记得对比返回列表长度。",
   "refs": [
     "chroma-py"
   ],

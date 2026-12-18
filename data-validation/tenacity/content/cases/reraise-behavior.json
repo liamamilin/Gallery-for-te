@@ -3,10 +3,10 @@
   "domain": "observe-errors",
   "group": "reraise",
   "level": "basic",
-  "title": "reraise 行为对比：RetryError、原始异常、兜底返回值",
-  "goal": "并排对比默认（抛 RetryError）、reraise=True（抛原始异常）、retry_error_callback（返回兜底值）三种耗尽后的失败形态。",
+  "title": "重试全失败后怎么收尾？并排对比 RetryError、原样抛错与返回兜底值",
+  "goal": "当 3 次重试全部用光还是失败时，不同业务想要的结果不一样：底层库希望把真实异常原样抛给调用方，而推荐系统或缓存读取则希望安静返回一个默认值继续往下走。本案例并排对比三种收尾方式，帮你按场景秒选。",
   "result": {
-    "summary": "默认模式捕获到 RetryError（不是 UpstreamError），原始异常在 last_attempt 中；reraise=True 直接捕获 UpstreamError；retry_error_callback 返回字典兜底，不抛异常。",
+    "summary": "默认模式抛出 `RetryError`（原始 `UpstreamError` 藏在 `last_attempt` 中）；`reraise=True` 直接抛出 `UpstreamError`；`retry_error_callback` 返回兜底字典而不抛任何异常。",
     "sample": "== 默认：包装为 RetryError ==\n类型: RetryError\n是否 UpstreamError: False\n原始异常: UpstreamError('上游挂了')\n尝试序号: 3\n== reraise=True：直接抛原始异常 ==\n类型: UpstreamError | 消息: 上游挂了\n== retry_error_callback：返回兜底值，不抛异常 ==\n返回: {'fallback': True, 'last_error': '上游挂了'}\nPASS"
   },
   "setup": {
@@ -24,33 +24,29 @@
   "input": "无。",
   "explain": [
     {
-      "target": "默认模式",
-      "text": "耗尽后抛 RetryError（继承 Exception，但不是原始异常类型），调用方的 except UpstreamError 抓不到。"
+      "target": "默认模式：抛 RetryError",
+      "text": "适合你想明确区分“单次失败”和“已经竭尽全力重试过但还是失败”的场景，上层捕获 `RetryError` 后可以从 `e.last_attempt.exception()` 里取出根因。"
     },
     {
-      "target": "reraise=True",
-      "text": "耗尽后重新抛出最后一次尝试的原始异常，调用方的异常处理无需改动，这是替换既有代码时最平滑的选项。官方文档也这样说明。"
+      "target": "reraise=True（最符合直觉，业务代码最常用）",
+      "text": "耗尽后直接把最后一次失败的真实异常（如 `UpstreamError` 或 `TimeoutError`）原样抛出，调用方原本写的 `except TimeoutError` 逻辑一行都不用改。"
     },
     {
-      "target": "retry_error_callback",
-      "text": "耗尽后调用并返回其结果，可用于降级兜底；它优先于抛异常。"
-    },
-    {
-      "target": "exc.last_attempt",
-      "text": "RetryError 持有最后一次 Future，.exception() 取回原始异常，.attempt_number 是尝试次数。"
+      "target": "retry_error_callback（优雅降级，不崩盘）",
+      "text": "重试全挂后调用你提供的兜底函数，返回诸如 `{'ok': False, 'source': 'fallback'}` 或缓存旧数据，适合非核心旁路接口防雪崩。"
     }
   ],
   "modify": [
     {
-      "change": "自定义 RetryError 类型",
-      "how": "Retrying 的 retry_error_cls 参数可替换为自己的子类。"
+      "change": "在兜底回调里把报错原因顺手记进返回字典方便前端展示",
+      "how": "写成 `retry_error_callback=lambda s: {'ok': False, 'error': str(s.outcome.exception()), 'attempts': s.attempt_number}`。"
     },
     {
-      "change": "兜底 + 记录",
-      "how": "在 retry_error_callback 里先写日志再返回降级值。"
+      "change": "在 `reraise=True` 的同时，在彻底失败前打一条最高级别错误日志",
+      "how": "配合 `before_sleep_log` 记录每次重试，在外层 `except UpstreamError` 处统一打 `logger.error` 并触发告警。"
     }
   ],
-  "limits": "reraise=True 时 retry_error_callback 是否生效、优先级请以你使用的版本实测为准；本示例没有同时设置两者。",
+  "limits": "不要同时把 `reraise=True` 和 `retry_error_callback` 混着用——不同版本下两者的优先级行为可能不一致，二选一语义最清晰。",
   "refs": [
     "tenacity-docs",
     "tenacity-api"

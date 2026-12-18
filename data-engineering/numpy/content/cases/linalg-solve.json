@@ -3,10 +3,10 @@
   "domain": "linalg",
   "group": "solve",
   "level": "basic",
-  "title": "linalg.solve 解线性方程组",
-  "goal": "解 Ax=b 得到精确解。",
+  "title": "一行代码求解线性方程组 Ax = b，比手算求逆更快更准",
+  "goal": "配比优化、电路电流计算、回归拟合里经常遇到形如 $Ax = b$ 的联立线性方程组。本案例用 `np.linalg.solve(A, b)` 直接求出精确未知数向量 `x`，避免先求矩阵逆再相乘带来的数值误差。",
   "result": {
-    "summary": "x=[1,2]。",
+    "summary": "成功解出方程组精确解 `x = [1., 2.]`。",
     "sample": "[1. 2.]\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "solve",
-      "text": "比 inv@b 更稳定。"
+      "target": "np.linalg.solve(A, b)",
+      "text": "底层调用成熟的高性能线性代数库（LAPACK LU 分解）直接解方程，比自己算 `inv(A) @ b` 速度快得多、精度也高得多。"
+    },
+    {
+      "target": "矩阵乘法验证 A @ x",
+      "text": "算完解之后顺手验证 `np.allclose(A @ x, b)`，能立刻确认方程确实解对了。"
+    },
+    {
+      "target": "要求系数矩阵 A 为可逆方阵",
+      "text": "未知数个数和独立方程个数必须一致（即 `A` 是 `n×n` 非奇异方阵）。"
     }
   ],
   "modify": [
     {
-      "change": "最小二乘",
-      "how": "lstsq。"
+      "change": "方程个数多于未知数（超定拟合）时求最优近似解",
+      "how": "改用最小二乘求解：`x, *_ = np.linalg.lstsq(A, b, rcond=None)`。"
+    },
+    {
+      "change": "一次同时解多组不同右端项的方程",
+      "how": "把 `b` 换成二维矩阵（每列是一组右端项），`solve(A, B)` 会一次性算出所有解。"
     }
   ],
-  "limits": "奇异矩阵会报错。",
+  "limits": "如果系数矩阵 `A` 是奇异矩阵（存在矛盾方程或重复方程，行列式为 0），`linalg.solve` 会抛出 `LinAlgError`，此时应改用 `lstsq` 或检查数据共线性。",
   "refs": [
     "np-docs"
   ],

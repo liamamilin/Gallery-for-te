@@ -3,10 +3,10 @@
   "domain": "basics",
   "group": "hierarchy",
   "level": "basic",
-  "title": "具名 Logger：agent.tools 层级",
-  "goal": "展示 child.parent 与传播到配置了 handler 的根。",
+  "title": "利用点号命名的父子 Logger 层级统一管理模块日志",
+  "goal": "使用 logging.getLogger('agent.tools') 记录子模块日志，让它自动向上传播到父级 agent 统一输出，无需给每个文件重复配 Handler。",
   "result": {
-    "summary": "打印两行 name|message。",
+    "summary": "发往 agent.tools 的日志按层级自动传播到父级 agent 并由统一 Handler 输出，且保留了子模块来源名。",
     "sample": "agent.tools|tool=search\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/named_logger_hierarchy.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "getLogger",
-      "text": "按点分名层级；子 logger 默认 propagate=True。"
-    }
+    "Python 的 logging 天然按点号构成树形层级：agent.tools 的父亲是 agent，agent 的父亲是根 logger（root）。",
+    "实战最佳实践是“在每个模块顶部只写 log = logging.getLogger(__name__)，绝不在库代码里私自加 Handler”，而把 Handler 和格式统一配在应用入口的顶层 logger 上。",
+    "这样既能在日志里清晰看到每条消息来自哪个具体子模块，又能在总控台一键调节某个子包（如只把 agent.tools 调成 DEBUG）的详细程度。"
   ],
   "modify": [
-    {
-      "change": "关闭传播",
-      "how": "child.propagate=False 并自挂 handler。"
-    }
+    "如果不希望某个子 logger 的日志再往上冒泡导致重复打印两遍，把该子 logger 的 propagate 设为 False 即可阻断传播。",
+    "给安静的第三方库（如 logging.getLogger('urllib3').setLevel(logging.WARNING)）单独调高级别，立刻消除刷屏。"
   ],
-  "limits": "避免到处用 root logger 打印，难以过滤。",
+  "limits": "如果既给子 logger 挂了 Handler、又给父/根 logger 挂了 Handler 且没关 propagate，同一条日志就会被重复打印两遍。",
   "refs": [
     "py-logging"
   ],

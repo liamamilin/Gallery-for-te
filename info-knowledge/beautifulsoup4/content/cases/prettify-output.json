@@ -3,10 +3,10 @@
   "domain": "output",
   "group": "format",
   "level": "basic",
-  "title": "prettify 美化并编码输出 HTML",
-  "goal": "解析压缩 HTML，用 prettify 生成缩进文本并检查编码声明。",
+  "title": "用 prettify() 把压缩成一行的 HTML 美化排版输出",
+  "goal": "将紧凑无换行的 HTML 字符串解析后调用 soup.prettify()，输出带规范层级缩进的可读 HTML。",
   "result": {
-    "summary": "输出含缩进的多行 HTML。",
+    "summary": "压缩 HTML 被自动格式化为层次分明的多行缩进文本。",
     "sample": "lines=8\nhas_div=True\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/prettify_output.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "soup.prettify()",
-      "text": "生成缩进后的 Unicode 字符串。"
-    },
-    {
-      "target": "encode(formatter=...)",
-      "text": "可控制实体编码策略。"
-    }
+    "抓回来的网页或模板拼接出来的 HTML 常常挤成一整行，肉眼排查嵌套错误极其费劲；soup.prettify() 会按树层级自动换行并缩进。",
+    "它同时会顺手修补未闭合的残缺标签，让你一眼看出解析器到底把页面理解成了什么树结构。",
+    "如果需要直接拿到字节串（例如写进 HTTP 响应），可以传 soup.prettify(encoding='utf-8')。"
   ],
   "modify": [
-    {
-      "change": "formatter='minimal'",
-      "how": "减少实体转义。"
-    }
+    "如果要控制缩进宽度或实体转义风格，可以传 formatter='minimal'（默认）或 formatter='html'。",
+    "只需序列化回紧凑 HTML（不要多余换行和空格）时，直接调用 str(soup) 而不是 prettify()。"
   ],
-  "limits": "prettify 会插入空白，可能影响依赖空白的内联布局。",
+  "limits": "prettify() 会在标签和内部文字之间插入换行与空格，对于 <pre>、<code> 或对空白敏感的行内元素（如 <span>A</span><span>B</span>）可能会改变浏览器里的渲染间距。",
   "refs": [
     "bs4-docs"
   ],

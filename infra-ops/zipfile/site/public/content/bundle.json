@@ -1,69 +1,69 @@
 {
   "generated": true,
   "title": "zipfile Gallery",
-  "description": "",
+  "description": "zipfile：标准库 ZIP 打包与解包校验。",
   "taxonomy": [
     {
       "id": "write",
-      "name": "写入",
-      "description": "创建压缩包。",
+      "name": "打包磁盘文件、追加新成员与直接写入内存字符串",
+      "description": "用 ZipFile('w'/'a') 把本地文件打成 ZIP、往已有压缩包里追加文件，以及用 writestr() 不落地临时文件直接把文本/JSON 塞进包里。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "create",
-          "创建"
+          "打包文件与追加新成员"
         ],
         [
           "writestr",
-          "写字符串"
+          "从内存字符串直接写入包内"
         ]
       ]
     },
     {
       "id": "read",
-      "name": "读取",
-      "description": "列表与提取。",
+      "name": "免解压预览包内目录清单与精准提取单个文件",
+      "description": "用 namelist()/infolist() 先看压缩包里装了什么，再按需用 extract() 只把你要的那一个文件解出来。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "list",
-          "列表"
+          "查看包内文件列表与详情"
         ],
         [
           "extract",
-          "提取"
+          "按名精准提取单个成员"
         ]
       ]
     },
     {
       "id": "meta",
-      "name": "元数据",
-      "description": "ZipInfo / testzip。",
+      "name": "读取文件时间戳与全包 CRC 完整性体检",
+      "description": "通过 ZipInfo 读取压缩前后体积和修改时间，并用 testzip() 校验压缩包里有没有损坏文件。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "info",
-          "ZipInfo"
+          "读取成员时间与元信息"
         ],
         [
           "test",
-          "校验"
+          "校验全包 CRC 完整性（testzip）"
         ]
       ]
     },
     {
       "id": "compress",
-      "name": "压缩",
-      "description": "ZIP_DEFLATED。",
+      "name": "开启 ZIP_DEFLATED 真正压缩体积（别用默认的无压缩存储）",
+      "description": "显式指定 compression=zipfile.ZIP_DEFLATED 开启 Deflate 压缩算法，大幅缩小文本和日志体积。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "deflate",
-          "Deflate"
+          "开启 Deflate 算法压缩体积"
         ]
       ]
     }
@@ -83,10 +83,10 @@
       "domain": "write",
       "group": "create",
       "level": "intermediate",
-      "title": "模式 a 追加成员",
-      "goal": "已有 zip 再追加文件。",
+      "title": "用追加模式 ('a') 往已有 .zip 压缩包里补塞新文件",
+      "goal": "先创建含初始文件的 ZIP 包，再以 mode='a' 重新打开并写入新成员，验证旧文件完好且新文件已追加进去。",
       "result": {
-        "summary": "两个成员。",
+        "summary": "成功以追加模式向已有 ZIP 添加了新成员，原有文件内容保持完好无损。",
         "sample": "namelist=2"
       },
       "setup": {
@@ -101,18 +101,15 @@
       "run": "python examples/append_mode_zip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "mode='a'",
-          "text": "追加。"
-        }
+        "用 mode='w' 打开一个已存在的 ZIP 会直接把旧包清空重写；而 mode='a'（append）会在保留原有全部成员的前提下把新文件添到末尾。",
+        "如果目标 .zip 文件尚不存在，mode='a' 也会自动帮你新建一个，写增量日志归档脚本时非常省心。",
+        "注意 ZIP 格式底层结构不支持“直接原地删改旧成员”，如果向包里追加同名文件，旧条目仍会占着空间并出现重复名警告。"
       ],
       "modify": [
-        {
-          "change": "覆盖",
-          "how": "同名行为依实现"
-        }
+        "追加前先检查 if arcname not in zf.namelist(): 避免往同一个压缩包里塞出两个同名条目。",
+        "如果确实要删除或替换已有 ZIP 里的某个旧文件，标准做法是新建一个临时新 ZIP，把不需要删的成员流式拷过去，最后原子替换原文件。"
       ],
-      "limits": "损坏包勿追加。",
+      "limits": "往已有压缩包里追加同名文件不会覆盖释放旧数据块，而是会产生重复条目和 UserWarning，需要替换文件时应重建新包。",
       "refs": [
         "py-zipfile"
       ],
@@ -134,10 +131,10 @@
       "domain": "write",
       "group": "create",
       "level": "basic",
-      "title": "创建含两文件的 zip",
-      "goal": "write 两个文本文件进 zip。",
+      "title": "把多个本地文件打包进 .zip 并用 arcname 控制包内干净路径",
+      "goal": "用 with zipfile.ZipFile(path, 'w') as zf: 把两个磁盘文件写进压缩包，并通过 arcname 去掉冗长的本机绝对路径前缀。",
       "result": {
-        "summary": "namelist 长度 2。",
+        "summary": "成功创建含两个成员的标准 ZIP 包，包内路径整洁无多余父级目录。",
         "sample": "a.txt,b.txt"
       },
       "setup": {
@@ -152,18 +149,15 @@
       "run": "python examples/create_zip_from_files.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ZipFile.write",
-          "text": "按路径写入。"
-        }
+        "zf.write(filepath, arcname=filepath.name) 里**第二个参数 arcname 极其重要**！不传 arcname 时，zipfile 会把你的完整硬盘路径（如 Users/alice/Desktop/a.txt）整串带进包里，别人解压出来是一堆丑陋的嵌套空目录。",
+        "传入相对路径作为 arcname（如 'a.txt' 或 'reports/a.txt'），压缩包结构立刻清爽规范。",
+        "用 with 上下文管理器打开能确保退出时自动写入 ZIP 中央目录表（Central Directory），绝不会生成打不开的残废包。"
       ],
       "modify": [
-        {
-          "change": "arcname",
-          "how": "自定义包内路径"
-        }
+        "批量打包整个目录时，用 for p in src_dir.rglob('*'): if p.is_file(): zf.write(p, arcname=p.relative_to(src_dir))，既保留子目录结构又可以轻松按条件 if p.suffix == '.tmp': continue 排除垃圾文件。",
+        "加上 compression=zipfile.ZIP_DEFLATED 让文本、CSV、JSON 真正变小。"
       ],
-      "limits": "注意路径穿越。",
+      "limits": "ZipFile 默认 compression=ZIP_STORED（只打包不压缩），不显式传 ZIP_DEFLATED 时打包出来的文件体积几乎和原文件一样大。",
       "refs": [
         "py-zipfile"
       ],
@@ -185,10 +179,10 @@
       "domain": "compress",
       "group": "deflate",
       "level": "basic",
-      "title": "ZIP_DEFLATED 压缩",
-      "goal": "压缩前后大小对比。",
+      "title": "开启 ZIP_DEFLATED 真正压缩文件体积并对比压缩率",
+      "goal": "创建 ZipFile 时显式指定 compression=zipfile.ZIP_DEFLATED，对重复度高的文本数据压缩并验证压缩后体积远小于原始大小。",
       "result": {
-        "summary": "compress_size 更小。",
+        "summary": "开启 ZIP_DEFLATED 后 compress_size 显著小于 file_size，压缩效果立竿见影。",
         "sample": "compress_type=8"
       },
       "setup": {
@@ -203,18 +197,15 @@
       "run": "python examples/deflated_compression.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ZIP_DEFLATED",
-          "text": "需 zlib。"
-        }
+        "Python 的 zipfile.ZipFile 默认使用的是 ZIP_STORED（仅归档不压缩，压缩率为 0%），很多新手打完包发现和原文件一样大就是忘了传 compression 参数。",
+        "传 compression=zipfile.ZIP_DEFLATED（最通用的行业标准压缩，Windows/macOS/Linux 原生双击都能解）即可把日志、CSV、JSON、代码等文本体积压缩掉 70%～95%。",
+        "Python 3.7+ 还支持同时传 compresslevel=6（0~9，数值越大压得越小但略慢）精细权衡速度与体积。"
       ],
       "modify": [
-        {
-          "change": "级别",
-          "how": "compresslevel"
-        }
+        "如果是对本来就已经高度压缩过的格式（如 .jpg、.mp4、.png、.gz）打包，反而应该用默认的 ZIP_STORED，既省 CPU 时间又不会越压越大。",
+        "追求极致压缩率且两端都用 Python 或现代解压软件时，可以把算法换成 zipfile.ZIP_LZMA（但部分老系统自带解压器不支持）。"
       ],
-      "limits": "极小文件可能不划算。",
+      "limits": "ZIP_DEFLATED 依赖系统 zlib 模块（标准 Python 均内置）；对已经压缩过的音视频/图片开启高压缩级别只会白费 CPU。",
       "refs": [
         "py-zipfile"
       ],
@@ -236,10 +227,10 @@
       "domain": "read",
       "group": "extract",
       "level": "basic",
-      "title": "extract 单个成员",
-      "goal": "解压到 fixtures/extract_out。",
+      "title": "不解压全包，用 extract() 只把你要的那一个文件精准解出来",
+      "goal": "调用 zf.extract(member_name, path=target_dir) 从包含多个文件的压缩包里只解压指定的单个成员并校验内容。",
       "result": {
-        "summary": "文件存在。",
+        "summary": "精准提取了目标单个文件到指定目录，压缩包内其余无关成员未被解压。",
         "sample": "out/hi.txt"
       },
       "setup": {
@@ -254,18 +245,15 @@
       "run": "python examples/extract_one_member.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "extract",
-          "text": "可指定路径。"
-        }
+        "面对几 GB 的备份包或数据集包，你往往只需要里面某一个 config.json 或 report.csv；zf.extract('target.txt', path=out_dir) 能直接跳到该成员偏移处秒速解出。",
+        "如果连落地硬盘都不需要、只想直接在内存里读内容，直接调 zf.read('target.txt').decode('utf-8')（或 with zf.open('target.txt') as f: 流式读取）甚至更干脆。",
+        "相比 extractall() 一股脑全铺出来，按需单文件提取既省磁盘又省时间。"
       ],
       "modify": [
-        {
-          "change": "extractall",
-          "how": "解压全部"
-        }
+        "只读取大压缩包里的某个 CSV 喂给 pandas 时，直接写 with zf.open('data.csv') as f: df = pd.read_csv(f)，全程零临时文件落盘。",
+        "解压来自外部不可信用户的压缩包时，务必先校验成员名不含 '..' 且解压后的目标路径 .resolve().is_relative_to(out_dir.resolve())，防范 Zip Slip 路径穿越攻击。"
       ],
-      "limits": "校验目标在目录内。",
+      "limits": "解压带有加密密码的 ZIP 文件需要传入 pwd=b'password'，且标准库 zipfile 只支持传统弱加密 ZipCrypto，不支持现代 AES-256 加密 ZIP（需用第三方包 pyzipper）。",
       "refs": [
         "py-zipfile"
       ],
@@ -287,10 +275,10 @@
       "domain": "read",
       "group": "list",
       "level": "basic",
-      "title": "namelist 与 infolist",
-      "goal": "打印成员与文件大小。",
+      "title": "免解压用 namelist() 和 infolist() 透视压缩包里的全部文件与体积",
+      "goal": "以只读模式打开 ZIP，调用 zf.namelist() 获取全部文件名列表，再用 zf.infolist() 查看每个成员的原始大小与压缩后大小。",
       "result": {
-        "summary": "infolist 非空。",
+        "summary": "零解压成功读取全部成员路径名、file_size 与 compress_size 统计。",
         "sample": "file_size=..."
       },
       "setup": {
@@ -305,18 +293,15 @@
       "run": "python examples/namelist_and_infodict.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "infolist",
-          "text": "ZipInfo 列表。"
-        }
+        "ZIP 文件把目录索引（Central Directory）放在文件最末尾，所以 zf.namelist() 和 zf.infolist() 只需读几 KB 索引就能瞬间列出几万个文件的信息，根本不用解压。",
+        "namelist() 返回简洁的文件名字符串列表；infolist() 返回 ZipInfo 对象列表，里面藏着 filename、file_size（解压后大小）、compress_size（压缩后大小）和 date_time。",
+        "先查 sum(i.file_size for i in zf.infolist()) 算出解压后的总字节数，是防范恶意“压缩炸弹（1 MB 压缩包解压出 100 GB 撑爆硬盘）”的关键第一关。"
       ],
       "modify": [
-        {
-          "change": "过滤",
-          "how": "按后缀筛"
-        }
+        "用 [n for n in zf.namelist() if n.endswith('.json') and not n.startswith('__MACOSX/')] 自动过滤掉 macOS 打包附带的隐藏垃圾文件。",
+        "按 info.is_dir() 区分目录条目和真实文件条目，精准统计包内文件总数。"
       ],
-      "limits": "目录项可能以 / 结尾。",
+      "limits": "如果压缩包是用老旧 Windows 系统（GBK 编码）打包的中文文件名，namelist() 读出来可能显示乱码，需要对未设 UTF-8 标志的文件名做 cp437 -> gbk 转码修复。",
       "refs": [
         "py-zipfile"
       ],
@@ -338,10 +323,10 @@
       "domain": "meta",
       "group": "test",
       "level": "basic",
-      "title": "testzip 完整性",
-      "goal": "正常包 testzip 返回 None。",
+      "title": "用 testzip() 一键做全包 CRC-32 完整性体检，揪出损坏文件",
+      "goal": "调用 zf.testzip() 读取并核对压缩包内所有成员的 CRC 校验和，确认返回 None（表示全部完好无损）。",
       "result": {
-        "summary": "None 表示通过。",
+        "summary": "zf.testzip() 返回 None，确认压缩包内所有成员数据与 CRC 校验和 100% 完整。",
         "sample": "testzip=None"
       },
       "setup": {
@@ -356,18 +341,15 @@
       "run": "python examples/testzip_integrity.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "testzip",
-          "text": "CRC 检查。"
-        }
+        "网络下载中断、U 盘坏块或磁盘异常都可能导致 ZIP 文件表面能打开目录、但里面的某个文件实际已经损坏。",
+        "zf.testzip() 会逐个解压并核对每个成员的 CRC-32 校验值：如果全部完好就返回 None；只要发现第一个坏掉的文件，就立刻返回那个坏文件的文件名。",
+        "把 testzip() 放进备份完成后的自动验货步骤里，能确保你存下来的归档真正救得了急。"
       ],
       "modify": [
-        {
-          "change": "损坏包",
-          "how": "截断文件再测"
-        }
+        "在自动备份脚本结尾写：with zipfile.ZipFile(out, 'r') as zf: bad = zf.testzip(); assert bad is None, f'归档损坏: {bad}'。",
+        "如果连 ZIP 文件头本身都被截断破坏了，打开 ZipFile 时会直接抛出 zipfile.BadZipFile，记得外层用 try/except 一起捕获。"
       ],
-      "limits": "不能替代杀毒。",
+      "limits": "testzip() 需要把包里所有成员在内存里完整流式解压一遍算校验和，对几十 GB 的超大压缩包会消耗相应的 CPU 与磁盘读取时间。",
       "refs": [
         "py-zipfile"
       ],
@@ -389,10 +371,10 @@
       "domain": "write",
       "group": "writestr",
       "level": "basic",
-      "title": "writestr 写入字符串",
-      "goal": "不经临时文件写入成员。",
+      "title": "用 writestr() 不写临时文件，直接把内存里的字符串或 JSON 塞进 ZIP",
+      "goal": "调用 zf.writestr('note.txt', '内容') 把内存中的文本或字节串直接写入压缩包，省去先存临时文件再打包删除的折腾。",
       "result": {
-        "summary": "读回内容。",
+        "summary": "零临时文件成功将内存字符串写入 ZIP 包并读回校验内容一致。",
         "sample": "hello"
       },
       "setup": {
@@ -407,18 +389,15 @@
       "run": "python examples/writestr_in_memory.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "writestr",
-          "text": "直接写 bytes/str。"
-        }
+        "动态生成导出报告（如几份 CSV + 一份 manifest.json）打包给用户下载时，先写硬盘临时文件再打包再删临时文件既慢又容易留垃圾。",
+        "zf.writestr(arcname, data) 支持直接传入 str（自动按 UTF-8 编码）或 bytes，一步直接压进压缩包里。",
+        "甚至连外层的 ZipFile 也可以套在 io.BytesIO() 内存缓冲上，整套打包流程从头到尾不碰一次硬盘，Web 接口里超级好用。"
       ],
       "modify": [
-        {
-          "change": "压缩",
-          "how": "compress_type"
-        }
+        "在 FastAPI/Flask 里把多份动态生成的表格打成内存 ZIP 流返回下载：buf = io.BytesIO(); with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf: zf.writestr(...); return buf.getvalue()。",
+        "如果需要给 writestr 写入的成员自定义修改时间或文件权限，第一个参数可以传一个配置好的 ZipInfo 对象而不是裸字符串。"
       ],
-      "limits": "大文件仍建议 write。",
+      "limits": "writestr() 要求把单个成员的完整内容先装在内存里，如果单个成员有好几个 GB，应改用 zf.open(name, 'w') 流式分块写入。",
       "refs": [
         "py-zipfile"
       ],
@@ -440,10 +419,10 @@
       "domain": "meta",
       "group": "info",
       "level": "basic",
-      "title": "ZipInfo 日期时间",
-      "goal": "设置 date_time 并读回。",
+      "title": "读取与设置 ZipInfo 的文件修改时间元组（date_time）",
+      "goal": "通过 zf.getinfo(name) 或构造 ZipInfo(filename, date_time=(Y, M, D, h, m, s)) 读取与控制成员时间戳。",
       "result": {
-        "summary": "元组匹配。",
+        "summary": "准确读取了压缩包成员的 6 元组修改时间（年/月/日/时/分/秒），元数据完整有效。",
         "sample": "date_time=..."
       },
       "setup": {
@@ -458,18 +437,15 @@
       "run": "python examples/zipinfo_datetime.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ZipInfo",
-          "text": "可手工构造。"
-        }
+        "每个 ZIP 成员都对应一个 ZipInfo 对象，其中 info.date_time 是一个 6 元组 (年, 月, 日, 时, 分, 秒)，记录了该文件的修改时间。",
+        "当你做“可复现构建（reproducible builds）”时——希望同样源码每次打出的 ZIP 包 SHA-256 哈希一模一样——只需要构造固定时间戳的 ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0)) 传给 writestr()，就能消除时间戳波动。",
+        "读取包内文件时间也可以用来按新旧排序或做增量同步判断。"
       ],
       "modify": [
-        {
-          "change": "external_attr",
-          "how": "权限位"
-        }
+        "把 info.date_time 解包直接转成 datetime 对象：datetime(*info.date_time)，方便做时间差计算或格式化打印。",
+        "构造 ZipInfo 后还可以手动设 info.compress_type = zipfile.ZIP_DEFLATED（注意直接传 ZipInfo 给 writestr 时默认不继承 ZipFile 的压缩算法，必须显式设在 ZipInfo 上）。"
       ],
-      "limits": "ZIP 时间精度到秒。",
+      "limits": "传统 ZIP 格式的 DOS 时间戳最早只支持到 1980 年 1 月 1 日，传入早于 1980 年的年份会抛出 ValueError，且秒数精度为 2 秒粒度。",
       "refs": [
         "py-zipfile"
       ],

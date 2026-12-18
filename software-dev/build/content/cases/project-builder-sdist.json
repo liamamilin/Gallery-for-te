@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "builder",
   "level": "intermediate",
-  "title": "ProjectBuilder：API 构建 sdist",
-  "goal": "ProjectBuilder.build('sdist') 产出 tar.gz。",
+  "title": "用 ProjectBuilder Python API 编程式构建源码包（sdist）",
+  "goal": "实例化 ProjectBuilder(srcdir) 并调用 builder.build('sdist', outdir)，验证产出 .tar.gz 源码分发包。",
   "result": {
-    "summary": "API 产出 sdist。",
+    "summary": "API 成功在输出目录生成 .tar.gz 源码包并打印文件名。",
     "sample": "api sdist ok\nPASS"
   },
   "setup": {
@@ -28,18 +28,15 @@
   "run": "python examples/project_builder_sdist.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "build('sdist')",
-      "text": "请求后端构建源码包。"
-    }
+    "与构建 wheel 一致，只需把第一个参数换成 'sdist'，ProjectBuilder 就会调用后端的 build_sdist 钩子打包源码。",
+    "整个过程无需拼接 shell 命令或解析终端标准输出，异常会直接以 Python 异常形式抛出，错误处理更可控。",
+    "断言输出目录存在 *.tar.gz 产物确认构建成功。"
   ],
   "modify": [
-    {
-      "change": "元数据目录",
-      "how": "检查 builder.metadata_path。"
-    }
+    "在 monorepo 里遍历多个子包目录，依次用 ProjectBuilder(subpkg).build('sdist', shared_dist) 统一收集所有内部组件源码包。",
+    "拿到生成的 .tar.gz 路径后，用标准库 tarfile.open 读取成员清单做自动化发版合规审计。"
   ],
-  "limits": "srcdir 必须含合法 pyproject.toml。",
+  "limits": "源目录必须包含合法的 pyproject.toml（声明 [build-system]）或兼容的传统配置文件，否则 ProjectBuilder 初始化或构建阶段会报错。",
   "refs": [
     "build-api"
   ],

@@ -3,10 +3,10 @@
   "domain": "thread-io",
   "group": "map",
   "level": "basic",
-  "title": "线程池 map：保序批量规范化文本",
-  "goal": "ex.map(normalize, docs) 返回与输入同序的结果列表。",
+  "title": "用线程池 map 保序批量清洗文本列表",
+  "goal": "调用 ThreadPoolExecutor.map 对一批文本并发执行去空格和转小写操作，同时保证输出列表顺序与输入一一对应。",
   "result": {
-    "summary": "得到 lower/strip 后的三串。",
+    "summary": "全部文本并发清洗完毕，返回列表与原输入保持严格一致的顺序。",
     "sample": "['hello', 'world', 'agent']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/thread_pool_map.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Executor.map",
-      "text": "保序；内部仍并发，遇异常会在迭代时抛出。"
-    }
+    "executor.map(fn, items) 的用法和内置 map() 几乎一模一样，但底层会自动把任务分给线程池里的多个工人并行处理。",
+    "和 as_completed 不同，map() 保证按输入列表的原始下标顺序吐出结果，非常适合后续要和原表格逐行对齐的场景。",
+    "注意 map() 返回的是生成器，如果某个元素处理时抛了异常，会在迭代到该位置时才抛出来。"
   ],
   "modify": [
-    {
-      "change": "加 chunksize",
-      "how": "进程池 map 可设 chunksize 减 IPC。"
-    }
+    "如果函数需要多个参数，可以给 map 同时传多个等长列表（executor.map(fn, list_a, list_b)），或用 functools.partial 固定公共参数。",
+    "给 map 加上 timeout=10 参数，限制整批迭代的总等待上限，防止某条任务拖死整批。"
   ],
-  "limits": "map 惰性迭代；list() 才会等全部。",
+  "limits": "如果第一条任务特别慢、后面九条早已算完，迭代 map() 时仍会卡在第一条等它出结果，没法像 as_completed 那样先处理后面完成的结果。",
   "refs": [
     "py-cf"
   ],

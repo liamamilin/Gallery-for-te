@@ -3,10 +3,10 @@
   "domain": "ocr-api",
   "group": "osd",
   "level": "intermediate",
-  "title": "分析 image_to_osd 方向与脚本检测 API",
-  "goal": "确认 OSD 入口存在，并说明其用于页方向/脚本检测而非正文 OCR。",
+  "title": "了解 image_to_osd 页面旋转角度与文字脚本检测接口",
+  "goal": "查看 pytesseract.image_to_osd() 的签名与参数，掌握在正式识字前自动探测扫描件是否倒置 90/180/270 度的思路。",
   "result": {
-    "summary": "OSD API 可导入。",
+    "summary": "准确获取了 image_to_osd 的接口签名与参数列表，可用于扫描件自动扶正管线。",
     "sample": "api=image_to_osd\nparams=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/image_to_osd_api.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "image_to_osd",
-      "text": "Orientation and Script Detection，输出 Rotate/Script 等字段。"
-    }
+    "用户随手拍或批量扫描的 PDF 经常横着躺或上下颠倒，直接丢给 OCR 识别结果全是乱码。",
+    "image_to_osd（Orientation and Script Detection）专门用来检测页面旋转角度（0/90/180/270 度）以及主要文字脚本（如 Han、Latin），配合 output_type=Output.DICT 可直接读出 rotate 角度。",
+    "拿到角度后先用 Pillow 的 img.rotate(-angle, expand=True) 把图扶正，再送进 image_to_string 识字，准确率会立刻回升。"
   ],
   "modify": [
-    {
-      "change": "解析 Rotate",
-      "how": "对 OSD 文本按行拆分取键值。"
-    }
+    "把 OSD 放进批量扫描预处理流水线的第一步，遇到 rotate != 0 就自动旋正并覆盖保存。",
+    "加上 timeout=5 参数防止极度模糊的空白页导致 OSD 长时间卡顿。"
   ],
-  "limits": "需要 tesseract 编译支持 OSD 及对应 traineddata。",
+  "limits": "image_to_osd 需要单独安装 osd.traineddata 数据文件，且图片里文字太少（少于几十个字符）时 OSD 会直接报错“Too few characters”。",
   "refs": [
     "pytess-pypi"
   ],

@@ -3,10 +3,10 @@
   "domain": "cm",
   "group": "decorator",
   "level": "basic",
-  "title": "@contextmanager：用生成器写 with 资源",
-  "goal": "yield 前后打印 enter/exit，证明 with 结束会执行清理。",
+  "title": "用 @contextmanager 装饰器把普通生成器变成 with 管理器",
+  "goal": "用 yield 把函数分成“进入前准备”和“退出后清理”两半，几行代码实现一个标准上下文管理器。",
   "result": {
-    "summary": "顺序 enter→body→exit。",
+    "summary": "依次记录了 enter、body、exit 三个阶段事件，完整验证了生成器上下文的生命周期。",
     "sample": "['enter', 'body', 'exit']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/contextmanager_decorator.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "@contextmanager",
-      "text": "yield 前=__enter__，yield 后=__exit__；异常会抛进生成器。"
-    }
+    "@contextmanager 让你可以用写普通函数的方式定义上下文管理器：yield 之前的代码在进入 with 时执行，yield 之后的代码在离开 with 时执行。",
+    "一定要把 yield 放进 try ... finally 块里，否则当 with 代码块内部抛出异常时，yield 后面的清理代码会被跳过。",
+    "比起专门定义一个带 __enter__ 和 __exit__ 的类，这种写法代码量少一半，读写逻辑从上到下非常直观。"
   ],
   "modify": [
-    {
-      "change": "返回资源",
-      "how": "yield resource 供 as 绑定。"
-    }
+    "把需要交给用户的资源写在 yield resource 后面，调用方就能用 with demo() as r: 直接拿到它。",
+    "做代码耗时统计时，在 yield 前记下 start = time.perf_counter()，在 finally 里打印耗时，就是一个零侵入的计时器。"
   ],
-  "limits": "生成器只能 yield 一次。",
+  "limits": "@contextmanager 生成的管理器是一次性的（生成器耗尽后不能复用同一个实例），每次进入 with 都要重新调用一次函数。",
   "refs": [
     "py-ctx"
   ],

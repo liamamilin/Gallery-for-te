@@ -3,10 +3,10 @@
   "domain": "workflows",
   "group": "parallel",
   "level": "standard",
-  "title": "库存与物流并行检查后汇总一句结论",
-  "goal": "用 StateGraph 从 START 拉出两条固定边并行跑 stock/delivery，再多入边 join 成一句 summary；不是 LCEL RunnableParallel。",
+  "title": "同时并行检查库存与物流，两路都查完后自动汇总成一句中文结论",
+  "goal": "当两条检查逻辑互不依赖（一边查仓库库存、一边算快递时效），让它们在工作流里同时并行跑，再等两路都交卷后汇总成一句话，比串行省一半时间。本案例演示 LangGraph 原生的图级多边并行与汇合（区别于老式链式写法 `RunnableParallel`）。",
   "result": {
-    "summary": "缺货场景与慢配送合并为一句中文结论。",
+    "summary": "库存与配送两路并行检查完成后，汇合节点输出同时包含缺货和慢配送信息的中文结论。",
     "sample": "缺货；配送较慢"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "默认 stock=0、days=7；无交互。",
   "explain": [
     {
-      "target": "START 多出边",
-      "text": "add_edge(START, 'stock') 与 add_edge(START, 'delivery') 在同一 super-step 并行执行。"
+      "target": "从 START 拉出两条并行边（fan-out）",
+      "text": "`START → check_stock` 和 `START → check_delivery` 会在同一个执行步骤里并发触发，各自独立计算自己的字段。"
     },
     {
-      "target": "多入边 join",
-      "text": "add_edge(['stock', 'delivery'], 'join') 等两路都写完状态后再汇总。"
+      "target": "并行分支各写不同字段，避免写冲突",
+      "text": "库存节点只写 `stock_note`，物流节点只写 `shipping_note`，互不覆盖；如果两个并行节点需要往同一个列表里追加元素，则必须配 `Annotated[list, operator.add]` 合并器。"
+    },
+    {
+      "target": "两条边共同连进 join 节点自动同步（fan-in）",
+      "text": "`join` 节点会自动等待上游两条并行路径全部完成才开始执行，保证汇总时两项信息都已就绪。"
     }
   ],
   "modify": [
     {
-      "change": "增加价格检查分支",
-      "how": "再 add_node('price', ...)，从 START 连出第三条边，并把 join 的入边列表扩为三者。"
+      "change": "再并行加第三路“用户会员等级检查”",
+      "how": "在 `CheckState` 中加 `vip_note: str`，注册 `check_vip` 节点并从 `START` 连过去、再连到 `join`。"
     },
     {
-      "change": "动态 fan-out",
-      "how": "改用 Send + reducer（见后续 send-map-reduce 案例），本例保持固定边。"
+      "change": "在真实项目中把两个节点改成并发查不同微服务接口",
+      "how": "把节点改成 `async def` 并用 `httpx.AsyncClient` 发请求，调用图时改用 `await app.ainvoke(...)` 实现真正异步并发。"
     }
   ],
-  "limits": "固定图结构并行；并行写同一 key 需 reducer，本例各写不同字段故可不加。禁止用 RunnableParallel 冒充 LangGraph 并行语义。",
+  "limits": "固定并行边适合提前知道有哪几个分支的场景；如果分支数量要根据运行时列表动态决定（比如列表有 5 个商品就并行跑 5 路），请改用 `send-map-reduce` 案例里的 `Send` 模式。",
   "refs": [
     "langgraph",
     "graph-api",

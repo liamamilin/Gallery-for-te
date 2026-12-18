@@ -3,10 +3,10 @@
   "domain": "transform-export",
   "group": "export",
   "level": "standard",
-  "title": "形式检查 write_videofile 参数表面（不真实编码）",
-  "goal": "确认方法存在并打印推荐参数；显式跳过 ffmpeg 编码。",
+  "title": "检查 write_videofile 导出接口签名与常用参数（不触发耗时编码）",
+  "goal": "在测试或预检阶段检查 clip.write_videofile 方法是否存在及接收的参数列表，确认导出环节准备就绪而不真正跑 ffmpeg 编码。",
   "result": {
-    "summary": "方法可绑定；未执行编码。",
+    "summary": "确认 ColorClip 实例具备可调用的 write_videofile 方法及标准参数签名，耗时仅数毫秒。",
     "sample": "write_videofile surface only\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/write_videofile_surface.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "write_videofile",
-      "text": "导出需 ffmpeg；本案例禁止实跑编码。"
-    }
+    "真正调一次 write_videofile() 会拉起 ffmpeg 子进程编码视频，既慢又占磁盘；单元测试里只需核对方法签名与前置时间轴构建即可。",
+    "用 inspect.signature(clip.write_videofile) 可以直接看清当前版本支持的参数（如 fps、codec、audio_codec、threads、logger）。",
+    "正式导出通用 MP4 时，最稳妥的跨平台参数组合通常是 codec='libx264', audio_codec='aac', fps=30。"
   ],
   "modify": [
-    {
-      "change": "真导出",
-      "how": "本机装 ffmpeg 后自行去掉 SKIP 标志（库外操作）。"
-    }
+    "正式导出时加上 logger=None 可以关闭终端进度条刷屏（适合后台服务），加上 threads=4 能加速软件编码。",
+    "在 macOS 上想提速导出，可以把编码器参数换成 codec='h264_videotoolbox' 调用苹果硬件加速。"
   ],
-  "limits": "HEAVY：禁止在本 Gallery 验证中真实编码。",
+  "limits": "该方法真实执行时强依赖系统或 imageio-ffmpeg 提供的 ffmpeg 二进制；在无磁盘写权限或磁盘空间不足的目录导出会中途失败。",
   "refs": [
     "mp-docs",
     "mp-pypi"

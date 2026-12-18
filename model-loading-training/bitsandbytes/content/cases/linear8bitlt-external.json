@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "linear",
   "level": "basic",
-  "title": "nn.Linear → Linear8bitLt 替换（需 bnb+CUDA）",
-  "goal": "演示替换线性层 API；无环境则跳过。",
+  "title": "用 Linear8bitLt 替换普通全连接层（需 CUDA）",
+  "goal": "演示直接调用 bitsandbytes 的 8 位线性层 bnb.nn.Linear8bitLt 搬到显卡并跑前向推理，无 CUDA 时优雅跳过。",
   "result": {
-    "summary": "SKIP 或替换成功。",
+    "summary": "有 CUDA 时输出形状 [2, 8] 的前向张量；无 CUDA 或缺依赖时打印 SKIP_EXTERNAL 并正常退出。",
     "sample": "SKIP_EXTERNAL\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/linear8bitlt_external.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Linear8bitLt",
-      "text": "模块级 8bit 线性层。"
-    }
+    "先判断 torch.cuda.is_available()，确保只在有 NVIDIA 显卡时执行底层 8 位矩阵乘。",
+    "bnb.nn.Linear8bitLt(16, 8, has_fp16_weights=False) 是 bitsandbytes 用来替代 nn.Linear 的核心模块：has_fp16_weights=False 表示推理时采用纯 8 位量化存储以极致省显存。",
+    "调用 layer = layer.to(0) 把权重正式搬到 0 号 GPU 并触发 8 位量化转换，再喂入同设备上的随机张量完成前向计算。"
   ],
   "modify": [
-    {
-      "change": "has_fp16_weights",
-      "how": "按文档开关。"
-    }
+    "如果需要继续训练而不是纯推理，设置 has_fp16_weights=True 保留 fp16 主权重以支持梯度更新。",
+    "写一个递归遍历 model.named_children() 的小函数，把自定义网络里的特定 nn.Linear 批量替换成 Linear8bitLt。"
   ],
-  "limits": "CPU/macOS 通常不可用。",
+  "limits": "Linear8bitLt 在 CPU 和 macOS 上通常不可用；此外只有在调用 .to('cuda') 之后才会真正触发权重量化。",
   "refs": [
     "bnb"
   ],

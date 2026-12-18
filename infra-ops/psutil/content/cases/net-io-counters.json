@@ -3,10 +3,10 @@
   "domain": "net",
   "group": "io",
   "level": "basic",
-  "title": "net_io_counters",
-  "goal": "打印 bytes_sent/recv。",
+  "title": "用 net_io_counters() 监控整机网络累计发送与接收流量",
+  "goal": "调用 psutil.net_io_counters() 获取 bytes_sent、bytes_recv 等全机网卡累计流量统计。",
   "result": {
-    "summary": "计数可读。",
+    "summary": "成功读取系统网络累计发送字节与接收字节计数。",
     "sample": "bytes_sent=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/net_io_counters.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "net_io_counters",
-      "text": "累计值。"
-    }
+    "net_io_counters() 返回开机以来所有网卡汇总的 bytes_sent、bytes_recv、packets_sent、packets_recv 以及丢包错包计数（errin/errout/dropin/dropout）。",
+    "同样地，间隔 1 秒取两次快照做差值，就能轻松算出实时的上行/下行带宽（KB/s 或 Mbps）。",
+    "如果发现 errin 或 dropin 持续增长，往往是网线松动、网卡缓冲溢出或网络拥塞的早期信号。"
   ],
   "modify": [
-    {
-      "change": "pernic",
-      "how": "pernic=True"
-    }
+    "传入 pernic=True 可以按单个网卡名（如 en0、eth0、lo0）分别统计，排除本机回环网卡（lo）的内部流量干扰。",
+    "在长时间运行的爬虫或文件同步工具里顺手记录起止 bytes_recv 差值，就能精确核算本次任务消耗了多少流量。"
   ],
-  "limits": "虚拟网卡噪声大。",
+  "limits": "返回的计数器是全操作系统所有进程共享的总流量，无法直接区分其中某一个 Python 进程单独跑了多少字节网络流量。",
   "refs": [
     "psutil-docs"
   ],

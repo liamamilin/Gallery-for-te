@@ -3,10 +3,10 @@
   "domain": "trace",
   "group": "span",
   "level": "basic",
-  "title": "管道式多 observation",
-  "goal": "retrieve + answer 顺序记录。",
+  "title": "把整条 RAG 流水线（检索 → 生成）按顺序串联进同一条 Trace",
+  "goal": "真实的 AI 应用从来不是孤零零一次模型调用，而是“先检索 3 篇文档 → 再喂给大模型生成答案”的多步流水线。把 `retrieve`（Span）和 `answer`（Generation）挂在同一个 `pipeline` Trace 下面，就能在一张时间轴里完整看清上下游因果。",
   "result": {
-    "summary": "names 顺序正确。",
+    "summary": "在同一条 `pipeline` Trace 下依次记录 `retrieve`（Span）与 `answer`（Generation），断言两个观测节点按先后顺序完整落录。",
     "sample": "retrieve, answer"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "多 span",
-      "text": "RAG 管道拆分。"
+      "target": "同一 Trace 串联多类 Observation",
+      "text": "一个 `Trace` 底下可以混挂任意多个普通 `Span`（检索、重排、调数据库）和 `Generation`（调大模型），共享同一个 Trace ID。"
+    },
+    {
+      "target": "一眼定位“是检索没找对，还是模型答歪了”",
+      "text": "打开这条 Trace，先看 `retrieve` 吐出来的文档对不对，再看 `answer` 拿这些文档写了什么——排查 RAG 坏案例的效率比翻文本日志高十倍。"
+    },
+    {
+      "target": "用确定性 Mock 验证链路结构完整性",
+      "text": "哪怕环境里配了密钥，本案例也刻意使用 Mock 客户端确保节点顺序与结构断言 100% 可重复，演示如何为观测代码写单元测试。"
     }
   ],
   "modify": [
     {
-      "change": "更深",
-      "how": "再加 rerank span"
+      "change": "在 `retrieve` 下面再嵌套一层子 Span（比如先向量召回再精排）",
+      "how": "在真实 SDK 里用 `retrieve.span(name='rerank')`（或嵌套 `@observe` 函数），看板上就会渲染出缩进的树状瀑布图。"
+    },
+    {
+      "change": "把每一步的耗时占比汇总打印出来",
+      "how": "在真实看板里自动生成瀑布图；本地调试也可在 `metadata` 里顺手记下每步耗时毫秒数。"
     }
   ],
-  "limits": "有密钥时本例仍演示 mock 结构以保证可重复。",
+  "limits": "为保证结构验证可重复，本案例即使在有密钥环境下也刻意演示 Mock 结构；在真实 SDK v3 中推荐使用上下文管理器（`with langfuse.start_as_current_span(...)`）来自动维护父子嵌套关系。",
   "refs": [
     "langfuse-tracing"
   ],

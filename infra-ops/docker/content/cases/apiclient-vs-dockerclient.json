@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "models",
   "level": "basic",
-  "title": "对比 APIClient 与 DockerClient",
-  "goal": "打印两类是否可构造引用。",
+  "title": "分清高层 DockerClient 和底层 APIClient 的使用分工",
+  "goal": "对比 docker.DockerClient（推荐日常使用）和 docker.APIClient（底层贴近 REST API）两个入口类。",
   "result": {
-    "summary": "类可导入。",
+    "summary": "清晰核对了 DockerClient、APIClient 与 docker.from_env 快捷工厂的对应关系。",
     "sample": "APIClient DockerClient"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/apiclient_vs_dockerclient.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "DockerClient",
-      "text": "高级封装；APIClient 更底层。"
-    }
+    "DockerClient（通过 docker.from_env() 创建）是面向对象的高层接口：client.containers.run() 返回的是 Container 对象，可以直接调 c.logs()、c.stop()、c.remove()，写起来非常顺手。",
+    "APIClient 则是薄封装的底层 HTTP 客户端，方法名和参数几乎 1:1 照搬 Docker Engine REST API，返回原生 dict/流，适合流式查看镜像构建进度或使用高层尚未封装的生僻参数。",
+    "日常 95% 的运维和自动化脚本直接用高层 DockerClient 即可，需要细粒度底层控制时可通过 client.api 随时拿到它内部的 APIClient。"
   ],
   "modify": [
-    {
-      "change": "base_url",
-      "how": "传 unix://"
-    }
+    "需要在 DockerClient 里调某个底层参数时，不必另建连接，直接用 client.api.inspect_container(cid) 复用现有连接即可。",
+    "连接远端 SSH 或 TLS 加密的 Docker 主机时，用 docker.DockerClient(base_url='ssh://user@host') 即可远程管理。"
   ],
-  "limits": "不连 daemon。",
+  "limits": "高层 DockerClient 抽象掉了一部分流式输出细节（例如 build 镜像时想逐行打印实时日志，底层 client.api.build(..., decode=True) 更顺手）。",
   "refs": [
     "docker-api"
   ],

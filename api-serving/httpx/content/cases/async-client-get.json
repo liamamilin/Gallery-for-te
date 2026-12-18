@@ -3,10 +3,10 @@
   "domain": "async",
   "group": "client",
   "level": "basic",
-  "title": "用 AsyncClient 发异步 GET",
-  "goal": "async with AsyncClient 连续请求 /ping。",
+  "title": "用异步客户端（AsyncClient）复用连接池，高效发起异步 GET 请求",
+  "goal": "在 FastAPI、爬虫或需要同时调用几十个接口的异步程序里，同步发请求会把整个程序卡住。本案例用 `async with httpx.AsyncClient()` 创建异步客户端，在同一连接池上连续发起异步请求并自动回收连接。",
   "result": {
-    "summary": "两次均 pong=True。",
+    "summary": "两次异步请求 `/ping` 均成功返回 `pong=True`，且退出代码块时连接池自动关闭。",
     "sample": "r1: 200 {'pong': True}\nr2: 200 {'pong': True}\nclient closed after async with"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外网。",
   "explain": [
     {
-      "target": "AsyncClient",
-      "text": "与 asyncio 集成；退出 async with 关闭连接池。"
+      "target": "async with httpx.AsyncClient()",
+      "text": "创建一个支持 `await` 的异步 HTTP 客户端并复用底层 TCP 连接；离开 `async with` 块会自动安全关闭所有连接。"
+    },
+    {
+      "target": "await client.get(...)",
+      "text": "等待网络响应期间把控制权交还给事件循环，让程序能同时干别的事，不会原地死等。"
+    },
+    {
+      "target": "连接池复用优势",
+      "text": "对同一个网站连续发多条请求时，复用同一个 `AsyncClient` 能省去反复握手建连的开销，速度明显更快。"
     }
   ],
   "modify": [
     {
-      "change": "并发请求",
-      "how": "asyncio.gather 多个 client.get。"
+      "change": "同时并发请求 10 个接口大幅提速",
+      "how": "用 `await asyncio.gather(*(client.get(u) for u in urls))` 一次性并发发出所有请求。"
+    },
+    {
+      "change": "限制最大并发连接数防被对方封禁",
+      "how": "初始化时传入 `limits=httpx.Limits(max_connections=20)` 控制并发上限。"
     }
   ],
-  "limits": "勿在已运行的 loop 里再 asyncio.run。",
+  "limits": "不要在已经运行事件循环的环境（如 FastAPI 路由函数或 Jupyter Notebook）里再次调用 `asyncio.run()`，直接 `await` 即可。",
   "refs": [
     "async",
     "quickstart"

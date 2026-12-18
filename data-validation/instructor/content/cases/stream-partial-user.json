@@ -3,56 +3,74 @@
   "domain": "stream",
   "group": "partial",
   "level": "standard",
-  "title": "create_partial：字段从 None 逐步填满的中间快照",
-  "goal": "对流式 JSON 使用 client.create_partial，在完整对象到达前就把已解析字段渲染到 UI。",
+  "title": "流式逐字段填充（create_partial）：不用等整段生成完，前端先亮出来",
+  "goal": "大模型要抽一个包含十几项的长表单时，用户盯着白屏干等 5 秒体验很差。用 `client.create_partial(...)` 开启流式结构化输出，每吐出几个字就会给你一个“半成品对象快照”，先解析出来的字段立刻渲染到页面，还没生成的先保持 `None`。",
   "result": {
-    "summary": "多个 snapshot；早期 city 仍为 None，最终 name/age/city 齐全；请求 stream=True。",
+    "summary": "流式产出多个中间快照：早期 `city` 仍为 `None`，随着数据到达最终 `name`/`age`/`city` 全部填满；底层请求开启 `stream=True`。",
     "sample": "snapshot: {'name': '李雷', 'age': 28, 'city': None}\nsnapshot: {'name': '李雷', 'age': 28, 'city': None}\nsnapshot: {'name': '李雷', 'age': 28, 'city': '杭州'}\n最终: {'name': '李雷', 'age': 28, 'city': '杭州'}\nOK: create_partial 在完整 JSON 到达前就给出可用中间对象"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install instructor openai pydantic"],
+    "install": [
+      "pip install instructor openai pydantic"
+    ],
     "env": [
       "OPENAI_API_KEY（可选；未设置则走 Mock）",
       "OPENAI_API_BASE / OPENAI_MODEL（可选）"
     ],
     "files": []
   },
-  "packages": ["instructor", "openai", "pydantic"],
+  "packages": [
+    "instructor",
+    "openai",
+    "pydantic"
+  ],
   "run": "python examples/stream_partial_user.py",
   "input": "脚本内置：「李雷，28 岁，住在杭州。」",
   "explain": [
     {
-      "target": "create_partial",
-      "text": "内部打开 stream=True，并对模型做 Partial 化（未到达字段可为 None），每次 yield 当前快照。"
+      "target": "create_partial(...) 边收流边修补 JSON",
+      "text": "大模型流式吐出的 JSON 一开始是残缺不闭合的，Instructor 会在本地实时补全括号并解析成部分填充的 Pydantic 对象（Partial 模型）。"
     },
     {
-      "target": "最后一次 yield",
-      "text": "通常代表完整对象；UI 可只展示非 None 字段，或等最后一次再提交业务逻辑。"
+      "target": "未到达的字段暂时为 None",
+      "text": "在循环 `for partial in stream:` 里，前端可以直接渲染所有非 `None` 字段，让用户看到姓名、年龄、城市依次跳出来。"
     },
     {
-      "target": "校验器限制",
-      "text": "流式中间态往往无法跑完整 field_validator；严格校验应在流结束后对最终对象再做一次。"
+      "target": "最后一个快照就是完整校验结果",
+      "text": "循环结束后的最后一条对象包含全部字段，既获得了丝滑的打字机交互体验，又没丢掉结构化类型安全。"
     }
   ],
   "modify": [
     {
-      "change": "接到前端进度条",
-      "how": "每收到 snapshot 就推送 WebSocket / SSE；按非 None 字段数算进度。"
+      "change": "配合 Streamlit 或 SSE 接口实时推给浏览器",
+      "how": "在 `for partial in stream:` 循环里每次把 `partial.model_dump(exclude_none=True)` 刷到页面占位容器或通过 SSE 推给前端。"
     },
     {
-      "change": "只要最终值",
-      "how": "final = None\nfor partial in client.create_partial(...):\n    final = partial"
+      "change": "对超长文章总结时，把“一句话结论”字段排在模型最前面",
+      "how": "把 `tldr: str` 写在类定义第一行，大模型就会最先生成它，用户在 0.5 秒内就能先看到核心结论。"
     }
   ],
-  "limits": "并非所有 provider/mode 都支持 partial 流式；网关若缓冲整段响应，中间快照会退化成一次。",
-  "refs": ["instructor-partial", "instructor-quickstart"],
-  "tags": ["create_partial", "stream", "流式", "Partial", "UI"],
+  "limits": "并非所有大模型供应商或协议模式都支持 `partial` 流式解析；如果中间的 API 网关自己把整段流缓冲完才一次性吐出，中间快照就会退化成只收到最后一次。",
+  "refs": [
+    "instructor-partial",
+    "instructor-quickstart"
+  ],
+  "tags": [
+    "create_partial",
+    "stream",
+    "流式",
+    "Partial",
+    "UI"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "partial",
     "note": "2026-12-14 Mock SSE 分片下产生多个 snapshot，最终字段齐全。无真实 LLM 流式。",
     "evidence": "reports/logs/stream_partial_user.log"
   },
-  "related": ["stream-iterable-users", "extract-basic-user-info"]
+  "related": [
+    "stream-iterable-users",
+    "extract-basic-user-info"
+  ]
 }

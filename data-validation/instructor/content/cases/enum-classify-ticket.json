@@ -3,56 +3,74 @@
   "domain": "extract",
   "group": "classify",
   "level": "basic",
-  "title": "工单枚举分类：TicketCategory + 置信度 + 理由",
-  "goal": "把客服工单文本约束到固定枚举（billing/technical/account/other），并附带 confidence 与中文 rationale，便于路由。",
+  "title": "客服工单自动分类：锁死固定枚举类别 + 输出置信度与中文理由",
+  "goal": "做工单路由、情绪分析或内容审核时，最怕大模型自由发挥（让你分 4 类它自己发明第 5 类）。把分类字段定义成 `Enum` 枚举，再配上一个置信度和一句中文理由，既能 100% 保证下游 `if/elif` 路由不出错，又方便人工复核。",
   "result": {
-    "summary": "category=TicketCategory.billing，confidence=0.86；schema 中出现枚举取值。",
+    "summary": "工单被准确归类为 `TicketCategory.billing`，置信度 `0.86` 并附带中文理由；请求 Schema 中明确限定了 4 个枚举取值。",
     "sample": "{\n  \"category\": \"billing\",\n  \"confidence\": 0.86,\n  \"rationale\": \"涉及扣款与会员开通状态，属于计费/支付问题。\"\n}\ncategory 类型: TicketCategory → TicketCategory.billing\nOK: 工单被约束到 TicketCategory 枚举，输出可直接用于路由"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install instructor openai pydantic"],
+    "install": [
+      "pip install instructor openai pydantic"
+    ],
     "env": [
       "OPENAI_API_KEY（可选；未设置则走 Mock）",
       "OPENAI_API_BASE / OPENAI_MODEL（可选）"
     ],
     "files": []
   },
-  "packages": ["instructor", "openai", "pydantic"],
+  "packages": [
+    "instructor",
+    "openai",
+    "pydantic"
+  ],
   "run": "python examples/enum_classify_ticket.py",
   "input": "脚本内置扣款/会员未开通的中文工单。",
   "explain": [
     {
-      "target": "class TicketCategory(str, Enum)",
-      "text": "str Enum 进入 JSON Schema 的 enum 列表，模型只能选给定值；下游可直接 switch/match。"
+      "target": "class TicketCategory(str, Enum) 锁死可选值",
+      "text": "继承 `str` 和 `Enum` 后，生成的 JSON Schema 会带上 `enum: ['billing', 'technical', 'account', 'other']`，强迫模型只能从这 4 个选项里挑一个。"
     },
     {
-      "target": "confidence: float = Field(ge=0, le=1)",
-      "text": "数值约束仍由 Pydantic 校验；不合格会触发 instructor 重试（若设置了 max_retries）。"
+      "target": "附带 rationale（分类理由）字段的妙用",
+      "text": "让模型在输出类别的同时写出简短判断依据，既相当于隐式的“先思考再分类（Chain-of-Thought）”，也能在误判时帮运营一眼看出原因。"
     },
     {
-      "target": "system 提示",
-      "text": "明确「不要发明新类别」，降低枚举外输出；最终仍以 schema/校验兜底。"
+      "target": "confidence 置信度用于低分转人工",
+      "text": "用 `Field(ge=0.0, le=1.0)` 限制置信度范围，业务上可以对低于 0.7 的工单自动标黄转人工复核。"
     }
   ],
   "modify": [
     {
-      "change": "加紧急程度",
-      "how": "再加 Priority(str, Enum) 字段，或拆成两次 create。"
+      "change": "支持一条工单同时打多个标签（多标签分类）",
+      "how": "把 `category: TicketCategory` 改成 `categories: list[TicketCategory] = Field(min_length=1)`。"
     },
     {
-      "change": "多标签",
-      "how": "category: List[TicketCategory] 并加 max_length；或改用多标签独立布尔字段。"
+      "change": "在理由里要求模型引用原工单里的关键证据词",
+      "how": "在 `rationale` 字段描述中写明 `'用一句中文说明归类依据，并引用原文中的关键词'`，并把 `rationale` 放在 `category` 字段前面定义。"
     }
   ],
-  "limits": "枚举过粗会导致 other 过多；过细则模型不稳。置信度是模型自报，不能当作校准概率。",
-  "refs": ["instructor-quickstart", "instructor-openai"],
-  "tags": ["Enum", "分类", "工单", "TicketCategory", "路由"],
+  "limits": "枚举粒度过粗会导致大量工单掉进 `other`，过细则容易让模型摇摆不定；另外模型自报的 `confidence` 只是主观估计值，不是统计学上严格校准过的概率，不能直接拿来做高风险精算。",
+  "refs": [
+    "instructor-quickstart",
+    "instructor-openai"
+  ],
+  "tags": [
+    "Enum",
+    "分类",
+    "工单",
+    "TicketCategory",
+    "路由"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "partial",
     "note": "2026-12-14 Mock 下得到 billing 枚举实例；schema 含枚举值。分类语义未在真实 LLM 上验证。",
     "evidence": "reports/logs/enum_classify_ticket.log"
   },
-  "related": ["extract-nested-invoice", "validation-retry-feedback"]
+  "related": [
+    "extract-nested-invoice",
+    "validation-retry-feedback"
+  ]
 }

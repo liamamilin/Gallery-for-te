@@ -3,10 +3,10 @@
   "domain": "basic",
   "group": "timer",
   "level": "basic",
-  "title": "Timer：延迟执行一次性回调",
-  "goal": "Timer(0.05, callback) 延迟追加标记。",
+  "title": "用 Timer 在指定延迟后异步触发一次后台回调",
+  "goal": "创建 threading.Timer(0.05, callback, args=(...))，让回调函数在 50 毫秒后于独立线程中自动执行一次。",
   "result": {
-    "summary": "回调在 delay 后执行。",
+    "summary": "延迟到期后回调准时把 'tick' 写入记录列表，主线程无需阻塞干等。",
     "sample": "flags=['tick']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/timer_delay.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Timer",
-      "text": "Thread 子类；start 后等待 interval 再跑函数；cancel 可取消。"
-    }
+    "Timer 本质上是 Thread 的子类：调用 t.start() 后它会在后台安静等待指定秒数，时间一到就自动执行传入的函数，然后线程自然结束。",
+    "它非常适合做轻量级的延迟触发（比如延迟 3 秒自动清理缓存、超时发送心跳提醒），且不会卡住主线程继续响应其他操作。",
+    "如果在倒计时还没结束前你改变主意了，随时可以调用 t.cancel() 干净取消这次计划执行。"
   ],
   "modify": [
-    {
-      "change": "取消",
-      "how": "start 后立刻 cancel，flags 应仍为空。"
-    }
+    "做防抖（debounce）功能时，每次新事件到来先 cancel() 上一个 Timer，再重新 start() 一个新的，就能实现“停止操作 0.5 秒后再真正执行保存”。",
+    "如果需要按固定周期反复运行或复杂日历调度（如每天凌晨 3 点），应换用 APScheduler 或系统定时任务，不要靠 Timer 自己递归套娃。"
   ],
-  "limits": "不是高精度实时定时器。",
+  "limits": "Timer 的触发精度受操作系统线程调度影响，通常误差在几毫秒到几十毫秒，不适合做高精度实时定时；且 t.cancel() 只能取消尚未开始执行的回调。",
   "refs": [
     "py-th"
   ],

@@ -3,10 +3,10 @@
   "domain": "ts",
   "group": "arima",
   "level": "advanced",
-  "title": "ARIMA(1,0,0) 拟合并预测一步",
-  "goal": "对 AR(1) 序列拟合并 forecast。",
+  "title": "用 ARIMA(1,0,0) 拟合自回归序列并预测下一期",
+  "goal": "生成 80 期一阶自回归序列 y[t] = 0.6*y[t-1] + 噪声，拟合 ARIMA(1,0,0) 模型并调用 forecast(1) 预测未来 1 步。",
   "result": {
-    "summary": "得到 1 步预测。",
+    "summary": "模型顺利收敛并输出 1 步向前预测值数组（长度等于 1）。",
     "sample": "forecast len=1\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/arima_fit_forecast.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ARIMA",
-      "text": "差分+ARMA 统一接口。"
-    }
+    "ARIMA(y, order=(p, d, q)) 是经典单变量时间序列预测模型：这里 order=(1, 0, 0) 表示 1 阶自回归（用上一期预测本期）、0 阶差分、0 阶移动平均，即纯 AR(1) 模型。",
+    "调用 .fit() 估计自回归系数与噪声方差，再用 res.forecast(1) 往未来推演 1 步。",
+    "验证 len(fc) == 1 确认单步预测接口畅通。"
   ],
   "modify": [
-    {
-      "change": "阶数",
-      "how": "order=(2,0,0)。"
-    }
+    "改用 res.get_forecast(steps=5).summary_frame() 同时拿到未来 5 期的点预测和 95% 预测置信上下界。",
+    "数据存在明显线性趋势时把差分阶数 d 设为 1（如 order=(1, 1, 1)），存在季节性时改用 SARIMAX(..., seasonal_order=(1,1,1,12))。"
   ],
-  "limits": "短序列估计方差大。",
+  "limits": "在极短时间序列（如二三十个点）上拟合高阶 ARIMA 估计方差极大且容易不收敛；同时非平稳序列未做差分就直接拟合会导致伪回归或糟糕的外推。",
   "refs": [
     "sm-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "nonllm",
   "group": "presence",
   "level": "basic",
-  "title": "StringPresence 子串检测",
-  "goal": "reference 是否出现在 response。",
+  "title": "用 StringPresence 检查模型长回答里有没有包含关键标准答案",
+  "goal": "大模型往往很客气，标准答案只是 `'巴黎'`，它偏要答 `'根据资料，法国的首都是巴黎。'`——用 `ExactMatch` 会冤枉它得 0 分！用 `StringPresence` 只要确认参考关键词确实出现在回答里就给 `1.0`。",
   "result": {
-    "summary": "hit=1 miss=0。",
+    "summary": "包含参考关键词的回答命中得 `1.0`，未包含的回答得 `0.0`，验证子串检测生效。",
     "sample": "hit=1.0"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "StringPresence",
-      "text": "关键词是否出现。"
+      "target": "StringPresence().score(response=..., reference=...)",
+      "text": "检查 `reference` 是否作为子串出现在 `response` 之中：出现记 `1.0`，没出现记 `0.0`，比精确匹配更契合大模型自然语言回复的习惯。"
+    },
+    {
+      "target": "适合事实型短答的快速离线筛选",
+      "text": "比如查数字（`'2397.50'`）、查人名、查型号、查政策条文编号，只要核心事实词命中就算过关。"
+    },
+    {
+      "target": "注意防范“否定句误命中”",
+      "text": "如果模型回答「不是巴黎」，单纯子串匹配依然会命中 `'巴黎'`，因此它适合作为初筛，高风险场景需搭配语义裁判。"
     }
   ],
   "modify": [
     {
-      "change": "多词",
-      "how": "多次 score 或自定义"
+      "change": "检查回答是否同时包含多个必须提及的要点",
+      "how": "对要点列表循环调 `StringPresence`，计算命中要点的比例作为覆盖率得分。"
+    },
+    {
+      "change": "统一转小写以消除英文大小写敏感问题",
+      "how": "打分前传入 `response=resp.lower(), reference=ref.lower()`。"
     }
   ],
-  "limits": "大小写敏感与否取决于实现。",
+  "limits": "大小写是否敏感取决于具体实现版本；且它只看字面包含关系，无法识别否定句（“不是 X”）或同义词表达，复杂问答仍需结合 LLM 裁判。",
   "refs": [
     "ragas-traditional"
   ],

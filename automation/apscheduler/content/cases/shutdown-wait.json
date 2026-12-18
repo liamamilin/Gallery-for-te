@@ -3,23 +3,41 @@
   "domain": "ctrl",
   "group": "shutdown",
   "level": "basic",
-  "title": "shutdown(wait=True)",
-  "goal": "等待短任务完成再关闭调度器。",
-  "result": {"summary": "done=True。", "sample": "OK: shutdown wait"},
+  "title": "用 shutdown(wait=True) 等正在跑的任务收尾后再优雅停机",
+  "goal": "在调度器里有一个短任务正在运行期间调用 sched.shutdown(wait=True)，确保任务完整跑完写入结果后调度器才退出。",
+  "result": {
+    "summary": "shutdown(wait=True) 阻塞等待进行中的短任务执行完毕，结果完整落袋无中途截断。",
+    "sample": "OK: shutdown wait"
+  },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install -r requirements.txt"],
+    "install": [
+      "pip install -r requirements.txt"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["APScheduler"],
+  "packages": [
+    "APScheduler"
+  ],
   "run": "python examples/shutdown_wait.py",
   "input": "",
-  "explain": [{"target": "shutdown(wait=True)", "text": "阻塞直到运行中任务结束。"}],
-  "modify": [{"change": "不等待", "how": "shutdown(wait=False)"}],
-  "limits": "演示用短 sleep。",
-  "refs": ["aps-docs"],
-  "tags": ["shutdown"],
+  "explain": [
+    "如果服务重启或脚本结束时直接强杀进程，正在写数据库或发邮件的定时任务会被拦腰斩断，留下脏数据。",
+    "sched.shutdown(wait=True) 会立刻停止派发任何新任务，但会耐心等待已经在跑的工作线程把当前这一轮活干完再返回。",
+    "只有在极其紧急、确定不想等长任务收尾的场景，才改用 sched.shutdown(wait=False)。"
+  ],
+  "modify": [
+    "在 Web 服务（如 FastAPI lifespan 或 Flask/atexit 钩子）里注册 sched.shutdown(wait=True)，配合 SIGTERM 信号实现平滑滚动发布。",
+    "在长耗时任务代码里定期检查一个外部 stop_event，这样收到停机信号时任务能主动提前安全收尾，不必让 wait=True 干等太久。"
+  ],
+  "limits": "如果某个已启动的任务内部陷入死循环或无超时的网络阻塞，shutdown(wait=True) 也会跟着一直卡住，因此所有任务内部本身也应做好超时控制。",
+  "refs": [
+    "aps-docs"
+  ],
+  "tags": [
+    "shutdown"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",

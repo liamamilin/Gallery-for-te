@@ -4,78 +4,78 @@
   "taxonomy": [
     {
       "id": "completion",
-      "name": "统一补全",
-      "description": "用 litellm.completion / 流式接口对接多种后端。",
+      "name": "一套代码调遍所有大模型（统一对话接口）",
+      "description": "用完全相同的 OpenAI 风格 `litellm.completion` 接口发起普通对话或流式打字机输出，底层自由切换本地与云端模型。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础补全"
+          "单次问答补全"
         ],
         [
           "stream",
-          "流式输出"
+          "实时流式输出"
         ]
       ]
     },
     {
       "id": "routing",
-      "name": "路由与容错",
-      "description": "模型名路由字符串、Fallback 与重试。",
+      "name": "按模型名路由、故障自动切备胎与重试",
+      "description": "通过 `厂商/模型名` 前缀指派后端，并配置主模型挂掉时自动切到备用模型（Fallback）以及瞬时故障自动重试。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "model-string",
-          "模型路由串"
+          "用前缀路由指定厂商"
         ],
         [
           "fallback",
-          "Fallback"
+          "主模型失败自动切备用"
         ],
         [
           "retry",
-          "重试"
+          "瞬时报错自动重试（Router）"
         ]
       ]
     },
     {
       "id": "cost",
-      "name": "用量与成本",
-      "description": "token 计数与 completion_cost 估算（在价目表覆盖时）。",
+      "name": "Token 统计与调用费用估算",
+      "description": "在发请求前估算消息消耗的 Token 数，并在价目表支持时算出本次对话花费的美元成本。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "tokens",
-          "Token 与成本"
+          "Token 计数与费用估算"
         ]
       ]
     },
     {
       "id": "proxy",
-      "name": "OpenAI 兼容用法",
-      "description": "把 LiteLLM 当作统一 OpenAI 风格调用层（含自定义 api_base）。",
+      "name": "对接任意 OpenAI 兼容接口",
+      "description": "用 `openai/` 前缀加上自定义 `api_base`，把本机 Ollama、vLLM 或私有网关统一纳入 LiteLLM 调用。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "openai-style",
-          "OpenAI 风格"
+          "自定义兼容接口地址"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "环境探测与默认后端选择。",
+      "name": "环境探测与默认后端选择",
+      "description": "启动前自动探测本机 Ollama 或云端密钥是否就绪，决定默认走哪条模型线路。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "setup",
-          "环境与后端"
+          "自动探测可用后端"
         ]
       ]
     }
@@ -129,10 +129,10 @@
       "domain": "common",
       "group": "setup",
       "level": "basic",
-      "title": "解析默认 LiteLLM 后端（Ollama 或 OpenAI）",
-      "goal": "无 LITELLM_MODEL 时：本机 Ollama → ollama/<chat>；否则 OPENAI_MODEL。",
+      "title": "启动前自动探测可用后端：优先连本机 Ollama，否则回退云端配置",
+      "goal": "同一份脚本既想在自己笔记本上零费用连本机 Ollama 跑，又想在没装 Ollama 的云服务器上读环境变量调云端 API。本案例展示如何先探测环境并打印最终选定的模型与参数，避免跑了一半才报连接失败。",
       "result": {
-        "summary": "打印 model 与关键 kwargs。",
+        "summary": "打印本机 Ollama 连通状态、解析出的默认模型路由串及生效参数，确认后端就绪。",
         "sample": "model=ollama/qwen3.5:2b"
       },
       "setup": {
@@ -154,17 +154,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "default_model",
-          "text": "统一入口避免每个案例重复写 provider 分支。"
+          "target": "先探测再发请求（Fail-Fast 原则）",
+          "text": "在真正进入业务逻辑前先跑一遍 `ollama_up()` 和 `default_model()`，把实际命中的模型名和地址打印出来，出问题一眼就能分清是配置错还是接口挂了。"
+        },
+        {
+          "target": "优先读取显式环境变量 LITELLM_MODEL",
+          "text": "用户如果手动指定了模型就听用户的；没指定时自动检测本机 Ollama，再兜底到 OpenAI 配置，兼顾灵活性和开箱即用。"
+        },
+        {
+          "target": "敏感字段脱敏后再打印",
+          "text": "打印生效参数时注意不要把 `api_key` 明文打进终端或日志里，避免无意间泄露密钥。"
         }
       ],
       "modify": [
         {
-          "change": "强制模型",
-          "how": "export LITELLM_MODEL=ollama/qwen3.5:2b"
+          "change": "强制本次运行改走 Claude 或 Gemini 云端模型",
+          "how": "在终端运行前设置环境变量 `export LITELLM_MODEL=anthropic/claude-3-5-haiku-latest`（并配好对应厂商 API Key）。"
+        },
+        {
+          "change": "同时探测多个候选后端并按优先级打分",
+          "how": "在辅助函数里依次检查 `OLLAMA`、`OPENAI_API_KEY`、`ANTHROPIC_API_KEY`，谁可用就返回谁。"
         }
       ],
-      "limits": "两边都不可用时应显式失败。",
+      "limits": "如果本机 Ollama 没启动、云端 API Key 也没配置，探测函数应当直接明确报错并告诉用户缺哪项配置，而不是继续往后执行抛出晦涩的网络超时。",
       "refs": [
         "litellm-providers",
         "litellm-ollama"
@@ -190,10 +202,10 @@
       "domain": "cost",
       "group": "tokens",
       "level": "standard",
-      "title": "token_counter 与 completion_cost 助手",
-      "goal": "对消息做 token_counter；尝试 completion_cost（本地模型可能无价目）。",
+      "title": "用 token_counter 提前算 Token 数量，并用 completion_cost 估算花费",
+      "goal": "调云端大模型按 Token 计费，超长文本还可能触发上下文长度报错。LiteLLM 内置了跨厂商的 `token_counter`（发请求前就能估字数开销）和 `completion_cost`（请求完直接算美元花费，本地免费模型无价目时优雅跳过）。",
       "result": {
-        "summary": "token 数；成本或诚实跳过。",
+        "summary": "打印输入消息的估算 Token 数，发起一次简短对话后尝试计算美元成本（本地 Ollama 模型诚实跳过计费）。",
         "sample": "token_counter=8"
       },
       "setup": {
@@ -213,21 +225,29 @@
       "input": "hello litellm…",
       "explain": [
         {
-          "target": "token_counter",
-          "text": "按模型编码估算 messages token。"
+          "target": "litellm.token_counter(model=..., messages=...)",
+          "text": "不用发真实网络请求就能把整段对话历史折算成 Token 数，适合在发送前检查“会不会超过模型上下文上限”或做预算预警。"
         },
         {
-          "target": "completion_cost",
-          "text": "依赖内置价目；自托管模型常不可用。"
+          "target": "litellm.completion_cost(completion_response=r)",
+          "text": "根据返回体里的 `usage`（输入/输出 Token 数）对照 LiteLLM 内置的各家云端价目表，直接算出这通对话花了几美分。"
+        },
+        {
+          "target": "本地模型无价目表时捕获异常优雅降级",
+          "text": "像本机 Ollama 这类免费自托管模型不在美元价目表里，直接调 `completion_cost` 会报错；用 `try/except` 接住并记为 `0` 或 `N/A` 才是稳妥写法。"
         }
       ],
       "modify": [
         {
-          "change": "官方模型成本",
-          "how": "用 gpt-4o-mini + KEY 查看非零 cost。"
+          "change": "直接算一段纯文本（而非 messages 列表）占多少 Token",
+          "how": "把 `messages=...` 换成 `text='你要估算的一段中文文本'`。"
+        },
+        {
+          "change": "给自建私有模型自定义每百万 Token 内部核算单价",
+          "how": "调用 `litellm.completion_cost(..., custom_cost_per_token=...)` 或在初始化时通过 `litellm.register_model(...)` 注册自定义价格表。"
         }
       ],
-      "limits": "Ollama 模型通常没有官方美元价目。",
+      "limits": "不同厂商的分词器细节有差异，`token_counter` 对非 OpenAI 模型有时会回退到近似分词器估算，结果会有几个百分点误差；真实扣费以厂商账单与返回体的 `response.usage` 为准。",
       "refs": [
         "litellm-cost"
       ],
@@ -252,10 +272,10 @@
       "domain": "routing",
       "group": "fallback",
       "level": "standard",
-      "title": "主模型失败时 Fallback 到本机模型",
-      "goal": "primary 使用不存在的 ollama 模型，fallbacks 切到可用模型。",
+      "title": "配置备用模型（Fallbacks）：主模型挂掉或限流时自动无缝切备胎",
+      "goal": "线上调单一模型服务最怕遇到对方临时宕机、配额用光或模型名下线。LiteLLM 允许你在调用时直接传一个 `fallbacks=[...]` 备胎列表：主模型一报错，它会自动用同一份消息无缝重试备用模型，用户几乎无感知。",
       "result": {
-        "summary": "fallback 后非空回复。",
+        "summary": "主模型故意填了一个不存在的假名字，LiteLLM 检测到失败后自动切到本机可用 Ollama 模型并返回 `fallback-ok`。",
         "sample": "reply: fallback-ok"
       },
       "setup": {
@@ -275,17 +295,29 @@
       "input": "只输出 fallback-ok",
       "explain": [
         {
-          "target": "fallbacks",
-          "text": "completion(..., fallbacks=[...]) 在主调用失败后尝试列表。"
+          "target": "主模型故意写错（bad）验证容错真的生效",
+          "text": "把 `model` 设成一个肯定报错的 `ollama/this-model-does-not-exist-xyz`，能亲眼确认故障切换逻辑确实跑通了，而不是摆设。"
+        },
+        {
+          "target": "fallbacks=[good] 自动接管",
+          "text": "当主模型抛出连接错误、限流（429）或模型不存在错误时，LiteLLM 会按顺序把同样的 `messages` 自动发给列表里的下一个备用模型。"
+        },
+        {
+          "target": "跨厂商灾备（如 OpenAI → Anthropic → 本地模型）",
+          "text": "因为 LiteLLM 统一了所有厂商的输入输出格式，主模型和备用模型完全可以是不同公司的模型，业务层拿到手的依然是同一个 OpenAI 风格响应体。"
         }
       ],
       "modify": [
         {
-          "change": "多级 fallback",
-          "how": "fallbacks 里放多个 model 字符串。"
+          "change": "配置两级云端+本地三层灾备",
+          "how": "把列表扩成 `fallbacks=['anthropic/claude-3-5-haiku-latest', 'ollama/qwen2.5:7b']`。"
+        },
+        {
+          "change": "在大型服务里集中管理全局 Fallback 策略",
+          "how": "改用 `litellm.Router(..., fallbacks=[{'primary': ['backup1', 'backup2']}])`，这样业务代码只需传别名 `'primary'`。"
         }
       ],
-      "limits": "不同 litellm 版本对 fallback 与 Router 行为略有差异。",
+      "limits": "不同版本的 LiteLLM 对 `completion(..., fallbacks=...)` 和 `Router` 的参数细节略有差异；另外切到备用模型后会增加总延迟，建议同时配合合理的单次 `timeout` 上限。",
       "refs": [
         "litellm-fallback",
         "litellm-completion"
@@ -310,10 +342,10 @@
       "domain": "routing",
       "group": "model-string",
       "level": "basic",
-      "title": "使用 ollama/<model> 路由字符串",
-      "goal": "显式 model=ollama/… + api_base 指向本机。",
+      "title": "看懂“厂商/模型名”路由字符串（如 ollama/qwen），一行切换不同大模型",
+      "goal": "为什么 LiteLLM 能用同一个 `completion()` 函数调 OpenAI、Claude、Gemini、Ollama 上百种模型？秘密全在 `model='厂商前缀/模型名'` 这串路由字符串里。本案例演示显式用 `ollama/<模型>` 加上 `api_base` 直连本机 Ollama。",
       "result": {
-        "summary": "路由串与回复。",
+        "summary": "打印生效的路由字符串 `ollama/<model>` 和本机地址，并成功拿到本机模型回复。",
         "sample": "routing_string=ollama/qwen3.5:2b"
       },
       "setup": {
@@ -333,17 +365,29 @@
       "input": "只输出数字 2",
       "explain": [
         {
-          "target": "provider/model",
-          "text": "LiteLLM 用斜线前缀选择 provider。"
+          "target": "provider/model 路由语法",
+          "text": "斜杠前面的 `ollama/` 告诉 LiteLLM“走 Ollama 的协议适配器”，斜杠后面才是真正传给 Ollama 服务的模型名字；同理还有 `anthropic/claude-...`、`gemini/gemini-...`。"
+        },
+        {
+          "target": "api_base=OLLAMA 指定本地地址",
+          "text": "默认指向本机 `http://localhost:11434`，如果 Ollama 跑在局域网另一台带显卡的机器上，改这个 `api_base` 就能远程调用。"
+        },
+        {
+          "target": "零 SDK 绑定（一套代码吃遍百家）",
+          "text": "不用为每家厂商分别装 SDK、学不同的参数名和返回结构，切换模型往往只需要改配置文件里的一行字符串。"
         }
       ],
       "modify": [
         {
-          "change": "换 anthropic",
-          "how": "model=anthropic/claude-… 并设 ANTHROPIC_API_KEY"
+          "change": "一键切到 Google Gemini 或 Anthropic Claude",
+          "how": "配好对应环境变量后，只需把 `model` 改成 `'gemini/gemini-2.5-flash'` 或 `'anthropic/claude-3-5-sonnet-latest'`（同时去掉本地 `api_base`）。"
+        },
+        {
+          "change": "连 Ollama 的 `/api/chat` 对话端点而不是旧补全端点",
+          "how": "把前缀写成 `ollama_chat/<模型名>`，在多轮对话和工具调用场景下表现通常更贴合现代对话模板。"
         }
       ],
-      "limits": "前缀拼错会直接请求失败。",
+      "limits": "厂商前缀必须严格按照 LiteLLM 文档拼写（例如写错成 `local/` 会直接报错不认识）；此外不同厂商对冷门高级参数的支持程度不一，跨厂商切换时可传 `drop_params=True` 自动忽略不支持的参数。",
       "refs": [
         "litellm-ollama",
         "litellm-providers"
@@ -369,10 +413,10 @@
       "domain": "proxy",
       "group": "openai-style",
       "level": "standard",
-      "title": "openai/ 前缀 + api_base 指向 Ollama /v1",
-      "goal": "用 OpenAI 兼容风格通过 LiteLLM 访问本机 /v1。",
+      "title": "用 openai/ 前缀 + 自定义 api_base，统一调用任意 OpenAI 兼容接口",
+      "goal": "市面上很多私有部署的推理引擎（vLLM、SGLang、LM Studio、Ollama 的 `/v1` 接口或公司内部网关）都长得和 OpenAI API 一模一样，但模型名字是自定义的。只需在模型名前加 `openai/` 并填上 `api_base`，LiteLLM 就能直接按 OpenAI 协议去连它。",
       "result": {
-        "summary": "compat-ok 类回复。",
+        "summary": "通过 `openai/<model>` + 本机 `/v1` 兼容地址顺利连上 Ollama 并返回 `compat-ok`。",
         "sample": "reply: compat-ok"
       },
       "setup": {
@@ -392,17 +436,29 @@
       "input": "只输出 compat-ok",
       "explain": [
         {
-          "target": "openai/model",
-          "text": "前缀表示按 OpenAI 协议请求；api_base 可指向任意兼容网关。"
+          "target": "model=f'openai/{CHAT}' 强制走 OpenAI 协议",
+          "text": "加 `openai/` 前缀不是说真要去连 OpenAI 官网，而是告诉 LiteLLM：“按标准 OpenAI Chat Completions 协议打包请求，但把模型名原样发给我指定的服务器”。"
+        },
+        {
+          "target": "api_base=f'{OLLAMA}/v1' 注意末尾的 /v1",
+          "text": "OpenAI 兼容接口通常挂在 `/v1` 路径下，少写 `/v1` 经常会报 404 找不到路径。"
+        },
+        {
+          "target": "api_key 占位符不可省略",
+          "text": "虽然本机 Ollama 根本不校验密钥，但 OpenAI 协议客户端要求必须传一个非空 `api_key`（如 `'ollama'`），否则本地校验就会提前报错。"
         }
       ],
       "modify": [
         {
-          "change": "接云端",
-          "how": "去掉自定义 api_base，设 OPENAI_API_KEY。"
+          "change": "对接公司自建的 vLLM 或第三方中转站",
+          "how": "把 `api_base` 换成 `https://你的域名/v1`，把 `api_key` 换成对方分配的真实令牌，再把 `CHAT` 换成服务暴露的模型 ID。"
+        },
+        {
+          "change": "在请求里附加自定义 HTTP 请求头（如网关鉴权头）",
+          "how": "传入 `extra_headers={'X-Team-Id': 'ai-lab'}`。"
         }
       ],
-      "limits": "与 litellm proxy 服务端是不同部署形态；本例是库内 OpenAI 风格调用。",
+      "limits": "本案例是在 Python 代码里直接调用 LiteLLM 库来访问兼容端口；如果你需要把 LiteLLM 本身部署成一个独立 HTTP 代理网关给非 Python 语言用，那是另一个独立的 `litellm --config` Proxy 服务形态。",
       "refs": [
         "litellm-proxy",
         "litellm-providers"
@@ -428,10 +484,10 @@
       "domain": "routing",
       "group": "retry",
       "level": "standard",
-      "title": "Router 配置 num_retries 完成补全",
-      "goal": "用 litellm.Router 设置 num_retries=2 调用别名模型。",
+      "title": "用 litellm.Router 配好别名与自动重试（num_retries），扛住网络抖动",
+      "goal": "调用远程大模型接口时，偶尔碰上网络闪断、网关 502 或短暂限流非常正常。与其自己在业务代码里到处写 `for i in range(3): try...`，不如交给 `litellm.Router`：统一给模型起个逻辑别名，并配置 `num_retries=2` 自动帮你在后台静默重试。",
       "result": {
-        "summary": "reply 非空。",
+        "summary": "通过 `Router` 调用逻辑别名 `local-chat`（配置重试次数 2），成功拿到非空回复。",
         "sample": "reply: retry-ok"
       },
       "setup": {
@@ -451,17 +507,29 @@
       "input": "只输出 retry-ok",
       "explain": [
         {
-          "target": "Router",
-          "text": "集中配置 model_list、重试与超时。"
+          "target": "model_name='local-chat'（逻辑别名解耦）",
+          "text": "业务代码里只写逻辑名字 `'local-chat'`，以后底层想从本地 Ollama 换成云端大模型，或者挂 3 台机器做负载均衡，只需要改 `model_list` 配置，业务代码一行不动。"
+        },
+        {
+          "target": "num_retries=2（瞬时故障自动重试）",
+          "text": "遇到可恢复的超时、连接重置或限流报错时，`Router` 会自动按退避策略重试最多 2 次，大大降低偶发报错率。"
+        },
+        {
+          "target": "适合中大型项目的统一调用入口",
+          "text": "相比散落在各处的裸 `litellm.completion(...)`，把配置收拢到一个全局 `Router` 对象里，同时支持重试、限流、多 Key 轮询和自动切备用。"
         }
       ],
       "modify": [
         {
-          "change": "加冷却",
-          "how": "配置 retry_after / allowed_fails 等。"
+          "change": "给同一个别名 `'local-chat'` 挂两台机器做负载均衡",
+          "how": "在 `model_list` 里放两条 `model_name` 都是 `'local-chat'`、但 `api_base` 指向不同机器的配置，`Router` 会自动分摊流量。"
+        },
+        {
+          "change": "同时限制每次请求超时时间避免重试等太久",
+          "how": "在 `Router(..., num_retries=2, timeout=15)` 里加上单次超时秒数。"
         }
       ],
-      "limits": "本例在健康后端上演示配置，不故意制造失败。",
+      "limits": "本案例在健康本机后端上演示配置方式，没有故意制造网络故障；注意自动重试不适合对“确定性参数错误（400）”盲目重发，且总耗时在最坏情况下会是单次超时的数倍。",
       "refs": [
         "litellm-router",
         "litellm-fallback"
@@ -487,10 +555,10 @@
       "domain": "completion",
       "group": "stream",
       "level": "basic",
-      "title": "litellm 流式 completion",
-      "goal": "stream=True 迭代 delta.content 并汇总。",
+      "title": "开启 stream=True 流式输出：边收边打印，不用干等整段回答生成完",
+      "goal": "让用户盯着空白界面等 10 秒再一次性弹出整段答案体验很差。在 `litellm.completion` 里加上 `stream=True`，返回值就变成一个迭代器，模型每吐出几个字你就能立刻打印出来，最后再把碎片拼回完整文本。",
       "result": {
-        "summary": "gathered 非空。",
+        "summary": "终端实时流式打印出一句 20 字以内的中文短句，并成功汇总成完整字符串。",
         "sample": "gathered: 流式逐字输出。"
       },
       "setup": {
@@ -510,17 +578,29 @@
       "input": "描述流式输出的短句",
       "explain": [
         {
-          "target": "stream=True",
-          "text": "返回 chunk 迭代器，用法接近 OpenAI SDK。"
+          "target": "stream=True 返回逐块迭代器",
+          "text": "开启后 `completion` 不会阻塞等整句生成完，而是立刻返回一个流式迭代器，让你逐个取出每个 `chunk`。"
+        },
+        {
+          "target": "delta = chunk.choices[0].delta.content",
+          "text": "每一小块新增文字藏在 `delta.content` 里；因为部分厂商首尾心跳包或角色包里的 `content` 可能是 `None` 或空串，取出前一定要判空过滤。"
+        },
+        {
+          "target": "print(delta, end='', flush=True) 立刻刷屏",
+          "text": "`end=''` 防止每吐两个字就换行，`flush=True` 强制立刻冲出缓冲区显示在终端上，配合 `parts.append(delta)` 同步留存全文。"
         }
       ],
       "modify": [
         {
-          "change": "异步",
-          "how": "acompletion(..., stream=True)"
+          "change": "在异步服务里用异步流式接口不阻塞其他请求",
+          "how": "把 `litellm.completion(..., stream=True)` 换成 `await litellm.acompletion(..., stream=True)`，循环改成 `async for chunk in stream:`。"
+        },
+        {
+          "change": "顺便在流式结束时拿到本次对话的 Token 用量",
+          "how": "传入 `stream_options={'include_usage': True}`（支持的厂商会在最后一个 chunk 里带上 `usage` 字段）。"
         }
       ],
-      "limits": "部分 provider 的空 chunk 需过滤。",
+      "limits": "不同厂商流式包的末尾结构略有差异，代码里读取 `chunk.choices` 和 `delta.content` 时务必做好空列表/空值防护；另外流式输出开启后，部分中间件缓存或自动校验会更难介入。",
       "refs": [
         "litellm-completion"
       ],
@@ -544,10 +624,10 @@
       "domain": "completion",
       "group": "basic",
       "level": "basic",
-      "title": "litellm.completion 统一补全",
-      "goal": "一次 completion 调用拿到助手文本。",
+      "title": "用 litellm.completion 发起最简一次对话并取出助手回复",
+      "goal": "这是使用 LiteLLM 的最小起点：不管底层连的是本机 Ollama 还是云端 OpenAI/Claude/Gemini，只要按标准的 `messages=[{'role': 'user', 'content': '...'}]` 格式传给 `litellm.completion`，就能从统一的 `choices[0].message.content` 里拿到回复文本。",
       "result": {
-        "summary": "非空 reply。",
+        "summary": "打印当前生效模型名，并收到助手对 `1+1=?` 的简短中文回复。",
         "sample": "reply: 二等"
       },
       "setup": {
@@ -567,17 +647,29 @@
       "input": "1+1=?",
       "explain": [
         {
-          "target": "litellm.completion",
-          "text": "按 model 前缀路由到不同 provider。"
+          "target": "messages 列表采用统一 OpenAI 对话格式",
+          "text": "每条消息都是 `{'role': 'system'|'user'|'assistant', 'content': '...'}`；LiteLLM 会在底层自动把它翻译成目标厂商（如 Anthropic 或 Gemini）各自的专属格式。"
+        },
+        {
+          "target": "r.choices[0].message.content or ''",
+          "text": "所有厂商的返回值都会被 LiteLLM 归一化成标准的 OpenAI 响应对象，所以取文本的写法永远不变；加上 `or ''` 防止偶发 `None` 导致后续字符串操作报错。"
+        },
+        {
+          "target": "通过 **kw 传入环境适配参数",
+          "text": "比如连接本地思考模型（如 Qwen3 / DeepSeek-R1）时，可以在额外参数里关掉冗长的思考过程，让简单问答更快更直接。"
         }
       ],
       "modify": [
         {
-          "change": "换模型",
-          "how": "LITELLM_MODEL=openai/gpt-4o-mini + KEY"
+          "change": "加上一条系统提示词设定助手角色",
+          "how": "把 `messages` 改成 `[{'role': 'system', 'content': '你是简洁的技术助教'}, {'role': 'user', 'content': '1+1=?'}]`。"
+        },
+        {
+          "change": "限制最大回复长度并降低随机性",
+          "how": "在 `litellm.completion(...)` 中加上 `max_tokens=64, temperature=0.2`。"
         }
       ],
-      "limits": "思考模型需 extra_body.think=false（Ollama）。",
+      "limits": "带内置深度思考链的本地模型在 Ollama 下如果没传 `extra_body={'think': False}`，哪怕回答 `1+1=?` 也可能先输出一大段思考过程拖慢速度。",
       "refs": [
         "litellm-completion",
         "litellm-docs"

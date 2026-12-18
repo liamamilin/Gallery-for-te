@@ -3,10 +3,10 @@
   "domain": "msg",
   "group": "text",
   "level": "basic",
-  "title": "as_bytes 长度",
-  "goal": "序列化后长度>0。",
+  "title": "用 as_bytes() 序列化邮件并提前检查整封邮件的字节体积",
+  "goal": "将构造好的 EmailMessage 转为最终发送的原始字节流，并计算字节长度，用于在发信前拦截超大附件。",
   "result": {
-    "summary": "n>0。",
+    "summary": "成功将邮件序列化为合法字节流并测得准确字节长度。",
     "sample": "n=..."
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/as_bytes_size.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "as_bytes",
-      "text": "发送前字节。"
-    }
+    "大多数邮件服务器（如 Gmail、企业邮箱）都对单封邮件总大小有限制（常见 10～25 MB），而且附件经 Base64 编码后体积还会凭空膨胀约 33%。",
+    "调用 msg.as_bytes() 拿到真正要通过 SMTP 发出去的完整字节流，再用 len() 测体积，就能在发信前提前告警或改发云盘下载链接。",
+    "as_bytes() 产出的内容同时也是标准的 .eml 文件格式，直接写成 demo.eml 双击就能在系统邮件客户端里预览效果。"
   ],
   "modify": [
-    {
-      "change": "cte",
-      "how": "content transfer"
-    }
+    "把 msg.as_bytes() 写进本地 .eml 文件做发信前人工预览，不用每次调试模板都真的给测试邮箱发几十封垃圾邮件。",
+    "在发信网关里加一道体积检查：if len(raw) > 20 * 1024 * 1024: raise ValueError('邮件超过 20MB 上限')。"
   ],
-  "limits": "编码影响大小。",
+  "limits": "EmailMessage 只负责构造和解析邮件内容本身，真正把邮件发到对方收件箱还需要配合标准库 smtplib（如 SMTP_SSL）或第三方邮件 API。",
   "refs": [
     "py-email"
   ],

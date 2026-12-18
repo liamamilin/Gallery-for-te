@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "window",
   "level": "advanced",
-  "title": "Window 按分区排名",
-  "goal": "对组内 qty 降序 rank。",
+  "title": "用 Window 窗口函数按商品分组内降序排名取 Top 1",
+  "goal": "定义按 sku 分区、按 qty 降序排列的窗口，给每条记录打上组内排名 rk，并筛出每个商品数量最大的那条记录。",
   "result": {
-    "summary": "最大 qty rank=1。",
+    "summary": "成功找出 A 组（qty=5）和 B 组（qty=9）各自排名第 1 的记录。",
     "sample": "1"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/window_rank.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Window",
-      "text": "分区排序窗口。"
-    }
+    "Window.partitionBy('sku').orderBy(F.col('qty').desc()) 定义了一个逻辑窗口：把相同 sku 的行归为一个小组并在组内按 qty 从大到小排好队，但与 groupBy 不同，它不会把多行压成一行。",
+    "df.withColumn('rk', F.rank().over(w)) 给每一行贴上组内名次列 rk，随后 .filter(F.col('rk') == 1) 一行实现经典的“每组取最大 / Top-N”需求。",
+    "验证筛出的集合恰好包含 {'A', 'B'} 两个商品各自的第一名。"
   ],
   "modify": [
-    {
-      "change": "dense_rank",
-      "how": "换函数。"
-    }
+    "遇到并列第一时：F.rank() 会产出 1,1,3；F.dense_rank() 产出 1,1,2；如果每组严格只要 1 条不并列，改用 F.row_number().over(w)。",
+    "用 F.sum('qty').over(w) 或 F.lag('qty', 1).over(w) 轻松实现组内累计求和与环比计算。"
   ],
-  "limits": "大窗口耗内存。",
+  "limits": "窗口函数必须把同一个 partitionBy 键下的所有行拉到同一台机器排序，如果某个分区本身极大（或者忘了写 partitionBy 导致全表进单分区），会引发严重 OOM 或磁盘溢写。",
   "refs": [
     "sql"
   ],

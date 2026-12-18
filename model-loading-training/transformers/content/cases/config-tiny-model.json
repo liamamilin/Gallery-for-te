@@ -3,10 +3,10 @@
   "domain": "model",
   "group": "config",
   "level": "basic",
-  "title": "从 Config 构造微型 BertModel（无下载）",
-  "goal": "BertConfig 缩小 hidden/layer，BertModel(config) 前向。",
+  "title": "不下载权重，用配置直接搭一个微型 BERT 模型",
+  "goal": "通过自定义 BertConfig 把词表大小、隐藏层维度和层数大幅缩小，离线实例化 BertModel 并完成一次无梯度前向推理，检查输出特征维度。",
   "result": {
-    "summary": "last_hidden_state shape 正确。",
+    "summary": "输入形状 [1, 4] 的随机词编号后，成功输出形状为 [1, 4, 32] 的 last_hidden_state 隐藏特征张量。",
     "sample": "shape=[1, 4, 32]\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/config_tiny_model.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "BertConfig",
-      "text": "不下载权重，随机初始化小模型便于测 API。"
-    }
+    "用 BertConfig(vocab_size=100, hidden_size=32, num_hidden_layers=2, num_attention_heads=4, ...) 构造迷你架构：只要 hidden_size 能被注意力头数 num_attention_heads 整除，就能秒级搭出完整结构的真实 BERT，无需下载几百 MB 权重。",
+    "实例化后立刻调用 model.eval() 并用 with torch.no_grad(): 包裹前向计算：eval() 会关闭 Dropout 随机失活保证结果稳定，no_grad() 不记录反向传播计算图以省内存、提速度。",
+    "输入形状为 (1, 4) 的整数编号，输出 out.last_hidden_state 形状为 [1, 4, 32]：代表 1 条句子里的 4 个位置各自得到了一个 32 维上下文向量。"
   ],
   "modify": [
-    {
-      "change": "改层数",
-      "how": "num_hidden_layers=1。"
-    }
+    "在 forward 调用时加上 output_hidden_states=True 或 output_attentions=True，查看每一层的中间特征与注意力权重矩阵。",
+    "将这套微型 Config 放进单元测试或 CI 流水线里，用来离线验证自定义训练循环、损失函数和保存逻辑是否正确。"
   ],
-  "limits": "随机权重无语义能力。",
+  "limits": "从 Config 新建的模型权重是随机初始化的，只具备正确的网络结构与张量维度，不具备任何语言理解能力；做真实任务需通过 from_pretrained 加载预训练权重。",
   "refs": [
     "hf"
   ],

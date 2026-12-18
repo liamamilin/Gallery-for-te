@@ -3,10 +3,10 @@
   "domain": "custom",
   "group": "decode",
   "level": "standard",
-  "title": "object_hook：还原带标签对象",
-  "goal": "遇到 __type__=tool 时变成元组 ('tool', name)。",
+  "title": "用 object_hook 在读取 JSON 时自动把带标记的字典还原成自定义对象",
+  "goal": "JSON 本身没有元组、枚举或自定义类的概念，直接读回来全是一层层普通字典。如果约定好一个类型标记字段（如 `\"__type__\": \"tool\"`），就能借助 `object_hook` 在解析瞬间把它自动组装回你想要的结构。",
   "result": {
-    "summary": "得到 ('tool','search')。",
+    "summary": "读取含 `\"__type__\": \"tool\"` 的 JSON 字符串后，直接得到 Python 元组 `('tool', 'search')`。",
     "sample": "('tool', 'search')\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "object_hook",
-      "text": "每个 JSON object 解码后调用，可换成自定义类型。"
+      "target": "object_hook=hook（解析拦截钩子）",
+      "text": "`json.loads` 每解析出一个 JSON 对象（字典），都会先把它交给 `hook(d)` 过一遍，你返回什么，最终结果里对应的位置就是什么。"
+    },
+    {
+      "target": "按 __type__ 精确匹配，其余原样 return d",
+      "text": "只转换带特定标签的对象，不带标签的普通字典必须原样 `return d`，否则其他字段会全部变成 `None`。"
+    },
+    {
+      "target": "与 default= 成对使用",
+      "text": "保存时用 `default=` 给特殊对象打上 `__type__` 标签，读取时用 `object_hook=` 还原，就能实现完整自定义对象往返。"
     }
   ],
   "modify": [
     {
-      "change": "dataclass",
-      "how": "返回 Tool(name=...)。"
+      "change": "把带 `__type__: 'datetime'` 的字典自动还原成 `datetime` 对象",
+      "how": "在 `hook` 里加上 `if d.get('__type__') == 'datetime': return datetime.fromisoformat(d['value'])`。"
+    },
+    {
+      "change": "还原成 `dataclass` 实例而不是元组",
+      "how": "在 `hook` 里返回 `ToolCall(name=d['name'])`，后续代码就能直接点属性访问。"
     }
   ],
-  "limits": "object_pairs_hook 可保留重复键（罕见）。",
+  "limits": "如果 JSON 嵌套多层，底层子对象会先触发 `object_hook`，外层再触发；千万不要在 `object_hook` 里把用户输入直接丢给 `eval()` 或动态导入任意类，以免引入安全漏洞。",
   "refs": [
     "py-json"
   ],

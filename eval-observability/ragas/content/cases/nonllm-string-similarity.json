@@ -3,10 +3,10 @@
   "domain": "nonllm",
   "group": "sim",
   "level": "basic",
-  "title": "NonLLMStringSimilarity 打分",
-  "goal": "Levenshtein 相似度，无需 LLM。",
+  "title": "零 API 费打分：用 NonLLMStringSimilarity 算模型回答与参考答案的编辑相似度",
+  "goal": "想快速验证改完 Prompt 后答案有没有偏离参考答案，但不想每次本地调试都花钱调大模型？用 RAGAS 内置的 `NonLLMStringSimilarity`（底层基于 Levenshtein 编辑距离），离线、零成本、毫秒级给出 0～1 的相似度分数。",
   "result": {
-    "summary": "分数∈[0,1] 且偏高。",
+    "summary": "使用 `NonLLMStringSimilarity` 对相似中文句打分，输出落在 `[0, 1]` 区间内且偏高的连续相似度分数。",
     "sample": "similarity≈0.89"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "",
   "explain": [
     {
-      "target": "NonLLMStringSimilarity",
-      "text": "collections API 的 score()。"
+      "target": "NonLLMStringSimilarity + DistanceMeasure.LEVENSHTEIN",
+      "text": "属于 `ragas.metrics.collections` 的新一代同步指标，直接调 `scorer.score(response=..., reference=...).value` 就能拿到 0～1 分数，无需配置任何 LLM 客户端。"
+    },
+    {
+      "target": "为什么在评测流水线里保留非 LLM 指标？",
+      "text": "它 100% 确定、不随模型波动、不花钱，非常适合作为快速冒烟基线，先把明显答偏或空回复筛掉，再把通过的样本交给昂贵的大模型裁判精评。"
+    },
+    {
+      "target": "底层由 RapidFuzz C++ 引擎驱动",
+      "text": "计算速度极快，几千条问答样本一秒内就能全部算完。"
     }
   ],
   "modify": [
     {
-      "change": "距离",
-      "how": "DistanceMeasure.JARO"
+      "change": "切换不同的距离算法（如 Hamming 或 Jaro-Winkler）",
+      "how": "把 `distance_measure=DistanceMeasure.LEVENSHTEIN` 替换成 `DistanceMeasure.JARO_WINKLER`（对开头相同的短词更友好）。"
+    },
+    {
+      "change": "先做标点和空白清洗再打分，减少纯排版差异扣分",
+      "how": "打分前把 `response` 和 `reference` 都用 `.strip()` 去掉多余换行和句末标点。"
     }
   ],
-  "limits": "需 rapidfuzz。",
+  "limits": "需要环境中安装 `rapidfuzz`；且字符相似度不懂同义改写（例如「巴黎是法国首都」和「法国的首都位于巴黎」字序变了分数就会明显下降），语义等价评估仍需 LLM 指标。",
   "refs": [
     "ragas-traditional"
   ],

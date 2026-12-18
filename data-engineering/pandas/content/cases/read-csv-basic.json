@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "files",
   "level": "basic",
-  "title": "读写 CSV：指定解析日期",
-  "goal": "写入临时 CSV，read_csv 解析日期列。",
+  "title": "读写 CSV 表格文件，并把日期文本自动转成真正的日期类型",
+  "goal": "日常工作中大量报表都是 CSV（逗号分隔的纯文本表格）格式，直接读进来时日期往往只是普通字符串，没法按月份筛选或算天数差。本案例演示写入一份临时 CSV，并在读取时一步把日期列解析成标准时间戳。",
   "result": {
-    "summary": "读回 2 行且 day 为 datetime64。",
+    "summary": "成功写盘并读回 2 行记录，且 day 列的类型直接变成了 `datetime64`（真正的日期时间类型），而非普通文本。",
     "sample": "datetime64\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "parse_dates",
-      "text": "把 day 解析为时间戳。"
+      "target": "df.to_csv(..., index=False)",
+      "text": "把数据表导出成 CSV 文件；加上 `index=False` 是为了避免把左侧 0, 1, 2 的行号也当成一列多余数据写进文件。"
+    },
+    {
+      "target": "pd.read_csv(..., parse_dates=['day'])",
+      "text": "读取 CSV 时顺手把 `day` 列的字符串（如 '2024-01-01'）解析成真正的日期对象，后续就能直接取 `.dt.month` 或做时间加减。"
+    },
+    {
+      "target": "dtype 检查（datetime64）",
+      "text": "读完后确认列类型包含 `datetime64`，是防止“日期看起来像日期、实际按字符串排序出错”的好习惯。"
     }
   ],
   "modify": [
     {
-      "change": "分隔符",
-      "how": "sep=';'。"
+      "change": "读取欧洲风格的分号分隔文件",
+      "how": "在 `read_csv` 里加上 `sep=';'`；如果是制表符分隔的 TSV 文件，传 `sep='\\t'`。"
+    },
+    {
+      "change": "解决中文 Windows 导出 CSV 乱码",
+      "how": "读取时传 `encoding='utf-8-sig'` 或 `encoding='gbk'`，导出给 Excel 直接打开时推荐 `encoding='utf-8-sig'`。"
     }
   ],
-  "limits": "大文件用 chunksize。",
+  "limits": "单个 CSV 超过几百 MB 时，一次性读入可能占满内存；可以传 `chunksize=100000` 分批流式读取，或改存成体积更小、读写更快的 Parquet 格式。",
   "refs": [
     "pd-user"
   ],

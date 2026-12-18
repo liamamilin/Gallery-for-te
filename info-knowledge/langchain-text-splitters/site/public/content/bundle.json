@@ -5,69 +5,69 @@
   "taxonomy": [
     {
       "id": "char",
-      "name": "字符切分",
-      "description": "Recursive / Character 切分。",
+      "name": "按字符数和段落边界把长文切成均匀小块",
+      "description": "用 RecursiveCharacterTextSplitter 和 CharacterTextSplitter 把超长文章切成适合大模型检索的语义块，并用重叠区防断句。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "recursive",
-          "Recursive"
+          "递归按段落/句子切长文"
         ],
         [
           "character",
-          "Character"
+          "按指定分隔符直切"
         ]
       ]
     },
     {
       "id": "structure",
-      "name": "结构感知",
-      "description": "Markdown / HTML / JSON。",
+      "name": "按 Markdown、HTML 标题与 JSON 嵌套结构智能切分",
+      "description": "不盲目按字数硬砍：尊重文档原有的章节标题与 JSON 字典层级，切完后还能自动附带所属章节标题。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "markdown",
-          "Markdown"
+          "按 Markdown 标题切分"
         ],
         [
           "html",
-          "HTML"
+          "按 HTML 标题标签切分"
         ],
         [
           "json",
-          "JSON"
+          "按嵌套 JSON 结构切分"
         ]
       ]
     },
     {
       "id": "code",
-      "name": "代码切分",
-      "description": "按语言分隔符。",
+      "name": "按 Python/JavaScript 语法边界切分源代码",
+      "description": "使用 Language 枚举内置的编程语言分隔符，优先在 class 和函数定义处切开，避免把一段完整函数劈成两半。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "python",
-          "Python"
+          "按 Python 语法切源码"
         ],
         [
           "js",
-          "JavaScript"
+          "按 JavaScript 语法切源码"
         ]
       ]
     },
     {
       "id": "docs",
-      "name": "Document 封装",
-      "description": "create_documents 与 metadata。",
+      "name": "批量切分并给每块自动打上来源元数据（Document）",
+      "description": "用 create_documents 把多篇文本一次切块，自动为每个切片保留对应的来源文件名、页码等 metadata。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "documents",
-          "Document"
+          "生成带 metadata 的 Document"
         ]
       ]
     }
@@ -88,10 +88,10 @@
       "domain": "char",
       "group": "character",
       "level": "basic",
-      "title": "CharacterTextSplitter 按分隔符切开",
-      "goal": "指定 separator='\\n\\n'，按段落边界切分并限制块大小。",
+      "title": "用 CharacterTextSplitter 按固定分隔符（如空行）切开长文",
+      "goal": "配置 separator='\\n\\n' 和 chunk_size，按段落空行把文本拆成多块，适合结构已经很规整的纯文本。",
       "result": {
-        "summary": "按空行分成多块。",
+        "summary": "文本在双换行段落边界处被干净拆分成多个片段，没有把完整句子拦腰截断。",
         "sample": "chunks=['第一段内容足够长用于演示。\n\n第二段内容同样足够长用于演示。']\nPASS"
       },
       "setup": {
@@ -108,18 +108,15 @@
       "run": "python examples/character_separator_split.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "CharacterTextSplitter",
-          "text": "先按 separator 拆，再合并到 chunk_size。"
-        }
+        "CharacterTextSplitter 是最直接的切分器：它只认你指定的单一 separator（默认 '\\n\\n'），先按分隔符拆开，再尽可能把相邻小段合并到接近 chunk_size。",
+        "chunk_overlap 指定相邻两块之间重叠保留的字符数，避免关键上下文刚好落在切口边缘导致检索漏掉。",
+        "如果你处理的文本本身就是按固定分隔符（如日志条、问答对 ---）整齐隔开的，它比复杂切分器更可控、行为完全可预测。"
       ],
       "modify": [
-        {
-          "change": "separator='。'",
-          "how": "按中文句号切。"
-        }
+        "处理中文客服问答库（每条用 === 隔开）时，直接设 separator='==='、chunk_overlap=0，就能保证一条问答绝不串到另一条里。",
+        "如果单段本身超长且没有你指定的分隔符，CharacterTextSplitter 无法继续细分，此时应升级为 RecursiveCharacterTextSplitter。"
       ],
-      "limits": "分隔符不在文本中时可能退化为硬切。",
+      "limits": "只会按单一分隔符切割；遇到一整段 5000 字且中间没有任何双换行的文本时，它只能原样吐出一个远超 chunk_size 的超大块并打印警告。",
       "refs": [
         "lts-docs"
       ],
@@ -142,10 +139,10 @@
       "domain": "docs",
       "group": "documents",
       "level": "basic",
-      "title": "create_documents 批量生成带 metadata 的 Document",
-      "goal": "对多篇原文调用 create_documents，附加 source 元数据。",
+      "title": "用 create_documents 批量切分多篇文档并自动继承来源元数据",
+      "goal": "传入文本列表与等长的 metadatas 列表，一次生成带 page_content 和来源 metadata 的 Document 切片列表。",
       "result": {
-        "summary": "Document 列表含 page_content 与 metadata。",
+        "summary": "两篇长文档被切成多条 Document，每条切片都完整继承了各自所属的来源元数据。",
         "sample": "n_docs=4\nmeta0={'source': 'demo.md'}\nPASS"
       },
       "setup": {
@@ -162,22 +159,15 @@
       "run": "python examples/create_documents_meta.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "create_documents",
-          "text": "切分后包装为 Document 对象。"
-        },
-        {
-          "target": "metadatas",
-          "text": "与 texts 对齐的元数据列表。"
-        }
+        "搭 RAG（检索增强生成）知识库时，只存切片文字远远不够——搜到结果后你必须知道它出自哪份文件、第几页，才能给用户列出出处引用。",
+        "splitter.create_documents(texts, metadatas=...) 会把每篇文本切完后的所有碎片都自动挂上对应那篇的 metadata 字典，省去手动双重循环组装。",
+        "产出的 Document 对象可以直接喂给 Chroma、Qdrant、FAISS 等向量数据库入库。"
       ],
       "modify": [
-        {
-          "change": "加 page 字段",
-          "how": "在 metadatas 中写入 page 号。"
-        }
+        "初始化切分器时加上 add_start_index=True，每块 Document 的 metadata 里还会自动多出一个 start_index 字段，记录它在原文里的精确字符偏移量。",
+        "如果上游已经拿到了 LangChain Document 列表（如 PDF 加载器产出），直接改调 splitter.split_documents(docs) 即可原地切分并保留全部元数据。"
       ],
-      "limits": "Document 类型来自 langchain_core（传递依赖）。",
+      "limits": "texts 和 metadatas 两个列表长度必须严格一致，否则会直接报错；另外元数据里的值建议只放简单标量（str/int/float/bool），方便各类向量库过滤索引。",
       "refs": [
         "lts-docs"
       ],
@@ -201,10 +191,10 @@
       "domain": "structure",
       "group": "html",
       "level": "intermediate",
-      "title": "按 HTML 标题标签切分页面正文",
-      "goal": "用 HTMLHeaderTextSplitter 按 h1/h2 切分 HTML 字符串。",
+      "title": "用 HTMLHeaderTextSplitter 按 <h1>/<h2> 网页标题结构切分正文",
+      "goal": "声明要关注的 HTML 标题层级（h1/h2），把网页正文按章节切块并把所属章节标题自动写进每块 metadata。",
       "result": {
-        "summary": "生成多块并带标题元数据。",
+        "summary": "网页正文按 <h1>产品</h1> 与 <h2>定价</h2> 自动切分成块，每块均携带所属标题元数据。",
         "sample": "n=2\n{'Header 1': '产品'} 介绍A\n{'Header 1': '产品', 'Header 2': '定价'} 介绍B\nPASS"
       },
       "setup": {
@@ -221,18 +211,15 @@
       "run": "python examples/html_header_split.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "HTMLHeaderTextSplitter",
-          "text": "按标题标签切分 HTML 内容。"
-        }
+        "直接把 HTML 剥成纯文本再按字数切，会丢掉“这段话到底是在讲产品介绍还是在讲定价”的层级语境。",
+        "HTMLHeaderTextSplitter(headers_to_split_on=[('h1', 'Header 1'), ('h2', 'Header 2')]) 会顺着 HTML 标题树切分，并把当前章节路径自动记录在 metadata 里。",
+        "这样即使某个小节只有短短两句话，向量检索也能借助标题上下文准确理解它的主题。"
       ],
       "modify": [
-        {
-          "change": "加入 h3",
-          "how": "headers_to_split_on 增加 ('h3','Header 3')。"
-        }
+        "如果某个章节内部正文特别长，实战标准两步法是：先用 HTMLHeaderTextSplitter 按标题切出大块并带上章节 metadata，再把结果传给 RecursiveCharacterTextSplitter 做二次控长切分。",
+        "从本地文件或网页抓回来的 HTML 也可以直接调用 splitter.split_text_from_file()。"
       ],
-      "limits": "复杂 DOM/脚本内容可能需先清洗。",
+      "limits": "依赖网页规范使用 <h1>~<h6> 语义标签；如果目标网站全是用 <div class='big-title'> 模拟标题，该切分器无法识别章节边界。",
       "refs": [
         "lts-docs"
       ],
@@ -255,10 +242,10 @@
       "domain": "code",
       "group": "js",
       "level": "intermediate",
-      "title": "按 JavaScript 语言分隔符切分",
-      "goal": "使用 Language.JS 对函数与类声明友好的分隔符切分 JS 源码。",
+      "title": "按 JavaScript 语法边界切分前端源码（优先保留完整函数）",
+      "goal": "调用 RecursiveCharacterTextSplitter.from_language(Language.JS, ...)，优先在 function、class、块语句等 JS 语法边界切分代码。",
       "result": {
-        "summary": "得到多块 JS 片段。",
+        "summary": "JavaScript 源码在函数边界处被整齐切开，避免了函数体被生硬劈成半截。",
         "sample": "n_chunks=2\nPASS"
       },
       "setup": {
@@ -275,18 +262,15 @@
       "run": "python examples/language_js_split.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Language.JS",
-          "text": "内置 JS/TS 风格分隔符列表。"
-        }
+        "写代码问答助手（Code RAG）时，如果按普通文章的方式每 200 字硬砍一刀，常常把一个完整的函数劈成前后两半，模型读哪一半都不明白逻辑。",
+        "from_language(Language.JS) 内部预置了一套按优先级排序的 JS 分隔符清单（function、const/let、if/for/while、空行、换行），优先挑最高层的完整代码块切开。",
+        "只有在单个函数实在超过 chunk_size 时，才会逐级退回到语句和行级别细切。"
       ],
       "modify": [
-        {
-          "change": "Language.TS",
-          "how": "若枚举可用则切换。"
-        }
+        "处理 TypeScript 项目时直接把语言枚举换成 Language.TS；此外还内置支持 GO、RUST、JAVA、CPP、MARKDOWN 等二十余种语言。",
+        "配合 chunk_overlap=50 让相邻代码块保留几行上下文，有助于保留函数签名或导入语句线索。"
       ],
-      "limits": "仍按文本分隔，不做完整语法解析。",
+      "limits": "from_language 本质仍是按语言关键词和缩进启发式切分，并非完整的抽象语法树（AST）解析器，极度压缩的单行混淆代码（minified JS）无法有效按函数切分。",
       "refs": [
         "lts-docs"
       ],
@@ -309,10 +293,10 @@
       "domain": "structure",
       "group": "markdown",
       "level": "intermediate",
-      "title": "按 Markdown 标题层级切分并保留元数据",
-      "goal": "用 MarkdownHeaderTextSplitter 按 # / ## 切开，块 metadata 带标题路径。",
+      "title": "用 MarkdownHeaderTextSplitter 按 # / ## 标题切分并记住章节归属",
+      "goal": "针对带层级标题的 Markdown 文档，按标题边界切块并把所属的各级标题自动存进 metadata。",
       "result": {
-        "summary": "得到带 Header 元数据的文档块。",
+        "summary": "文档按标题层级成功切分，每块 Document 都自动附带了对应的章节标题元数据。",
         "sample": "n=3\nmeta0={'Header 1': '总览'}\nPASS"
       },
       "setup": {
@@ -329,22 +313,15 @@
       "run": "python examples/markdown_header_split.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "headers_to_split_on",
-          "text": "指定哪些标题级别作为切分边界。"
-        },
-        {
-          "target": "metadata",
-          "text": "每个块携带所属标题文本。"
-        }
+        "技术文档、知识库笔记和产品手册大多是 Markdown 格式；MarkdownHeaderTextSplitter 会识别 #、##、### 标题，并把“一级标题 -> 二级标题”的层级路径自动贴到切片 metadata 上。",
+        "它还能正确忽略代码块 ```...``` 里面长得像标题的 Python # 注释，比手写正则切分稳健得多。",
+        "入库或拼接给大模型时，把 metadata 里的章节标题拼在切片开头（如“[总览 > 安装步骤] ...”），能显著提升问答准确率。"
       ],
       "modify": [
-        {
-          "change": "加入 ###",
-          "how": "扩展 headers 列表。"
-        }
+        "如果希望切片正文里也保留原始的 # 标题行而不只放在 metadata 里，初始化时传 strip_headers=False。",
+        "配合二次 RecursiveCharacterTextSplitter(chunk_size=500) 兜底，防止某个超长小节超出嵌入模型的最大 Token 限制。"
       ],
-      "limits": "非标准 Markdown 标题可能无法识别。",
+      "limits": "它只按标题边界切，本身不限制单块字数上限；面对几千字只有一个大标题的文章，必须串联字数切分器做二次拆分。",
       "refs": [
         "lts-docs"
       ],
@@ -367,10 +344,10 @@
       "domain": "code",
       "group": "python",
       "level": "intermediate",
-      "title": "按 Python 语法结构切分源码",
-      "goal": "用 Language.PYTHON 分隔符或 PythonCodeTextSplitter 切开函数级代码。",
+      "title": "按 Python 的 class 和 def 边界切分源码文件",
+      "goal": "使用 from_language(Language.PYTHON, ...)，优先在类定义和函数定义处切分 Python 代码，保持每个代码块语义完整。",
       "result": {
-        "summary": "类/函数边界附近产生多块。",
+        "summary": "Python 源码按 class/def 结构被合理拆分为语义连贯的代码块。",
         "sample": "n_chunks=2\nclass A:\n    def f(self):\n        return 1\nPASS"
       },
       "setup": {
@@ -387,18 +364,15 @@
       "run": "python examples/python_code_split.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "from_language(Language.PYTHON)",
-          "text": "使用面向 Python 的分隔符优先级。"
-        }
+        "Language.PYTHON 预置了 ['\\nclass ', '\\ndef ', '\\n\\tdef ', '\\n\\n', '\\n', ' ', ''] 这样由粗到细的分隔符优先级。",
+        "切分器会先尽量把整个 class 或整个 def 函数留在同一块里，只有当单个类太长装不下 chunk_size 时，才往下一级按方法 def 切分。",
+        "把切分后的代码块建向量索引，能让代码检索助手精准召回完整的函数定义和 docstring。"
       ],
       "modify": [
-        {
-          "change": "Language.JS",
-          "how": "切分 JavaScript。"
-        }
+        "搭配源码文件路径（如 {'file': 'src/auth.py'}）一起存进 metadata，回答代码问题时就能直接告诉开发者函数在哪个文件。",
+        "用 RecursiveCharacterTextSplitter.get_separators_for_language(Language.PYTHON) 可以直接打印查看内置的完整分隔符顺序，按需微调。"
       ],
-      "limits": "不是完整 AST 切片；极端格式可能切坏。",
+      "limits": "同样基于文本分隔符匹配而非 Python ast 模块解析，如果注释字符串里碰巧顶格写了 'def ' 也会被视作候选切分点。",
       "refs": [
         "lts-docs"
       ],
@@ -422,10 +396,10 @@
       "domain": "char",
       "group": "recursive",
       "level": "basic",
-      "title": "RecursiveCharacter 按长度切分长文",
-      "goal": "用 RecursiveCharacterTextSplitter 把长文本切成固定大小块并保留 overlap。",
+      "title": "用 RecursiveCharacterTextSplitter 兼顾段落完整性与字数上限",
+      "goal": "使用 RAG 场景最推荐的默认通用切分器，按“段落 -> 换行 -> 空格 -> 字符”逐级回退切分长文，并设置 chunk_overlap 重叠窗。",
       "result": {
-        "summary": "得到多块且块长不超过 chunk_size。",
+        "summary": "长文被切分成多个不超过 chunk_size 的均匀切片，且相邻块间保留了指定重叠上下文。",
         "sample": "n_chunks=9\nmax_len=50\nPASS"
       },
       "setup": {
@@ -442,22 +416,15 @@
       "run": "python examples/recursive_char_split.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "chunk_size / chunk_overlap",
-          "text": "目标块大小与相邻块重叠字符数。"
-        },
-        {
-          "target": "separators",
-          "text": "按优先级尝试分隔符，尽量在自然边界切开。"
-        }
+        "RecursiveCharacterTextSplitter 是通用纯文本切分的首选：它按 ['\\n\\n', '\\n', ' ', ''] 的顺序依次尝试切分——能按段落切绝不拆句子，能按句子切绝不拆单词。",
+        "chunk_size 控制每块最大长度，chunk_overlap（通常设为 chunk_size 的 10%～20%）让相邻两块首尾共享一小段过渡文本，防止跨块语义断裂。",
+        "无论喂进来的是论文、新闻还是会议纪要，它都能稳定产出大小均衡、语义尽量完整的切片。"
       ],
       "modify": [
-        {
-          "change": "增大 overlap",
-          "how": "提升检索上下文连续性。"
-        }
+        "切分纯中文长文时，默认分隔符里没有中文标点，强烈建议显式传入 separators=['\\n\\n', '\\n', '。', '！', '？', '；', '，', ' ', '']，切口会自然得多。",
+        "如果下游严格按模型 Token 数而非字符数计费/截断，可以把 length_function 换成 tiktoken 的 Token 计数函数（或用 from_tiktoken_encoder）。"
       ],
-      "limits": "按字符而非 token；多语言词边界需自定义 separators。",
+      "limits": "默认按 Python len() 字符数计量，1 个汉字和 1 个英文字母都算长度 1，但大模型里 1 个汉字往往占 1.5～2 个 Token，给中文设 chunk_size 时应留出余量。",
       "refs": [
         "lts-docs"
       ],
@@ -480,10 +447,10 @@
       "domain": "structure",
       "group": "json",
       "level": "intermediate",
-      "title": "RecursiveJsonSplitter 切分嵌套 JSON",
-      "goal": "把大型嵌套 JSON 转成多段较小 JSON 字符串，便于嵌入。",
+      "title": "用 RecursiveJsonSplitter 把超大嵌套 JSON 拆成多个合法小 JSON 块",
+      "goal": "面对嵌套字典和列表的大 JSON（如 API 响应或配置树），按 JSON 结构深度拆分成多个体积可控、且每一块依然是合法 JSON 的片段。",
       "result": {
-        "summary": "输出多段 JSON 文本块。",
+        "summary": "嵌套 JSON 对象被拆成多个不超过 max_chunk_size 的合法 JSON 片段，键路径完整保留。",
         "sample": "n=5\n{\"users\": {\"0\": {\"id\": 0, \"name\": \"u0\", \"bio\": \"xxxxxxxxxxxxxxxxxxxx\"}, \"1\": {\"i\nPASS"
       },
       "setup": {
@@ -500,26 +467,15 @@
       "run": "python examples/recursive_json_split.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "RecursiveJsonSplitter",
-          "text": "尽量在 JSON 结构边界处切分。"
-        },
-        {
-          "target": "split_json(..., convert_lists=True)",
-          "text": "大列表默认可能整块保留；convert_lists=True 才能拆开。"
-        }
+        "如果拿普通纯文本切分器去切一大段 JSON，切口几乎必把花括号和引号劈断，得到一堆根本解析不了的残废碎片。",
+        "RecursiveJsonSplitter 会沿着字典键层级向下递归拆分，保证吐出来的每一个小块都依然保留父级键路径，且本身就是合法的 JSON 对象。",
+        "这在给大模型喂大型 OpenAPI 接口文档、商品目录 JSON 或系统配置树时非常救命。"
       ],
       "modify": [
-        {
-          "change": "调 max_chunk_size",
-          "how": "控制每块大致体积。"
-        },
-        {
-          "change": "convert_lists=False",
-          "how": "观察大列表不被拆分的行为。"
-        }
+        "如果 JSON 里包含很长的数组（如 'users': [...]），调用 splitter.split_json(data, convert_lists=True) 可以先把列表转成带下标键的字典再深度切分，防止整个大列表切不开。",
+        "需要直接拿到字符串列表喂给向量库时，调 splitter.split_text(data) 即可自动把每块序列化为 JSON 字符串。"
       ],
-      "limits": "切分后单块可能不是完整可独立解析的业务对象。",
+      "limits": "默认 convert_lists=False 时，如果 JSON 里某个单个长列表本身就远超 max_chunk_size，切分器不会拆开该列表，必须显式开启 convert_lists=True。",
       "refs": [
         "lts-docs"
       ],

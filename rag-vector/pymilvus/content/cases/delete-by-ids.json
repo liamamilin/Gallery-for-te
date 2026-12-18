@@ -3,10 +3,10 @@
   "domain": "crud-search",
   "group": "delete",
   "level": "basic",
-  "title": "按 ids 删除实体",
-  "goal": "delete",
+  "title": "按主键 ID 精确删除 Milvus 集合里的向量记录",
+  "goal": "当知识库里某几条文档作废或需要重做时，可以拿着它们的 `id` 列表调用 `client.delete(collection_name=..., ids=[...])` 精准移除。",
   "result": {
-    "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+    "summary": "插入 3 条测试向量后按 ID 删除指定记录，核对删除生效。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "delete",
-      "text": "delete"
+      "target": "client.delete(collection_name=NAME, ids=[...])",
+      "text": "直接传入主键 ID 列表就能把对应的一条或多条向量实体从集合中删掉，语法极简。"
     },
     {
-      "target": "uri",
-      "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+      "target": "也支持用 filter 表达式批量按条件删除",
+      "text": "如果不知道具体 ID，只想删掉所有 `category == 'old'` 的记录，把 `ids=` 换成 `filter=\"category == 'old'\"` 即可。"
+    },
+    {
+      "target": "与整表删除 drop_collection 的区别",
+      "text": "`delete()` 只删集合里的部分数据行、保留表结构和索引；`drop_collection()` 会连表带索引一起彻底抹掉。"
     }
   ],
   "modify": [
     {
-      "change": "连远程 Milvus",
-      "how": "MilvusClient(uri='http://host:19530', token=...)。"
+      "change": "一次批量删多条记录",
+      "how": "把 `ids=[2]` 扩成 `ids=[1, 2]`。"
+    },
+    {
+      "change": "按业务标签条件批量清理旧数据",
+      "how": "改为 `client.delete(collection_name=NAME, filter=\"status == 'expired'\")`（注意字符串值用单引号包住）。"
     }
   ],
-  "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+  "limits": "在分布式 Milvus 集群里，刚删除完立刻查询可能存在极短的最终一致性延迟；大规模高频删改场景建议优先设计分区（Partition）按分区整批卸载。",
   "refs": [
     "pymilvus-api"
   ],

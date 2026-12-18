@@ -3,10 +3,10 @@
   "domain": "disk",
   "group": "usage",
   "level": "basic",
-  "title": "shutil.disk_usage",
-  "goal": "打印 total/used/free。",
+  "title": "用 shutil.disk_usage() 一行查磁盘总空间、已用和剩余可用字节",
+  "goal": "调用 shutil.disk_usage(path) 获取当前路径所在分区的 total、used、free 字节数，在导出大文件或下载模型前做好防爆盘检查。",
   "result": {
-    "summary": "total>0。",
+    "summary": "成功读取当前工作目录所在磁盘分区的总容量、已用和可用字节数。",
     "sample": "total=..."
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/disk_usage_shutil.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "disk_usage",
-      "text": "与 psutil 类似但 stdlib。"
-    }
+    "shutil.disk_usage(path) 是 Python 标准库内置的跨平台查盘工具（Windows/macOS/Linux 全通吃），返回一个具名元组 (total, used, free)，单位均为字节。",
+    "把字节除以 1024**3 就能立刻换算成直观的 GB 数值，无需再去调 df -h 解析不同系统格式各异的文本输出。",
+    "在下载大模型权重、转码高清视频或做自动备份前先检查 if u.free < 5 * 1024**3: 提前拦截，能省去跑到 99% 磁盘写满崩溃的惨剧。"
   ],
   "modify": [
-    {
-      "change": "路径",
-      "how": "换目录"
-    }
+    "计算剩余空间占比：free_pct = u.free / u.total * 100，在巡检脚本里低于 10% 就自动发告警或触发旧日志清理。",
+    "想查外接硬盘（如 /Volumes/MyDisk）空间时，直接把外接盘路径传给 disk_usage() 即可。"
   ],
-  "limits": "网络盘可能慢。",
+  "limits": "在 Linux ext4 等文件系统上，普通用户看到的 free 会扣掉系统预留给 root 的 5% 空间，因此 total 可能略大于 used + free。",
   "refs": [
     "py-shutil"
   ],

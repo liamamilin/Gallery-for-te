@@ -3,10 +3,10 @@
   "domain": "generics",
   "group": "generic",
   "level": "standard",
-  "title": "Generic Result[T]：成功值或错误",
-  "goal": "Result[int] unwrap 成功；错误路径抛 RuntimeError。",
+  "title": "用 Generic[T] 写出能装任意数据类型的通用 Result[T] 返回盒",
+  "goal": "用 TypeVar('T') 和 Generic[T] 打造一个既能装成功值、又能装错误信息的通用盒子，放进去什么类型，取出来编辑器就知道是什么类型。",
   "result": {
-    "summary": "ok 7 / bad parse failed。",
+    "summary": "分别构造了装整数的成功 Result 和带错误信息的失败 Result，类型与运行行为均符合预期。",
     "sample": "ok 7\nbad parse failed\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/generic_result_box.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "TypeVar / Generic",
-      "text": "参数化容器类型，保留值类型信息。"
-    }
+    "如果一个通用包装盒把 value 标成 Any，每次取出来都要丢掉类型提示；用 T = TypeVar('T') 配合 class Result(Generic[T]) 就能让类型原样穿透。",
+    "当你声明函数返回 Result[int] 时，编辑器立刻知道成功时的 .value 是 int；换成 Result[User] 时就自动变成 User，不用为每种类型重复抄写包装类。",
+    "这种“要么有值、要么有错误文本”的 Result 模式能把可预期的业务失败显式化，减少到处乱飞的未捕获异常。"
   ],
   "modify": [
-    {
-      "change": "加 map",
-      "how": "实现 map(fn) 转换 value。"
-    }
+    "在 Python 3.12+ 中，可以直接用更简洁的新泛型语法 class Result[T]:，连 TypeVar 和 Generic 导入都能省掉。",
+    "给 Result 加一个 .unwrap_or(default) 辅助方法，失败时优雅回退到默认值。"
   ],
-  "limits": "3.10 可用 X | Y；更旧用 Optional/Union。",
+  "limits": "Python 的泛型参数在运行时会被擦除（isinstance(box, Result[int]) 会报 TypeError），运行时只能做 isinstance(box, Result) 检查。",
   "refs": [
     "py-typing"
   ],

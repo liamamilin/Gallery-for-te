@@ -3,10 +3,10 @@
   "domain": "figure",
   "group": "sub",
   "level": "standard",
-  "title": "make_subplots 组合两图",
-  "goal": "上下放折线与柱。",
+  "title": "用 make_subplots 在同一画布上下拼装折线图和柱状图",
+  "goal": "用 plotly.subplots.make_subplots 创建 2 行 1 列网格，分别在第 1 行放折线图、第 2 行放柱状图，组成复合仪表板。",
   "result": {
-    "summary": "2 行布局。",
+    "summary": "成功组合出包含 2 条异构图元（Scatter + Bar）的上下双图画布。",
     "sample": "PASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/make_subplots.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "make_subplots",
-      "text": "多坐标轴布局。"
-    }
+    "当需要把不同类型图表（例如上面画股价折线、下面画成交量柱状图）放进同一个画面时，高层 px 不够用，需要切换到 plotly.graph_objects（go）搭配 make_subplots。",
+    "make_subplots(rows=2, cols=1) 先划好网格，再通过 fig.add_trace(go.Scatter(...), row=1, col=1) 和 fig.add_trace(go.Bar(...), row=2, col=1) 精准安放到指定格子。",
+    "验证 len(fig.data) == 2 确认两个子图都已挂载到同一 Figure 中。"
   ],
   "modify": [
-    {
-      "change": "共享轴",
-      "how": "shared_xaxes=True。"
-    }
+    "传 shared_xaxes=True, vertical_spacing=0.08, subplot_titles=('趋势', '分布')，让上下两张图联动缩放并拥有各自小标题。",
+    "如需在网格里放入饼图（Pie）等非直角坐标图，可通过 specs=[[{'type': 'xy'}], [{'type': 'domain'}]] 声明各格坐标系类型。"
   ],
-  "limits": "需手动指定 row/col。",
+  "limits": "相比 plotly.express，使用 make_subplots + go 需要手动指定每个 trace 的 row、col 位置以及坐标轴标题，代码略繁琐。",
   "refs": [
     "plotly"
   ],

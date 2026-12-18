@@ -3,19 +3,46 @@
   "domain": "layout",
   "group": "geometry",
   "level": "basic",
-  "title": "Grid/Pack：几何信息",
-  "goal": "Frame 内 grid 两 Label，底部 pack footer，读取 grid_info/pack_info。",
-  "result": {"summary": "row/side 正确。", "sample": "grid_a={...} pack_footer={...}\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["# 标准库 tkinter"], "env": [], "files": []},
+  "title": "用 Frame 容器配合 pack 和 grid 排布控件",
+  "goal": "通过外层容器隔离不同的排版方式，避免在同一个父容器里混用 pack 和 grid 导致界面卡死。",
+  "result": {
+    "summary": "外层 Frame 使用 pack 放置，内部控件用 grid 按行列排布，并成功读取控件的布局信息。",
+    "sample": "grid_a={...} pack_footer={...}\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 标准库 tkinter"
+    ],
+    "env": [],
+    "files": []
+  },
   "packages": [],
   "run": "python examples/grid_pack_geometry.py",
   "input": "无。",
-  "explain": [{"target": "同一父容器", "text": "同一 master 不要混用 grid 与 pack。"}],
-  "modify": [{"change": "权重", "how": "frame.columnconfigure(0, weight=1)。"}],
-  "limits": "place 为第三种几何管理器。",
-  "refs": ["tkinter-docs"],
-  "tags": ["grid", "pack"],
+  "explain": [
+    "tkinter 提供 pack（按上下左右堆叠）和 grid（按表格行列对齐）两种主流排版器，同一父容器内绝对不能混用，否则程序会直接卡住或报错。",
+    "示例先把 tk.Frame 用 pack() 放进根窗口，再把子控件用 grid(row=..., column=...) 放进这个 Frame，用容器分层就能安全组合两种排版。",
+    "调用 root.update_idletasks() 强制刷新布局计算，再用 grid_info() 读取行列配置，验证控件确实按预期落位。"
+  ],
+  "modify": [
+    "调用 frame.columnconfigure(1, weight=1) 并给输入框加 sticky='ew'，就能让窗口拉宽时输入框自动跟着拉伸。",
+    "给 grid() 加上 padx=8, pady=4 的外边距参数，立刻消除控件紧贴在一起的拥挤感。"
+  ],
+  "limits": "grid/pack 的像素级外观受各操作系统默认字体与缩放比例影响，高分屏下通常还需要配合 dpi 设置或 ttk 样式微调。",
+  "refs": [
+    "tkinter-docs"
+  ],
+  "tags": [
+    "grid",
+    "pack"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["toplevel-window"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "toplevel-window"
+  ]
 }

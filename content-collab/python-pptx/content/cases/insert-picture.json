@@ -3,10 +3,10 @@
   "domain": "media-notes",
   "group": "image",
   "level": "basic",
-  "title": "插入 PNG 图片",
-  "goal": "Pillow 生成 PNG 后 add_picture。",
+  "title": "把本地 PNG 图片按指定位置和宽度等比插进幻灯片",
+  "goal": "先用 Pillow 生成（或准备）一张本地 PNG 图片，再通过 slide.shapes.add_picture() 嵌入幻灯片并保存。",
   "result": {
-    "summary": "picture 宽高 > 0。",
+    "summary": "成功将 PNG 图片无损嵌入幻灯片，保存为 .pptx 且页面包含图片形状对象。",
     "sample": "picture ok\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/insert_picture.py",
   "input": "脚本生成 fixtures/demo.png。",
   "explain": [
-    {
-      "target": "add_picture",
-      "text": "按路径插入图片。"
-    }
+    "slide.shapes.add_picture(str(PNG), left, top, width=Inches(...)) 会把图片二进制数据完整打包进 .pptx 文件内部，拷给别人打开不会丢图。",
+    "最实用的小技巧是**只传 width 或只传 height 其中一个**：python-pptx 会自动按原图原始宽高比算出另一条边，绝对不会把图片拉变形。",
+    "示例用 Pillow 动态造出一张测试 PNG，保证脚本在任何机器上不靠外部素材就能独立跑通。"
   ],
   "modify": [
-    {
-      "change": "限制宽度",
-      "how": "width=Inches(2)。"
-    }
+    "把本地路径换成 io.BytesIO() 内存流（例如 matplotlib.savefig(buf, format='png', dpi=200)），就能免临时文件直接把图表塞进 PPT。",
+    "插入后想让图片水平居中，只需计算 left = (prs.slide_width - pic.width) // 2 再赋值给 pic.left。"
   ],
-  "limits": "不演示裁剪。",
+  "limits": "add_picture 不直接支持 SVG 矢量图或 WebP 格式（会报不支持的图像类型），插入前需用 Pillow 或转换工具先转成高分辨率 PNG 或 JPEG。",
   "refs": [
     "pptx-shapes"
   ],

@@ -3,56 +3,75 @@
   "domain": "extract",
   "group": "nested",
   "level": "standard",
-  "title": "嵌套发票抽取：Address / Buyer / LineItem + Enum + date",
-  "goal": "用多层 Pydantic 模型抽取一张发票；日期与币种变成 date / Enum；金额合计在 Python 里算，不交给 LLM。",
+  "title": "用多层嵌套模型抽取一张发票（含日期、币种枚举与 Python 本地算总额）",
+  "goal": "真实业务单据（如发票、订单、简历）往往是“对象套对象、对象套列表”的复杂结构。用多层 Pydantic 模型定义 `Buyer`、`Address`、`LineItem` 和 `Invoice`，把日期和币种变成强类型对象，同时坚持一条黄金原则：让大模型负责抽单价和数量，金额合计交给 Python 自己算！",
   "result": {
-    "summary": "Invoice 含 buyer.address、2 行明细；issue_date=date(2026,3,15)，currency=CNY；本地合计 2397.50。",
+    "summary": "抽取出包含 `buyer.address` 与 2 条商品明细的 `Invoice`；`issue_date` 自动转为 `date(2026, 3, 15)`，`currency` 为枚举 `CNY`，Python 本地计算合计 `2397.50`。",
     "sample": "类型检查: issue_date=date, currency=<Currency.CNY: 'CNY'>\n本地计算合计: 2397.50 CNY\nschema 顶层 $defs: ['Address', 'Buyer', 'Currency', 'LineItem']\nOK: 嵌套模型被展开进 JSON Schema，字符串被解析成 date / Enum"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install instructor openai pydantic"],
+    "install": [
+      "pip install instructor openai pydantic"
+    ],
     "env": [
       "OPENAI_API_KEY（可选；未设置则走 Mock）",
       "OPENAI_API_BASE / OPENAI_MODEL（可选）"
     ],
     "files": []
   },
-  "packages": ["instructor", "openai", "pydantic"],
+  "packages": [
+    "instructor",
+    "openai",
+    "pydantic"
+  ],
   "run": "python examples/extract_nested_invoice.py",
   "input": "脚本内置中文发票段落（发票号、日期、购买方地址、两行明细、备注）。",
   "explain": [
     {
-      "target": "嵌套 BaseModel",
-      "text": "Address → Buyer → Invoice；LineItem 列表在 items。instructor 把子模型放进 JSON Schema 的 $defs。"
+      "target": "多层嵌套模型（Invoice → Buyer → Address + list[LineItem]）",
+      "text": "Pydantic 会递归展开所有子模型生成完整的嵌套 JSON Schema，一次请求就能把抬头、地址和多行商品明细整整齐齐抽出来。"
     },
     {
-      "target": "datetime.date / Enum",
-      "text": "模型返回 ISO 日期字符串与币种代码后，Pydantic 解析成 date 与 Currency 枚举，便于下游类型安全使用。"
+      "target": "date 与 Enum 自动做类型约束",
+      "text": "模型输出 `'2026-03-15'` 会被自动解析为 Python `datetime.date` 对象；币种被锁死在 `Currency` 枚举里，杜绝出现 `'人民币'`、`'RMB'`、`'CNY'` 五花八门的脏值。"
     },
     {
-      "target": "Invoice.total",
-      "text": "@property 在本地计算 quantity*unit_price；不要让 LLM 做加法，避免算术幻觉。"
+      "target": "金额合计在 Python 里算（@property 或方法）",
+      "text": "大模型做小数乘法和加总经常算错，最稳的做法是只让它抽每行的数量和单价，总价通过 Python 属性实时计算，做到 100% 精确。"
     }
   ],
   "modify": [
     {
-      "change": "增加税额字段",
-      "how": "在 Invoice 加 tax_rate: float，再用 property 算含税合计。"
+      "change": "给单价和数量加上业务边界校验（防止抽出负数）",
+      "how": "在 `LineItem` 里写 `qty: int = Field(gt=0)`、`unit_price: float = Field(ge=0)`，一旦模型抽成负数就会触发校验并自动重试。"
     },
     {
-      "change": "允许多币种混开",
-      "how": "把 currency 下沉到 LineItem；Invoice 级改为 Optional 或校验一致币种。"
+      "change": "允许发票里某些非关键字段（如税号、备注）缺失而不报错",
+      "how": "把对应字段声明为 `Optional[str] = None`，并加说明 `'若原文未提及请返回 null，不要编造'`。"
     }
   ],
-  "limits": "嵌套越深，模型越容易漏字段；建议保留 max_retries。Mock 不能代表真实抽取正确率。",
-  "refs": ["instructor-quickstart", "instructor-openai"],
-  "tags": ["嵌套模型", "Enum", "date", "发票", "max_retries"],
+  "limits": "模型嵌套层级越深、字段越多，小参数大模型越容易漏字段或张冠李戴；生产中建议配合 `max_retries=2`～`3`，并在有真实 API Key 时用实际单据集做抽样测评。",
+  "refs": [
+    "instructor-quickstart",
+    "instructor-openai"
+  ],
+  "tags": [
+    "嵌套模型",
+    "Enum",
+    "date",
+    "发票",
+    "max_retries"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "partial",
     "note": "2026-12-14 Mock 下实跑通过；合计 2397.50；schema $defs 含 Address/Buyer/Currency/LineItem。无真实 LLM。",
     "evidence": "reports/logs/extract_nested_invoice.log"
   },
-  "related": ["extract-basic-user-info", "extract-list-contacts", "enum-classify-ticket"]
+  "related": [
+    "extract-basic-user-info",
+    "extract-list-contacts",
+    "enum-classify-ticket"
+  ]
 }

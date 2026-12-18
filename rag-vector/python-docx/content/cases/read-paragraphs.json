@@ -3,10 +3,10 @@
   "domain": "create-read",
   "group": "read",
   "level": "basic",
-  "title": "打开 docx 并列出全部非空段落",
-  "goal": "Document(path) 打开文件，遍历 paragraphs 打印文本。",
+  "title": "打开已有 Word 文档，把所有非空正文段落按顺序提取出来",
+  "goal": "做知识库（RAG）导入或批量文档审核时，第一步就是把 `.docx` 里的文字全部抽成纯文本列表。用 `Document(path)` 打开文件后遍历 `doc.paragraphs`，过滤掉用来占位的空白回车行，就能拿到干干净净的段落序列。",
   "result": {
-    "summary": "打印编号段落；断言含「读取样例」与「Alpha 段落」。",
+    "summary": "打开 `fixtures/sample_read.docx` 并按序号打印全部非空段落，断言包含「读取样例」和「Alpha 段落」。",
     "sample": "0: 读取样例\n1: Alpha 段落\nPASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "fixtures/sample_read.docx",
   "explain": [
     {
-      "target": "Document(path)",
-      "text": "从磁盘加载已有 docx。"
+      "target": "doc.paragraphs 列表",
+      "text": "Word 文档里的每一段（包括标题和普通正文）都是 `doc.paragraphs` 里的一个 `Paragraph` 对象，取 `.text` 就能拿到这一段的完整文字。"
     },
     {
-      "target": "paragraphs",
-      "text": "按文档顺序的段落列表；含空段落。"
+      "target": "if p.text.strip() 过滤空段落",
+      "text": "人工排版 Word 时经常多敲几个回车留白，这些空行在 `doc.paragraphs` 里会表现为 `''` 或纯空格，用 `.strip()` 过滤后能避免给下游切块制造一堆垃圾空块。"
+    },
+    {
+      "target": "ensure_fixture() 自动准备样例文件",
+      "text": "如果样例文件还不存在就先自动生成一份，保证脚本在任何干净环境都能一键独立跑通。"
     }
   ],
   "modify": [
     {
-      "change": "只打印 Heading",
-      "how": "按 p.style.name.startswith('Heading') 过滤。"
+      "change": "同时记录每段是不是标题，方便按章节切分知识库",
+      "how": "遍历时把 `(p.style.name, p.text)` 一起存下来，遇到 `Heading 1`/`Heading 2` 就作为新章节的开头。"
+    },
+    {
+      "change": "把正文和表格里的文字一次性全提取出来",
+      "how": "除了遍历 `doc.paragraphs`，再额外遍历 `doc.tables` 里的每一行每一格，或用底层 `doc.element.body` 按真实出现顺序混排读取。"
     }
   ],
-  "limits": "表格单元格内的段落不在顶层 paragraphs 里完整等价展开。",
+  "limits": "`doc.paragraphs` 只包含文档顶层正文里的段落，不包含表格单元格、文本框、页眉页脚或批注里的文字；读取表格内容需要单独遍历 `doc.tables`。",
   "refs": [
     "python-docx-api"
   ],

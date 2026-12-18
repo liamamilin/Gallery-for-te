@@ -3,10 +3,10 @@
   "domain": "deps",
   "group": "context",
   "level": "basic",
-  "title": "通过 deps 注入用户资料并回答身份",
-  "goal": "用 deps_type=UserDeps 与 RunContext 在工具内读取当前用户，避免把密钥写进 prompt。",
+  "title": "用依赖注入（deps_type + RunContext）把当前用户信息安全传给工具",
+  "goal": "做多用户产品时，工具经常需要知道“现在是谁在提问、他是什么会员等级”或者拿到数据库连接。如果把用户 ID、Token 直接拼进 Prompt，既不安全又容易被提示词注入篡改。PydanticAI 用 `deps_type` 把这些上下文从后端代码侧安全注入给工具。",
   "result": {
-    "summary": "终端打印含用户名与套餐的中文确认句。",
+    "summary": "工具从 `ctx.deps` 读取到用户“米林”的 Pro 套餐资料，最终打印带用户名与套餐信息的中文确认句。",
     "sample": "你好，米林。你的套餐是 Pro，用户 ID 为 u-42。"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "deps=UserDeps(u-42, 米林, Pro)；用户问「我是谁？套餐是什么？」",
   "explain": [
     {
-      "target": "deps_type=UserDeps",
-      "text": "声明依赖类型；run_sync(..., deps=...) 注入实例。"
+      "target": "@dataclass class UserDeps（定义依赖结构）",
+      "text": "把这次运行需要的上下文（用户 ID、昵称、套餐，甚至数据库 session 或 HTTP 客户端）打包成一个带类型标注的对象，挂到 `Agent(..., deps_type=UserDeps)` 上。"
     },
     {
-      "target": "ctx.deps",
-      "text": "工具内通过 RunContext[UserDeps] 读取依赖，适合接 DB/HTTP 客户端。"
+      "target": "ctx: RunContext[UserDeps]（工具首参自动注入）",
+      "text": "在 `@agent.tool` 函数里把第一个参数写成 `ctx: RunContext[UserDeps]`，运行时框架会自动把外部传进来的 `deps` 塞进来，且这段敏感依赖不会直接暴露成模型可篡改的工具入参。"
+    },
+    {
+      "target": "agent.run_sync(..., deps=UserDeps(...))",
+      "text": "每次处理不同用户请求时，同一个 `agent` 全局单例只需传入不同的 `deps` 实例即可，线程/协程之间完全隔离。"
     }
   ],
   "modify": [
     {
-      "change": "换成数据库查询",
-      "how": "把 UserDeps 改成持有连接的服务类，在 lookup_profile 内查询。"
+      "change": "在 `UserDeps` 里注入一个 `httpx.AsyncClient` 连接池",
+      "how": "给 `UserDeps` 增加 `http: httpx.AsyncClient` 字段，工具函数里就能直接 `await ctx.deps.http.get(...)` 复用连接。"
+    },
+    {
+      "change": "写单元测试时替换成假数据依赖",
+      "how": "测试时传入一个装着假用户或内存数据库的 `UserDeps` 即可，不用改动 Agent 和工具本身的任何代码。"
     }
   ],
-  "limits": "演示依赖为内存 dataclass；生产需自行处理鉴权与隐私。",
+  "limits": "本例的 `UserDeps` 只是内存中的示例 dataclass；真实线上系统仍需在进入 Agent 前完成登录鉴权，并避免把密钥等机密字段直接原样返回给模型输出。",
   "refs": [
     "dependencies",
     "tools",

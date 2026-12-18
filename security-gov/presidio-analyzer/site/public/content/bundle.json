@@ -5,56 +5,56 @@
   "taxonomy": [
     {
       "id": "builtin",
-      "name": "内置实体",
-      "description": "EMAIL/PHONE/PERSON。",
+      "name": "开箱检测邮箱、手机号与人名等常见隐私信息（PII）",
+      "description": "使用微软开源的 Presidio AnalyzerEngine，自动识别文本里的邮箱、电话号码（正则/规则）以及人名（NLP 命名实体识别）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "contact",
-          "联系方式"
+          "检测邮箱与手机号"
         ],
         [
           "person",
-          "人名"
+          "检测自然语言中的人名"
         ]
       ]
     },
     {
       "id": "config",
-      "name": "注册表与阈值",
-      "description": "Registry、deny_list、threshold。",
+      "name": "查看识别器注册表、调高置信阈值与加敏感词黑名单",
+      "description": "查看已加载的内置识别器清单，用 score_threshold 滤掉误报，并用 deny_list 快速拦截企业内部专属机密词。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "registry",
-          "Registry"
+          "查看注册表与自定义词表"
         ],
         [
           "filter",
-          "过滤"
+          "用置信度阈值过滤误报"
         ]
       ]
     },
     {
       "id": "custom",
-      "name": "结果与自定义",
-      "description": "Span、批量、Pattern。",
+      "name": "读取精确起止位置、批量扫描与写正则自定义识别器",
+      "description": "拿到每条隐私的 start/end 字符下标方便打码脱敏、批量扫描多段文本，并用 PatternRecognizer 识别内部工单号等专属编码。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "span",
-          "Span"
+          "读取起止偏移与置信分数"
         ],
         [
           "batch",
-          "批量"
+          "批量扫描多段文本"
         ],
         [
           "pattern",
-          "Pattern"
+          "自定义正则识别业务编号"
         ]
       ]
     }
@@ -80,10 +80,10 @@
       "id": "analyze-email-phone",
       "domain": "builtin",
       "group": "contact",
-      "title": "检测 EMAIL 与 PHONE",
-      "goal": "analyze 限定 EMAIL_ADDRESS/PHONE_NUMBER。",
+      "title": "开箱自动检测文本里的邮箱地址和电话号码",
+      "goal": "调用 analyzer.analyze(text=..., language='en')，自动从自然语言句子中定位出 EMAIL_ADDRESS 和 PHONE_NUMBER 隐私实体。",
       "result": {
-        "summary": "两类均出现。",
+        "summary": "准确检出了文本中的邮箱地址与电话号码实体，并返回了对应字符位置与置信分。",
         "sample": "[...]\nPASS"
       },
       "packages": [
@@ -93,18 +93,15 @@
       "run": "python examples/analyze_email_phone.py",
       "input": "英文示例。",
       "explain": [
-        {
-          "target": "entities",
-          "text": "限制实体类型可提速。"
-        }
+        "把用户工单、客服聊天记录或日志喂给大模型（LLM）训练或推理之前，必须先做一层 PII（个人可识别信息）隐私扫描和脱敏。",
+        "Presidio 内置了邮箱、电话、信用卡号、IP 地址、身份证/SSN 等几十种常见隐私识别器，综合了正则匹配、校验和验证（如信用卡 Luhn 算法）与上下文关键词加权。",
+        "传 entities=['EMAIL_ADDRESS', 'PHONE_NUMBER'] 还可以只运行你关心的那几个识别器，减少误报并加快扫描速度。"
       ],
       "modify": [
-        {
-          "change": "加 IP",
-          "how": "entities 加 IP_ADDRESS。"
-        }
+        "检测完后把结果直接交给配套库 presidio-anonymizer 的 AnonymizerEngine().anonymize(text, results)，就能一键把真实邮箱替换成 <EMAIL_ADDRESS> 或星号脱敏。",
+        "处理中文手机号（11 位 1 开头）或中国身份证号时，补充一个针对中国号段的 PatternRecognizer 注册进去，准确率非常高。"
       ],
-      "limits": "电话格式依赖上下文。",
+      "limits": "内置电话识别器主要按国际/欧美格式调优，且跨语言准确率依赖所加载的语言模型与自定义规则；上线前务必用自己业务的真实语料测一遍误报和漏报。",
       "refs": [
         "presidio-docs",
         "presidio-analyzer"
@@ -138,10 +135,10 @@
       "id": "analyze-person",
       "domain": "builtin",
       "group": "person",
-      "title": "检测 PERSON 实体",
-      "goal": "对含人名句子跑 PERSON。",
+      "title": "借助底层 NLP 模型识别句子里的真实人名（PERSON）",
+      "goal": "对包含人名（如 'Patient John Smith ...'）的句子运行分析，体验 Presidio 如何结合 spaCy NER 识别无法靠正则写死的姓名实体。",
       "result": {
-        "summary": "至少一个 PERSON。",
+        "summary": "成功识别出文本中的 PERSON 人名实体（在无 spaCy 模型时按运行时策略优雅处理）。",
         "sample": "[...]\nPASS"
       },
       "packages": [
@@ -151,18 +148,15 @@
       "run": "python examples/analyze_person.py",
       "input": "英文示例。",
       "explain": [
-        {
-          "target": "spaCy NER",
-          "text": "需 en_core_web_sm。"
-        }
+        "邮箱和手机号有固定格式，写正则就能抓；但像“John Smith”或“张伟”这样的人名没有固定格式，必须靠自然语言处理（NLP）命名实体识别（NER）模型结合语境判断。",
+        "Presidio 默认底层接入 spaCy（如 en_core_web_lg 或 zh_core_web_sm）负责识别人名（PERSON）、地点（LOCATION）和机构名（ORGANIZATION），再与规则识别器融合去重。",
+        "如果句子里出现 'Patient'、'Mr.' 等上下文提示词，Presidio 还会自动提高该人名的置信度打分。"
       ],
       "modify": [
-        {
-          "change": "换句子",
-          "how": "替换 text。"
-        }
+        "部署中文隐私脱敏时，在 NlpEngineProvider 配置里加载 zh_core_web_sm/trf 中文 spaCy 模型并传 language='zh'。",
+        "如果业务只需要检测邮箱/卡号/工单号、完全不需要识别人名，可以只用轻量规则引擎而不加载几百 MB 的大语言模型，内存立省 90%。"
       ],
-      "limits": "短名可能漏检。",
+      "limits": "人名识别强依赖底层 spaCy/Transformers 模型质量，生僻姓名、全小写英文名或中英混排网名仍可能出现漏检或把产品品牌名误判为人名。",
       "refs": [
         "presidio-docs",
         "presidio-analyzer"
@@ -195,10 +189,10 @@
       "id": "batch-analyze-texts",
       "domain": "custom",
       "group": "batch",
-      "title": "批量文本分析",
-      "goal": "对列表分别 analyze。",
+      "title": "批量扫描多段文本列表，快速筛选哪些记录含敏感隐私",
+      "goal": "对包含隐私文本和干净文本的列表逐条调用 analyze()，统计每条的命中情况并标出含 PII 的条目。",
       "result": {
-        "summary": "邮箱与电话有命中。",
+        "summary": "批量完成了全部文本的隐私检测，准确区分出含敏感邮箱的文本与完全干净的文本。",
         "sample": "[1,0,1]\nPASS"
       },
       "packages": [
@@ -208,18 +202,15 @@
       "run": "python examples/batch_analyze_texts.py",
       "input": "脚本内列表。",
       "explain": [
-        {
-          "target": "循环",
-          "text": "无强制 batch API 时可自行循环。"
-        }
+        "初始化 AnalyzerEngine() 时加载 NLP 模型和正则编译需要一定耗时，因此**绝对不要在循环里面反复新建 AnalyzerEngine()**，而是复用同一个实例去扫成千上万条文本。",
+        "批量扫描时，Presidio 还提供了更高层的 BatchAnalyzerEngine，可以直接把一整张表（字典或 pandas DataFrame 的各列）喂进去按列批量检测。",
+        "把扫描结果汇总成“每条是否含 PII + 命中的实体类型清单”，就能快速对整批语料库做合规摸底。"
       ],
       "modify": [
-        {
-          "change": "并行",
-          "how": "注意模型线程安全。"
-        }
+        "面对几十万条客服对话时，使用 presidio_analyzer.BatchAnalyzerEngine 的 analyze_iterator(texts, language='en') 利用底层 spaCy 的 pipe 批处理提速。",
+        "在大模型网关（LLM Gateway）里把这段检测做成前置护栏：一旦发现高敏实体（如信用卡号/密钥）就自动打码后再发给外部模型。"
       ],
-      "limits": "大量文本需缓存管道。",
+      "limits": "包含 NER 模型的批量分析属于 CPU 密集型任务，纯单进程每秒吞吐有限，大规模离线清洗需配合多进程或批处理流水线。",
       "refs": [
         "presidio-docs",
         "presidio-analyzer"
@@ -252,10 +243,10 @@
       "id": "deny-list-custom",
       "domain": "config",
       "group": "registry",
-      "title": "deny_list 自定义词表",
-      "goal": "PatternRecognizer(deny_list=...) 识别代号。",
+      "title": "用 deny_list 一行注册企业专属敏感词黑名单识别器",
+      "goal": "用 PatternRecognizer(supported_entity=..., deny_list=[...]) 把公司内部代号、绝密项目名等固定敏感词注册进 Presidio 自动拦截。",
       "result": {
-        "summary": "命中 ProjectZephyr。",
+        "summary": "成功注册自定义 deny_list 识别器，精准命中了文本中出现的内部敏感词。",
         "sample": "[...]\nPASS"
       },
       "packages": [
@@ -265,18 +256,15 @@
       "run": "python examples/deny_list_custom.py",
       "input": "脚本内。",
       "explain": [
-        {
-          "target": "deny_list",
-          "text": "精确词表匹配。"
-        }
+        "很多企业级防泄密需求不只是手机号和邮箱，还包括“绝密项目代号（如 Project Titan）”“内部未公开产品名”或“高管花名”——这些词不在任何通用字典里。",
+        "PatternRecognizer 的 deny_list 参数专门为此设计：只需传入一个字符串列表，再通过 analyzer.registry.add_recognizer() 挂载进去，就能立刻像内置实体一样被统一检测和打码。",
+        "默认命中 deny_list 的词会给出极高置信分（1.0），保证绝不漏网。"
       ],
       "modify": [
-        {
-          "change": "扩展词表",
-          "how": "追加代号。"
-        }
+        "把敏感词清单存成外部 YAML/JSON 配置文件，服务启动时动态读入 deny_list，运营或法务随时加词不用改代码。",
+        "如果敏感词可能大小写混写，可以在创建 PatternRecognizer 时注意大小写匹配策略或配合正则 (?i) 实现忽略大小写。"
       ],
-      "limits": "词表过大注意性能。",
+      "limits": "deny_list 基于精确词项匹配，不会识别拼写变体、错别字或语义近义词；遇到变体绕过需结合模糊匹配或正则规则。",
       "refs": [
         "presidio-docs",
         "presidio-analyzer"
@@ -309,10 +297,10 @@
       "id": "entity-span-fields",
       "domain": "custom",
       "group": "span",
-      "title": "EntitySpan 关键字段",
-      "goal": "读取 entity_type/start/end/score。",
+      "title": "读取 RecognizerResult 的起止下标（start/end）、类型与置信分",
+      "goal": "检查分析返回结果里每条 RecognizerResult 的核心四字段：entity_type、start、end 和 score，并用 text[r.start:r.end] 切出原文片段。",
       "result": {
-        "summary": "字段齐全。",
+        "summary": "准确获取了命中实体的 entity_type、start/end 字符切片偏移与置信度 score。",
         "sample": "{...}\nPASS"
       },
       "packages": [
@@ -322,18 +310,15 @@
       "run": "python examples/entity_span_fields.py",
       "input": "脚本内。",
       "explain": [
-        {
-          "target": "start/end",
-          "text": "半开区间，用于脱敏。"
-        }
+        "Presidio 不会直接把你的原文改得面目全非，而是返回一个干净的标注列表：每条结果精确告诉你“从第 start 个字符到第 end 个字符，疑似是 entity_type，把握度是 score（0~1）”。",
+        "拿到 start 和 end 就能直接用 text[r.start:r.end] 核对命中的原词，或者在前端网页里给敏感词标黄高亮让审核员确认。",
+        "如果要自己做脱敏替换，记住务必**按 start 从后往前（倒序）替换切片**，否则先改前面改变了字符串长度，后面的下标全都会错位！"
       ],
       "modify": [
-        {
-          "change": "脱敏",
-          "how": "替换为 <EMAIL>。"
-        }
+        "分析时加上 return_decision_process=True，还能在 r.analysis_explanation 里看到“到底是哪条正则、哪几个上下文词给它加了分”，调试误报超级方便。",
+        "直接把 results 和原文传给 presidio-anonymizer，它已经帮你处理好了重叠区间合并和倒序替换。"
       ],
-      "limits": "重叠命中需策略。",
+      "limits": "当多个识别器同时命中文本中互相重叠的区间时（例如一个长数字串既像电话又像证件号），Presidio 会按分数和长度做合并冲突消解，极少数边界情况仍需按业务优先级自定义过滤。",
       "refs": [
         "presidio-docs",
         "presidio-analyzer"
@@ -366,10 +351,10 @@
       "id": "pattern-recognizer-custom",
       "domain": "custom",
       "group": "pattern",
-      "title": "PatternRecognizer 正则",
-      "goal": "注册 TICKET-\\\\d{4}。",
+      "title": "用 PatternRecognizer 写正则规则，识别工单号等业务专属编号",
+      "goal": "组合 Pattern(name=..., regex=..., score=...) 和 PatternRecognizer，把类似 TKT-12345 的企业内部工单号/客户号纳入自动隐私检测。",
       "result": {
-        "summary": "命中 TICKET-2048。",
+        "summary": "自定义正则识别器成功注册并精准检出了文本中的工单号实体。",
         "sample": "[...]\nPASS"
       },
       "packages": [
@@ -379,18 +364,15 @@
       "run": "python examples/pattern_recognizer_custom.py",
       "input": "脚本内。",
       "explain": [
-        {
-          "target": "Pattern",
-          "text": "name/regex/score。"
-        }
+        "每家公司都有自己的结构化敏感编号：病历号、员工工号、内部工单号（TKT-12345）、专属 API Key 前缀（sk-live-...）等。",
+        "只需定义一个 Pattern(name='ticket', regex=r'\\bTKT-\\d{5}\\b', score=0.85)，包进 PatternRecognizer(supported_entity='TICKET_ID', patterns=[...]) 并注册到 analyzer.registry，就能和内置邮箱/手机号识别器无缝并肩工作。",
+        "更赞的是你还可以给它加 context=['ticket', '工单'] 上下文词：当正则本身较宽松时，基础分设 0.4，旁边出现“工单”二字时 Presidio 自动把分抬到 0.85，大幅压低误报！"
       ],
       "modify": [
-        {
-          "change": "context",
-          "how": "context=['ticket']。"
-        }
+        "给高风险的云密钥（如 AWS Key AKIA[0-9A-Z]{16}、GitHub Token ghp_[A-Za-z0-9]{36}）各自写一条 PatternRecognizer，就能把 Presidio 变成实时代码/提示词防密钥泄露网关。",
+        "如果一种编号有固定校验位算法（如中国 18 位身份证最后一位校验码），可以继承 PatternRecognizer 并重写 validate_result()，把随机撞上的 18 位纯数字全部剔除。"
       ],
-      "limits": "正则过宽误报。",
+      "limits": "复杂的回溯型正则表达式在面对超长恶意文本时可能触发 ReDoS 性能卡顿，编写自定义 regex 时应避免嵌套量词（如 (a+)+）。",
       "refs": [
         "presidio-docs",
         "presidio-analyzer"
@@ -423,10 +405,10 @@
       "id": "registry-list-recognizers",
       "domain": "config",
       "group": "registry",
-      "title": "列出 Registry 识别器",
-      "goal": "读取 registry.recognizers 名称。",
+      "title": "列出 RecognizerRegistry 里已挂载的全部隐私识别器清单",
+      "goal": "遍历 analyzer.registry.recognizers 列出当前引擎已激活的所有内置和自定义识别器名称，做到心中有数。",
       "result": {
-        "summary": "数量≥5。",
+        "summary": "成功枚举并排序输出了注册表中所有已启用的隐私识别器名称。",
         "sample": "N\nPASS"
       },
       "packages": [
@@ -436,18 +418,15 @@
       "run": "python examples/registry_list_recognizers.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "registry",
-          "text": "可 add/remove recognizer。"
-        }
+        "Presidio 采用插件化注册表（RecognizerRegistry）架构：默认初始化时会根据语言加载一整套欧美常见隐私识别器（EmailRecognizer、CreditCardRecognizer、PhoneRecognizer、SpacyRecognizer 等）。",
+        "把注册表打印出来核对一遍，能立刻发现有没有你根本不需要的地区专属识别器（比如美国驾照 US_DRIVER_LICENSE、英国医保号 UK_NHS），把它们删掉既提速又少误报。",
+        "同样也能用来验证你刚写的自定义识别器是不是真的成功注册进去了。"
       ],
       "modify": [
-        {
-          "change": "移除",
-          "how": "remove_recognizer(name)。"
-        }
+        "用 analyzer.registry.remove_recognizer('UsBankRecognizer') 精准卸载容易在你业务语料里误报的无关国家识别器。",
+        "或者调用 analyzer.get_supported_entities(language='en') 直接查看当前能识别的全部实体类型标签名。"
       ],
-      "limits": "默认集随版本变。",
+      "limits": "不同语言（language='en' vs 'zh'）下实际参与执行的识别器子集不同，查看时记得结合 r.supported_language 确认它是否支持你的目标语种。",
       "refs": [
         "presidio-docs",
         "presidio-analyzer"
@@ -480,10 +459,10 @@
       "id": "score-threshold-filter",
       "domain": "config",
       "group": "filter",
-      "title": "score_threshold 过滤",
-      "goal": "对比 0.0 与 0.8。",
+      "title": "调高 score_threshold 置信度阈值，过滤掉模棱两可的低分误报",
+      "goal": "在调用 analyzer.analyze(..., score_threshold=...) 时传入置信度门槛，自动筛掉低于该分数的弱置信匹配结果。",
       "result": {
-        "summary": "高阈值结果更少或相等。",
+        "summary": "提高 score_threshold 后，低于门槛的弱匹配被自动过滤，只保留高把握的隐私命中。",
         "sample": "low N high M\nPASS"
       },
       "packages": [
@@ -493,18 +472,15 @@
       "run": "python examples/score_threshold_filter.py",
       "input": "脚本内。",
       "explain": [
-        {
-          "target": "score_threshold",
-          "text": "低于阈值丢弃。"
-        }
+        "隐私扫描永远在“宁可错杀（高召回）”和“尽量别误伤正常数字（高精度）”之间权衡；score_threshold 就是调节这杆秤的最直接旋钮。",
+        "每个识别器命中后都会给出 0.0～1.0 的置信分：例如带标准 @ 域名的邮箱高达 0.5～1.0，而一串孤零零没有上下文的普通数字可能只有 0.3。",
+        "给 analyze() 传 score_threshold=0.6（或更高），就能把模棱两可的低分噪音直接挡在门外，避免把文档里的版本号、日期或金额全打成马赛克。"
       ],
       "modify": [
-        {
-          "change": "更严",
-          "how": "0.95。"
-        }
+        "合规外发场景（如公开数据集发布，宁错杀不漏网）把 score_threshold 调低到 0.3～0.4；在线实时对话脱敏（怕误伤用户体验）则调高到 0.6～0.75。",
+        "也可以先以较低阈值跑出全量结果，再按实体类型分别设不同门槛（例如信用卡号 0.5 就拦截，人名 0.7 才拦截）。"
       ],
-      "limits": "过高漏检。",
+      "limits": "不同识别器的打分标尺并不完全线性统一，阈值调得过高（如 0.95）可能会把没有上下文提示词的合法手机号或邮箱也一并漏掉，务必用真实样本集做调优验证。",
       "refs": [
         "presidio-docs",
         "presidio-analyzer"

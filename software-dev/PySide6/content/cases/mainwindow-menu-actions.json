@@ -3,10 +3,10 @@
   "domain": "app",
   "group": "window",
   "level": "basic",
-  "title": "QMainWindow：菜单栏 QAction",
-  "goal": "主窗口菜单添加 Quit 动作并触发。",
+  "title": "给 QMainWindow 主窗口添加 File 菜单和 Quit 动作",
+  "goal": "在主窗口顶部菜单栏创建 'File' 菜单并挂载 'Quit' QAction，将 triggered 信号连到回调函数后用代码触发验证。",
   "result": {
-    "summary": "动作触发 quit_called。",
+    "summary": "触发 QAction 后回调函数成功执行（quit_called=True），菜单首项文本为 'Quit'。",
     "sample": "quit_called=True\nPASS"
   },
   "setup": {
@@ -25,22 +25,15 @@
   "run": "python examples/mainwindow_menu_actions.py",
   "input": "trigger 动作，不 show。",
   "explain": [
-    {
-      "target": "menuBar().addMenu",
-      "text": "创建菜单。"
-    },
-    {
-      "target": "QAction.triggered",
-      "text": "菜单项被激活时发射。"
-    }
+    "QMainWindow 是标准桌面软件的主骨架，自带顶部菜单栏（menuBar()）、工具栏、状态栏和中央内容区。",
+    "QAction('Quit', win) 把一个命令动作封装成可复用对象（可同时挂到菜单栏、工具栏和快捷键），再用 act.triggered.connect(do_quit) 绑定点击后的业务逻辑。",
+    "测试时直接调用 act.trigger() 就能以代码方式模拟用户点菜单，验证回调确实被触发。"
   ],
   "modify": [
-    {
-      "change": "快捷键",
-      "how": "act.setShortcut('Ctrl+Q')。"
-    }
+    "给动作加上快捷键 act.setShortcut('Ctrl+Q')，并把真实退出逻辑连到 app.quit。",
+    "用 win.statusBar().showMessage('就绪') 在窗口底部加上实时状态栏提示。"
   ],
-  "limits": "形式验证。",
+  "limits": "本例用代码 trigger() 做无头形式验证，未调用 win.show() 展示真实菜单栏视觉效果。",
   "refs": [
     "qt-widgets"
   ],

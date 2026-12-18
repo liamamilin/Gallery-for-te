@@ -3,19 +3,45 @@
   "domain": "widgets",
   "group": "listbox",
   "level": "basic",
-  "title": "Listbox：选中项读取",
-  "goal": "插入三项，selection_set(1) 后 get 为香蕉。",
-  "result": {"summary": "选中第二项。", "sample": "idxs=(1,) text='香蕉'\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["# 标准库 tkinter"], "env": [], "files": []},
+  "title": "往列表框塞入选项并读取当前选中项",
+  "goal": "向 Listbox 批量插入条目、用代码选中指定行，并读出用户选中的索引和文字。",
+  "result": {
+    "summary": "插入 3 条选项并选中第 2 项后，curselection() 返回准确索引并取出了对应文本。",
+    "sample": "idxs=(1,) text='香蕉'\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 标准库 tkinter"
+    ],
+    "env": [],
+    "files": []
+  },
   "packages": [],
   "run": "python examples/listbox_select.py",
   "input": "无。",
-  "explain": [{"target": "curselection", "text": "返回选中索引元组。"}],
-  "modify": [{"change": "多选", "how": "Listbox(..., selectmode=tk.EXTENDED)。"}],
-  "limits": "大数据量时考虑虚拟化或 ttk。",
-  "refs": ["tkinter-docs"],
-  "tags": ["Listbox"],
+  "explain": [
+    "循环调用 lb.insert(tk.END, item) 按顺序把每一条字符串追加到列表末尾，保证显示顺序和原列表一致。",
+    "lb.selection_set(index) 用来选中指定行（从 0 开始计数），lb.curselection() 返回当前所有被选中行的索引元组。",
+    "拿到索引后用 lb.get(idx) 才能取出对应的文字内容，这样界面展示和实际选中的业务数据可以清晰对应。"
+  ],
+  "modify": [
+    "创建 Listbox 时传入 selectmode=tk.MULTIPLE 或 tk.EXTENDED，即可支持按住 Shift/Ctrl 多选多个条目。",
+    "绑定 lb.bind('<<ListboxSelect>>', on_select) 事件，在用户每次点选列表项时即时刷新右侧详情面板。"
+  ],
+  "limits": "Listbox 只能展示单列纯文本，不支持多列表头或单元格图标；表格场景应改用 ttk.Treeview。",
+  "refs": [
+    "tkinter-docs"
+  ],
+  "tags": [
+    "Listbox"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["ttk-treeview"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "ttk-treeview"
+  ]
 }

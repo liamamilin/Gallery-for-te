@@ -3,10 +3,10 @@
   "domain": "upsert-search",
   "group": "search",
   "level": "basic",
-  "title": "按查询向量取 top-2 相似点",
-  "goal": "client.query_points",
+  "title": "用新版 query_points 拿查询向量做相似度检索，返回最相近的 Top-2",
+  "goal": "往 Qdrant 存完向量后，最常用的就是拿一条查询向量去找出最相近的 Top-K 记录。注意：新版 `qdrant-client` 已用统一的 `client.query_points(...)` 取代老旧的 `client.search(...)`，本案例演示最新官方推荐写法。",
   "result": {
-    "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+    "summary": "查询接近 `[1, 0, 0, 0]` 的向量，按余弦相似度从高到低准确命中 `id=1` 和 `id=3` 两条最近邻点。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "query_points",
-      "text": "用 client.query_points 做相似度检索（新版 qdrant-client；旧版 client.search 已移除）。"
+      "target": "client.query_points(collection_name='docs', query=[...], limit=2)",
+      "text": "统一的现代检索接口：既支持最基础的稠密向量近邻搜索，也兼容后续升级稀疏向量、混合检索与重排。"
+    },
+    {
+      "target": "余弦距离下 score 越接近 1 越相似",
+      "text": "与 Chroma 返回“距离越小越好”相反，Qdrant 在 `COSINE` 度量下返回的 `point.score` 是余弦相似度（范围 -1 到 1），分数越高代表越相似！"
+    },
+    {
+      "target": "通过 res.points 读取命中的 id、score 和 payload",
+      "text": "`query_points` 返回的对象把命中列表放在 `.points` 属性里，每条都自带 `p.id`、`p.score` 和 `p.payload`。"
     }
   ],
   "modify": [
     {
-      "change": "改连远程",
-      "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+      "change": "设置最低相似度门槛，太不相关的直接不返回",
+      "how": "在 `query_points(...)` 里加上 `score_threshold=0.75`。"
+    },
+    {
+      "change": "把手工 4 维向量换成真实句向量检索",
+      "how": "配合 `sentence-transformers` 把文档和问题编码成向量后分别传给 `upsert` 和 `query_points`。"
     }
   ],
-  "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+  "limits": "查询向量的维度必须与建集合时声明的 `size` 严格一致，差一维都会直接报错；本例使用手工构造的 4 维小向量直观展示排序逻辑。",
   "refs": [
     "qdrant-python"
   ],

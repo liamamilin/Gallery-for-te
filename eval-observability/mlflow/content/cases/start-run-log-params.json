@@ -3,10 +3,10 @@
   "domain": "tracking",
   "group": "params",
   "level": "basic",
-  "title": "start_run 记录 param/metric",
-  "goal": "一次 run 写入学习率与 loss/acc。",
+  "title": "开启一次实验 Run，把超参数（param）和评估指标（metric）完整记下来",
+  "goal": "调模型或调 Prompt 最痛苦的事，就是上周跑出一个 0.91 的好结果，今天却忘了当时学习率和 batch size 设的是多少。用 `with mlflow.start_run():` 包住实验，随手 `log_param` 和 `log_metric`，每一次尝试都永久留档。",
   "result": {
-    "summary": "run_id 非空且 params 可读回。",
+    "summary": "创建 `log-params` Run，成功写入 `lr=0.01`、`batch=32` 与 `loss=0.42`、`acc=0.91 (step=1)`，并通过 `get_run` 读回校验一致。",
     "sample": "params={'lr':'0.01','batch':'32'}"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "mlflow.log_param",
-      "text": "参数以字符串形式持久化。"
+      "target": "param（实验配置，不变）vs metric（实验结果，可随步数变化）",
+      "text": "`log_param` 记的是你设定的超参数（学习率、模型名、温度，一次 Run 内固定不变）；`log_metric` 记的是跑出来的数字结果（loss、准确率），支持传 `step=` 画训练曲线。"
+    },
+    {
+      "target": "with mlflow.start_run(run_name=...) 上下文管理器",
+      "text": "用 `with` 块开启 Run 最稳妥：代码块正常跑完自动标记为 `FINISHED`，中途报错崩溃自动标记为 `FAILED`，绝不会留下僵尸 Run。"
+    },
+    {
+      "target": "mlflow.get_run(run_id).data 随时回读核验",
+      "text": "每个 Run 都会分配唯一 `run_id`，后续任何脚本都能凭它把当时存进去的参数和指标原样读回来。"
     }
   ],
   "modify": [
     {
-      "change": "多 step",
-      "how": "对 log_metric 传入不同 step"
+      "change": "一次性批量写入整套超参数字典，省得写十行 `log_param`",
+      "how": "直接调用 `mlflow.log_params({'lr': 0.01, 'batch': 32, 'epochs': 10})` 和 `mlflow.log_metrics({'loss': 0.42, 'acc': 0.91})`。"
+    },
+    {
+      "change": "在训练循环里每个 Epoch 记录一次曲线点",
+      "how": "在 `for epoch in range(1, 11):` 循环里调用 `mlflow.log_metric('val_acc', acc, step=epoch)`，看板会自动画出折线图。"
     }
   ],
-  "limits": "metric 名勿含空格。",
+  "limits": "`metric` 指标名请只用字母、数字、下划线或连字符，不要包含空格或特殊符号（否则在 `search_runs` 过滤语句里容易出错）；另外同一个 `param` 键在一次 Run 里不能被修改成不同值。",
   "refs": [
     "mlflow-tracking"
   ],

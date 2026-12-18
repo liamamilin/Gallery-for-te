@@ -3,10 +3,10 @@
   "domain": "task",
   "group": "decor",
   "level": "intermediate",
-  "title": "bind=True 任务 self.request 结构",
-  "goal": "本地 run 时看 request 属性存在。",
+  "title": "用 @app.task(bind=True) 在任务内部拿到 self.request 上下文",
+  "goal": "给任务装饰器加上 bind=True，让任务函数第一个参数接收任务实例 self，从而读取当前任务 ID、重试次数或主动触发重试。",
   "result": {
-    "summary": "有 request。",
+    "summary": "成功注册 bind=True 任务并在本地调用中验证了 self.request 请求上下文结构。",
     "sample": "request"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/bind_task_self_request.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "bind=True",
-      "text": "第一参 self。"
-    }
+    "普通 @app.task 函数里看不到“我是谁、我被重试到第几次了”；加上 bind=True 后，Celery 会把任务对象自身作为第一个参数 self 传进来。",
+    "通过 self.request.id 可以拿当前任务的唯一 UUID 打进日志做全链路追踪，通过 self.request.retries 知道已重试几次。",
+    "更重要的是，有了 self 才能在捕获网络超时等瞬时故障时调用 raise self.retry(exc=e, countdown=30) 让任务过 30 秒自动重跑。"
   ],
   "modify": [
-    {
-      "change": "retries",
-      "how": "self.retry"
-    }
+    "生产任务推荐结合自动重试声明：@app.task(bind=True, autoretry_for=(TimeoutError,), retry_backoff=True, max_retries=5)。",
+    "用 self.update_state(state='PROGRESS', meta={'done': 50, 'total': 100}) 向前端实时汇报长任务进度。"
   ],
-  "limits": "request 字段在 worker 更全。",
+  "limits": "在本地直接调用未经过 Worker 派发时，self.request 里的部分字段（如 id）可能是 None，写日志或逻辑判断时要做好默认值兼容。",
   "refs": [
     "celery-docs"
   ],

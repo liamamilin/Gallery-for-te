@@ -3,10 +3,10 @@
   "domain": "hitl",
   "group": "approve",
   "level": "standard",
-  "title": "用 interrupt 暂停退款审批并用 Command(resume) 继续执行",
-  "goal": "第一次 invoke 在 ask_approval 暂停并暴露 payload；人工批准后 resume 进入 execute 写退款状态。",
+  "title": "高风险操作先暂停等人工审批（interrupt），批准后再真正执行退款",
+  "goal": "让 AI 自动帮客户退款听起来很酷，但真在生产环境里直接扣款没人敢放心。LangGraph 的 `interrupt()` 能让流程跑到退款前自动“刹车暂停”，把金额和动作抛给人工审核，等人类确认后再用 `Command(resume='approve')` 从断点无缝继续。",
   "result": {
-    "summary": "先打印 paused_payload，再打印最终 status=refunded:金额。",
+    "summary": "第一次运行在审批节点暂停并亮出待审金额，传入人工批准指令恢复后，顺利执行退款并输出 `status=refunded:金额`。",
     "sample": "paused_payload {'action': 'refund', 'amount': 500}\\n{'amount': 500, 'status': 'refunded:500'}"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "amount=500；脚本内自动 Command(resume='approve')，无人工键盘输入。",
   "explain": [
     {
-      "target": "interrupt(...)",
-      "text": "节点内调用 interrupt 抛出可恢复中断；返回值出现在 state['__interrupt__']。"
+      "target": "decision = interrupt({'action': 'refund', ...})",
+      "text": "程序一执行到 `interrupt(...)` 就会立刻暂停并存档，把括号里的待审信息打包放进返回结果的 `__interrupt__` 字段里，供前端弹窗给人工看。"
     },
     {
-      "target": "Command(resume=...)",
-      "text": "同一 thread_id 再次 invoke(Command(resume='approve'))，interrupt 调用点得到该值。"
+      "target": "Command(resume='approve') 恢复续跑",
+      "text": "人工点下“同意”后，程序拿着同一个 `thread_id` 再次 `invoke(Command(resume='approve'), config)`，之前传进去的 `'approve'` 就会变成 `decision` 的返回值，流程继续往下走。"
     },
     {
-      "target": "副作用位置",
-      "text": "resume 后中断节点会从头重跑；真正退款放在后续 execute 节点并保持幂等。"
+      "target": "必须挂 Checkpointer 且把副作用放后续节点",
+      "text": "`interrupt` 恢复时会从被中断那个节点的开头重新执行一遍，所以真正的扣款/发邮件等副作用一定要放在后面的 `execute_refund` 节点里，防止重复执行。"
     }
   ],
   "modify": [
     {
-      "change": "拒绝路径",
-      "how": "resume='reject'，execute 返回 rejected。"
+      "change": "测试人工“拒绝退款”分支",
+      "how": "把恢复指令改成 `Command(resume='reject')`，观察后续节点跳过退款并记录拒绝状态。"
     },
     {
-      "change": "真实审批通道",
-      "how": "把 payload 推到 UI/工单，用户点击后再 resume；换 SqliteSaver 跨进程。"
+      "change": "只对超过 500 元的大额退款才暂停人工审批",
+      "how": "在 `ask_approval` 里加上 `if state['amount'] <= 500: return {'status': 'approve'}`，小额直接自动放行。"
     }
   ],
-  "limits": "演示用 InMemorySaver，进程退出后不可恢复；真实审批需鉴权与幂等副作用。",
+  "limits": "本例用 `InMemorySaver` 演示，进程退出后断点就丢了；真实业务审批通常跨几小时甚至几天，必须换用持久化数据库存档器，并做好审批人鉴权和退款接口幂等防重。",
   "refs": [
     "langgraph",
     "interrupts",

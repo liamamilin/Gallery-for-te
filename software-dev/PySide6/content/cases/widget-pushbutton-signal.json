@@ -3,10 +3,10 @@
   "domain": "widgets",
   "group": "button",
   "level": "basic",
-  "title": "QPushButton：clicked 信号槽",
-  "goal": "按钮 clicked 连接到槽，模拟点击后计数 +1。",
+  "title": "把按钮 clicked 信号连到回调函数并模拟点击",
+  "goal": "创建 QPushButton('Go')，将其 clicked 信号连接到计数函数，调用 btn.click() 模拟一次点击并核对计数加 1。",
   "result": {
-    "summary": "clicks=1。",
+    "summary": "模拟点击后计数器准确更新为 clicks=1，验证信号槽连接生效。",
     "sample": "clicks=1\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/widget_pushbutton_signal.py",
   "input": "脚本内 click()，不显示窗口。",
   "explain": [
-    {
-      "target": "clicked.connect",
-      "text": "信号槽连接；click() 可程序触发。"
-    }
+    "信号与槽（Signal & Slot）是 Qt 最核心的交互模型：控件发生事件时发射信号（btn.clicked），提前用 .connect(on_click) 挂上去的普通 Python 函数（槽）就会自动执行。",
+    "调用 btn.click() 等价于用户在屏幕上用鼠标点了一次按钮，非常适合在不启动人工操作的情况下写自动化界面测试。",
+    "用字典 clicks = {'n': 0} 在闭包回调里记录点击次数并断言等于 1。"
   ],
   "modify": [
-    {
-      "change": "禁用",
-      "how": "btn.setEnabled(False)。"
-    }
+    "把按钮改造成开关按钮：btn.setCheckable(True) 并连接 btn.toggled.connect(lambda checked: ...)，实时感知按下/弹起状态。",
+    "配合 pytest-qt 插件的 qtbot.mouseClick(btn, Qt.LeftButton) 做更贴近真实鼠标事件的集成测试。"
   ],
-  "limits": "形式验证；未 show。",
+  "limits": "未调用 btn.show() 弹窗展示，仅在内存中验证信号槽触发逻辑。",
   "refs": [
     "qt-signals",
     "qt-widgets"

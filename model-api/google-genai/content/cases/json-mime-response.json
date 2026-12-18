@@ -3,10 +3,10 @@
   "domain": "config",
   "group": "json",
   "level": "basic",
-  "title": "response_mime_type=json",
-  "goal": "要求 application/json。",
+  "title": "在服务端直接限定返回类型，让 Gemini 稳定输出纯 JSON",
+  "goal": "如果只想让模型吐出机器可读的 JSON 数据，光靠口头叮嘱有时会夹杂 Markdown 反引号或解释废话。本案例通过配置 `response_mime_type='application/json'`，从服务端解码层面强制模型输出合法 JSON。",
   "result": {
-    "summary": "可 json.loads。",
+    "summary": "返回纯 JSON 字符串，可直接通过 `json.loads()` 无错解析成 Python 对象。",
     "sample": "{\"city\":\"杭州\"}"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "response_mime_type",
-      "text": "服务端约束 MIME。"
+      "target": "response_mime_type='application/json'",
+      "text": "在 `GenerateContentConfig` 里声明期望的输出媒体类型，让 Gemini 服务端直接约束生成合法 JSON 语法。"
+    },
+    {
+      "target": "免去繁琐的正则清洗",
+      "text": "相比普通纯文本输出，返回结果通常不再包裹 Markdown 代码块，拿到 `response.text` 就能直接 `json.loads()`。"
+    },
+    {
+      "target": "可进一步升级为 Schema 强约束",
+      "text": "若还想锁死每个字段名和数据类型，只需在同一配置里补上 `response_schema`。"
     }
   ],
   "modify": [
     {
-      "change": "schema",
-      "how": "response_schema=..."
+      "change": "结合 Pydantic 锁死字段结构",
+      "how": "在 `GenerateContentConfig` 里传入 `response_schema=YourPydanticModel`，输出将严格遵守模型定义的每个字段。"
+    },
+    {
+      "change": "让模型返回 JSON 数组（批量提取）",
+      "how": "在提示词或 `response_schema` 中声明 `list[Item]`，一次提取多条结构化记录。"
     }
   ],
-  "limits": "需模型支持。",
+  "limits": "需选用支持结构化 JSON 输出的 Gemini 模型版本；即使语法合法，业务字段的语义准确性仍建议做后续校验。",
   "refs": [
     "genai-docs"
   ],

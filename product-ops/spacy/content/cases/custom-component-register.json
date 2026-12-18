@@ -3,10 +3,10 @@
   "domain": "pipe",
   "group": "custom",
   "level": "intermediate",
-  "title": "注册并调用自定义 pipe 组件",
-  "goal": "@Language.component 给 Doc 设扩展。",
+  "title": "用 @Language.component 注册自定义插件并给 Doc 挂扩展属性",
+  "goal": "给 Doc 注册一个自定义扩展字段 doc._.flag，编写并用装饰器注册 'set_flag' 组件，接入管线后验证处理文档时自动把标记设为 True。",
   "result": {
-    "summary": "自定义组件可本地跑。",
+    "summary": "打印 flag=True，证明自定义插件已无缝融入 nlp(...) 流水线执行过程。",
     "sample": "doc._.flag=True"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/custom_component_register.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Language.component",
-      "text": "注册工厂名。"
-    }
+    "Doc.set_extension('flag', default=False, force=True) 是 spaCy 推荐的自定义数据挂载方式：所有自定义属性都统一放在 doc._ 命名空间下，避免与官方内置属性冲突。",
+    "用 @Language.component('set_flag') 装饰普通函数（接收 doc、处理后返回 doc），即可把它注册成可复用的命名管线组件。",
+    "调用 nlp.add_pipe('set_flag') 挂载后，以后每次执行 nlp(text) 都会自动跑这段业务逻辑，把清洗、打标、敏感词检测等步骤 cleanly 串进同一条流水线。"
   ],
   "modify": [
-    {
-      "change": "扩展",
-      "how": "改 Doc.set_extension"
-    }
+    "给 Token 或 Span 注册扩展属性（如 Token.set_extension('is_currency_code', default=False)），在自定义组件里做细粒度的词级业务标注。",
+    "需要给组件传外部配置参数（如词典路径或阈值）时，改用 @Language.factory('my_comp') 工厂装饰器。"
   ],
-  "limits": "示例仅内存，不持久化。",
+  "limits": "本例中的自定义组件只存在于当前内存进程；如果调用 nlp.to_disk() 保存管线并换到新进程加载，必须先导入定义该 @Language.component 的模块，否则 spaCy 找不到工厂函数会报错。",
   "refs": [
     "spacy-docs"
   ],

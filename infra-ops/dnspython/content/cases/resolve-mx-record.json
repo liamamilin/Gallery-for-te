@@ -3,10 +3,10 @@
   "domain": "query",
   "group": "mx",
   "level": "basic",
-  "title": "解析 MX",
-  "goal": "example.com MX。",
+  "title": "查询域名的邮件交换记录（MX）与优先级顺序",
+  "goal": "调用 dns.resolver.resolve(domain, 'MX') 获取负责接收该域名邮件的服务器列表，读取每条记录的 preference 优先级和 exchange 主机名。",
   "result": {
-    "summary": "MX 或 SKIP。",
+    "summary": "成功查询并输出 MX 记录的优先级数值与邮件服务器主机名（离线环境优雅跳过）。",
     "sample": "MX=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/resolve_mx_record.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "MX",
-      "text": "preference + exchange。"
-    }
+    "当你给 someone@company.com 发邮件时，发信服务器就是先查 company.com 的 MX 记录，才知道该把信投递给哪台邮件服务器。",
+    "每条 MX 记录都有 preference（数字越小优先级越高）和 exchange（目标邮件服务器域名），按 preference 排序就能看出主备投递顺序。",
+    "在用户注册表单做邮箱有效性预检时，查一下邮箱域名的 MX 记录能一秒拦掉大量瞎填的假域名（如 user@gmial.con）。"
   ],
   "modify": [
-    {
-      "change": "域名",
-      "how": "换邮箱域"
-    }
+    "用 sorted(ans, key=lambda r: r.preference) 按真实优先级从高到低排好序展示。",
+    "如果没有 MX 记录但邮箱域名有 A/AAAA 记录，按照 RFC 5321 兜底规则部分邮件系统仍会尝试直接投递给 A 记录主机。"
   ],
-  "limits": "需出网。",
+  "limits": "查出 MX 记录存在只证明该域名配置了邮件服务，无法验证具体的用户名（@ 前面的部分）是否真实存在。",
   "refs": [
     "dns-resolver"
   ],

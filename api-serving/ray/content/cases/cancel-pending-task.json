@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "cancel",
   "level": "basic",
-  "title": "取消未完成任务",
-  "goal": "force cancel 长 sleep task。",
+  "title": "用 ray.cancel(..., force=True) 强行叫停卡住或超时的慢任务",
+  "goal": "某个远程任务因为外部接口卡死或者用户点了“停止生成”，需要立刻中止而不是白占 CPU 10 秒钟。用 `ray.cancel(ref, force=True)` 可以直接中止正在运行的远程任务，之后对它调 `ray.get()` 会明确抛出取消异常。",
   "result": {
-    "summary": "get 抛错。",
+    "summary": "提交耗时 10 秒的 `sleepy` 任务后立即强制取消，验证后续 `ray.get(ref)` 按预期抛出 `TaskCancelledError`。",
     "sample": "TaskCancelledError 或类似"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "ray.cancel",
-      "text": "force=True 更强杀。"
+      "target": "ray.cancel(ref, force=True) 强制中止正在执行的任务",
+      "text": "`force=False`（默认）只能取消还在队列里没开跑的任务；加了 `force=True` 后，Ray 会向正在运行该任务的 Worker 发送中断信号将其强行终止。"
+    },
+    {
+      "target": "被取消后调用 ray.get() 会抛出 TaskCancelledError",
+      "text": "调用方可以通过 `except ray.exceptions.TaskCancelledError:` 精准区分“任务被主动取消”还是“代码执行报错”。"
+    },
+    {
+      "target": "常与 ray.wait(..., timeout=...) 搭配做任务级超时止损",
+      "text": "在限定时间内没出现在 `ready` 里的慢任务，直接循环 `cancel` 掉，避免僵尸任务拖垮整个节点。"
     }
   ],
   "modify": [
     {
-      "change": "非 force",
-      "how": "cancel(ref)"
+      "change": "递归连带取消该任务内部派生出来的所有子任务",
+      "how": "加上参数 `recursive=True`（默认即为 `True`），防止父任务停了子任务还在后台偷跑。"
+    },
+    {
+      "change": "在取消前给任务留一点软清理机会（不直接杀进程）",
+      "how": "对于普通纯 Python 循环，先设 `force=False` 测试排队取消，或结合外部停止标志优雅退出。"
     }
   ],
-  "limits": "已完成 task 取消无意义。",
+  "limits": "对已经跑完的任务调用 `ray.cancel` 不会生效也不会回滚结果；且 `force=True` 会强行中断甚至杀掉执行中的 Worker 进程，若任务正在写本地文件可能会留下半截脏文件。",
   "refs": [
     "ray-tasks"
   ],

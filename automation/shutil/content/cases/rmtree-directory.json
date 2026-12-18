@@ -3,10 +3,10 @@
   "domain": "move",
   "group": "rm",
   "level": "basic",
-  "title": "rmtree 删除目录树",
-  "goal": "删除临时目录。",
+  "title": "用 shutil.rmtree() 递归删除整个非空目录树",
+  "goal": "使用 shutil.rmtree(target_dir) 一次性彻底删除包含子目录和文件的整个临时工作区。",
   "result": {
-    "summary": "不存在。",
+    "summary": "目标非空目录树被彻底清空并移除，验证路径已不存在。",
     "sample": "removed"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/rmtree_directory.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "rmtree",
-      "text": "递归删除。"
-    }
+    "标准库的 os.rmdir() 和 Path.rmdir() 只能删空文件夹，里面只要有一个文件就会报错；shutil.rmtree() 会递归删光里面所有子文件和子文件夹，再把目录本身删掉。",
+    "它是清理构建产物（如 dist/、build/）和临时工作目录的常用利器。",
+    "由于删除是直接从文件系统抹除（**不进回收站，不可撤销**），写代码时务必把路径校验死，绝不能把空变量或根目录误传进去。"
   ],
   "modify": [
-    {
-      "change": "onexc",
-      "how": "错误回调"
-    }
+    "清理可能本来就不存在的缓存目录时，先判断 if path.exists(): shutil.rmtree(path)（或传 ignore_errors=True 忽略不存在错误）。",
+    "在 Windows 上遇到只读文件（如 .git 目录里的 pack 文件）导致 rmtree 报 PermissionError 时，通过 onerror/onexc 回调先 os.chmod 去掉只读属性再重试删除。"
   ],
-  "limits": "危险操作，路径要准。",
+  "limits": "shutil.rmtree() 破坏力极强且不会把文件放进系统废纸篓/回收站；误传错误路径（如用户主目录或项目根目录）会造成不可逆的数据丢失，执行前强烈建议做白名单路径校验。",
   "refs": [
     "py-shutil"
   ],

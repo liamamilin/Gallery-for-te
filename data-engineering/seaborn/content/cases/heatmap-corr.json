@@ -3,10 +3,10 @@
   "domain": "dist",
   "group": "matrix",
   "level": "standard",
-  "title": "heatmap 画相关矩阵",
-  "goal": "三列相关热力图。",
+  "title": "用 heatmap 画带数字标注的相关系数热力图",
+  "goal": "计算三列随机变量的皮尔逊相关系数矩阵 df.corr()，用 sns.heatmap(..., annot=True) 绘成彩色格子并直接标出数值。",
   "result": {
-    "summary": "PNG。",
+    "summary": "成功导出 3×3 相关系数热力图 PNG，每个格子清晰印有相关系数数字。",
     "sample": "PASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/heatmap_corr.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "heatmap",
-      "text": "矩阵着色。"
-    }
+    "df.corr() 自动算出数值列两两之间的皮尔逊相关系数（范围 -1 到 +1，对角线恒为 1）。",
+    "sns.heatmap(df.corr(), annot=True) 用颜色深浅编码相关性强弱，同时通过 annot=True 把精确数字印在每个格子中央，不用对着右侧色标肉眼估算。",
+    "这是机器学习特征工程阶段排查共线性冗余特征的标准起手图。"
   ],
   "modify": [
-    {
-      "change": "annot",
-      "how": "annot=True。"
-    }
+    "加上 cmap='coolwarm', vmin=-1, vmax=1, center=0, fmt='.2f'，让正相关偏红、负相关偏蓝、0 相关偏白，并且只保留两位小数。",
+    "配合 mask=np.triu(np.ones_like(corr, dtype=bool)) 遮住重复的上三角，让大相关矩阵更清爽。"
   ],
-  "limits": "相关≠因果。",
+  "limits": "皮尔逊相关系数只能衡量线性相关且不等于因果关系；当特征列超过 25 列时，格子上的 annot 数字会挤成一团看不清，需放大画布或关闭数字标注。",
   "refs": [
     "sns"
   ],

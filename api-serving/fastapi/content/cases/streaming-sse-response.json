@@ -3,10 +3,10 @@
   "domain": "responses",
   "group": "stream",
   "level": "standard",
-  "title": "用 StreamingResponse 推送 SSE 事件流",
-  "goal": "返回 text/event-stream，客户端按块读取 event/data。",
+  "title": "像大模型打字机一样，把结果逐条实时推送给前端（SSE）",
+  "goal": "当后端任务耗时较长（比如 AI 逐字生成回答、长任务实时汇报进度）时，等全部算完再返回会让用户干等。本案例用流式响应（SSE，服务器单向推送事件的标准格式），把每一步进度拆成独立事件边生成边发出去。",
   "result": {
-    "summary": "收到 3 个 tick 与 1 个 done 事件。",
+    "summary": "接口返回状态码 200 与 text/event-stream 类型，客户端按顺序逐条收到 3 条 tick 进度事件和 1 条 done 结束事件。",
     "sample": "status: 200\nmedia : text/event-stream\n--- SSE body ---\nevent: tick\ndata: {\"seq\": 0, \"text\": \"tick-0\"}\nevent: tick"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "StreamingResponse",
-      "text": "把迭代器内容流式写出。"
+      "target": "StreamingResponse(generator())",
+      "text": "接收一个不断 `yield` 产出的生成器函数：每产出一段文本就立刻通过网络发出去，不用等整个函数跑完。"
     },
     {
-      "target": "text/event-stream",
-      "text": "SSE 约定的 MIME；每事件以空行分隔。"
+      "target": "media_type='text/event-stream'",
+      "text": "告诉浏览器和客户端“这是一条持续推送的 SSE 事件流”，前端可以用原生的 EventSource 或 fetch 流式读取。"
+    },
+    {
+      "target": "event: / data: + 空行格式",
+      "text": "SSE 协议规定每条消息由 event（事件名）和 data（内容）组成，并以两个换行 `\\n\\n` 作为一条消息的结束边界。"
     }
   ],
   "modify": [
     {
-      "change": "加 retry 字段",
-      "how": "在 yield 中增加 'retry: 3000\\n'。"
+      "change": "告诉前端断线后隔几秒自动重连",
+      "how": "在第一条 yield 的消息里加上 `retry: 3000\\n`（单位毫秒），浏览器断线 3 秒后会自动重连。"
+    },
+    {
+      "change": "接入大模型流式输出",
+      "how": "把示例里的循环换成遍历 OpenAI / Ollama 的 stream 增量块，每收到一个 token 就 yield 一条 `data:` 事件。"
     }
   ],
-  "limits": "生产可考虑 sse-starlette；此案例演示原生写法。",
+  "limits": "本案例展示零额外依赖的原生写法；如果生产环境需要自动处理客户端断开检测和心跳保活，可配合 `sse-starlette` 使用，并在反向代理（如 Nginx）关闭响应缓冲。",
   "refs": [
     "streaming",
     "testing"

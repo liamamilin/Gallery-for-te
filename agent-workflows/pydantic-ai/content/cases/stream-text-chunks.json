@@ -3,10 +3,10 @@
   "domain": "streaming",
   "group": "text",
   "level": "basic",
-  "title": "流式收集模型文本块并拼接",
-  "goal": "用 run_stream_sync 与 stream_text(delta=True) 边收边打印，并统计块数。",
+  "title": "流式输出回答（run_stream_sync）：边生成边打印，同时收集完整全文",
+  "goal": "如果模型生成一段 300 字的回答需要 5 秒，用普通 `run_sync` 用户要盯着空白屏幕干等 5 秒。改用 `run_stream_sync` 搭配 `stream_text(delta=True)`，模型每吐出几个字就立刻刷到屏幕上，体验丝滑得多。",
   "result": {
-    "summary": "先流式打印正文，再打印 chunks 数量与拼接结果。",
+    "summary": "终端实时逐字打印回答正文，结束后统计总文本块数（chunks）并确认拼接出的全文完整无缺。",
     "sample": "Python 适合做 AI 编排，因为生态成熟、类型提示友好。\n---\nchunks=3 total_chars=28"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "固定问题：Python 为什么适合做 AI 编排？",
   "explain": [
     {
-      "target": "run_stream_sync",
-      "text": "同步流式上下文管理器；适合脚本演示。"
+      "target": "with agent.run_stream_sync(...) as response:",
+      "text": "用上下文管理器开启一条流式响应通道，离开 `with` 块时自动释放底层 HTTP 连接。"
     },
     {
-      "target": "stream_text(delta=True)",
-      "text": "迭代增量文本块；拼起来应等于最终回答。"
+      "target": "response.stream_text(delta=True) 增量吐字",
+      "text": "`delta=True` 表示每次循环只拿到“新多出来的那几个字”，配合 `print(text, end='', flush=True)` 就能做出打字机效果；如果不加 `delta=True`，每次拿到的则是从头累积到当前的全文。"
+    },
+    {
+      "target": "顺手用 chunks.append(text) 留底存档",
+      "text": "在实时打印给用户看的同时把每段增量存进列表，循环结束用 `''.join(chunks)` 拼出完整文本，方便入库或做日志记录。"
     }
   ],
   "modify": [
     {
-      "change": "异步 Web 推送",
-      "how": "改用 async run_stream，在 handler 里写 SSE/WebSocket。"
+      "change": "在异步 FastAPI 项目里使用异步流式输出",
+      "how": "改用 `async with agent.run_stream(...) as response:` 和 `async for text in response.stream_text(delta=True):`。"
+    },
+    {
+      "change": "流式结束后顺便打印本次 Token 消耗",
+      "how": "在 `with` 块末尾调用 `print(response.usage())`。"
     }
   ],
-  "limits": "若模型先走工具再出最终文本，stream_text 行为以官方 streaming 说明为准。",
+  "limits": "如果 Agent 先调用了工具再输出最终文本，流式输出会在工具阶段先静默等待，直到进入最终回复阶段才开始吐字；具体事件流行为可配合 `agent.iter()` 细粒度监听。",
   "refs": [
     "agents",
     "ollama"

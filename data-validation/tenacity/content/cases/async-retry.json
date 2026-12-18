@@ -3,10 +3,10 @@
   "domain": "async-blocks",
   "group": "async",
   "level": "standard",
-  "title": "asyncio 重试：@retry 装饰协程，等待不阻塞事件循环",
-  "goal": "对 async def 使用 @retry；等待期间其他协程继续运行；用 AsyncRetrying 重试代码块；并发任务各自独立重试。",
+  "title": "asyncio 异步重试：@retry 直接装饰协程，等待期间绝不卡死事件循环",
+  "goal": "在 FastAPI 或异步爬虫里写 `time.sleep` 重试会把整个事件循环卡死，拖垮所有并发请求！Tenacity 原生识别 `async def` 协程，等待时自动走 `asyncio.sleep`，本案例还同步演示了 `AsyncRetrying` 异步代码块和并发任务独立重试。",
   "result": {
-    "summary": "async_fetch 前 2 次 TimeoutError、第 3 次成功；重试等待期间后台心跳协程累计 ≥2 次运行；AsyncRetrying 块 3 次后抛 RetryError；5 个并发任务各调用 2 次。",
+    "summary": "`async_fetch` 前 2 次超时、第 3 次成功，且等待期间后台心跳协程累计运行 ≥2 次（证明零阻塞）；`AsyncRetrying` 块 3 次后抛 `RetryError`；5 个并发任务各自独立重试 2 次互不干扰。",
     "sample": "== @retry 装饰 async def，同时后台协程继续运行 ==\n结果: job-1: ok | 调用次数: 3 | 重试等待期间后台心跳次数 >= 2: True\n== AsyncRetrying 代码块 ==\n  代码块第 1 次\n  代码块第 2 次\n  代码块第 3 次\n放弃: RuntimeError('块内失败') 次数 3\n== 并发多个任务各自重试 ==\n全部完成: ['t0', 't1', 't2', 't3', 't4'] 每个任务调用次数: [2, 2, 2, 2, 2]\nPASS"
   },
   "setup": {
@@ -24,33 +24,29 @@
   "input": "无。",
   "explain": [
     {
-      "target": "@retry 作用于 async def",
-      "text": "官方文档：retry 同样适用于 asyncio 协程，且睡眠也是异步的。"
+      "target": "@retry 自动识别 async def 协程",
+      "text": "写法和同步函数一模一样，不需要换新装饰器名；Tenacity 检测到协程函数后，底层会自动切到异步等待，等待期间事件循环可以继续跑其他协程（心跳计数器照常增加）。"
     },
     {
-      "target": "heartbeat 协程",
-      "text": "用于证明重试等待没有阻塞事件循环：等待期间心跳仍累计。"
+      "target": "async for attempt in AsyncRetrying(...): with attempt:",
+      "text": "如果不想把一段异步逻辑单独拆成函数，直接用 `AsyncRetrying` 配合 `async for` 就能对局部异步代码块做重试。"
     },
     {
-      "target": "async for attempt in AsyncRetrying(...)",
-      "text": "异步代码块写法，with attempt 内抛异常即触发重试。"
-    },
-    {
-      "target": "asyncio.gather",
-      "text": "每个协程调用有各自的重试状态，互不影响。"
+      "target": "asyncio.gather 下的并发任务状态完全隔离",
+      "text": "5 个并发协程同时调用同一个 `@retry` 装饰的函数时，各自拥有独立的重试计数器和退避节奏，不会互相串号。"
     }
   ],
   "modify": [
     {
-      "change": "使用 trio 等其他事件循环",
-      "how": "官方文档：@retry(sleep=trio.sleep)。"
+      "change": "搭配 httpx.AsyncClient 给异步 HTTP 请求加指数退避重试",
+      "how": "在 `async def fetch(client, url)` 上加 `@retry(stop=stop_after_attempt(4), wait=wait_random_exponential(max=5), retry=retry_if_exception_type((httpx.TimeoutException, httpx.ConnectError)), reraise=True)`。"
     },
     {
-      "change": "给异步 HTTP 调用加重试",
-      "how": "把 async_fetch 的函数体换成 httpx.AsyncClient 请求，并只对 httpx.TransportError 重试。"
+      "change": "在异步代码里给 `before_sleep` 传异步回调",
+      "how": "`before_sleep` 支持普通同步函数，也支持 `async def` 协程（例如异步写告警或上报监控）。"
     }
   ],
-  "limits": "Python 3.10 下以 asyncio.run 运行；trio / tornado 路径本库未实跑。",
+  "limits": "本案例在 Python 3.10 的 `asyncio.run` 下实测验证；虽然 Tenacity 也支持 `trio` 和 `tornado` 异步框架，但这两条路径在本库中未实际跑过。",
   "refs": [
     "tenacity-docs",
     "tenacity-api"

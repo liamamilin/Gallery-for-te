@@ -3,56 +3,74 @@
   "domain": "validate-retry",
   "group": "feedback",
   "level": "standard",
-  "title": "校验失败自动重试：缺姓氏 → 反馈 ValidationError → 第二次成功",
-  "goal": "用 Field 约束与 field_validator 卡住不合格输出；max_retries=2 时 instructor 把错误塞回 messages 再抽一次。",
+  "title": "校验失败自动打回重写：缺姓氏 → 把报错喂回模型 → 第二次成功",
+  "goal": "有些业务规则光靠类型定义拦不住（比如“姓名必须包含名和姓”、“结束日期必须晚于开始日期”）。用 Pydantic 的 `field_validator` 写好自定义规则，配合 `max_retries=2`，一旦大模型输出不合格，Instructor 会自动把报错信息发回给模型让它照着改。",
   "result": {
-    "summary": "Mock 下第 1 次返回 name=Tom（失败），第 2 次 Tom Smith（成功）；共 2 次 HTTP；反馈消息含 Name must include first and last name。",
+    "summary": "Mock 下第 1 次返回 `name='Tom'` 被校验器拦下，Instructor 将错误 `Name must include first and last name` 反馈给模型，第 2 次返回 `Tom Smith` 通过校验（共发起 2 次请求）。",
     "sample": "结果: {'name': 'Tom Smith', 'age': 25}\nHTTP 调用次数: 2\nOK: 第 1 次校验失败后，instructor 把错误反馈给模型并成功重试"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install instructor openai pydantic"],
+    "install": [
+      "pip install instructor openai pydantic"
+    ],
     "env": [
       "OPENAI_API_KEY（可选；未设置则走 Mock）",
       "OPENAI_API_BASE / OPENAI_MODEL（可选）"
     ],
     "files": []
   },
-  "packages": ["instructor", "openai", "pydantic"],
+  "packages": [
+    "instructor",
+    "openai",
+    "pydantic"
+  ],
   "run": "python examples/validation_retry_feedback.py",
   "input": "脚本内置英文句：Extract: Tom is 25 years old。Mock 故意先回 Tom 再回 Tom Smith。",
   "explain": [
     {
-      "target": "field_validator('name')",
-      "text": "要求姓名含空格；失败时 raise ValueError，错误文案会进入 reask 消息。"
+      "target": "@field_validator 自定义业务规则",
+      "text": "在模型类里写普通的 Python 校验函数，不满足条件就 `raise ValueError('具体改正指引')`，所有复杂逻辑都能卡死在入口。"
     },
     {
-      "target": "max_retries=2",
-      "text": "这是 instructor 的校验重试次数（首次 + 最多 2 次再试），与 OpenAI(max_retries=...) 的传输层重试不是同一件事。"
+      "target": "max_retries=2 触发“报错反馈循环”",
+      "text": "与普通网络重试不同，Instructor 重试时会把刚才的 `ValidationError` 拼进新的 `messages` 对话历史里，相当于老师批改作业后写上评语让学生订正。"
     },
     {
-      "target": "messages 变长",
-      "text": "重试请求会追加上一轮 assistant 输出与校验错误，让模型对着错误改。"
+      "target": "错误信息本身就是给模型看的 Prompt",
+      "text": "报错写得越具体（例如 `'必须包含空格分隔的名和姓'`），模型第二次一次改对的概率就越高。"
     }
   ],
   "modify": [
     {
-      "change": "收紧年龄范围",
-      "how": "改 Field(gt=0, lt=120) 或加自定义校验；同步调整 Mock 回复以演示失败路径。"
+      "change": "加上更复杂的跨字段校验（比如检查结束时间晚于开始时间）",
+      "how": "使用 Pydantic v2 的 `@model_validator(mode='after')` 同时检查 `self.start_date` 和 `self.end_date`，不合规时抛出清晰提示。"
     },
     {
-      "change": "用 Tenacity 精细控制",
-      "how": "把 max_retries 换成 tenacity.Retrying(...); 见官方 retrying 文档。"
+      "change": "用 Tenacity 精细控制重试等待时间而不是立刻连发",
+      "how": "把整数 `max_retries=2` 换成 `Retrying(stop=stop_after_attempt(3), wait=wait_fixed(1))`，兼顾校验重试和限流退避。"
     }
   ],
-  "limits": "重试会成倍消耗 token。校验错误若语义含糊，模型可能反复撞墙；错误信息应具体可操作。",
-  "refs": ["instructor-retrying", "instructor-quickstart"],
-  "tags": ["max_retries", "field_validator", "ValidationError", "reask", "重试"],
+  "limits": "每次重试都会重新发送上下文并成倍消耗 Token 和耗时；如果报错信息写得含糊不清（例如只写 `'invalid'`），模型很可能连续撞墙白白烧钱，务必把报错写具体且可操作。",
+  "refs": [
+    "instructor-retrying",
+    "instructor-quickstart"
+  ],
+  "tags": [
+    "max_retries",
+    "field_validator",
+    "ValidationError",
+    "reask",
+    "重试"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "partial",
     "note": "2026-12-14 Mock 脚本化「先错后对」，验证 reask 链路与 2 次调用；非真实 LLM 自我纠正。",
     "evidence": "reports/logs/validation_retry_feedback.log：HTTP 调用次数 2，最终 Tom Smith"
   },
-  "related": ["extract-basic-user-info", "enum-classify-ticket"]
+  "related": [
+    "extract-basic-user-info",
+    "enum-classify-ticket"
+  ]
 }

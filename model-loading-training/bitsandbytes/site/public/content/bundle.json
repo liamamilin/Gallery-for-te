@@ -4,47 +4,47 @@
   "taxonomy": [
     {
       "id": "quant",
-      "name": "量化加载",
-      "description": "8bit/4bit 配置与加载（多需 CUDA）。",
+      "name": "低精度量化配置与加载（8bit / 4bit）",
+      "description": "通过 BitsAndBytesConfig 配置 8 位或 4 位 NF4 量化参数，并给出按低精度加载大模型的完整标准代码（无显卡时优雅跳过）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "8bit",
-          "8bit"
+          "8位量化加载"
         ],
         [
           "4bit",
-          "4bit"
+          "4位 NF4 量化加载"
         ],
         [
           "config",
-          "BitsAndBytesConfig"
+          "量化配置对象"
         ]
       ]
     },
     {
       "id": "env",
-      "name": "环境与回退",
-      "description": "导入探测、CUDA 检测、CPU 回退说明。",
+      "name": "环境探测、CUDA 检查与 CPU 对照",
+      "description": "检查 bitsandbytes 导入状态和 NVIDIA GPU 可用性，演示 Linear8bitLt 替换方式，并提供纯 CPU 下的常规线性层对照。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "import",
-          "导入"
+          "库导入探测"
         ],
         [
           "cuda",
-          "CUDA 检测"
+          "GPU 环境检测"
         ],
         [
           "cpu",
-          "CPU 说明"
+          "CPU 常规对照"
         ],
         [
           "linear",
-          "Linear8bit"
+          "8位线性层替换"
         ]
       ]
     }
@@ -65,10 +65,10 @@
       "domain": "quant",
       "group": "config",
       "level": "basic",
-      "title": "BitsAndBytesConfig：4bit NF4 配置",
-      "goal": "构造 load_in_4bit + bnb_4bit_quant_type='nf4'。",
+      "title": "构造 4 位 NF4 双重量化配置（QLoRA 核心设置）",
+      "goal": "配置 load_in_4bit=True、NF4 正态浮点量化类型和双重量化（double quant），为单卡微调大模型准备省显存参数。",
       "result": {
-        "summary": "配置成功或跳过。",
+        "summary": "成功创建 4bit NF4 配置并核对字段，无依赖时输出 SKIP_EXTERNAL 诚实跳过。",
         "sample": "nf4\\nPASS"
       },
       "setup": {
@@ -86,18 +86,15 @@
       "run": "python examples/bitsandbytes_config_4bit.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "4bit",
-          "text": "QLoRA 常用 NF4。"
-        }
+        "bnb_4bit_quant_type='nf4'（NormalFloat 4-bit）是专门针对神经网络权重呈正态分布设计的 4 位格式，比普通均匀 4 位整数保留更多精度。",
+        "bnb_4bit_use_double_quant=True 会对量化常数本身再做一次量化，每个参数平均还能再省约 0.4 位显存，是 QLoRA 论文推荐的默认组合。",
+        "先在脚本里验证配置对象能正确实例化，再交给大模型加载入口，可在拉取几十 GB 权重前提前排掉参数拼写错误。"
       ],
       "modify": [
-        {
-          "change": "double quant",
-          "how": "bnb_4bit_use_double_quant=True。"
-        }
+        "补充 bnb_4bit_compute_dtype=torch.bfloat16（Ampere 及以上显卡）或 torch.float16，让计算阶段自动用半精度提速，避免默认 float32 拖慢推理。",
+        "把 nf4 换成 fp4 做消融对比，观察同一模型在相同任务上的显存与困惑度差异。"
       ],
-      "limits": "加载需 GPU。",
+      "limits": "仅构造配置可在任意机器通过，但实际 4bit 推理与 QLoRA 训练高度依赖 NVIDIA CUDA 显卡和较新的 bitsandbytes/transformers 版本。",
       "refs": [
         "bnb"
       ],
@@ -120,10 +117,10 @@
       "domain": "quant",
       "group": "config",
       "level": "basic",
-      "title": "BitsAndBytesConfig：构造 8bit 配置对象",
-      "goal": "创建 load_in_8bit 配置；无 transformers/bnb 则 SKIP。",
+      "title": "构造 8 位量化配置对象（BitsAndBytesConfig）",
+      "goal": "用 Transformers 提供的 BitsAndBytesConfig 创建 load_in_8bit=True 配置，验证配置字段可读；若环境缺少依赖则优雅跳过。",
       "result": {
-        "summary": "配置字段可读或跳过。",
+        "summary": "成功构造 8bit 配置并打印 load_in_8bit=True，环境不满足时输出 SKIP_EXTERNAL 并正常结束。",
         "sample": "load_in_8bit=True\\nPASS"
       },
       "setup": {
@@ -141,18 +138,15 @@
       "run": "python examples/bitsandbytes_config_8bit.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "BitsAndBytesConfig",
-          "text": "交给 from_pretrained 的量化配置。"
-        }
+        "BitsAndBytesConfig(load_in_8bit=True) 把量化参数封装成统一配置对象，方便后续直接传给 AutoModelForCausalLM.from_pretrained(..., quantization_config=cfg)。",
+        "8 位量化把原本每个参数占 16/32 位的权重压缩成 8 位整数存储，显存占用大约减半，同时尽量保持模型精度。",
+        "外层用 try/except 捕获导入或版本不兼容异常并打印 SKIP_EXTERNAL，保证在无 GPU 或未装依赖的机器上也能安全运行演示脚本。"
       ],
       "modify": [
-        {
-          "change": "llm_int8_threshold",
-          "how": "调整异常值阈值。"
-        }
+        "在配置里增加 llm_int8_threshold=6.0（异常值保留高精度阈值），精细权衡推理速度与长尾特征精度。",
+        "遇到显存依然紧张时，加上 llm_int8_enable_fp32_cpu_offload=True，配合 device_map 把装不下的层卸载到内存。"
       ],
-      "limits": "真正 load 需 CUDA+bnb。",
+      "limits": "构造配置对象本身不消耗显存，但真正把配置交给 from_pretrained 加载权重时，必须具备支持 CUDA 的 NVIDIA 显卡和对应版本的 bitsandbytes。",
       "refs": [
         "bnb"
       ],
@@ -176,10 +170,10 @@
       "domain": "env",
       "group": "import",
       "level": "basic",
-      "title": "导入探测：bitsandbytes 是否可安装导入",
-      "goal": "尝试 import bitsandbytes 并打印版本或明确失败原因。",
+      "title": "探测当前环境能否成功导入 bitsandbytes 及其版本",
+      "goal": "尝试导入 bitsandbytes 并打印版本号，若未安装或缺少动态链接库则捕获异常并清晰汇报原因。",
       "result": {
-        "summary": "导入成功或诚实说明缺失。",
+        "summary": "已安装且可用时打印版本号；缺失或加载失败时输出 SKIP_EXTERNAL 及具体异常类型。",
         "sample": "PASS"
       },
       "setup": {
@@ -196,18 +190,15 @@
       "run": "python examples/bnb_import_probe.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "import",
-          "text": "macOS/CPU 轮子常不可用。"
-        }
+        "把 import bitsandbytes as bnb 放进 try/except：bitsandbytes 包含编译好的底层二进制库，不同操作系统或 CUDA 驱动不匹配时常在 import 阶段直接报错。",
+        "成功时用 getattr(bnb, '__version__', 'unknown') 安全读取版本号，便于排查与 transformers/accelerate 的版本兼容要求。",
+        "失败时打印完整的异常类名和报错文本，帮助快速区分是没装包（ModuleNotFoundError）还是缺少 CUDA 运行时库。"
       ],
       "modify": [
-        {
-          "change": "pip 安装",
-          "how": "pip install bitsandbytes（Linux+CUDA 更常见）。"
-        }
+        "顺带运行 python -m bitsandbytes（或在脚本中检查 bnb.cuda_setup），查看它实际绑定的 CUDA 运行时版本。",
+        "把这段探测放进项目启动自检逻辑里：导入失败时自动降级到常规半精度或 CPU 模式，而不是直接崩溃。"
       ],
-      "limits": "无 GPU 时功能受限。",
+      "limits": "仅探测包能否导入，即使导入成功也不代表当前机器一定有可用 NVIDIA GPU 或支持 4bit/8bit 全部算子。",
       "refs": [
         "bnb"
       ],
@@ -230,10 +221,10 @@
       "domain": "env",
       "group": "cpu",
       "level": "basic",
-      "title": "CPU 回退：无量化时用普通 Linear 对照",
-      "goal": "在 CPU 上用 nn.Linear 完成同等 shape 前向，作为无 bnb 时的对照路径。",
+      "title": "无显卡时的 CPU 常规 Linear 对照路径",
+      "goal": "在没有 bitsandbytes 和 CUDA 的环境下，用标准 PyTorch nn.Linear(16, 8) 跑通相同输入输出形状的前向计算，作为离线开发对照。",
       "result": {
-        "summary": "CPU Linear 可跑。",
+        "summary": "成功在 CPU 上输出形状 [2, 8] 的张量并通过断言，验证维度链路正确。",
         "sample": "torch.Size([2, 8])\\nPASS"
       },
       "setup": {
@@ -250,18 +241,15 @@
       "run": "python examples/cpu_fp32_fallback_note.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "回退",
-          "text": "无 GPU 时保持功能对照，不假装量化成功。"
-        }
+        "构造输入维度 16、输出维度 8 的标准 nn.Linear(16, 8)，与 Linear8bitLt 示例保持完全一致的张量形状。",
+        "喂入 (2, 16) 的随机浮点张量并验证输出形状为 [2, 8]：在笔记本电脑或 CI 环境中开发模型架构时，完全可以先用标准全连接层把维度、数据流和单元测试跑通。",
+        "等部署到 GPU 服务器时，再通过量化配置或层替换切换到 bitsandbytes，避免因本地无卡而阻塞开发。"
       ],
       "modify": [
-        {
-          "change": "换 dtype",
-          "how": "model.half() 仅 GPU 有意义。"
-        }
+        "在 CPU 上若真有轻量化需求，可尝试 PyTorch 自带的动态量化 torch.ao.quantization.quantize_dynamic(layer, {nn.Linear}, dtype=torch.qint8)。",
+        "将输入输出维度封装成配置变量，确保 CPU 调试版与 GPU 量化版共享完全相同的模型定义代码。"
       ],
-      "limits": "这不是 bitsandbytes 量化。",
+      "limits": "本例只是标准 fp32 线性层对照，并不执行任何 bitsandbytes 量化压缩，也不能减少大模型显存占用。",
       "refs": [
         "bnb"
       ],
@@ -285,10 +273,10 @@
       "domain": "env",
       "group": "cuda",
       "level": "basic",
-      "title": "CUDA 可用性检查：量化前置条件",
-      "goal": "用 torch.cuda.is_available 记录是否具备 GPU 量化条件。",
+      "title": "检测 CUDA 显卡是否可用（量化的前置门槛）",
+      "goal": "调用 torch.cuda.is_available() 输出布尔结果，确认当前运行环境是否满足 bitsandbytes GPU 量化的硬件前提。",
       "result": {
-        "summary": "打印 True/False。",
+        "summary": "明确打印 cuda=True 或 cuda=False，用于决定后续是否启用量化加载。",
         "sample": "cuda=False\\nPASS"
       },
       "setup": {
@@ -305,18 +293,15 @@
       "run": "python examples/cuda_availability_check.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "cuda",
-          "text": "bitsandbytes 量化内核通常依赖 CUDA。"
-        }
+        "torch.cuda.is_available() 会综合检查两点：当前安装的 PyTorch 是否带 CUDA 编译支持，以及宿主机上是否有可用的 NVIDIA 显卡和匹配驱动。",
+        "在自动化脚本里，把它作为最轻量的前置开关，能第一时间决定走 4bit/8bit 量化分支还是回退到 CPU 调试分支。",
+        "结果清晰可预测，不依赖网络也不触发模型加载，适合放在所有量化脚本开头。"
       ],
       "modify": [
-        {
-          "change": "选 GPU",
-          "how": "torch.device('cuda:0')。"
-        }
+        "当 cuda 为 True 时，顺手打印 torch.cuda.get_device_name(0) 和 torch.cuda.is_bf16_supported()，确认显卡型号以及是否支持 bfloat16。",
+        "在 Mac 上可同时打印 torch.backends.mps.is_available()，区分是纯 CPU 还是 Apple Silicon 加速环境。"
       ],
-      "limits": "MPS/CPU 不支持完整 bnb 量化。",
+      "limits": "Apple Silicon（MPS）和纯 CPU 环境通常会返回 cuda=False，目前也不支持完整的传统 CUDA bitsandbytes 量化流程。",
       "refs": [
         "bnb"
       ],
@@ -339,10 +324,10 @@
       "domain": "env",
       "group": "linear",
       "level": "basic",
-      "title": "nn.Linear → Linear8bitLt 替换（需 bnb+CUDA）",
-      "goal": "演示替换线性层 API；无环境则跳过。",
+      "title": "用 Linear8bitLt 替换普通全连接层（需 CUDA）",
+      "goal": "演示直接调用 bitsandbytes 的 8 位线性层 bnb.nn.Linear8bitLt 搬到显卡并跑前向推理，无 CUDA 时优雅跳过。",
       "result": {
-        "summary": "SKIP 或替换成功。",
+        "summary": "有 CUDA 时输出形状 [2, 8] 的前向张量；无 CUDA 或缺依赖时打印 SKIP_EXTERNAL 并正常退出。",
         "sample": "SKIP_EXTERNAL\\nPASS"
       },
       "setup": {
@@ -360,18 +345,15 @@
       "run": "python examples/linear8bitlt_external.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Linear8bitLt",
-          "text": "模块级 8bit 线性层。"
-        }
+        "先判断 torch.cuda.is_available()，确保只在有 NVIDIA 显卡时执行底层 8 位矩阵乘。",
+        "bnb.nn.Linear8bitLt(16, 8, has_fp16_weights=False) 是 bitsandbytes 用来替代 nn.Linear 的核心模块：has_fp16_weights=False 表示推理时采用纯 8 位量化存储以极致省显存。",
+        "调用 layer = layer.to(0) 把权重正式搬到 0 号 GPU 并触发 8 位量化转换，再喂入同设备上的随机张量完成前向计算。"
       ],
       "modify": [
-        {
-          "change": "has_fp16_weights",
-          "how": "按文档开关。"
-        }
+        "如果需要继续训练而不是纯推理，设置 has_fp16_weights=True 保留 fp16 主权重以支持梯度更新。",
+        "写一个递归遍历 model.named_children() 的小函数，把自定义网络里的特定 nn.Linear 批量替换成 Linear8bitLt。"
       ],
-      "limits": "CPU/macOS 通常不可用。",
+      "limits": "Linear8bitLt 在 CPU 和 macOS 上通常不可用；此外只有在调用 .to('cuda') 之后才会真正触发权重量化。",
       "refs": [
         "bnb"
       ],
@@ -394,10 +376,10 @@
       "domain": "quant",
       "group": "4bit",
       "level": "basic",
-      "title": "from_pretrained 4bit NF4（完整示例，需 CUDA）",
-      "goal": "完整 4bit 加载代码；无 CUDA 跳过。",
+      "title": "以 4 位 NF4 模式加载语言模型（完整示例，需 CUDA）",
+      "goal": "组合 4 位 NF4 量化与 float16 计算精度，通过 from_pretrained 自动切分到 GPU 加载，无 GPU 时优雅跳过。",
       "result": {
-        "summary": "SKIP 或加载成功。",
+        "summary": "具备 CUDA 时完成 4bit 模型加载并打印类名；无 CUDA 时输出 SKIP_EXTERNAL 提示。",
         "sample": "SKIP_EXTERNAL\\nPASS"
       },
       "setup": {
@@ -417,18 +399,15 @@
       "run": "python examples/load_in_4bit_external.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "load_in_4bit",
-          "text": "QLoRA 基座加载方式。"
-        }
+        "先用 torch.cuda.is_available() 做前置守卫，避免在无卡机器上触发 CUDA 库加载失败。",
+        "配置里同时指定了存储精度（load_in_4bit=True, nf4）和计算精度（bnb_4bit_compute_dtype=torch.float16）：权重以 4 位省显存存放，前向计算时按层实时反量化成 fp16 运算。",
+        "配合 device_map='auto' 加载后，即可在此基础上直接挂载 PEFT LoRA 适配器进行 QLoRA 低显存微调。"
       ],
       "modify": [
-        {
-          "change": "compute dtype",
-          "how": "bnb_4bit_compute_dtype=torch.float16。"
-        }
+        "在支持 bfloat16 的显卡（如 RTX 30/40 系、A100/H100）上，把 bnb_4bit_compute_dtype 改成 torch.bfloat16，数值更不易溢出。",
+        "将加载后的模型传给 peft.prepare_model_for_kbit_training(model)，做好梯度检查点与层归一化精度保护，准备微调。"
       ],
-      "limits": "强依赖 GPU。",
+      "limits": "强依赖 NVIDIA CUDA 显卡与网络/本地模型缓存；4bit 量化虽然能把显存降到约原来的四分之一，但频繁反量化会带来一定推理吞吐损耗。",
       "refs": [
         "bnb"
       ],
@@ -452,10 +431,10 @@
       "domain": "quant",
       "group": "8bit",
       "level": "basic",
-      "title": "from_pretrained load_in_8bit（完整示例，需 CUDA+下载）",
-      "goal": "给出完整加载代码；无 CUDA 时跳过并说明。",
+      "title": "以 8 位量化模式加载语言模型（需 CUDA，离线优雅跳过）",
+      "goal": "展示结合 BitsAndBytesConfig(load_in_8bit=True) 与 device_map='auto' 加载因果语言模型的完整代码，无 CUDA 时诚实跳过。",
       "result": {
-        "summary": "有 CUDA 则尝试；否则 SKIP_EXTERNAL。",
+        "summary": "有 NVIDIA GPU 且可访问模型时输出加载后的模型类名；无 CUDA 环境则打印 SKIP_EXTERNAL 并正常退出。",
         "sample": "SKIP_EXTERNAL 或 ok\\nPASS"
       },
       "setup": {
@@ -475,18 +454,15 @@
       "run": "python examples/load_in_8bit_external.py",
       "input": "需要 CUDA 与模型权重（Hub 或本地）。",
       "explain": [
-        {
-          "target": "load_in_8bit",
-          "text": "量化加载大模型减显存。"
-        }
+        "入口先检查 torch.cuda.is_available()：8 位量化内核依赖 CUDA，检测到没有显卡时直接打印 SKIP_EXTERNAL 返回，不抛出难懂的底层报错。",
+        "有显卡时构造 load_in_8bit=True 配置，并传入 AutoModelForCausalLM.from_pretrained('sshleifer/tiny-gpt2', quantization_config=cfg, device_map='auto')。",
+        "device_map='auto' 会自动把量化后的各层分配到可用显卡上，避免先全量加载到内存再搬运导致的 OOM。"
       ],
       "modify": [
-        {
-          "change": "换模型",
-          "how": "model_id 改本地路径。"
-        }
+        "把示例模型名 'sshleifer/tiny-gpt2' 替换成你本地已下载的 7B/8B 模型目录路径，即可直接用于真实低显存推理。",
+        "加载后打印 model.get_memory_footprint()，直观对比 8bit 与原生 fp16 的显存字节数差距。"
       ],
-      "limits": "需 NVIDIA GPU、bnb、磁盘与可能下载。",
+      "limits": "强依赖 NVIDIA GPU、bitsandbytes 和可用模型文件（首次使用远程模型名需联网下载）；macOS MPS 与纯 CPU 环境无法执行此路径。",
       "refs": [
         "bnb"
       ],

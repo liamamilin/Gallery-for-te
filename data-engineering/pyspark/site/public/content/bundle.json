@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "pyspark Gallery",
-  "description": "PySpark：local 会话、DataFrame 变换、窗口、Join/SQL 与 Parquet（HEAVY formal，需 Java）。",
+  "description": "PySpark：分布式数据处理（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "session",
-      "name": "会话与 DataFrame",
-      "description": "SparkSession 与创建。",
+      "name": "启动本地 Spark 会话与建表",
+      "description": "用 SparkSession.builder 在单机 local[1] 模式秒启 Spark 引擎，并从 Python 行列表创建分布式 DataFrame。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "start",
-          "启动"
+          "启动本地 SparkSession"
         ],
         [
           "create",
-          "创建"
+          "从行列表建 DataFrame"
         ]
       ]
     },
     {
       "id": "transform",
-      "name": "变换",
-      "description": "select/filter/聚合/窗口。",
+      "name": "筛选、分组聚合与窗口排名",
+      "description": "体验 Spark 惰性求值下的 select/filter 行列裁剪、groupBy 分组求和，以及用 Window 函数按组内降序排名。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "select",
-          "选择"
+          "筛选行与选列"
         ],
         [
           "agg",
-          "聚合"
+          "分组聚合求和"
         ],
         [
           "window",
-          "窗口"
+          "分区窗口排名"
         ]
       ]
     },
     {
       "id": "join-sql",
-      "name": "连接与 SQL",
-      "description": "join 与临时视图。",
+      "name": "多表关联（Join）与直接写 SQL 查询",
+      "description": "把订单表与维表按主键内连接，或把 DataFrame 注册成临时视图后直接用标准 Spark SQL 统计。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "join",
-          "连接"
+          "多表内连接"
         ],
         [
           "sql",
-          "SQL"
+          "注册视图跑 SQL"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "写出。",
+      "name": "写出与读回 Parquet 分区目录",
+      "description": "把计算结果以 overwrite 模式落盘为 Parquet 目录，再重新读回校验行数。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "write",
-          "写出"
+          "写出与读回 Parquet"
         ]
       ]
     }
@@ -92,10 +92,10 @@
       "domain": "session",
       "group": "create",
       "level": "basic",
-      "title": "createDataFrame 从行列表",
-      "goal": "创建两列 DF 并 count。",
+      "title": "用 Python 元组列表快速创建 Spark DataFrame",
+      "goal": "把两条包含 id 和 sku 的元组记录交给 spark.createDataFrame，验证分布式表行数等于 2。",
       "result": {
-        "summary": "2 行。",
+        "summary": "成功建出 2 行 2 列的 Spark DataFrame，count() 返回 2。",
         "sample": "2"
       },
       "setup": {
@@ -113,18 +113,15 @@
       "run": "python examples/create_dataframe_rows.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "createDataFrame",
-          "text": "从 Python 行构造。"
-        }
+        "spark.createDataFrame([(1, 'A'), (2, 'B')], ['id', 'sku']) 会自动推断每列数据类型并把数据分发成分布式数据集，是写单元测试和造小型维表最方便的入口。",
+        "调用 df.count() 触发一次真实计算动作（Action），返回总行数 2。",
+        "拿到结果后立即 spark.stop() 清理会话，断言 n == 2。"
       ],
       "modify": [
-        {
-          "change": "schema",
-          "how": "显式 StructType。"
-        }
+        "显式传入 StructType Schema（含 StructField('id', IntegerType(), False)），避免当首行含 None 时自动类型推断失败。",
+        "加上 df.printSchema() 和 df.show() 在终端打印树状表结构和前 20 行预览。"
       ],
-      "limits": "大对象序列化成本高。",
+      "limits": "createDataFrame 需要把 Python 对象序列化后传给 JVM Driver，只适合造小样本或单元测试；海量生产数据应始终用 spark.read.parquet / spark.read.csv 直接由各 Executor 并行读取。",
       "refs": [
         "spark"
       ],
@@ -145,10 +142,10 @@
       "domain": "transform",
       "group": "agg",
       "level": "basic",
-      "title": "groupBy 聚合求和",
-      "goal": "按 sku 求 qty 和。",
+      "title": "用 groupBy + agg 按商品分组求和",
+      "goal": "按 sku 分组，使用 F.sum('qty').alias('s') 统计每个商品的总数量，验证商品 A 的合计数为 7。",
       "result": {
-        "summary": "A=7。",
+        "summary": "汇总得到 {'A': 7, 'B': 1}，断言 A 组总和等于 7。",
         "sample": "7"
       },
       "setup": {
@@ -166,18 +163,15 @@
       "run": "python examples/groupby_agg.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "groupBy.agg",
-          "text": "分布式聚合。"
-        }
+        "df.groupBy('sku').agg(F.sum('qty').alias('s')) 先按分组键触发 Shuffle 重分区，再用内置 C/JVM 优化函数 F.sum 求和，并用 .alias('s') 给结果列起干净的新名字。",
+        "将 collect() 回来的 Row 对象转成字典 {r['sku']: r['s'] for r in ...}，方便在断言里按键名直观取值，不依赖返回行顺序。",
+        "使用 pyspark.sql.functions（F）内置函数而不是 Python UDF，能让 Spark 全程在 JVM 原生高速执行。"
       ],
       "modify": [
-        {
-          "change": "多指标",
-          "how": "avg/max。"
-        }
+        "在同一个 .agg(...) 里一次算多个指标：.agg(F.sum('qty').alias('total_qty'), F.count('*').alias('orders'), F.avg('qty').alias('avg_qty'))。",
+        "聚合后紧接 .orderBy(F.col('s').desc()) 按销量从高到低排序。"
       ],
-      "limits": "倾斜键需盐化。",
+      "limits": "在真实集群海量数据上，如果某一个热门 sku 占了 90% 订单（数据倾斜），groupBy 会把大量数据压到单个 Task 上拖慢整任务，通常需要开启 AQE（自适应查询执行）或加盐打散两阶段聚合。",
       "refs": [
         "sql"
       ],
@@ -198,10 +192,10 @@
       "domain": "join-sql",
       "group": "join",
       "level": "standard",
-      "title": "DataFrame 等值 inner join",
-      "goal": "订单连接维表拿 category。",
+      "title": "用 inner join 把订单表与商品维表按 sku 关联",
+      "goal": "把含 sku='A' 的订单表和含 sku→category 映射的维表按 sku 做等值内连接，拿到对应的类目 'food'。",
       "result": {
-        "summary": "命中 food。",
+        "summary": "关联成功，订单记录准确带出类目 'food'。",
         "sample": "food"
       },
       "setup": {
@@ -219,18 +213,15 @@
       "run": "python examples/join_inner.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "join",
-          "text": "按键连接。"
-        }
+        "o.join(d, on='sku', how='inner') 以字符串列名 'sku' 作为连接键：这种写法不仅清晰，还会自动把两张表同名的连接键合并成一列，避免后续引用 sku 时报字段歧义。",
+        "how='inner' 只保留两张表都匹配上的记录；拿到关联后的表并取出 category 断言等于 'food'。",
+        "订单事实表关联商品/用户维表是数仓宽表加工（ETL）最核心的步骤。"
       ],
       "modify": [
-        {
-          "change": "left",
-          "how": "how='left'。"
-        }
+        "保留没匹配上维表的订单时改成 how='left'；如果维表很小（几十 MB 以内），用 o.join(F.broadcast(d), on='sku', how='left') 开启广播连接，省去大表 Shuffle 提速数倍。",
+        "当两张表连接列名不同时，写成 o.join(d, o.sku == d.item_code, 'inner')。"
       ],
-      "limits": "重复键膨胀。",
+      "limits": "如果维表里同一个 sku 存在重复行，inner join 会引发笛卡尔积式行数膨胀（fan-out），关联前务必确认维表主键唯一或先做去重。",
       "refs": [
         "sql"
       ],
@@ -251,10 +242,10 @@
       "domain": "transform",
       "group": "select",
       "level": "basic",
-      "title": "select/filter 筛选列与行",
-      "goal": "保留 id>1 的 sku。",
+      "title": "用 filter 与 select 筛选符合条件的记录并只取目标列",
+      "goal": "从 2 条商品记录中过滤出 id > 1 的行，只保留 sku 列并通过 collect() 拉回 Python 端验证。",
       "result": {
-        "summary": "1 行 B。",
+        "summary": "筛出 1 条记录，其 sku 字段准确为 'B'。",
         "sample": "B"
       },
       "setup": {
@@ -272,18 +263,15 @@
       "run": "python examples/select_filter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "filter",
-          "text": "列表达式过滤。"
-        }
+        "df.filter(F.col('id') > 1).select('sku') 使用了 PySpark 的列式表达式：filter 和 select 都是惰性转换（Transformation），此时 Spark 只会拼出优化后的逻辑执行计划，不会立刻算。",
+        "直到调用 .collect()（Action 动作），Catalyst 优化器才会把“先过滤再只读一列”合并下推执行，并把结果行列表返回给 Python 驱动端。",
+        "验证 rows[0]['sku'] == 'B'，确认行列裁剪同时生效。"
       ],
       "modify": [
-        {
-          "change": "where",
-          "how": "等价 where。"
-        }
+        "多条件过滤时用 &（与）、|（或）并用括号括起每个子条件，如 df.filter((F.col('id') > 1) & (F.col('sku') != 'C'))。",
+        "大表查看样例时用 .limit(10).collect() 或 .show(10)，千万别对百万行大表直接 .collect() 以免撑爆 Driver 内存。"
       ],
-      "limits": "惰性求值至 action。",
+      "limits": "转换算子是惰性求值的，写错字段名以外的运行期数据问题可能要到 action 触发时才暴露；collect() 会把所有分区结果全拉回单机内存，仅限小结果集使用。",
       "refs": [
         "spark"
       ],
@@ -304,10 +292,10 @@
       "domain": "session",
       "group": "start",
       "level": "basic",
-      "title": "创建 local SparkSession",
-      "goal": "builder.master('local[1]') 获取 version。",
+      "title": "在单机启动本地 SparkSession 并查看版本号",
+      "goal": "用 SparkSession.builder.master('local[1]') 在本机单线程启动一个轻量 Spark 会话，打印版本并优雅关闭释放 JVM 资源。",
       "result": {
-        "summary": "会话可用。",
+        "summary": "成功拿到非空 spark.version 并在结束时干净调用 spark.stop()。",
         "sample": "version str"
       },
       "setup": {
@@ -325,18 +313,15 @@
       "run": "python examples/spark_session_local.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "SparkSession.builder",
-          "text": "入口；local 模式单机。"
-        }
+        "SparkSession 是 PySpark 2.0+ 以来所有 DataFrame 和 SQL 操作的统一总入口；master('local[1]') 表示无需搭建集群，直接在本机用 1 个线程模拟运行，非常适合开发测试。",
+        "getOrCreate() 会复用当前进程已有的会话（没有则新建），避免重复拉起多个 JVM 实例占满内存。",
+        "脚本末尾务必调用 spark.stop() 释放底层 Java 虚拟机进程和端口，避免临时脚本挂起不退出。"
       ],
       "modify": [
-        {
-          "change": "appName",
-          "how": "改应用名。"
-        }
+        "本机多核跑稍大数据时把 master('local[1]') 改成 master('local[*]')，自动用满本机所有 CPU 核心。",
+        "链式加上 .config('spark.sql.shuffle.partitions', '4')，把本地调试时的默认 200 个 shuffle 分区调小，跑小数据快很多。"
       ],
-      "limits": "必须有 Java。",
+      "limits": "PySpark 底层运行在 JVM 上，宿主机必须安装兼容版本的 Java（通常推荐 JDK 11 或 17）并配置好 JAVA_HOME，否则启动会话会直接报错。",
       "refs": [
         "spark"
       ],
@@ -357,10 +342,10 @@
       "domain": "join-sql",
       "group": "sql",
       "level": "standard",
-      "title": "createOrReplaceTempView 跑 SQL",
-      "goal": "注册临时视图后 SQL 查询。",
+      "title": "把 DataFrame 注册成临时视图，直接用 Spark SQL 查询",
+      "goal": "调用 createOrReplaceTempView('t') 将内存表注册成 SQL 视图，执行 SELECT COUNT(*) AS c FROM t 并核对结果等于 2。",
       "result": {
-        "summary": "COUNT=2。",
+        "summary": "Spark SQL 成功查出 c=2，与 DataFrame API 底层共享同一优化器。",
         "sample": "2"
       },
       "setup": {
@@ -378,18 +363,15 @@
       "run": "python examples/temp_view_sql.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "TempView",
-          "text": "用 SQL 查 DataFrame。"
-        }
+        "createOrReplaceTempView('t') 把任意 DataFrame 挂到当前 SparkSession 的临时目录里，之后就能用熟悉的 SQL 语法做复杂多表关联、CTE 子查询和窗口统计。",
+        "spark.sql('SELECT COUNT(*) AS c FROM t') 返回的依然是标准 DataFrame，你可以随时在 SQL 和 Python DataFrame API 之间自由混用。",
+        "两者共用同一套 Catalyst 查询优化器和 Tungsten 执行引擎，性能完全一致，团队里熟悉 SQL 的分析师和工程师可以无缝协作。"
       ],
       "modify": [
-        {
-          "change": "全局",
-          "how": "createGlobalTempView。"
-        }
+        "把长 SQL 拆成带 WITH cte AS (...) 的公共表表达式，查完的结果再接 .withColumn(...) 做 Python 侧后处理。",
+        "需要在同一应用内跨多个 SparkSession 共享视图时，改用 createOrReplaceGlobalTempView('t') 并通过 global_temp.t 访问。"
       ],
-      "limits": "会话结束视图消失。",
+      "limits": "临时视图的生命周期严格绑定在当前 SparkSession 内，一旦调用 spark.stop() 或会话结束，视图就会自动销毁，不会持久化到磁盘或 Hive 元数据中。",
       "refs": [
         "sql"
       ],
@@ -410,10 +392,10 @@
       "domain": "transform",
       "group": "window",
       "level": "advanced",
-      "title": "Window 按分区排名",
-      "goal": "对组内 qty 降序 rank。",
+      "title": "用 Window 窗口函数按商品分组内降序排名取 Top 1",
+      "goal": "定义按 sku 分区、按 qty 降序排列的窗口，给每条记录打上组内排名 rk，并筛出每个商品数量最大的那条记录。",
       "result": {
-        "summary": "最大 qty rank=1。",
+        "summary": "成功找出 A 组（qty=5）和 B 组（qty=9）各自排名第 1 的记录。",
         "sample": "1"
       },
       "setup": {
@@ -431,18 +413,15 @@
       "run": "python examples/window_rank.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Window",
-          "text": "分区排序窗口。"
-        }
+        "Window.partitionBy('sku').orderBy(F.col('qty').desc()) 定义了一个逻辑窗口：把相同 sku 的行归为一个小组并在组内按 qty 从大到小排好队，但与 groupBy 不同，它不会把多行压成一行。",
+        "df.withColumn('rk', F.rank().over(w)) 给每一行贴上组内名次列 rk，随后 .filter(F.col('rk') == 1) 一行实现经典的“每组取最大 / Top-N”需求。",
+        "验证筛出的集合恰好包含 {'A', 'B'} 两个商品各自的第一名。"
       ],
       "modify": [
-        {
-          "change": "dense_rank",
-          "how": "换函数。"
-        }
+        "遇到并列第一时：F.rank() 会产出 1,1,3；F.dense_rank() 产出 1,1,2；如果每组严格只要 1 条不并列，改用 F.row_number().over(w)。",
+        "用 F.sum('qty').over(w) 或 F.lag('qty', 1).over(w) 轻松实现组内累计求和与环比计算。"
       ],
-      "limits": "大窗口耗内存。",
+      "limits": "窗口函数必须把同一个 partitionBy 键下的所有行拉到同一台机器排序，如果某个分区本身极大（或者忘了写 partitionBy 导致全表进单分区），会引发严重 OOM 或磁盘溢写。",
       "refs": [
         "sql"
       ],
@@ -463,10 +442,10 @@
       "domain": "common",
       "group": "write",
       "level": "standard",
-      "title": "write.parquet 落盘再读回",
-      "goal": "写出 parquet 目录并 count。",
+      "title": "把 Spark DataFrame 写出为 Parquet 目录再读回验证",
+      "goal": "以 overwrite 覆盖模式将 2 行 DataFrame 写成 Parquet 输出目录，再用 spark.read.parquet 读回并核对行数。",
       "result": {
-        "summary": "读回 2 行。",
+        "summary": "成功写出并重新读回 2 行记录，验证分布式存储往返流程。",
         "sample": "2"
       },
       "setup": {
@@ -484,18 +463,15 @@
       "run": "python examples/write_parquet.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "write.parquet",
-          "text": "列式落盘。"
-        }
+        "write.mode('overwrite').parquet(str(path)) 是 Spark 写结果表的标准姿势：mode('overwrite') 确保重复跑同一脚本时自动覆盖旧目录，不会因目录已存在而报错。",
+        "Spark 写出的 Parquet 是一个文件夹而非单个文件（内部包含 _SUCCESS 标记文件和若干 part-*.parquet 分片），这是为了允许多个并行任务同时各自写文件不互相锁死。",
+        "读取时同样直接把目录路径传给 spark.read.parquet(str(path))，Spark 会自动汇总所有分片并校验总行数等于 2。"
       ],
       "modify": [
-        {
-          "change": "分区",
-          "how": "partitionBy('sku')。"
-        }
+        "加上 .partitionBy('sku') 按字段分目录写出，下游按 sku 查询时可自动触发分区裁剪大幅加速。",
+        "如果小结果表确实希望只落盘成 1 个分片文件，写出前加 .coalesce(1)（仅限小表，大表慎用以免单机内存溢出）。"
       ],
-      "limits": "目录输出非单文件。",
+      "limits": "Spark 默认输出目录结构而非单文件，直接拿给只认单个 .parquet 文件的轻量工具时需指定里面的 part-*.parquet 或先合并；另外 mode('overwrite') 会清空目标目录里的原有文件，务必核对路径。",
       "refs": [
         "spark"
       ],

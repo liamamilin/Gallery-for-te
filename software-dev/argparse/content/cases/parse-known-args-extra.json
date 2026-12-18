@@ -3,10 +3,10 @@
   "domain": "advanced",
   "group": "known",
   "level": "intermediate",
-  "title": "parse_known_args 保留未知参数",
-  "goal": "解析已知 --mode，剩余交给下游。",
+  "title": "用 parse_known_args 只解析自己关心的参数，把其余透传给下游",
+  "goal": "仅声明 --mode 选项，调用 parse_known_args 解析混合参数列表，拿到已知配置与原封不动的未知参数列表。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "成功提取 ns.mode == 'safe'，并完整保留未知参数 ['--extra', '1', 'file.bin']。",
     "sample": "mode=safe unknown=['--extra', '1', 'file.bin']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/parse_known_args_extra.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "parse_known_args",
-      "text": "返回 (namespace, unknown_list)，不因未知选项报错。"
-    }
+    "写外层包装脚本（比如封装 pytest、ffmpeg 或训练启动器）时，你只想自己拦截一两个开关（如 --mode），剩下的几十个参数全原样转发给底层工具。",
+    "parse_known_args(...) 返回二元组 (namespace, unknown_args)：不会因为遇到不认识的 --extra 而报错退出，而是把未识别片段按原顺序收集到列表里。",
+    "断言 ns.mode == 'safe' 且 unknown == ['--extra', '1', 'file.bin']，拿到 unknown 后直接拼进 subprocess.run 即可透传。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "将 unknown 透传给下游子进程：subprocess.run(['pytest', *unknown])。",
+    "若希望未知参数不能插在已知参数中间打乱顺序，在 Python 3.7+ 可对比使用 parse_intermixed_args。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "因为未知参数不会被报错拦截，用户如果把你自己的参数拼错了（比如把 --mode 敲成 --mde），也会悄悄溜进 unknown 列表而不会立刻提示拼写错误。",
   "refs": [
     "py-argparse"
   ],

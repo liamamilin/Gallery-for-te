@@ -3,10 +3,10 @@
   "domain": "connect-collection",
   "group": "schema",
   "level": "basic",
-  "title": "列出并描述集合",
-  "goal": "list/describe_collection",
+  "title": "列出库里所有集合，并用 describe_collection 查看详细表结构",
+  "goal": "接手一个已有的 Milvus 数据库或排查字段名写错时，第一步就是看“里面有哪些集合”以及“这张集合的向量是几维、主键叫啥”。用 `list_collections()` 和 `describe_collection()` 两行就能摸清全貌。",
   "result": {
-    "summary": "优先 Milvus Lite 本地文件；不可用则 verification=external。",
+    "summary": "创建 8 维集合 `gallery_desc`，列出全部集合名并打印它的详细 Schema 描述字典。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "describe_collection",
-      "text": "list/describe_collection"
+      "target": "client.list_collections()",
+      "text": "返回当前库里全部集合名称的字符串列表，方便运维盘点或写自动化清理脚本。"
     },
     {
-      "target": "uri",
-      "text": "Lite 用本地 .db 路径；服务器模式改为 http://localhost:19530。"
+      "target": "client.describe_collection(NAME)",
+      "text": "返回包含 `fields`（各列名称、数据类型、向量维度）、`enable_dynamic_field`（是否支持动态属性）等完整元数据字典。"
+    },
+    {
+      "target": "排查报错的利器",
+      "text": "遇到“字段不存在”或“向量维度不匹配”报错时，打印一次 `describe_collection` 就能一眼定位偏差。"
     }
   ],
   "modify": [
     {
-      "change": "连远程 Milvus",
-      "how": "MilvusClient(uri='http://host:19530', token=...)。"
+      "change": "同时查看集合当前的统计行数",
+      "how": "调用 `client.get_collection_stats(NAME)` 获取 `row_count`。"
+    },
+    {
+      "change": "只提取集合里的所有列名打印",
+      "how": "写成 `[f['name'] for f in client.describe_collection(NAME)['fields']]`。"
     }
   ],
-  "limits": "无 Lite/无服务器时无法端到端实测，须标记 external。",
+  "limits": "`describe_collection` 展示的是表结构定义，不包含具体向量数据行；且在 Milvus 分布式服务里，多数据库（Database）环境下只列出当前选中库内的集合。",
   "refs": [
     "pymilvus-api"
   ],

@@ -3,10 +3,10 @@
   "domain": "load",
   "group": "csv",
   "level": "basic",
-  "title": "load_dataset CSV：读本地文件",
-  "goal": "写临时 CSV，用 load_dataset('csv') 加载。",
+  "title": "离线读取本地 CSV 文件并转成带正确类型的 Dataset",
+  "goal": "在临时目录生成本地 CSV 表格，用标准库 csv.DictReader 离线读入后转成 Dataset，再把字符串形式的标签列转换成整数类型。",
   "result": {
-    "summary": "行数正确。",
+    "summary": "成功读入 2 行 CSV 数据并完成 label 列类型规范化，全程不触发网络请求。",
     "sample": "n=2\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/from_csv_local.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "load_dataset('csv')",
-      "text": "data_files 指向本地路径，可完全离线。"
-    }
+    "在临时目录写出两行样例 CSV（含表头 text,label），再用标准库 csv.DictReader 逐行读成字典列表并交给 Dataset.from_list(rows)：完全避开压缩格式探测，在缺少 _lzma 扩展的环境也能 100% 离线跑通。",
+    "csv.DictReader 读出来的所有字段默认都是字符串，因此紧接着用 ds.map(lambda r: {'label': int(r['label'])}) 把 label 列统一转换成整数，避免后续训练报类型错。",
+    "代码注释里同时提示了标准写法 load_dataset('csv', data_files=...)：在完整编译的 Python 环境下处理大体积 CSV 时可直接用该接口享受自动类型推断和内存映射。"
   ],
   "modify": [
-    {
-      "change": "多文件",
-      "how": "data_files=['a.csv','b.csv']。"
-    }
+    "若 CSV 使用制表符或分号分隔，可在 csv.DictReader(f, delimiter=';') 中指定分隔符，并按需把 encoding 改成 'utf-8-sig' 自动去掉 Excel 导出的 BOM 头。",
+    "在标准 Python 环境中直接改用 load_dataset('csv', data_files='data.csv', split='train')，省去手动转整型的步骤。"
   ],
-  "limits": "分隔符/编码用参数控制。",
+  "limits": "手工 csv.DictReader + from_list 会把整个文件先读入内存，不适合单文件数 GB 的超大 CSV；大文件建议先转 Parquet 或使用 load_dataset 流式加载。",
   "refs": [
     "ds"
   ],

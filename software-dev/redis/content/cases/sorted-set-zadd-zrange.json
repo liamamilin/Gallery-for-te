@@ -3,10 +3,10 @@
   "domain": "structs",
   "group": "zset",
   "level": "basic",
-  "title": "Sorted Set：ZADD / ZRANGE WITHSCORES",
-  "goal": "按分数写入排行榜并按升序读出。",
+  "title": "用 Sorted Set（ZADD / ZRANGE）构建实时自动排序排行榜",
+  "goal": "按分数写入 {'alice': 20, 'bob': 10}，通过 zrange(..., withscores=True) 按分数升序读出成员和分值。",
   "result": {
-    "summary": "bob 在前 alice 在后。",
+    "summary": "准确按分值升序读出 [('bob', 10.0), ('alice', 20.0)]。",
     "sample": "[('bob', 10.0), ('alice', 20.0)]\nPASS"
   },
   "setup": {
@@ -25,22 +25,15 @@
   "run": "python examples/sorted_set_zadd_zrange.py",
   "input": "需 Redis。",
   "explain": [
-    {
-      "target": "zadd",
-      "text": "member → score 映射。"
-    },
-    {
-      "target": "withscores",
-      "text": "一并返回分数。"
-    }
+    "Sorted Set（有序集合，ZSet）给每个唯一成员绑定一个浮点分数（score），Redis 底层用跳表自动维护有序状态，随时都能毫秒级查出 Top-N 或某人的当前排名。",
+    "r.zadd(key, {'alice': 20, 'bob': 10}) 写入成员及分数，r.zrange(key, 0, -1, withscores=True) 默认按分数从低到高返回 (成员, 分数) 列表。",
+    "除了游戏积分榜，它还广泛用于带时间戳的延迟任务队列和滑动窗口限流器。"
   ],
   "modify": [
-    {
-      "change": "倒序",
-      "how": "zrevrange(key, 0, -1, withscores=True)。"
-    }
+    "要做“高分排第一”的排行榜 Top 10，调用 r.zrevrange(key, 0, 9, withscores=True)（或 zrange(..., desc=True)）。",
+    "给某玩家实时加 5 分用 r.zincrby(key, 5, 'bob')，查某人的倒序排名用 r.zrevrank(key, 'alice')。"
   ],
-  "limits": "需 Redis；形式验证。",
+  "limits": "依赖运行中的 Redis 服务；分数在底层以 IEEE 754 双精度浮点数存储，整数超过 2^53（约 9×10^15）时会丢失精确尾数。",
   "refs": [
     "redis-data-types"
   ],

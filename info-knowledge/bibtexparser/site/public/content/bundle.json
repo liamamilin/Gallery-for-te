@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "bibtexparser Gallery",
-  "description": "bibtexparser：解析与写出 BibTeX 书目，支持中间件解码与 Library 编辑。",
+  "description": "bibtexparser：读写 BibTeX 参考文献与书目库。",
   "taxonomy": [
     {
       "id": "parse",
-      "name": "解析",
-      "description": "字符串与文件。",
+      "name": "从字符串或本地 .bib 文件加载学术文献库",
+      "description": "用 bibtexparser v2 的 parse_string 和 parse_file 把 BibTeX 书目解析成结构化 Library 对象。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "string",
-          "字符串"
+          "解析 BibTeX 字符串"
         ],
         [
           "file",
-          "文件"
+          "读取本地 .bib 文献文件"
         ]
       ]
     },
     {
       "id": "query",
-      "name": "查询",
-      "description": "过滤、字段、索引。",
+      "name": "按类型筛选、按键快速索引与读取 DOI/URL",
+      "description": "像查数据库一样检索文献库：按 article/book 过滤、用 entries_dict[key] 秒查单篇论文，以及读取自定义字段。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "filter",
-          "过滤"
+          "按文献类型筛选条目"
         ],
         [
           "fields",
-          "字段"
+          "读取自定义字段（DOI/URL）"
         ],
         [
           "index",
-          "索引"
+          "按引用键秒查条目"
         ]
       ]
     },
     {
       "id": "middleware",
-      "name": "中间件",
-      "description": "LaTeX 解码等。",
+      "name": "用中间件把 LaTeX 转义符解码成干净纯文本",
+      "description": "启用 LatexDecodingMiddleware，自动把 \\\"o、\\'e 等晦涩的 LaTeX 字符还原成正常 Unicode 字母。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "latex",
-          "LaTeX"
+          "解码 LaTeX 特殊字符"
         ]
       ]
     },
     {
       "id": "write",
-      "name": "写出与编辑",
-      "description": "序列化与增删条目。",
+      "name": "新增文献条目并序列化回标准 .bib 格式",
+      "description": "用代码动态创建 Entry 放进 Library，再通过 write_string 导出成规范 BibTeX 文本并支持无损往返读取。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "serialize",
-          "序列化"
+          "导出 BibTeX 并往返校验"
         ],
         [
           "mutate",
-          "编辑"
+          "动态新增文献与字段"
         ]
       ]
     }
@@ -88,10 +88,10 @@
       "domain": "query",
       "group": "fields",
       "level": "basic",
-      "title": "读取自定义字段 doi 与 url",
-      "goal": "解析含 doi/url 的条目并用字典式访问取值。",
+      "title": "读取 BibTeX 条目里的 doi、url 等任意自定义字段",
+      "goal": "解析含 doi 和 url 的 BibTeX 文献，通过 entry.fields_dict 读取自定义字段值，用于构建论文下载或查重脚本。",
       "result": {
-        "summary": "读出 doi。",
+        "summary": "成功提取出目标论文的 doi 与 url 字段值，未因非标准字段而丢失。",
         "sample": "doi=10.1000/xyz\nurl=https://doi.org/10.1000/xyz\nPASS"
       },
       "setup": {
@@ -108,18 +108,15 @@
       "run": "python examples/custom_field_access.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "entry['doi']",
-          "text": "字段名大小写按 BibTeX 源为准（常小写）。"
-        }
+        "除了 title、author、year 这些经典字段，现代论文库经常夹带 doi、url、eprint、abstract、keywords 等扩展字段。",
+        "bibtexparser v2 会把所有键值对原样保留在 entry.fields_dict 里（访问 entry['doi'] 或 entry.fields_dict['doi'].value 均可拿到值）。",
+        "读取可选字段时建议用 entry.fields_dict.get('doi') 做判空，防止某篇老论文缺 DOI 导致 KeyError。"
       ],
       "modify": [
-        {
-          "change": "缺省字段",
-          "how": "用 entry.fields_dict.get('doi')。"
-        }
+        "遍历整份 .bib 文件，把所有包含 doi 的条目整理成 CSV 表格，方便导入 Notion、Zotero 或做文献计量统计。",
+        "用 entry.fields_dict.keys() 检查库里是否混入了本地隐私路径（如 Zotero 导出的 file = {/Users/...}），发布论文源码前批量剔除。"
       ],
-      "limits": "未知字段不会自动校验格式。",
+      "limits": "bibtexparser 默认把字段名统一按小写规范处理，如果自己写逻辑比对字段名，记得一律用小写（如 'doi' 而不是 'DOI'）。",
       "refs": [
         "bib-docs"
       ],
@@ -143,10 +140,10 @@
       "domain": "query",
       "group": "index",
       "level": "intermediate",
-      "title": "用 entries_dict 按 key 索引条目",
-      "goal": "通过 Library.entries_dict 按引用键 O(1) 查找。",
+      "title": "用 library.entries_dict 按引用键（citation key）O(1) 秒查论文",
+      "goal": "利用解析后自动建立的 entries_dict 映射表，直接按引用键名（如 'k9'）瞬间定位对应论文条目。",
       "result": {
-        "summary": "按键取到 title。",
+        "summary": "通过 lib.entries_dict['k9'] 精准命中文献并读出了标题与年份。",
         "sample": "title=Indexed\nPASS"
       },
       "setup": {
@@ -163,18 +160,15 @@
       "run": "python examples/entries_dict_lookup.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "entries_dict",
-          "text": "key → Entry 映射。"
-        }
+        "写 LaTeX 论文时正文里满是 \\cite{k9} 这样的引用键；如果每次查论文元数据都去循环遍历 lib.entries 列表，几千篇文献会很慢。",
+        "lib.entries_dict 是 bibtexparser 现成建好的 {cite_key: Entry} 字典索引，按引用键查询直接是 O(1) 常数时间。",
+        "非常适合用来检查正文里所有 \\cite{...} 引用键是不是都在 .bib 文件里真实存在、有没有拼写错误。"
       ],
       "modify": [
-        {
-          "change": "检查缺失",
-          "how": "key in lib.entries_dict。"
-        }
+        "结合正则表达式从 .tex 文件抽出全部被引用过的 key 集合，再去 lib.entries_dict 里挑出子集写成一个精简版 cited_only.bib 提交给期刊。",
+        "查询前用 key in lib.entries_dict 判断，快速列出所有“正文引用了但 .bib 里缺失”的断链列表。"
       ],
-      "limits": "重复 key 时后者可能覆盖，需在入库前检测。",
+      "limits": "如果原始 .bib 文件里不小心存在两个完全相同的引用键（重复 key），entries_dict 只能保留其中一个，去重检查需要遍历 lib.entries 并结合 lib.failed_blocks 查看警告。",
       "refs": [
         "bib-docs"
       ],
@@ -197,10 +191,10 @@
       "domain": "query",
       "group": "filter",
       "level": "basic",
-      "title": "按 entry_type 过滤 article 条目",
-      "goal": "从混合类型书目中筛出 article。",
+      "title": "按 entry_type 过滤出期刊论文（article）或专著（book）",
+      "goal": "遍历 Library.entries，根据 entry.entry_type 属性把 @article 和 @book 等不同类型的文献分门别类。",
       "result": {
-        "summary": "仅保留 article。",
+        "summary": "从混合文献库中准确筛出了所有 entry_type == 'article' 的条目并排除书籍条目。",
         "sample": "articles=['x1']\nPASS"
       },
       "setup": {
@@ -217,18 +211,15 @@
       "run": "python examples/filter_entry_type.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "entry.entry_type",
-          "text": "如 article/book/inproceedings。"
-        }
+        "BibTeX 每条记录开头 @ 后面的词（如 @article、@inproceedings、@book、@misc）就是文献类型，解析后统一保存在 entry.entry_type（小写字符串）。",
+        "用列表推导 [e for e in lib.entries if e.entry_type == 'article'] 就能一行完成按类型切分。",
+        "这在写文献综述统计“期刊论文 vs 会议论文占比”或按类型检查必填字段（如期刊必须有 journal、会议必须有 booktitle）时非常顺手。"
       ],
       "modify": [
-        {
-          "change": "按年份过滤",
-          "how": "int(entry['year']) >= 2020。"
-        }
+        "用 collections.Counter(e.entry_type for e in lib.entries) 一行统计整份文献库里各类文献的数量分布。",
+        "组合过滤条件：筛出 2020 年以后的期刊论文 [e for e in lib.entries if e.entry_type == 'article' and int(e['year']) >= 2020]。"
       ],
-      "limits": "类型大小写通常小写。",
+      "limits": "部分数据库导出时年份字段可能带有非数字字符（如 '2020a' 或 'in press'），做年份比较前应做健壮的字符串/正则清洗。",
       "refs": [
         "bib-docs"
       ],
@@ -252,10 +243,10 @@
       "domain": "middleware",
       "group": "latex",
       "level": "intermediate",
-      "title": "LatexDecodingMiddleware 解码 LaTeX 字符",
-      "goal": "解析含 \\'{e} 的 title，经中间件解码为 Unicode。",
+      "title": "用 LatexDecodingMiddleware 把 LaTeX 转义字符解码成可读 Unicode",
+      "goal": "在 parse_string(..., append_middleware=[LatexDecodingMiddleware()]) 里挂载解码中间件，把 \\\"o、\\'e 等 LaTeX 符号还原成正常重音字母。",
       "result": {
-        "summary": "title 变为 Café。",
+        "summary": "中间件自动将标题/作者中的 LaTeX 转义序列还原为干净的 Unicode 字符。",
         "sample": "title=Café\nPASS"
       },
       "setup": {
@@ -272,22 +263,15 @@
       "run": "python examples/latex_decode_middleware.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "append_middleware",
-          "text": "解析管道中追加中间件。"
-        },
-        {
-          "target": "LatexDecodingMiddleware",
-          "text": "把常见 LaTeX 重音转成 Unicode。"
-        }
+        "很多老牌学术数据库（如 IEEE、DBLP）导出的 .bib 文件里会把人名写成 Schr{\\\"o}dinger 或 Ren\\'e；如果直接展示到网页或做搜索匹配会非常难看。",
+        "bibtexparser v2 引入了可插拔的 middleware（中间件）管线：传入 LatexDecodingMiddleware() 就能在解析时自动把这些转义符解码成标准 UTF-8 字符（ö、é）。",
+        "解码后不管是做网页展示、全文检索还是转 JSON 喂给知识库，都能直接得到人类可读的正常文本。"
       ],
       "modify": [
-        {
-          "change": "关闭解码",
-          "how": "不传 middleware，保留原始转义。"
-        }
+        "如果需要把包含中文或重音符号的 Unicode 文献库重新导出给只认纯 ASCII 的老旧 LaTeX 编译器，反向挂载 LatexEncodingMiddleware() 即可。",
+        "还可以串联多个内置中间件（如 SeparateCoAuthors 拆分作者列表），一次解析就拿到结构化作者数组。"
       ],
-      "limits": "并非覆盖全部 LaTeX 宏。",
+      "limits": "LatexDecodingMiddleware 覆盖绝大多数常见重音与符号，但遇到极其生僻的自定义 LaTeX 宏或复杂数学公式（$...$）时仍可能保留原样或需要手动处理。",
       "refs": [
         "bib-docs"
       ],
@@ -311,10 +295,10 @@
       "domain": "write",
       "group": "mutate",
       "level": "intermediate",
-      "title": "向 Library 添加新 Entry 字段",
-      "goal": "用 Entry/Field 构造条目并加入 Library，再序列化。",
+      "title": "用代码动态构造 Entry 和 Field，加入 Library 并导出 BibTeX",
+      "goal": "从零实例化 Library、Entry 和 Field 对象，动态组装一条标准文献条目并序列化为合法 BibTeX 字符串。",
       "result": {
-        "summary": "新条目出现在输出中。",
+        "summary": "成功构造含多个字段的新 Entry 加入 Library，并用 write_string 导出为规范 BibTeX 文本。",
         "sample": "@article{new1,\n\ttitle = {新文},\n\tyear = {2024}\n}\n\nPASS"
       },
       "setup": {
@@ -331,22 +315,15 @@
       "run": "python examples/library_add_entry.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Entry / Field",
-          "text": "bibtexparser.model 中的数据模型。"
-        },
-        {
-          "target": "library.add",
-          "text": "注册新块（条目/字符串/导言）。"
-        }
+        "当你需要从 ArXiv API、Crossref 或 Semantic Scholar 自动抓取论文并生成 .bib 文件时，绝对不要手拼字符串（极易漏大括号或转义出错）。",
+        "bibtexparser v2 提供清晰的模型对象：Field(key='title', value='...') 组成列表传给 Entry(entry_type='article', key='...', fields=[...])，再 library.add(entry)。",
+        "最后交给 write_string(library) 统一序列化，自动保证缩进对齐、逗号规范和大括号完整闭合。"
       ],
       "modify": [
-        {
-          "change": "改字段值",
-          "how": "替换 Field 或赋值 entry[\"title\"]。"
-        }
+        "批量把 API 返回的字典列表转成 Entry 后一次性 library.add(entries)，再用 bibtexparser.write_file('refs.bib', library) 直接写出文件。",
+        "导出前可用 library.remove(old_entry) 或 entry.set_field(Field('year', '2025')) 做自动化文献纠错。"
       ],
-      "limits": "重复 key 行为取决于库版本策略。",
+      "limits": "构造 Entry 时需要保证引用键 key 唯一且不含空格或逗号等 BibTeX 非法字符，否则 LaTeX 编译器后续会报错。",
       "refs": [
         "bib-docs"
       ],
@@ -371,10 +348,10 @@
       "domain": "parse",
       "group": "file",
       "level": "basic",
-      "title": "parse_file 从 .bib 文件加载书目",
-      "goal": "写入临时 .bib 后用 parse_file 读取全部条目键。",
+      "title": "用 parse_file() 直接读取本地 .bib 文献文件",
+      "goal": "把本地 .bib 文件路径传给 bibtexparser.parse_file()，一次性解析全部文献条目并校验总数与类型。",
       "result": {
-        "summary": "读出两个 key。",
+        "summary": "成功从本地 .bib 文件读取并解析出全部 @article 和 @book 文献条目。",
         "sample": "keys=['a', 'b']\nPASS"
       },
       "setup": {
@@ -393,18 +370,15 @@
       "run": "python examples/parse_file_entries.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "parse_file",
-          "text": "按路径解析 BibTeX 文件。"
-        }
+        "parse_file(path) 是处理本地文献库最直接的入口，支持传入 pathlib.Path 或路径字符串，底层默认以 UTF-8 编码读取。",
+        "解析结果是一个 Library 对象，里面不仅有正常解析出的 .entries，还把文件里的注释、@string 宏定义和解析失败块（.failed_blocks）分门别类收好。",
+        "检查 len(lib.failed_blocks) == 0 是验证一份大型 .bib 文件有没有语法坏块的绝佳方法。"
       ],
       "modify": [
-        {
-          "change": "指定编码",
-          "how": "按库文档传 encoding 参数（若支持）。"
-        }
+        "遇到从旧系统导出的 GBK/Latin-1 编码 .bib 文件时，先用 Path.read_text(encoding='latin-1') 读进字符串再喂给 parse_string()。",
+        "把这段逻辑做成 Git 提交前检查钩子（pre-commit），每次改完 refs.bib 自动查一次有没有语法坏块或重复键。"
       ],
-      "limits": "巨型 .bib 注意内存。",
+      "limits": "本示例基于 bibtexparser v2 API（parse_file / parse_string / Library）；如果你安装的是老版本 1.x（bibtexparser.load），接口名称完全不同，安装时请注意版本号。",
       "refs": [
         "bib-docs"
       ],
@@ -427,10 +401,10 @@
       "domain": "parse",
       "group": "string",
       "level": "basic",
-      "title": "parse_string 解析 BibTeX 条目",
-      "goal": "把 @article 字符串解析为 Library，读取 key 与字段。",
+      "title": "用 parse_string() 把一段 BibTeX 文本解析成结构化条目",
+      "goal": "将包含作者、标题、年份的 BibTeX 字符串喂给 parse_string()，取出首条文献的 key、type 和各字段值。",
       "result": {
-        "summary": "解析出 key1/title。",
+        "summary": "准确解析出引用键 key1、类型 article 以及作者、标题、年份全部字段。",
         "sample": "key=key1 title=Hello\nPASS"
       },
       "setup": {
@@ -447,22 +421,15 @@
       "run": "python examples/parse_string_basic.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "parse_string",
-          "text": "bibtexparser 2.x 入口，返回 Library。"
-        },
-        {
-          "target": "entry.key / entry.fields",
-          "text": "引用键与字段集合。"
-        }
+        "parse_string(bib_text) 适合处理从剪贴板、网页 API 或数据库字段里拿到的 BibTeX 片段，无需先落地成临时文件。",
+        "解析出的每条 Entry 都有 .key（引用键）、.entry_type（类型）以及 .fields_dict（字段字典），字段值会自动剥掉外层大括号 { } 或双引号。",
+        "拿到结构化字段后，无论是渲染成网页引用卡片还是转存进 SQLite/JSON 都只剩几行代码。"
       ],
       "modify": [
-        {
-          "change": "读 author",
-          "how": "entry['author']。"
-        }
+        "想顺手保留大括号保护大小写的标题（如 {Python}）时，可以在写回或渲染时检查原始字段值，或配置不剥离内部花括号。",
+        "解析完后用 [e.key for e in lib.entries] 快速拿到这批 BibTeX 的全部引用键清单。"
       ],
-      "limits": "v1 API（bibtexparser.loads）与 v2 不兼容。",
+      "limits": "遇到严重缺少闭合花括号的损坏 BibTeX 片段时，该条会被放进 lib.failed_blocks 而不是 lib.entries，程序里别忘了检查 failed_blocks。",
       "refs": [
         "bib-docs"
       ],
@@ -486,10 +453,10 @@
       "domain": "write",
       "group": "serialize",
       "level": "basic",
-      "title": "write_string 序列化并回读",
-      "goal": "Library → write_string → parse_string，验证 key 保留。",
+      "title": "用 write_string() 序列化回 BibTeX 并做往返解析校验",
+      "goal": "将解析后的 Library 用 write_string() 重新导出为标准 BibTeX 字符串，再重新 parse_string() 读回验证数据零丢失。",
       "result": {
-        "summary": "往返后 key 一致。",
+        "summary": "往返序列化后条目键、标题与年份完全一致，格式整洁规范。",
         "sample": "keys=['r1']\nPASS"
       },
       "setup": {
@@ -506,18 +473,15 @@
       "run": "python examples/write_string_roundtrip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "write_string",
-          "text": "把 Library 写成 BibTeX 文本。"
-        }
+        "write_string(lib) 会把内存里的 Library 对象重新排版成规范的 BibTeX 文本，自动统一缩进、等号对齐和字段格式。",
+        "做一次“解析 -> 导出 -> 再解析”的往返测试（roundtrip），可以确保你在中间清洗或补充字段的过程中没有引入非法语法或丢字段。",
+        "顺带还能把它当成一个现成的 .bib 代码格式化工具，把团队多人从不同网站复制粘贴进来、风格五花八门的 refs.bib 一键整理整齐。"
       ],
       "modify": [
-        {
-          "change": "write_file",
-          "how": "直接写路径。"
-        }
+        "配合 bibtexparser.BibtexFormat 设置 indent='  ' 和 block_separator='\\n\\n'，定制团队统一的 .bib 排版规范。",
+        "结合 SortBlocksByTypeAndKeyMiddleware 中间件，在导出前自动按年份或引用键字母顺序排好整份文献库。"
       ],
-      "limits": "字段顺序/空白可能规范化。",
+      "limits": "往返序列化默认会重排空白缩进和引号风格（例如把双引号统一成花括号），如果你只改了一篇论文却希望 Git diff 尽量小，需提前统一格式化全库。",
       "refs": [
         "bib-docs"
       ],

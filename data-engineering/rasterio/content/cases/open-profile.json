@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "open",
   "level": "basic",
-  "title": "打开栅格读取 profile",
-  "goal": "写后打开检查 width/crs。",
+  "title": "打开 GeoTIFF 影像并核对宽高与波段数",
+  "goal": "以只读模式打开 GeoTIFF 数据集，读取 ds.width 和 ds.count 等元数据，无需把全部像素载入内存。",
   "result": {
-    "summary": "width=8。",
+    "summary": "成功读出影像宽度 width=8、波段数 count=1，验证文件头元信息完整。",
     "sample": "8"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/open_profile.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "profile",
-      "text": "驱动元数据字典。"
-    }
+    "with rasterio.open(p) as ds: 打开文件时只解析文件头元数据，哪怕影像有几十 GB 也能毫秒级打开。",
+    "通过 ds.width、ds.height、ds.count、ds.dtypes 等属性即可快速摸清影像规格，也可直接访问 ds.profile 拿到完整配置字典用于写出派生影像。",
+    "使用 with 上下文管理器确保离开代码块后立刻释放底层 GDAL 文件句柄。"
   ],
   "modify": [
-    {
-      "change": "tags",
-      "how": "读 tags。"
-    }
+    "基于原图 profile 派生新影像时，先做 profile = ds.profile.copy() 再调用 profile.update(dtype='float32', count=1)，能原封不动继承坐标系与变换矩阵。",
+    "打印 ds.nodata 查看无效值（如 -9999）约定，避免统计均值时把空白背景算进去。"
   ],
-  "limits": "损坏文件会报错。",
+  "limits": "遇到损坏的 TIFF 文件或不支持的私有压缩格式时会抛出 RasterioIOError；只读打开的对象不能直接调用 ds.write。",
   "refs": [
     "rio"
   ],

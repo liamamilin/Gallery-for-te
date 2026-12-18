@@ -3,10 +3,10 @@
   "domain": "proc",
   "group": "filter",
   "level": "basic",
-  "title": "GaussianBlur",
-  "goal": "高斯模糊。",
+  "title": "用 GaussianBlur 给图像做高斯模糊：先柔化噪点，再做边缘或阈值检测",
+  "goal": "手机拍的照片或扫描件总带着细碎的颗粒噪点，直接跑边缘检测会检出一堆密密麻麻的假线条。先用 `cv2.GaussianBlur(img, (5, 5), 0)` 做一次轻量高斯平滑，能把高频颗粒抹掉同时保住主要轮廓。",
   "result": {
-    "summary": "同尺寸。",
+    "summary": "对 `32×32` 含白色方块的测试图应用高斯模糊，验证输出与原图尺寸完全一致且边缘像素产生平滑过渡。",
     "sample": "blurred"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "GaussianBlur",
-      "text": "降噪。"
+      "target": "核大小 (ksize_w, ksize_h) 必须是正奇数（如 (3, 3)、(5, 5)）",
+      "text": "高斯核必须有唯一的正中心像素（比如 5×5 的中心是第 3 行第 3 列），如果手误传了偶数 `(4, 4)`，OpenCV 会直接报错。"
+    },
+    {
+      "target": "sigmaX=0 表示由核大小自动推算标准差",
+      "text": "传 `0` 最省心，核越大画面越糊、去噪越强，但也越容易把细小文字或窄线条糊没。"
+    },
+    {
+      "target": "输出尺寸与原图保持完全一致",
+      "text": "OpenCV 会自动在图像四周做镜像填充，不用担心卷积后图片缩水一圈。"
     }
   ],
   "modify": [
     {
-      "change": "ksize",
-      "how": "(5,5)"
+      "change": "专门去除老照片或扫描件上的黑白“椒盐噪点”（小黑点/小白点）",
+      "how": "改用中值滤波 `cv2.medianBlur(img, 5)`，去孤立噪点比高斯模糊更干净且边缘不发虚。"
+    },
+    {
+      "change": "既想磨皮降噪，又想死保物体清晰锐利的边缘",
+      "how": "改用双边滤波 `cv2.bilateralFilter(img, d=9, sigmaColor=75, sigmaSpace=75)`。"
     }
   ],
-  "limits": "核须奇数。",
+  "limits": "高斯核尺寸必须为正奇数（或传 `(0, 0)` 并显式指定正数 `sigmaX`）；模糊强度过大会丢失细微边缘和文字笔画，需结合下游任务调参。",
   "refs": [
     "opencv-imgproc"
   ],

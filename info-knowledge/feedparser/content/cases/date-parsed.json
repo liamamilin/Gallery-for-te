@@ -3,10 +3,10 @@
   "domain": "entries",
   "group": "time",
   "level": "intermediate",
-  "title": "解析 pubDate 为 published_parsed 时间元组",
-  "goal": "读取 entry.published_parsed，转为可比较的时间结构。",
+  "title": "用 published_parsed 把各种日期字符串统一变成标准 UTC 时间元组",
+  "goal": "解析 RSS 里的 RFC-822 格式 <pubDate> 字符串，直接读取 feedparser 自动转换好的 published_parsed（time.struct_time）。",
   "result": {
-    "summary": "年份为 2024。",
+    "summary": "成功从 published_parsed 拿到准确的年、月、日与时分秒结构化时间元组。",
     "sample": "year=2024 month=1\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/date_parsed.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "published_parsed",
-      "text": "time.struct_time；解析失败则为 None。"
-    }
+    "不同博客的 RSS 日期格式五花八门（RFC-822、ISO-8601、带 +0800 或 GMT 时区缩写），自己写 datetime.strptime() 几乎必踩坑。",
+    "feedparser 会自动识别十几种日期格式并统一换算成 UTC 的 9 元组 published_parsed（time.struct_time），可直接用来排序或比大小。",
+    "配合 calendar.timegm(entry.published_parsed) 或 datetime(*entry.published_parsed[:6], tzinfo=timezone.utc)，一行就能转成标准时区感知的 datetime 对象。"
   ],
   "modify": [
-    {
-      "change": "用 updated_parsed",
-      "how": "Atom 常用 updated。"
-    }
+    "有些 Atom 源只有 updated 没有 published，取时间时写成 entry.get('published_parsed') or entry.get('updated_parsed') 更保险。",
+    "把转换出的 UTC datetime 转成用户本地时区（如 ZoneInfo('Asia/Shanghai')）再展示到日报或通知卡片里。"
   ],
-  "limits": "时区/格式怪异时 bozo 可能为真。",
+  "limits": "如果源站把日期写成了彻底无法识别的中文自定义格式（如“昨天下午”），published_parsed 会返回 None，代码里必须判空兜底。",
   "refs": [
     "fp-docs"
   ],

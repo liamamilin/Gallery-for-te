@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "strict",
   "level": "intermediate",
-  "title": "StrictUndefined：缺失变量立即报错",
-  "goal": "使用 StrictUndefined，访问未传入变量时捕获异常。",
+  "title": "启用 StrictUndefined 让模板里漏传或拼错的变量立即报错",
+  "goal": "配置 Environment(undefined=StrictUndefined)，验证已传入变量正常渲染，而访问未传入变量 missing 时立刻抛出 UndefinedError。",
   "result": {
-    "summary": "未定义变量触发异常，已定义变量正常。",
+    "summary": "正常变量输出 'ok'，缺失变量立即触发 UndefinedError 而不会静默变空。",
     "sample": "ok raised\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/strict_undefined.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "StrictUndefined",
-      "text": "把未定义变量当作错误而非空串。"
-    }
+    "Jinja2 默认遇到未定义变量时会悄悄渲染成空字符串——这在生成配置文件、SQL、邮件或自动化 Prompt 时非常危险，变量名拼错一个字母都可能毫无察觉地发出去。",
+    "只需在创建环境时传 undefined=StrictUndefined，任何未传入的变量都会第一时间抛出明确的 UndefinedError，把拼写错误和漏传字段扼杀在测试阶段。",
+    "脚本同时测了正常变量和缺失变量两条路径，确认严格模式精准生效。"
   ],
   "modify": [
-    {
-      "change": "调试",
-      "how": "对比默认 Undefined 的静默行为。"
-    }
+    "在开启 StrictUndefined 后，确实允许为空的可选变量在模板里显式写成 {{ subtitle|default('') }} 或先用 {% if subtitle is defined %} 判断。",
+    "如果想在调试阶段把缺失变量标红打印而不崩溃，可尝试 DebugUndefined 或 ChainableUndefined。"
   ],
-  "limits": "生产模板若依赖可选变量，需在模板用 default 或 if defined。",
+  "limits": "开启严格模式后，所有历史模板里依赖“未传即当 False/空串”的隐式写法都需要补上 default 或 is defined 判断。",
   "refs": [
     "jinja2-api"
   ],

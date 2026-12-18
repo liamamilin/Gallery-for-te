@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "messages",
   "level": "basic",
-  "title": "裁剪超长历史后再向模型提问",
-  "goal": "在上下文预算紧张时先 trim_messages，再把裁剪后的消息列表交给本地模型得到回复。",
+  "title": "对话太长快超上下文预算？先用 trim_messages 裁剪历史再发给模型",
+  "goal": "多轮聊了五六十轮之后，把全部历史原封不动发给模型既费钱又容易超上下文长度报错，模型注意力还会被旧废话分散。用 LangChain 内置的 `trim_messages` 可以像滑动窗口一样只留“系统提示词 + 最近几轮有效对话”，同时保证不把第一条系统指令裁掉。",
   "result": {
-    "summary": "打印裁剪前后消息条数与类型，以及模型对最新问题的回答。",
+    "summary": "打印裁剪前后的消息条数与类型对比，随后把瘦身后的消息列表发给本地模型并拿到准确回答。",
     "sample": "before_count=8 types=['system', 'human', 'ai', 'human', 'ai', 'human', 'ai', 'human']\nafter_count=4 types=['system', 'human', 'ai', 'human']\nA: 我们刚才最后讨论的硬件是磁盘。"
   },
   "setup": {
@@ -32,29 +32,29 @@
   "input": "多轮硬件相关历史 + 最终问题：我们刚才最后在聊什么硬件？",
   "explain": [
     {
-      "target": "trim_messages",
-      "text": "strategy=last + include_system + start_on=human，按预算保留尾部完整轮次。"
+      "target": "strategy='last' + include_system=True",
+      "text": "`strategy='last'` 优先保留最近聊的几轮（丢弃最古老的闲聊）；`include_system=True` 确保最开头定基调的 `SystemMessage` 永远受保护不会被裁掉。"
     },
     {
-      "target": "token_counter=len",
-      "text": "演示用消息条数近似 token；生产应换成真实 tokenizer 或模型计数器。"
+      "target": "start_on='human' 保证对话开头合法",
+      "text": "很多大模型要求裁剪后的第一条非系统消息必须是用户发问（`HumanMessage`），不能以孤零零的 `AIMessage` 开头；开启 `start_on='human'` 会自动帮你在合法边界落刀。"
     },
     {
-      "target": "model.invoke(trimmed)",
-      "text": "裁剪后直接把消息列表交给聊天模型，形成「裁剪 → 提问」完整闭环。"
+      "target": "token_counter=len 按条数快速裁剪（也可换真实 Token 计数）",
+      "text": "演示用 `len` 按消息条数控制窗口大小，简单零依赖；线上精打细算时可以换成模型自带的真实 Token 计数函数。"
     }
   ],
   "modify": [
     {
-      "change": "换成真实 token 预算",
-      "how": "传入 tiktoken 或模型自带的 get_num_tokens_from_messages。"
+      "change": "按真实 Token 预算（如最多 2000 tokens）而不是消息条数裁剪",
+      "how": "把 `token_counter=len` 换成 `token_counter=model`（或 `tiktoken` 计数函数），把 `max_tokens` 设成 `2000`。"
     },
     {
-      "change": "接入 Agent 多轮线程",
-      "how": "在每次 invoke 前对 checkpointer 读出的 messages 做 trim。"
+      "change": "放宽窗口多保留几轮历史",
+      "how": "调大 `trim_messages(..., max_tokens=...)` 的上限值即可。"
     }
   ],
-  "limits": "len 计数不是真实 token；含 tool 消息时需注意成对保留，避免裁掉 tool_call 对应结果。",
+  "limits": "用 `len` 计数只看消息条数、不看单条消息有多长（一条 5000 字长文也只算 1）；另外如果历史里夹杂工具调用，裁剪时要留意不能把 `AIMessage(tool_calls)` 和紧随其后的 `ToolMessage` 拆散，否则很多接口会报 400 错误。",
   "refs": [
     "messages"
   ],

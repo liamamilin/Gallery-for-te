@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "sched",
   "level": "basic",
-  "title": "DDIMScheduler 配置字段",
-  "goal": "构造 scheduler 看 config。",
+  "title": "实例化 DDIMScheduler：看懂决定“几步去噪出图”的调度器配置",
+  "goal": "文生图时常听人说“换个 DDIM / DPM++ 采样器，20 步就能出清晰图，不用跑 1000 步”——背后干活的就是 `Scheduler`（调度器）。本案例零权重实例化一个 `DDIMScheduler`，把它的核心配置字段直接打印出来看明白。",
   "result": {
-    "summary": "有 config。",
+    "summary": "构造默认 `DDIMScheduler`，打印前 8 个配置键名与 `num_train_timesteps`（默认 1000），验证配置对象完整可读。",
     "sample": "num_train_timesteps"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "DDIMScheduler",
-      "text": "采样器。"
+      "target": "Scheduler（调度器）在扩散模型里负责什么？",
+      "text": "UNet 每次只负责预测当前画面里有多少噪点，而 `Scheduler` 决定“按什么数学步长把这些噪点一步步减掉”，直接决定出图速度和画面风格。"
+    },
+    {
+      "target": "sch.config.num_train_timesteps（通常为 1000）",
+      "text": "表示模型训练时把“清晰图 → 纯雪花噪点”划分成了 1000 个时间步；推理时 DDIM 可以跨大步跳着走（比如只走 20～50 步）。"
+    },
+    {
+      "target": "sch.config 是可序列化字典（FrozenDict）",
+      "text": "通过 `from_config(old_scheduler.config)` 可以把这套噪声表参数无损迁移给别的调度器，实现一键换采样器。"
     }
   ],
   "modify": [
     {
-      "change": "步数",
-      "how": "set_timesteps"
+      "change": "模拟设置推理步数为 20 步，看看跳步时间序列长什么样",
+      "how": "调用 `sch.set_timesteps(20)` 再打印 `sch.timesteps`，就能看到它从 950 一路跳到 0 的 20 个离散步号。"
+    },
+    {
+      "change": "换成当前最常用的高速调度器 `EulerDiscreteScheduler` 或 `DPMSolverMultistepScheduler`",
+      "how": "导入 `from diffusers import DPMSolverMultistepScheduler`，用 `DPMSolverMultistepScheduler.from_config(sch.config)` 直接切换。"
     }
   ],
-  "limits": "无模型。",
+  "limits": "调度器本身不含神经网络权重，纯靠数学公式更新张量，因此本案例只能展示配置与步长机制，不能单独生成图像。",
   "refs": [
     "schedulers"
   ],

@@ -3,10 +3,10 @@
   "domain": "geom",
   "group": "buffer",
   "level": "basic",
-  "title": "点缓冲生成多边形",
-  "goal": "对点 buffer 得到 Polygon。",
+  "title": "以点为中心生成指定半径的圆形缓冲区（buffer）",
+  "goal": "在米制投影坐标系（EPSG:3857）下对原点执行 buffer(10) 生成半径 10 米的覆盖范围多边形，并确认几何类型变为 Polygon。",
   "result": {
-    "summary": "几何类型 Polygon。",
+    "summary": "成功把 Point 扩展为覆盖半径 10 单位的 Polygon 多边形。",
     "sample": "Polygon"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/buffer_polygons.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "buffer",
-      "text": "按距离膨胀几何。"
-    }
+    "特意把初始点设为投影坐标系 crs='EPSG:3857'（单位为米），这样 buffer(10) 就对应清晰的 10 米辐射圈（如门店 10 米/500 米服务半径、基站信号覆盖圈）。",
+    "先 gdf.copy() 再把 out['geometry'] = gdf.buffer(10) 替换成缓冲区多边形，保留原有属性列不被破坏。",
+    "断言 out.geom_type.iloc[0] == 'Polygon' 确认点要素已成功变成闭合面要素。"
   ],
   "modify": [
-    {
-      "change": "距离",
-      "how": "改 buffer(0.5)。"
-    }
+    "传入 resolution=32 提高圆形边缘的平滑度，或传入 cap_style=3 生成方形缓冲区。",
+    "若原始数据是经纬度（EPSG:4326），务必先 gdf.to_crs(utm_crs).buffer(500).to_crs(4326) 再转回经纬度展示。"
   ],
-  "limits": "地理 CRS 距离单位是度。",
+  "limits": "如果在未投影的经纬度坐标系（EPSG:4326）上直接调用 buffer(10)，半径会变成“10 度”（上千公里）且高纬度会严重拉扁变形；精确测距应优先选用当地 UTM 投影而非全球 Web Mercator。",
   "refs": [
     "gpd",
     "shapely"

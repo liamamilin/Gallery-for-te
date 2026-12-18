@@ -3,10 +3,10 @@
   "domain": "multilingual-rerank",
   "group": "rerank",
   "level": "standard",
-  "title": "CrossEncoder 对候选重排",
-  "goal": "CrossEncoder.predict",
+  "title": "用 CrossEncoder 做“二次精排（Rerank）”，把真正相关的候选顶到第一名",
+  "goal": "普通向量检索（双塔模型）把问题和文档分开各自编码，速度极快但丢失了词与词之间的细粒度交互，前 10 条里有时第 4 条才是最准的。生产级 RAG 的杀手锏是**粗排 + 精排**：先用向量捞出 Top-20，再用 `CrossEncoder` 把 `[问题, 候选]` 成对拼在一起深度打分重排！",
   "result": {
-    "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+    "summary": "对关于“做意面”的 3 条候选重新打分排序，把两条意面教程排在最前、把无关的股市分析压到最后。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无（需可下载 Hugging Face 模型）",
   "explain": [
     {
-      "target": "CrossEncoder",
-      "text": "CrossEncoder.predict"
+      "target": "CrossEncoder vs 普通 SentenceTransformer（双塔）",
+      "text": "双塔模型分开编码，适合从百万文档里毫秒初筛；`CrossEncoder` 把 `[query, doc]` 拼成一对喂进注意力层逐字比对，准确度高一大截，但速度较慢，所以专门用来精排 Top-10 到 Top-50 候选。"
+    },
+    {
+      "target": "pairs = [[query, c] for c in cands] + model.predict(pairs)",
+      "text": "把同一个问题和每条候选配成对，一次 `predict` 拿到每条候选的相关性实数得分，再按得分从高到低排序即可。"
+    },
+    {
+      "target": "RAG 提准性价比最高的升级手段",
+      "text": "很多时候不用换更贵的大模型，只要在检索和生成之间插一个轻量 `CrossEncoder` 重排，回答准确率就能立竿见影上涨。"
     }
   ],
   "modify": [
     {
-      "change": "换更小/更大模型",
-      "how": "改脚本顶部 MODEL 常量。"
+      "change": "处理中文知识库时换成中文强重排模型",
+      "how": "把模型名换成 `BAAI/bge-reranker-base` 或 `BAAI/bge-reranker-v2-m3`。"
+    },
+    {
+      "change": "按分数从高到低直接取前 2 条喂给大模型",
+      "how": "用 `ranked = sorted(zip(scores, cands), reverse=True)[:2]` 拿到精排后的最佳片段。"
     }
   ],
-  "limits": "依赖网络下载模型；本库统一 device=cpu。",
+  "limits": "`CrossEncoder` 需要对每条候选逐一联合推理，绝对不能拿它直接扫全库几万篇文档（会极慢）；正确姿势是先靠向量/BM25 初筛出 20–50 条，再交给它精排。",
   "refs": [
     "st-cross"
   ],

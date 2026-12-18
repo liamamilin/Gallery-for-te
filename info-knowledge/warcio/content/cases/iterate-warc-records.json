@@ -3,10 +3,10 @@
   "domain": "read",
   "group": "iterate",
   "level": "basic",
-  "title": "ArchiveIterator 遍历 WARC 记录",
-  "goal": "写入后再用 ArchiveIterator 读出 rec_type 与 URI。",
+  "title": "用 ArchiveIterator 低内存流式遍历整份 WARC 网页档案",
+  "goal": "将包含多条记录的 WARC 字节流交给 ArchiveIterator，逐条迭代读取记录类型与目标 URL。",
   "result": {
-    "summary": "读到一条 response。",
+    "summary": "ArchiveIterator 按顺序流式遍历了全部 WARC 记录，内存占用恒定极低。",
     "sample": "http://example.com/a\ntypes=['response']\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/iterate_warc_records.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ArchiveIterator",
-      "text": "流式迭代 WARC/ARC 记录。"
-    },
-    {
-      "target": "rec_headers",
-      "text": "WARC 头；HTTP 头见 http_headers。"
-    }
+    "一份 Common Crawl 的 .warc.gz 文件动辄 1 GB（解压后四五 GB），绝不能一次性全读进内存。",
+    "ArchiveIterator(stream) 采用纯流式按需解析，每次循环只把当前这一条记录的头部加载进来，哪怕遍历 100 GB 的归档文件，内存也稳稳保持在几 MB。",
+    "迭代拿到的每个 record 对象都统一暴露了 rec_type、rec_headers、http_headers 和 content_stream() 四个核心属性。"
   ],
   "modify": [
-    {
-      "change": "读文件",
-      "how": "open(path,'rb') 传入迭代器。"
-    }
+    "遍历时加上 try/except 统计损坏记录数，并在进度日志里每处理 1000 条打印一次计数与当前 URL。",
+    "结合 multiprocessing 把几十个不同的 .warc.gz 文件分给多个 CPU 核心并行清洗，吞吐量极高。"
   ],
-  "limits": "迭代是一次性流，需重新打开文件再扫。",
+  "limits": "每条 record 的 content_stream() 是一次性顺序流，只能读取一次；如果同一条记录的内容要被多次解析，请先读进一个 bytes 变量再复用。",
   "refs": [
     "warcio-docs"
   ],

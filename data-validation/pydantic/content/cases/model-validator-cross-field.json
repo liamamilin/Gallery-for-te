@@ -3,10 +3,10 @@
   "domain": "constrain",
   "group": "custom",
   "level": "standard",
-  "title": "用 model_validator 校验日期区间与密码确认",
-  "goal": "跨多个字段的规则（end > start、两次密码一致），并用 before 模式兼容别名字段。",
+  "title": "检查跨字段业务规则：退房日期必须晚于入住日期、两次密码必须一致",
+  "goal": "有些规则光看单个字段没法判断——比如“退房日期本身合法，但比入住日期还早”，或者“两次输入的密码必须一模一样”。本案例用 `@model_validator` 在整条记录层面做联动检查，并兼容旧版字段别名。",
   "result": {
-    "summary": "非法区间/不一致密码被拒绝；合法预订可计算 nights。",
+    "summary": "结束早于开始的日期区间和不一致的密码被准确拦截；合法的预订记录则顺利通过并算出入住天数 `nights`。",
     "sample": "入住晚数: 4\nBooking 失败: Value error, end 必须晚于 start\nRegister OK: s3cret\nRegister 失败: Value error, 两次密码不一致"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "脚本内置预订与注册数据。",
   "explain": [
     {
-      "target": "mode='after'",
-      "text": "实例方法，所有字段已校验完成，返回 self。"
+      "target": "@model_validator(mode='after')",
+      "text": "在所有单字段都校验通过后运行，拿到完整的 `self` 实例，可以自由比较任意两个字段之间的关系。"
     },
     {
-      "target": "mode='before'",
-      "text": "类方法，拿到原始 dict，可改写后再返回。"
+      "target": "@model_validator(mode='before')",
+      "text": "在字段解析前拦截整个原始字典，适合把老接口传来的旧字段名统一改写映射成新字段名。"
     },
     {
-      "target": "@property",
-      "text": "校验通过后可放派生属性。"
+      "target": "@property 业务派生属性",
+      "text": "数据校验通过后，直接在模型上挂 `nights` 等只读属性，把业务计算和数据结构收拢在一处。"
     }
   ],
   "modify": [
     {
-      "change": "更多跨字段规则",
-      "how": "在 after 校验器中追加判断即可。"
+      "change": "增加更多联动条件（如最长只能订 30 晚）",
+      "how": "在 `after` 校验器里加一句 `if (self.end - self.start).days > 30: raise ValueError('单次预订不能超过 30 晚')`。"
     },
     {
-      "change": "需要 JSON 输出的派生字段",
-      "how": "改用 computed_field（见相关案例）。"
+      "change": "让算出来的 nights 也随 JSON 一起输出",
+      "how": "把 `@property` 升级为 `@computed_field` + `@property`。"
     }
   ],
-  "limits": "after 校验器里抛出的错误 loc 为空（属于整个模型），前端需自行映射到字段。",
+  "limits": "在 `mode='after'` 模型级校验器里抛出的错误，其 `loc` 位置为空（归属整个对象而非某个单字段），前端展示时需按业务约定映射到具体输入框。",
   "refs": [
     "validators"
   ],

@@ -3,10 +3,10 @@
   "domain": "app-structure",
   "group": "ctx",
   "level": "advanced",
-  "title": "callback 与 Context.obj",
-  "goal": "全局 -v 写入 ctx.obj 供子命令读取。",
+  "title": "用全局回调和 Context 把公共配置传给子命令",
+  "goal": "在主命令入口统一接收公共选项（如调试开关或环境配置），存入 ctx.obj 供下面所有子命令直接读取。",
   "result": {
-    "summary": "命令行为符合预期。",
+    "summary": "主回调把全局选项写入 Context.obj，子命令成功读取该配置并按预期输出。",
     "sample": "verbose=True\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/callback_and_context.py",
   "input": "CliRunner 注入 argv。",
   "explain": [
-    {
-      "target": "typer.Context",
-      "text": "在 callback 里设置 ctx.obj，命令函数注入 ctx。"
-    }
+    "@app.callback() 定义的函数会在具体子命令执行前先跑一遍，非常适合处理像 --verbose、--config 这样所有子命令都要用到的全局参数。",
+    "在函数参数里声明 ctx: typer.Context，Typer 就会自动把上下文对象注入进来，你可以把共享字典或配置对象塞进 ctx.obj。",
+    "下游子命令同样声明 ctx: typer.Context 就能取出 ctx.obj，既避免了难维护的全局变量，又让各个子命令保持清晰独立。"
   ],
   "modify": [
-    {
-      "change": "改选项名",
-      "how": "调整 Option 的长/短选项。"
-    }
+    "把 ctx.obj 换成一个 dataclass 配置类（如 AppConfig），编辑器就能对子命令里访问的配置字段做自动补全和类型检查。",
+    "在主回调里统一初始化日志级别或数据库连接，这样每个子命令只需专注写自己的业务逻辑。"
   ],
-  "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+  "limits": "如果子命令被直接单独调用而未经过主回调，ctx.obj 可能仍是 None，子命令里最好使用 ctx.ensure_object(dict) 或显式判空。",
   "refs": [
     "typer-docs"
   ],

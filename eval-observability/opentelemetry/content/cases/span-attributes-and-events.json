@@ -3,10 +3,10 @@
   "domain": "traces",
   "group": "attr",
   "level": "basic",
-  "title": "Span 属性与事件",
-  "goal": "设置 http.* 属性并 add_event。",
+  "title": "给 Span 贴键值对属性（Attributes）和关键时刻打点（Events）",
+  "goal": "光知道一个 `work` Span 耗时 200ms 还不够排障，你还想知道“它请求了哪个路径、状态码是多少、中间哪一毫秒发生了重试”。用 `set_attribute()` 贴查询标签，用 `add_event()` 在时间轴上打里程碑点，现场信息立刻丰满。",
   "result": {
-    "summary": "控制台可见属性。",
+    "summary": "在 `work` Span 上写入 `http.method='GET'` 等属性并调用 `add_event()` 记录瞬时事件，控制台输出清晰可见。",
     "sample": "attrs_set=True"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "set_attribute / add_event",
-      "text": "事件带时间戳，属性描述维度。"
+      "target": "span.set_attribute('http.method', 'GET')",
+      "text": "属性是贴在整条 Span 上的结构化标签，监控看板支持按属性筛选和聚合（比如只搜 `http.status_code >= 500` 的慢请求）。"
+    },
+    {
+      "target": "span.add_event('cache_miss', {'key': '...'})",
+      "text": "Event 是附着在 Span 内部某个精确时间点上的小日志条（带微秒级时间戳），适合记重试触发、缓存未命中、拿到首字节等瞬间状态。"
+    },
+    {
+      "target": "遵循官方语义约定（Semantic Conventions）",
+      "text": "像 `http.method`、`http.status_code` 这类标准键名，各家监控看板（Jaeger/Datadog/Grafana）都能自动识别并渲染专属图表。"
     }
   ],
   "modify": [
     {
-      "change": "异常",
-      "how": "span.record_exception(e)"
+      "change": "一次性写入多个属性而不是写一堆 `set_attribute`",
+      "how": "使用 `span.set_attributes({'http.method': 'GET', 'user.tier': 'pro', 'retry.count': 1})`。"
+    },
+    {
+      "change": "在 Span 里自动记录异常堆栈并标记失败状态",
+      "how": "捕获异常后调用 `span.record_exception(err)` 和 `span.set_status(Status(StatusCode.ERROR, str(err)))`。"
     }
   ],
-  "limits": "属性值应为基本类型。",
+  "limits": "Span 属性值只能是基本标量类型（`str`、`int`、`float`、`bool`）或同类型基本元素的列表，不能直接塞嵌套字典或自定义对象（复杂对象需先转成 JSON 字符串）。",
   "refs": [
     "otel-trace"
   ],

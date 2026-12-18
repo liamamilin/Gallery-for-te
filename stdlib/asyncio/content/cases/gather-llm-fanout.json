@@ -3,10 +3,10 @@
   "domain": "fanout",
   "group": "gather",
   "level": "basic",
-  "title": "gather 并发扇出：5 路模拟 LLM 调用汇总",
-  "goal": "用 asyncio.gather 同时发起多个 mock LLM 调用，一次拿到全部结果，证明比串行更快。",
+  "title": "用 asyncio.gather 同时发出 5 路请求，把串行 0.25 秒压缩到约 0.05 秒",
+  "goal": "如果你要调 5 次大模型或 5 个外部 API，写普通 `for` 循环一个等完再发下一个，总耗时就是 5 次相加。用 `asyncio.gather` 把它们同时发出去，等待网络回包的空闲时间互相重叠，总耗时接近最慢那一次的耗时。",
   "result": {
-    "summary": "5 个结果全部返回；总耗时显著小于各 delay 之和。",
+    "summary": "同时跑完 5 路模拟调用并按提交顺序收齐全部结果，总耗时显著小于串行累加的 0.25 秒。",
     "sample": "并发结果数: 5\n  {'prompt': 'Q0', ...}\nPASS"
   },
   "setup": {
@@ -22,21 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "asyncio.gather",
-      "text": "并发调度多个 awaitable，默认任一异常会取消其余；全部成功则按输入顺序返回列表。"
+      "target": "asyncio.gather(*(mock_llm(p) for p in prompts))",
+      "text": "星号 `*` 把生成器里的 5 个协程拆开传给 `gather`，让事件循环同时把它们全部派发出去，最后统一等待全部完成。"
     },
     {
-      "target": "asyncio.run",
-      "text": "脚本入口创建事件循环并运行主协程。"
+      "target": "严格保留原始顺序",
+      "text": "不管后台哪一路先回来，`results` 列表里的顺序一定和 `prompts` 的提交顺序一一对应，方便直接和原数据对齐。"
+    },
+    {
+      "target": "为什么并发能省时间",
+      "text": "调网络接口或大模型时，99% 的时间程序都在干等远端回复；`await` 在等待期间会把 CPU 腾出来去发下一个请求，从而大幅缩短总等待时间。"
     }
   ],
   "modify": [
     {
-      "change": "改成 20 路",
-      "how": "把 prompts 列表拉长；注意下游 API 限流，可配合 Semaphore 案例。"
+      "change": "同时并发 50 路时避免把对方接口打爆",
+      "how": "配合 `asyncio.Semaphore(5)` 包住单次调用，把最大同时在途请求数压在 5 以内（参见本库的限流案例）。"
+    },
+    {
+      "change": "把模拟函数换成真实异步 HTTP 请求",
+      "how": "用 `httpx.AsyncClient` 的 `await client.post(...)` 替换 `asyncio.sleep(delay)`。"
     }
   ],
-  "limits": "真实 LLM HTTP 仍可能阻塞；生产中用 httpx.AsyncClient 或把同步 SDK 放进 executor。",
+  "limits": "`asyncio.gather` 只能加速“异步可等待”的 IO 操作；如果你在 `async def` 里误用了同步阻塞库（如 `requests.get` 或 `time.sleep`），整个事件循环会被卡住，并发会退化成串行。",
   "refs": [
     "py-asyncio",
     "py-asyncio-task"

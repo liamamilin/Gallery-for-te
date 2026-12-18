@@ -3,10 +3,10 @@
   "domain": "advanced",
   "group": "action",
   "level": "advanced",
-  "title": "自定义 Action 解析 key=value",
-  "goal": "AppendKV 把 -D a=1 累积到字典。",
+  "title": "编写自定义 Action，把多次 -D k=v 参数自动聚合为字典",
+  "goal": "继承 argparse.Action 实现 AppendKV，把命令行里的 ['-D', 'a=1', '-D', 'b=2'] 校验格式并累加合并成一个 Python 字典。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "成功解析并合并为 ns.defines == {'a': '1', 'b': '2'}。",
     "sample": "defines={'a': '1', 'b': '2'}\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/custom_action_append_kv.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "argparse.Action",
-      "text": "重写 __call__ 自定义写入 namespace 的方式。"
-    }
+    "内置的 action='append' 只能把多次传参收成列表 ['a=1', 'b=2']；继承 argparse.Action 并覆写 __call__ 后，可以在解析瞬间直接校验 '=' 分隔符并拆成键值对塞进字典。",
+    "如果用户忘了写等号，抛出 argparse.ArgumentError(self, ...) 会让 argparse 按统一风格打印报错信息和参数名。",
+    "使用 values.split('=', 1) 只按第一个等号切分，确保值本身包含等号（如 URL 参数或 Base64）时不会被误切坏。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "注意 default={} 如果复用同一个 parser 实例多次 parse_args，可能会共享同一个可变字典对象；更稳妥的做法是 default=None 并在 __call__ 里新建字典。",
+    "扩展支持值类型自动转换（或按逗号拆列表），实现类似 CMake/Docker 的灵活 -D/-e 配置注入。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "自定义 Action 里的异常处理应抛出 argparse.ArgumentError 而不是普通 ValueError，否则报错信息会打印冗长的 traceback 而不是简洁的用法提示。",
   "refs": [
     "py-argparse"
   ],

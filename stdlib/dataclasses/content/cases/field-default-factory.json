@@ -3,10 +3,10 @@
   "domain": "define",
   "group": "factory",
   "level": "basic",
-  "title": "field(default_factory)：可变默认列表",
-  "goal": "用 default_factory=list 避免共享同一列表。",
+  "title": "用 field(default_factory=list) 避开“所有实例共用同一个默认列表”的经典坑",
+  "goal": "为数据类的列表、字典等可变字段配置独立的默认工厂函数，确保每个新建实例拿到自己专属的新列表。",
   "result": {
-    "summary": "两个实例 tags 互不影响。",
+    "summary": "两个 Item 实例各自持有独立的 tags 列表，往第一个实例追加标签后第二个实例依然为空。",
     "sample": "ok isolated\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/field_default_factory.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "default_factory",
-      "text": "每次实例化调用工厂，得到新对象。"
-    }
+    "在 @dataclass 里如果直接写 tags: list[str] = []，Python 会直接报错阻止你，因为所有实例会共享同一个列表对象，改一个全跟着变。",
+    "正确做法是写 field(default_factory=list)，意思是每次新建实例时都现调一次 list() 造一个全新的空列表。",
+    "除了 list，dict、set 或自定义的零参工厂函数（例如 uuid.uuid4 或 datetime.now）都可以直接传给 default_factory。"
   ],
   "modify": [
-    {
-      "change": "dict 默认",
-      "how": "default_factory=dict。"
-    }
+    "想给字段一个带初始元素的独立列表时，写成 field(default_factory=lambda: ['default'])。",
+    "用 field(default_factory=lambda: datetime.now(timezone.utc)) 自动记录每条记录的创建时间。"
   ],
-  "limits": "不要写 tags: list = []。",
+  "limits": "default_factory 接收的函数必须是不需要传参数就能直接调用的可调用对象（callable）。",
   "refs": [
     "py-dc"
   ],

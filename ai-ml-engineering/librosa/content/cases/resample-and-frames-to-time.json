@@ -3,10 +3,10 @@
   "domain": "fx",
   "group": "resample",
   "level": "intermediate",
-  "title": "resample 与 frames_to_time",
-  "goal": "重采样并换算时间轴。",
+  "title": "音频重采样（resample）+ 把频谱“帧号”精准换算成“秒数”",
+  "goal": "语音模型（如 Whisper）常硬性要求 16000 Hz 采样率，而录音文件往往是 44100 或 48000 Hz；另外做完 STFT/RMS 后拿到的都是“第 35 帧”，怎么知道它对应第几秒？本案例一次把 `resample` 和 `frames_to_time` 两个高频换算讲透。",
   "result": {
-    "summary": "时间数组。",
+    "summary": "将波形从原采样率重采样到目标采样率，并用 `librosa.frames_to_time` 把帧索引准确换算成递增的秒数时间轴数组。",
     "sample": "times"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "resample/frames_to_time",
-      "text": "常用工具。"
+      "target": "librosa.resample(y, orig_sr=..., target_sr=...)",
+      "text": "自动带抗混叠滤波把波形重新采样到目标频率，例如从 `22050` Hz 降到 `16000` Hz，总时长不变而数组长度按 `target_sr / orig_sr` 等比缩放。"
+    },
+    {
+      "target": "librosa.frames_to_time(frames, sr=..., hop_length=...)",
+      "text": "换算公式是 `frame_index * hop_length / sr`；只要记住 STFT/MFCC/RMS 用的是什么 `hop_length`（默认 512），就能把任意特征帧精准映射回视频/字幕时间轴。"
+    },
+    {
+      "target": "对应还有 samples_to_time 与 time_to_frames",
+      "text": "这组换算函数让你在“秒数 ↔ 采样点 ↔ 特征帧”三个坐标系之间自由穿梭，绝不算错偏移。"
     }
   ],
   "modify": [
     {
-      "change": "target_sr",
-      "how": "16000"
+      "change": "追求极速重采样（适合实时语音流）",
+      "how": "传 `res_type='kaiser_fast'` 或 `'polyphase'`，在保持不错音质的同时大幅降低重采样耗时。"
+    },
+    {
+      "change": "反过来：把已知的字幕秒数 `[1.5, 3.2]` 转成对应的特征帧号",
+      "how": "调用 `librosa.time_to_frames([1.5, 3.2], sr=sr, hop_length=512)`。"
     }
   ],
-  "limits": "抗混叠默认开启。",
+  "limits": "重采样默认开启高质量抗混叠滤波以防止高频折返失真，处理几小时长录音时会有一定 CPU 开销；另外调用 `frames_to_time` 时务必确保传入的 `sr` 和 `hop_length` 与提特征时完全一致，否则时间轴会整体漂移。",
   "refs": [
     "librosa"
   ],

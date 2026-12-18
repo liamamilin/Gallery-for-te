@@ -3,10 +3,10 @@
   "domain": "structured",
   "group": "json",
   "level": "standard",
-  "title": "JSON 行 Formatter：含 trace_id",
-  "goal": "自定义 Formatter 输出 JSON，并用 extra 传入 trace_id。",
+  "title": "自定义 JSON 行格式器，输出带 trace_id 的单行结构化日志",
+  "goal": "继承 logging.Formatter 把每条日志序列化成紧凑的单行 JSON（JSONL），方便接入 ELK、Datadog 或脚本直接解析。",
   "result": {
-    "summary": "一行 JSON 含 level/msg/trace_id。",
+    "summary": "日志输出为合法单行 JSON，包含 UTC 时间戳、级别、消息文本和 trace_id 字段。",
     "sample": "{\"level\": \"INFO\", \"trace_id\": \"t-1\", ...}\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/json_line_formatter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Formatter.format",
-      "text": "把 LogRecord 变成字符串；结构化时用 json.dumps。"
-    }
+    "传统纯文本日志遇到换行符或复杂字段时极难用正则切分；单行 JSON（每条日志是一行完整 JSON 对象）是目前云原生和 Agent 追踪的通用标准。",
+    "自定义 JsonFormatter.format(self, record) 把 record 的时间、级别、logger 名、消息以及可选的 trace_id 装进字典，再用 json.dumps(..., ensure_ascii=False) 序列化。",
+    "统一用 UTC ISO 时间戳（datetime.now(timezone.utc).isoformat()），跨时区服务器汇总日志时时间线永远不会错乱。"
   ],
   "modify": [
-    {
-      "change": "加 token 用量",
-      "how": "在 payload 中读 record.tokens。"
-    }
+    "当 record.exc_info 存在时，调用 self.formatException(record.exc_info) 把堆栈字符串塞进 payload['exception'] 字段，确保报错日志也保持单行 JSON 不折行。",
+    "把输出文件后缀命名成 .jsonl，后续直接用 pandas.read_json(..., lines=True) 或 jq 就能秒级检索分析。"
   ],
-  "limits": "标准库无官方 JSON formatter，此为最小自研示例。",
+  "limits": "纯 JSON 日志在本地开发终端里不如彩色纯文本好肉眼扫读；通常建议本地开发用易读文本 Formatter，线上生产再切到 JsonFormatter。",
   "refs": [
     "py-logging"
   ],

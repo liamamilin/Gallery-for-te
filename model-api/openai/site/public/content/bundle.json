@@ -4,81 +4,81 @@
   "taxonomy": [
     {
       "id": "chat",
-      "name": "对话补全",
-      "description": "用 Chat Completions 发多轮消息，拿回助手回复；含流式增量输出。",
+      "name": "发消息对话与实时打字",
+      "description": "向大模型发送问题拿回完整回复，或像聊天网页一样边生成边逐字显示。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础补全"
+          "基础问答"
         ],
         [
           "stream",
-          "流式输出"
+          "边生成边显示"
         ]
       ]
     },
     {
       "id": "tools",
-      "name": "工具与结构化",
-      "description": "让模型选择函数工具，或按 JSON Schema 返回可解析结构。",
+      "name": "让模型调工具与输出规范数据",
+      "description": "让模型主动调用你写的本地函数（如查天气），或强制返回可直接解析的 JSON 结构。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "function",
-          "Function / Tool Calling"
+          "调用本地函数（Tool Calling）"
         ],
         [
           "json",
-          "结构化 JSON"
+          "输出结构化 JSON"
         ]
       ]
     },
     {
       "id": "embeddings",
-      "name": "向量嵌入",
-      "description": "把文本变成向量，用于相似度、检索或聚类前置步骤。",
+      "name": "把文字变成数字向量算相似度",
+      "description": "把句子转成一串代表语义的数字（向量），用来比较两句话意思有多像，是知识库搜索的基础。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "嵌入与相似度"
+          "语义向量与相似度"
         ]
       ]
     },
     {
       "id": "vision",
-      "name": "视觉理解",
-      "description": "把本地图片以 data URL 送入多模态聊天接口，得到文字描述。",
+      "name": "让模型看懂本地图片",
+      "description": "把电脑里的图片转码后发给视觉模型，让它用文字描述图片内容。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "image",
-          "图像描述"
+          "图片内容识别"
         ]
       ]
     },
     {
       "id": "reliability",
-      "name": "错误与重试",
-      "description": "识别限流/超时类错误，用有限次数退避重试。",
+      "name": "遇到限流自动等待重试",
+      "description": "当接口太忙返回 429 限流错误时，自动拉长间隔重试，防止程序直接崩掉。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "retry",
-          "退避重试"
+          "自动退避重试"
         ]
       ]
     },
     {
       "id": "responses",
-      "name": "Responses API",
-      "description": "使用较新的 responses.create 入口完成一次输入→输出（若网关支持）。",
+      "name": "新版 Responses 统一接口",
+      "description": "体验 OpenAI 新推出的简化入口，用更直白的 input/output_text 完成一次生成。",
       "color": "lime",
       "kind": "outcome",
       "groups": [
@@ -90,14 +90,14 @@
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "客户端环境变量、Base URL 与模型名约定。",
+      "name": "客户端连接与环境切换",
+      "description": "用环境变量在官方云接口、本机 Ollama 和离线模拟模式之间无缝切换。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "client",
-          "客户端配置"
+          "客户端连接配置"
         ]
       ]
     }
@@ -155,10 +155,10 @@
       "domain": "chat",
       "group": "basic",
       "level": "basic",
-      "title": "一次 Chat Completions 拿到助手回复",
-      "goal": "用 chat.completions.create 发送单轮用户消息并打印助手文本（兼容思考模型 reasoning 回退）。",
+      "title": "给大模型发一句话，拿到完整文字回复与字数统计",
+      "goal": "这是接入大模型最基础的一步：通过 OpenAI 标准对话接口发送一条用户提问，拿到助手的文字回复以及本次消耗的 token（按词元计费的字数单位）统计，同时兼容部分“深度思考模型”把正文放在思考字段里的情况。",
       "result": {
-        "summary": "非空助手文本与 usage。",
+        "summary": "打印出非空的助手回复文本以及本次请求的 token 消耗统计（usage）。",
         "sample": "reply: 向量嵌入把文本映射成可比较的数值向量。"
       },
       "setup": {
@@ -182,20 +182,28 @@
       "explain": [
         {
           "target": "chat.completions.create",
-          "text": "messages 为 role/content 列表；取 choices[0].message。"
+          "text": "OpenAI 最经典的对话生成入口；你需要把对话历史装进 messages 列表，每条消息标明是谁说的（role）和说了什么（content）。"
         },
         {
-          "target": "message_text",
-          "text": "部分 Ollama 思考模型 content 为空，需回退 reasoning。"
+          "target": "choices[0].message",
+          "text": "模型返回的结果默认装在 choices 列表里，日常单条回复直接取第 0 条里的 message 对象即可。"
+        },
+        {
+          "target": "reasoning 字段回退",
+          "text": "部分本地深度思考模型会把内容先放进 reasoning 字段而让 content 为空，脚本里的兼容读取可以避免拿到空白回复。"
         }
       ],
       "modify": [
         {
-          "change": "加系统提示",
-          "how": "messages 前插入 role=system。"
+          "change": "给助手设定固定身份或回答风格",
+          "how": "在 messages 列表最前面加一条 `{'role': 'system', 'content': '你是简洁的技术顾问，只用三句话回答'}`。"
+        },
+        {
+          "change": "限制回复长度以控制费用",
+          "how": "在调用参数里加上 `max_tokens=200`，防止模型长篇大论。"
         }
       ],
-      "limits": "思考模型可能把答案放在 reasoning；请加大 max_tokens 或换模型。",
+      "limits": "深度思考模型在消耗大量思考 token 后可能触发长度上限导致正文为空；遇到这种情况需调大 max_tokens 或切换普通对话模型。",
       "refs": [
         "chat-completions",
         "python-sdk"
@@ -222,10 +230,10 @@
       "domain": "chat",
       "group": "stream",
       "level": "basic",
-      "title": "流式打印 Chat Completions 增量 token",
-      "goal": "stream=True 迭代 chunk.choices[0].delta.content，边打印边汇总。",
+      "title": "像聊天网页一样，边生成边逐字打印模型回复（流式输出）",
+      "goal": "如果等大模型把几百字全部写完才一起显示，用户会干等好几秒。开启流式模式（stream=True）后，模型每吐出几个字就会立刻推给客户端，终端可以实时打字般显示，同时把碎片拼成完整回复。",
       "result": {
-        "summary": "终端逐步打印 stream，再打印 gathered。",
+        "summary": "终端按字块实时滚动打印回复内容，最后汇总输出完整的拼接文本。",
         "sample": "stream: ...\ngathered: ..."
       },
       "setup": {
@@ -248,16 +256,28 @@
       "explain": [
         {
           "target": "stream=True",
-          "text": "返回迭代器；每个 chunk 含 delta 增量。"
+          "text": "开启流式传输开关后，接口不再一次性返回完整结果，而是返回一个可逐步遍历的片段流（chunk 迭代器）。"
+        },
+        {
+          "target": "chunk.choices[0].delta.content",
+          "text": "每个数据包里的 delta 只包含“这一瞬间新吐出来的几个字”，必须一边打印一边存进列表最后拼起来。"
+        },
+        {
+          "target": "flush=True 实时刷新",
+          "text": "在终端打印增量文本时及时刷新输出缓冲，用户才能立刻看到打字机效果而不是卡到最后一起出现。"
         }
       ],
       "modify": [
         {
-          "change": "同时收 reasoning",
-          "how": "delta 上读取 reasoning 字段（若网关提供）。"
+          "change": "把流式内容同步推送给网页前端",
+          "how": "把循环里的 `print()` 换成 FastAPI 的 `yield`，即可无缝做成网页端的实时打字机。"
+        },
+        {
+          "change": "同时展示思考模型的推理过程",
+          "how": "在循环里检查 `delta` 是否有 `reasoning` 字段，有的话先用灰色字打印思考过程。"
         }
       ],
-      "limits": "不同网关 chunk 字段可能不同。",
+      "limits": "不同第三方兼容网关对流式末尾的用量统计（usage）支持不一致，如需统计 token 需传入 `stream_options={'include_usage': True}` 并做空值保护。",
       "refs": [
         "streaming",
         "chat-completions"
@@ -283,10 +303,10 @@
       "domain": "common",
       "group": "client",
       "level": "basic",
-      "title": "按环境变量或本机 Ollama 解析 OpenAI 客户端",
-      "goal": "根据 OPENAI_API_KEY/BASE/MODEL 优先接官方或网关；无 Key 时探测本机 Ollama /v1；再否则 Mock。",
+      "title": "自动识别运行环境：在云端 API、本机 Ollama 和离线模拟间切换",
+      "goal": "写 AI 脚本时，开发测试阶段常想免费跑本机模型或离线模拟，上线后再切回付费云端 API。本案例封装了一个客户端自动探测逻辑：优先读取你的 API Key，没配就自动连本机 Ollama，都没有则降级为离线模拟（Mock）。",
       "result": {
-        "summary": "打印 mode、base_url、model。",
+        "summary": "打印当前自动选中的运行模式（mode）、实际请求地址（base_url）和默认模型名称。",
         "sample": "mode=local\nbase_url=http://127.0.0.1:11434/v1/\nmodel=qwen3.5:2b"
       },
       "setup": {
@@ -310,21 +330,29 @@
       "input": "无；读取环境变量与本机 11434。",
       "explain": [
         {
-          "target": "make_client",
-          "text": "优先级：FORCE_MOCK → API_KEY(+BASE) → Ollama /v1 → MockTransport。"
+          "target": "四级自动降级顺序",
+          "text": "按“强制模拟 → 配置了官方 Key/自定义网关 → 本机 Ollama /v1 接口 → 离线模拟通道”的顺序依次尝试，做到零配置也能跑通脚本。"
         },
         {
-          "target": "OPENAI_MODEL",
-          "text": "未设置时本地默认 qwen3.5:2b，官方默认 gpt-4o-mini。"
+          "target": "OPENAI_MODEL 默认值",
+          "text": "当环境变量未指定模型名时，连本机自动用轻量模型（如 qwen3.5:2b），连官方云默认用高性价比的 gpt-4o-mini。"
+        },
+        {
+          "target": "MockTransport 离线通道",
+          "text": "在没网没密钥的情况下拦截底层 HTTP 请求并返回固定假响应，专门用来验证代码调用格式对不对。"
         }
       ],
       "modify": [
         {
-          "change": "强制 Mock",
-          "how": "export OPENAI_FORCE_MOCK=1"
+          "change": "强制进入离线模拟模式做单元测试",
+          "how": "在终端先执行 `export OPENAI_FORCE_MOCK=1`，无论本机有没有密钥都会走本地模拟。"
+        },
+        {
+          "change": "接入国内或其他第三方 OpenAI 兼容平台",
+          "how": "同时设置 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`（指向服务商提供的 `/v1` 接口地址），脚本会自动走自定义网关。"
         }
       ],
-      "limits": "Mock 只验证 SDK 形状，不代表真实模型质量。",
+      "limits": "离线模拟模式只用于验证 SDK 调用方式和代码流程，不能反映真实大模型的回答质量或推理能力。",
       "refs": [
         "python-sdk",
         "ollama-openai"
@@ -351,10 +379,10 @@
       "domain": "embeddings",
       "group": "basic",
       "level": "basic",
-      "title": "三句文本嵌入并比较余弦相似度",
-      "goal": "embeddings.create 批量嵌入；同义天气句相似度应高于无关数据库句。",
+      "title": "把三句话转成语义向量，用数学分数判断哪两句意思更接近",
+      "goal": "传统关键词搜索找不到“今天下雨吗”和“天气预报说有雨”的关联，因为字面完全不同。本案例把三句话转换成语义向量（一串表达意思的浮点数），再用余弦相似度打分，直观验证“两句聊天气的话”得分明显高于“聊数据库的话”。",
       "result": {
-        "summary": "打印维度与两组相似度。",
+        "summary": "打印向量维度（数字串长度），以及同义天气句与无关数据库句之间的两组相似度对比分数。",
         "sample": "dims:[768,...] sim同义>sim无关"
       },
       "setup": {
@@ -377,16 +405,28 @@
       "explain": [
         {
           "target": "embeddings.create",
-          "text": "input 可为字符串列表；data[i].embedding 为向量。"
+          "text": "向嵌入模型批量传入多条文本，模型会为每条文本返回一条固定长度的数字向量（位于 `data[i].embedding`）。"
+        },
+        {
+          "target": "余弦相似度（Cosine Similarity）",
+          "text": "衡量两条向量方向有多一致的指标，范围在 -1 到 1 之间：越接近 1 说明两句话语义越相近。"
+        },
+        {
+          "target": "批量传入 input 列表",
+          "text": "把多条文本放进同一个列表一次发给接口，比循环发多次网络请求快得多，也省开销。"
         }
       ],
       "modify": [
         {
-          "change": "换嵌入模型",
-          "how": "export OPENAI_EMBED_MODEL=bge-m3"
+          "change": "改用中文表现更好的开源嵌入模型",
+          "how": "设置 `export OPENAI_EMBED_MODEL=bge-m3`（本机 Ollama 需先拉取 `bge-m3`）。"
+        },
+        {
+          "change": "扩展成小型知识库检索器",
+          "how": "把公司常见问答预先转成向量存下来，用户提问时把问题也转成向量，挑出相似度最高的前 3 条答案。"
         }
       ],
-      "limits": "聊天模型通常不能当嵌入模型用。",
+      "limits": "普通聊天模型不能用来算向量，必须使用专用的嵌入模型（如 text-embedding-3-small 或 bge-m3）；不同模型算出的向量不能混在一起比较。",
       "refs": [
         "embeddings"
       ],
@@ -411,10 +451,10 @@
       "domain": "reliability",
       "group": "retry",
       "level": "standard",
-      "title": "模拟 429 后指数退避重试",
-      "goal": "MockTransport 前两次返回 429，客户端循环退避后第三次成功。",
+      "title": "接口报 429 限流时自动等待重试，避免批量任务中途崩溃",
+      "goal": "短时间连续调用大模型接口时，经常会撞上平台的频率限制（HTTP 429 错误）。本案例用可控的模拟通道故意让前两次请求触发限流，演示如何用“指数退避”（每次等待时间翻倍）优雅重试，在第三次成功拿到结果。",
       "result": {
-        "summary": "第三次拿到 ok-after-retry。",
+        "summary": "前两次触发 RateLimitError 并自动等待重试，第三次成功收到 `ok-after-retry` 回复。",
         "sample": "attempt=3 reply=ok-after-retry"
       },
       "setup": {
@@ -433,17 +473,29 @@
       "input": "无；内置 Mock 429。",
       "explain": [
         {
-          "target": "RateLimitError",
-          "text": "捕获 SDK 异常后 sleep 再重试；生产可接 Retry-After。"
+          "target": "RateLimitError 异常捕获",
+          "text": "只针对 429 限流这类“稍后再试就能好”的临时错误进行重试，不会把密钥错误（401）或参数错误（400）也死循环重试。"
+        },
+        {
+          "target": "指数退避（Exponential Backoff）",
+          "text": "等待时间按 1s → 2s → 4s 逐步拉长，既给服务器喘息空间，又避免所有客户端同时挤爆接口。"
+        },
+        {
+          "target": "可控 MockTransport 演练",
+          "text": "不用真的去把自己的付费账号刷到限流，就能在本地 100% 复现并验收重试逻辑是否生效。"
         }
       ],
       "modify": [
         {
-          "change": "改最大次数",
-          "how": "调整 max_retries 与 delay。"
+          "change": "调整最大重试次数与初始等待秒数",
+          "how": "修改循环里的 `max_retries` 和基础 `delay`，批量离线任务可以把重试次数设大一些。"
+        },
+        {
+          "change": "优先遵守服务端返回的 Retry-After 提示",
+          "how": "从异常响应头里读取 `Retry-After` 秒数，若有值就按服务端要求的时间等待。"
         }
       ],
-      "limits": "这是可控 Mock，不是真实 OpenAI 429 流量验证。",
+      "limits": "本案例使用本地模拟通道验证重试机制，并非真实触发云端 429 限流；高并发生产环境建议额外加入随机抖动（jitter）防止重试风暴。",
       "refs": [
         "error-codes",
         "python-sdk"
@@ -470,10 +522,10 @@
       "domain": "responses",
       "group": "basic",
       "level": "standard",
-      "title": "Responses API 一次 input→output_text",
-      "goal": "调用 client.responses.create；本机 Ollama 无此端点时强制 Mock 演示 SDK 形状。",
+      "title": "使用新版 Responses 统一接口：一行输入直接拿回生成文本",
+      "goal": "OpenAI 推出了更简洁的新一代 `responses.create` 入口，不用像旧接口那样层层翻找 `choices[0].message.content`。本案例演示用 `input` 直接发请求并从 `output_text` 直接拿结果（本机 Ollama 暂未实现该端点时自动走模拟演示）。",
       "result": {
-        "summary": "output_text 非空；若 Mock 会注明。",
+        "summary": "返回非空的 `output_text` 文本；若处于本地模拟模式会在输出中如实注明。",
         "sample": "output_text: mock-ok"
       },
       "setup": {
@@ -495,17 +547,29 @@
       "input": "短英文问答提示。",
       "explain": [
         {
-          "target": "responses.create",
-          "text": "较新的统一入口；字段为 input / output_text，与 chat.completions 不同。"
+          "target": "client.responses.create",
+          "text": "OpenAI 新一代统一生成入口，把纯对话、内置工具和状态管理整合在一个更直观的接口里。"
+        },
+        {
+          "target": "input 与 output_text",
+          "text": "入参直接传字符串 `input`，出参直接读 `resp.output_text`，大幅减少嵌套取值代码。"
+        },
+        {
+          "target": "诚实的兼容降级",
+          "text": "由于许多第三方兼容网关和本机 Ollama 尚未提供 `/v1/responses` 端点，脚本在无官方 Key 时明确走 Mock 而非伪造云端结果。"
         }
       ],
       "modify": [
         {
-          "change": "接官方云",
-          "how": "export OPENAI_API_KEY=sk-... 并去掉 FORCE_MOCK。"
+          "change": "切换到真实 OpenAI 云端实测",
+          "how": "配置 `export OPENAI_API_KEY=sk-...` 并取消 `OPENAI_FORCE_MOCK` 环境变量即可真实调用。"
+        },
+        {
+          "change": "加上系统级指令约束输出",
+          "how": "传入 `instructions='请用一句不超过20字的中文回答'` 来控制回复风格。"
         }
       ],
-      "limits": "Ollama OpenAI 兼容层通常无 /v1/responses；无 Key 时为 Mock，不是云实测。",
+      "limits": "目前主要受 OpenAI 官方云端支持，本机 Ollama 或部分兼容代理网关可能报 404；跨平台部署时仍建议保留 Chat Completions 兼容。",
       "refs": [
         "responses-api",
         "python-sdk"
@@ -531,10 +595,10 @@
       "domain": "tools",
       "group": "json",
       "level": "standard",
-      "title": "response_format=json_object 解析结构化天气",
-      "goal": "用 response_format=json_object 让模型输出可 json.loads 的对象（非严格 json_schema）。",
+      "title": "强制大模型输出规整的 JSON 数据，让程序可以直接读取字段",
+      "goal": "大模型默认喜欢用自然语言聊天，但如果你想把结果存进数据库或渲染到界面，就需要它老老实实吐出 JSON 格式。本案例通过开启 `response_format=json_object`，让模型按要求输出天气 JSON，并用 Python 直接解析成字典。",
       "result": {
-        "summary": "解析后的 dict。",
+        "summary": "成功将模型输出解析为包含城市、天气等字段的 Python 字典（dict）。",
         "sample": "{\"city\":\"杭州\",\"temp\":26,\"unit\":\"C\"}"
       },
       "setup": {
@@ -556,17 +620,29 @@
       "input": "系统约束 JSON 键；用户提供杭州 26℃。",
       "explain": [
         {
-          "target": "response_format",
-          "text": "{\"type\":\"json_object\"} 促使模型输出对象；严格 schema 可用 json_schema（视模型）。"
+          "target": "response_format={'type': 'json_object'}",
+          "text": "告诉模型接口“本次回复只能是合法的 JSON 对象”，大幅降低它输出前后废话的概率。"
+        },
+        {
+          "target": "提示词里明确字段名",
+          "text": "使用 json_object 模式时，必须在提示词中明确提及 JSON 字样并写出你期望的字段名，模型才会照做。"
+        },
+        {
+          "target": "花括号容错截取",
+          "text": "考虑到部分本地小模型仍可能夹带 Markdown 代码块或思考文字，脚本做了首个 `{...}` 块提取，提升解析稳健性。"
         }
       ],
       "modify": [
         {
-          "change": "换 json_schema",
-          "how": "按官方 Structured Outputs 传入 name/schema/strict。"
+          "change": "升级为严格字段约束（Structured Outputs）",
+          "how": "如果使用支持严格模式的新模型，可把 `type` 改为 `json_schema` 并传入完整 Schema，连字段类型都不会错。"
+        },
+        {
+          "change": "改成提取简历或发票字段",
+          "how": "修改提示词里要求的键名（如 `name`、`amount`、`date`），即可直接做信息抽取。"
         }
       ],
-      "limits": "本地思考模型可能夹杂非 JSON，脚本会截取首个花括号块。",
+      "limits": "`json_object` 模式只保证语法是合法 JSON，不保证字段名 100% 严格符合预期；解析后仍建议用 Pydantic 做一次字段校验。",
       "refs": [
         "structured-outputs",
         "chat-completions"
@@ -592,10 +668,10 @@
       "domain": "tools",
       "group": "function",
       "level": "standard",
-      "title": "Function Calling：查询天气工具两轮补全",
-      "goal": "首轮让模型产出 get_weather tool_call，本地执行后把 tool 结果回填再二次补全。",
+      "title": "给大模型配一个“查天气函数”：模型自动决定调用并整合答案",
+      "goal": "大模型自己不知道今天的实时天气或你公司数据库里的订单。通过“函数调用（Function Calling）”，你可以把本地 Python 函数的说明书交给模型：第一轮模型决定该调哪个函数并填好参数，你的程序跑完函数把结果喂回去，第二轮模型再组织成自然语言回答用户。",
       "result": {
-        "summary": "打印 tool_calls 与最终自然语言答复。",
+        "summary": "打印第一轮模型发出的工具调用指令（tool_calls）、本地函数执行结果，以及第二轮整合后的最终自然语言答复。",
         "sample": "tool result: {city:杭州,temp_c:26}"
       },
       "setup": {
@@ -617,21 +693,29 @@
       "input": "用户问：杭州现在天气怎么样？",
       "explain": [
         {
-          "target": "tools",
-          "text": "OpenAI tools 数组，function.name/parameters JSON Schema。"
+          "target": "tools 工具说明书",
+          "text": "用 JSON Schema 格式告诉模型“你手头有个叫 `get_weather` 的工具，需要传入城市名”，模型自己决定要不要用它。"
         },
         {
-          "target": "tool role",
-          "text": "第二轮 messages 追加 role=tool + tool_call_id。"
+          "target": "两轮对话闭环",
+          "text": "第一轮模型并不直接猜答案，而是返回调用请求；你的代码在本地真正执行函数后，再把结果塞回对话历史发第二次请求。"
+        },
+        {
+          "target": "role='tool' + tool_call_id",
+          "text": "第二轮回填结果时必须带上对应的 `tool_call_id`，这样模型才知道这条结果对应刚才哪一次工具调用。"
         }
       ],
       "modify": [
         {
-          "change": "强制某工具",
-          "how": "tool_choice={\"type\":\"function\",\"function\":{\"name\":\"get_weather\"}}"
+          "change": "强制模型必须调用某个指定工具",
+          "how": "在第一轮请求加上 `tool_choice={'type': 'function', 'function': {'name': 'get_weather'}}`。"
+        },
+        {
+          "change": "把假天气函数换成真实业务查询",
+          "how": "把示例里的 `get_weather()` 换成查本地 SQLite 数据库或调真实天气 API 的代码即可落地。"
         }
       ],
-      "limits": "部分本地模型只返回纯文本不产 tool_calls；脚本会打印 PARTIAL 而非假成功。",
+      "limits": "部分体量较小的本地模型对工具调用支持不稳定，可能会直接口头编答案而不触发 `tool_calls`；脚本遇到这种情况会诚实打印 PARTIAL。",
       "refs": [
         "function-calling",
         "chat-completions"
@@ -657,10 +741,10 @@
       "domain": "vision",
       "group": "image",
       "level": "standard",
-      "title": "本地 PNG data URL 视觉描述",
-      "goal": "读取 fixtures 红块 PNG，以 image_url data URL 调用多模态 chat。",
+      "title": "把电脑里的本地图片发给大模型，让它用中文描述画面内容",
+      "goal": "多模态大模型不仅能读文字，还能看图识物。由于云端模型无法直接读取你电脑硬盘上的文件路径，本案例把本地 PNG 图片转成 Base64 编码字符串（Data URL）嵌入消息里，让模型识别出画面主色并用中文回复。",
       "result": {
-        "summary": "一句中文主色描述，或 PARTIAL 错误信息。",
+        "summary": "返回一句中文图片主色描述；如果当前连接的模型不支持看图，则会如实输出 PARTIAL 提示。",
         "sample": "reply: 图片主体为红色方块。"
       },
       "setup": {
@@ -683,17 +767,29 @@
       "input": "fixtures/red_square.png（脚本可自动生成）。",
       "explain": [
         {
-          "target": "image_url",
-          "text": "content 数组含 text 与 image_url；本地文件需先 base64 data URL。"
+          "target": "Base64 Data URL 打包",
+          "text": "把图片二进制字节编码成 `data:image/png;base64,...` 文本串，就可以像发普通文字一样把本地图片随 JSON 请求发给模型。"
+        },
+        {
+          "target": "图文混合 content 数组",
+          "text": "用户消息的 `content` 从单个字符串变成列表，同时放进一个 `text`（提问）和一个 `image_url`（图片），模型就会结合提问看图作答。"
+        },
+        {
+          "target": "视觉能力降级提示",
+          "text": "不是所有模型都能看图；脚本在遇到纯文本模型报错时会清晰标出 PARTIAL，方便排查是否选错了模型。"
         }
       ],
       "modify": [
         {
-          "change": "换图",
-          "how": "替换 fixtures 文件并改 MIME。"
+          "change": "换成分析你自己的照片或截图",
+          "how": "替换示例图片路径；如果是 JPG 图片，记得把前缀里的 `image/png` 改成 `image/jpeg`。"
+        },
+        {
+          "change": "让模型从截图里提取表格或文字",
+          "how": "把 `text` 提问改成“请把这张截图里的账单金额和日期整理成 JSON”。"
         }
       ],
-      "limits": "需视觉模型；失败时诚实打印 PARTIAL。",
+      "limits": "需要选用具备视觉能力的模型（如 gpt-4o-mini、qwen2.5vl 等）；超高分辨率大图会消耗较多图片 token，发送前建议先适当缩放。",
       "refs": [
         "vision",
         "chat-completions"

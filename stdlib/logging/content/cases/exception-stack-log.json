@@ -3,10 +3,10 @@
   "domain": "handlers",
   "group": "exc",
   "level": "basic",
-  "title": "exception()：记录工具失败堆栈",
-  "goal": "捕获 ValueError 后 logger.exception，缓冲中含 Traceback。",
+  "title": "用 logger.exception() 在出错时自动附带完整调用堆栈",
+  "goal": "在 except 分支里调用 log.exception(...)，让日志系统自动把当前异常类型、报错信息和完整堆栈追踪一起记下来。",
   "result": {
-    "summary": "文本含 bad tool args 与 Traceback。",
+    "summary": "捕获异常后调用 log.exception()，日志输出中完整包含了业务提示与 Traceback 堆栈信息。",
     "sample": "ERROR tool failed\nTraceback...\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/exception_stack_log.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "logger.exception",
-      "text": "仅在 except 块使用；等价 error(..., exc_info=True)。"
-    }
+    "很多人出错时只写 log.error(f'失败: {e}')，结果事后看日志只知道报错内容、根本不知道是哪一行代码炸的。",
+    "log.exception('工具执行失败') 相当于 log.error(..., exc_info=True)，会自动把当前正在处理的异常堆栈（Traceback）完整附在日志后面。",
+    "示例把输出定向到 StringIO 缓冲区，方便直接断言堆栈文本里确实包含了出错函数名和异常类型。"
   ],
   "modify": [
-    {
-      "change": "只记 repr",
-      "how": "用 error(repr(e)) 不带堆栈。"
-    }
+    "如果想以 WARNING 级别而不是 ERROR 级别记下堆栈（比如可自动重试的瞬时故障），改用 log.warning('准备重试', exc_info=True)。",
+    "在 Agent 调用外部工具失败时统一用 log.exception()，能把工具名、入参和底层堆栈一次留档。"
   ],
-  "limits": "避免在热路径对可预期分支打满堆栈。",
+  "limits": "logger.exception() 只能在 except 异常捕获块内部调用；如果在没有活跃异常的普通代码里调用，堆栈部分只会打印出无意义的 NoneType: None。",
   "refs": [
     "py-logging"
   ],

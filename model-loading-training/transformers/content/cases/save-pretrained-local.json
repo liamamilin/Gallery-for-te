@@ -3,10 +3,10 @@
   "domain": "model",
   "group": "save",
   "level": "basic",
-  "title": "save_pretrained / from_pretrained：本地目录往返",
-  "goal": "小模型保存到临时目录再加载，参数一致。",
+  "title": "把模型完整保存到本地目录再重新读回（save_pretrained）",
+  "goal": "将本地构造的 BertModel 保存到临时文件夹，再用 from_pretrained 从该文件夹重新加载，逐元素比对词嵌入权重确认无损往返。",
   "result": {
-    "summary": "权重相等。",
+    "summary": "打印 equal=True，证明重新加载后的模型词嵌入权重与保存前完全一致。",
     "sample": "equal=True\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/save_pretrained_local.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "save_pretrained",
-      "text": "写 config + 权重；可完全离线。"
-    }
+    "调用 m.save_pretrained(td)：不仅会把模型参数写成权重文件（默认 safetensors 格式），还会同步写出 config.json 结构配置文件，确保加载方无需手写模型超参数。",
+    "用 BertModel.from_pretrained(td) 指向同一本地目录即可完整还原网络架构和全部参数，与从 Hugging Face 线上仓库加载的写法完全一致。",
+    "用 torch.equal(m.embeddings.word_embeddings.weight, m2.embeddings.word_embeddings.weight) 做逐位精确比对，验证保存与读取过程没有发生精度丢失或参数错位。"
   ],
   "modify": [
-    {
-      "change": "safe_serialization",
-      "how": "safe_serialization=True 写 safetensors。"
-    }
+    "把临时目录换成长久保存的项目路径（如 ./checkpoints/v1），并同时调用 tokenizer.save_pretrained('./checkpoints/v1')，把分词器和模型打包放在一起方便交付。",
+    "在 save_pretrained 中传入 max_shard_size='500MB'，体验大模型自动按大小切分成多个分片文件保存的能力。"
   ],
-  "limits": "目录需可写。",
+  "limits": "目标目录必须具有写权限和足够磁盘空间；save_pretrained 只保存模型结构和权重，不包含优化器状态（如 Adam 动量），若要断点续训需另存优化器或使用 Trainer/Accelerate。",
   "refs": [
     "hf"
   ],

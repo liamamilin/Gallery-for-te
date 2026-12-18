@@ -3,10 +3,10 @@
   "domain": "embeddings",
   "group": "basic",
   "level": "basic",
-  "title": "三句文本嵌入并比较余弦相似度",
-  "goal": "embeddings.create 批量嵌入；同义天气句相似度应高于无关数据库句。",
+  "title": "把三句话转成语义向量，用数学分数判断哪两句意思更接近",
+  "goal": "传统关键词搜索找不到“今天下雨吗”和“天气预报说有雨”的关联，因为字面完全不同。本案例把三句话转换成语义向量（一串表达意思的浮点数），再用余弦相似度打分，直观验证“两句聊天气的话”得分明显高于“聊数据库的话”。",
   "result": {
-    "summary": "打印维度与两组相似度。",
+    "summary": "打印向量维度（数字串长度），以及同义天气句与无关数据库句之间的两组相似度对比分数。",
     "sample": "dims:[768,...] sim同义>sim无关"
   },
   "setup": {
@@ -29,16 +29,28 @@
   "explain": [
     {
       "target": "embeddings.create",
-      "text": "input 可为字符串列表；data[i].embedding 为向量。"
+      "text": "向嵌入模型批量传入多条文本，模型会为每条文本返回一条固定长度的数字向量（位于 `data[i].embedding`）。"
+    },
+    {
+      "target": "余弦相似度（Cosine Similarity）",
+      "text": "衡量两条向量方向有多一致的指标，范围在 -1 到 1 之间：越接近 1 说明两句话语义越相近。"
+    },
+    {
+      "target": "批量传入 input 列表",
+      "text": "把多条文本放进同一个列表一次发给接口，比循环发多次网络请求快得多，也省开销。"
     }
   ],
   "modify": [
     {
-      "change": "换嵌入模型",
-      "how": "export OPENAI_EMBED_MODEL=bge-m3"
+      "change": "改用中文表现更好的开源嵌入模型",
+      "how": "设置 `export OPENAI_EMBED_MODEL=bge-m3`（本机 Ollama 需先拉取 `bge-m3`）。"
+    },
+    {
+      "change": "扩展成小型知识库检索器",
+      "how": "把公司常见问答预先转成向量存下来，用户提问时把问题也转成向量，挑出相似度最高的前 3 条答案。"
     }
   ],
-  "limits": "聊天模型通常不能当嵌入模型用。",
+  "limits": "普通聊天模型不能用来算向量，必须使用专用的嵌入模型（如 text-embedding-3-small 或 bge-m3）；不同模型算出的向量不能混在一起比较。",
   "refs": [
     "embeddings"
   ],

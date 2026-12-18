@@ -2,10 +2,10 @@
   "id": "exit-code-with-vulns",
   "domain": "exit-api",
   "group": "exit",
-  "title": "有漏洞时退出码 1",
-  "goal": "断言漏洞夹具返回 1。",
+  "title": "验证检出已知漏洞时返回退出码 1（自动阻断高危发布）",
+  "goal": "对故意包含已知漏洞旧版本包的夹具运行 pip-audit，确认进程返回非零退出码 1 触发 CI 阻断。",
   "result": {
-    "summary": "exit 1。",
+    "summary": "成功检出已知安全漏洞并以退出码 1 退出，可靠触发自动化安全拦截。",
     "sample": "exit 1\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/exit_code_with_vulns.py",
   "input": "fixtures；需外网。",
   "explain": [
-    {
-      "target": "退出码",
-      "text": "CI 门禁用非零失败。"
-    }
+    "安全扫描工具如果只是在几千行构建日志里悄悄打印一行警告但依然返回 0，几乎没人会去看；必须靠非零退出码把流水线硬拦下来。",
+    "当 pip-audit 发现至少一条未豁免的漏洞时，会自动返回退出码 1，直接让 CI 步骤标红并阻止带洞镜像上线。",
+    "示例通过 subprocess.run 检查 proc.returncode == 1，清晰验证了这条安全门禁防线。"
   ],
   "modify": [
-    {
-      "change": "--strict",
-      "how": "跳过项也失败。"
-    }
+    "如果在老项目刚接入阶段漏洞太多、暂时不想一下子卡死所有发布，可以先在 CI 里设 continue-on-error: true 跑两周观察期，清完存量漏洞再切回硬阻断。",
+    "结合 --ignore-vuln 只豁免少数确认不受影响且上游暂无修复版的漏洞，保证门禁长期可用而不是被大家一刀切关掉。"
   ],
-  "limits": "网络失败可能其它码。",
+  "limits": "注意区分“查出漏洞返回 1”和“断网/参数写错导致的异常退出”，在自动化告警脚本里最好同时解析 --format json 输出做精准分流。",
   "refs": [
     "pip-audit-gh",
     "pip-audit-pypi"

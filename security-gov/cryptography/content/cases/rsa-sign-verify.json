@@ -2,10 +2,10 @@
   "id": "rsa-sign-verify",
   "domain": "asymmetric",
   "group": "rsa",
-  "title": "RSA-PSS 签名验签",
-  "goal": "2048-bit RSA PSS+SHA256。",
+  "title": "用 RSA-PSS 私钥生成防伪数字签名并用公钥验签",
+  "goal": "用 RSA 私钥配合现代推荐的 PSS 填充对消息签名，再由公钥验证签名的真实性与数据完整性。",
   "result": {
-    "summary": "验签成功。",
+    "summary": "RSA-PSS 签名顺利通过公钥验证，证明消息来源可信且未被篡改。",
     "sample": "256\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/rsa_sign_verify.py",
   "input": "脚本内。",
   "explain": [
-    {
-      "target": "PSS",
-      "text": "推荐 RSA 签名填充。"
-    }
+    "和加密正好相反，数字签名是“私钥签字盖章、公钥公开验真”：任何拿到你公钥的客户端都能核实一份配置文件或许可证确实是你亲手签发的。",
+    "RSA-PSS（搭配 MGF1 + SHA-256 与 MAX_LENGTH 盐长）带有随机盐值，安全性高于老式确定性 PKCS1v15 签名，是新系统做 RSA 签名的官方推荐方案。",
+    "与加密不同，签名内部会先对任意长度的消息算 SHA-256 哈希再签名，所以不管消息是 10 字节还是 100 MB 都能直接签。"
   ],
   "modify": [
-    {
-      "change": "更大密钥",
-      "how": "key_size=3072。"
-    }
+    "如果新项目没有必须兼容老旧 RSA 基础设施的历史包袱，更推荐直接选用密钥更短、速度更快的 Ed25519 签名。",
+    "对接遗留系统明确要求 RS256（如部分旧版 JWT/OAuth）时，才把填充从 PSS 换回 padding.PKCS1v15()。"
   ],
-  "limits": "RSA 生成较慢。",
+  "limits": "RSA-PSS 是概率性签名（同一段消息签两次结果字节不同，但公钥都能验证通过），因此不能通过简单比较两个签名字节是否相等来判断是否同一条消息。",
   "refs": [
     "cryptography-hazmat"
   ],

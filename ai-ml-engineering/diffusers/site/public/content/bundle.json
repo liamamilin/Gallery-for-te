@@ -1,56 +1,56 @@
 {
   "generated": true,
   "title": "Diffusers Gallery",
-  "description": "",
+  "description": "Diffusers：扩散模型图像/视频生成接口（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "env",
-      "name": "环境",
-      "description": "import 探测。",
+      "name": "环境与 GPU 硬件自检",
+      "description": "先确认 `diffusers`、`torch` 版本以及本机有没有可用 CUDA GPU，做到心里有数。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "probe",
-          "探测"
+          "版本与 GPU 探测"
         ]
       ]
     },
     {
       "id": "api",
-      "name": "API 结构",
-      "description": "Pipeline/Scheduler。",
+      "name": "拆解文生图的核心四大零件",
+      "description": "不用下载几个 GB 的模型权重，在本地纯 CPU 下就能亲手实例化并看懂扩散模型的四大核心组件：`Pipeline`、`Scheduler`、`VAE` 和 `UNet`。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "pipe",
-          "Pipeline"
+          "一键流水线（Pipeline）"
         ],
         [
           "sched",
-          "Scheduler"
+          "去噪调度器（Scheduler）"
         ],
         [
           "vae",
-          "VAE"
+          "图像编解码器（VAE）"
         ],
         [
           "unet",
-          "UNet"
+          "核心去噪网络（UNet）"
         ]
       ]
     },
     {
       "id": "run",
-      "name": "推理",
-      "description": "需权重/GPU。",
+      "name": "加载预训练权重生成图片（需模型/GPU）",
+      "description": "展示标准的 `from_pretrained` 推理入口，并在未指定模型或无硬件时诚实跳过、绝不假装生成成功。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "infer",
-          "推理"
+          "预训练模型推理入口"
         ]
       ]
     }
@@ -75,10 +75,10 @@
       "domain": "api",
       "group": "vae",
       "level": "intermediate",
-      "title": "AutoencoderKL 结构",
-      "goal": "小配置构造 VAE。",
+      "title": "用迷你配置亲手搭一个 AutoencoderKL（VAE），理解“潜空间压缩”原理",
+      "goal": "为什么 Stable Diffusion 能在普通消费级显卡上画高清图？秘诀就在于 `AutoencoderKL`（变分自编码器，简称 VAE）：它先把占内存巨大的高清 RGB 图片压缩成极小的“潜空间（Latent）”特征图让 UNet 去画，画完再由 VAE 解码还原成高清像素！",
       "result": {
-        "summary": "可建或 SKIP。",
+        "summary": "使用极小通道配置（`block_out_channels=[32]`、`latent_channels=4`）在本地纯 CPU 秒级构造出 `AutoencoderKL` 实例。",
         "sample": "latent_channels"
       },
       "setup": {
@@ -97,17 +97,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "AutoencoderKL",
-          "text": "潜空间编解码。"
+          "target": "in_channels=3 / out_channels=3 与 latent_channels=4",
+          "text": "外部输入输出都是普通 3 通道 RGB 彩图，内部压缩后的潜空间则是 4 通道紧凑特征图（典型宽高各缩小 8 倍，像素量直接缩小 64 倍！）。"
+        },
+        {
+          "target": "用极小尺寸配置（32 通道）秒级本地建网",
+          "text": "不用加载几百 MB 的预训练 VAE，用小配置在纯 CPU 上几十毫秒就能把真实网络骨架跑起来，方便学习结构或写单元测试。"
+        },
+        {
+          "target": "encode() 压进潜空间，decode() 还原回清晰图片",
+          "text": "在真实图生图或微调训练中，先调 `vae.encode(img)` 把图片压成 latent，去噪后再 `vae.decode(latent)` 恢复成肉眼可见的图片。"
         }
       ],
       "modify": [
         {
-          "change": "scaling_factor",
-          "how": "配置"
+          "change": "喂一张假随机图像张量跑一次真实的前向编解码",
+          "how": "构造 `x = torch.randn(1, 3, 64, 64)`，调用 `out = vae(x).sample`，打印 `out.shape` 验证输出依然是 `(1, 3, 64, 64)`。"
+        },
+        {
+          "change": "在高清大图推理显存不足时开启 VAE 切片解码",
+          "how": "在真实管线上调用 `vae.enable_tiling()` 或 `vae.enable_slicing()`，把大图切块解码避免爆显存。"
         }
       ],
-      "limits": "无预训练。",
+      "limits": "本案例构造的是随机初始化的迷你结构模型，不含预训练权重，不能把真实图片清晰重建出来，仅用于理解网络架构与 API 用法。",
       "refs": [
         "diffusers"
       ],
@@ -129,10 +141,10 @@
       "domain": "api",
       "group": "sched",
       "level": "basic",
-      "title": "DDIMScheduler 配置字段",
-      "goal": "构造 scheduler 看 config。",
+      "title": "实例化 DDIMScheduler：看懂决定“几步去噪出图”的调度器配置",
+      "goal": "文生图时常听人说“换个 DDIM / DPM++ 采样器，20 步就能出清晰图，不用跑 1000 步”——背后干活的就是 `Scheduler`（调度器）。本案例零权重实例化一个 `DDIMScheduler`，把它的核心配置字段直接打印出来看明白。",
       "result": {
-        "summary": "有 config。",
+        "summary": "构造默认 `DDIMScheduler`，打印前 8 个配置键名与 `num_train_timesteps`（默认 1000），验证配置对象完整可读。",
         "sample": "num_train_timesteps"
       },
       "setup": {
@@ -151,17 +163,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "DDIMScheduler",
-          "text": "采样器。"
+          "target": "Scheduler（调度器）在扩散模型里负责什么？",
+          "text": "UNet 每次只负责预测当前画面里有多少噪点，而 `Scheduler` 决定“按什么数学步长把这些噪点一步步减掉”，直接决定出图速度和画面风格。"
+        },
+        {
+          "target": "sch.config.num_train_timesteps（通常为 1000）",
+          "text": "表示模型训练时把“清晰图 → 纯雪花噪点”划分成了 1000 个时间步；推理时 DDIM 可以跨大步跳着走（比如只走 20～50 步）。"
+        },
+        {
+          "target": "sch.config 是可序列化字典（FrozenDict）",
+          "text": "通过 `from_config(old_scheduler.config)` 可以把这套噪声表参数无损迁移给别的调度器，实现一键换采样器。"
         }
       ],
       "modify": [
         {
-          "change": "步数",
-          "how": "set_timesteps"
+          "change": "模拟设置推理步数为 20 步，看看跳步时间序列长什么样",
+          "how": "调用 `sch.set_timesteps(20)` 再打印 `sch.timesteps`，就能看到它从 950 一路跳到 0 的 20 个离散步号。"
+        },
+        {
+          "change": "换成当前最常用的高速调度器 `EulerDiscreteScheduler` 或 `DPMSolverMultistepScheduler`",
+          "how": "导入 `from diffusers import DPMSolverMultistepScheduler`，用 `DPMSolverMultistepScheduler.from_config(sch.config)` 直接切换。"
         }
       ],
-      "limits": "无模型。",
+      "limits": "调度器本身不含神经网络权重，纯靠数学公式更新张量，因此本案例只能展示配置与步长机制，不能单独生成图像。",
       "refs": [
         "schedulers"
       ],
@@ -183,10 +207,10 @@
       "domain": "env",
       "group": "probe",
       "level": "basic",
-      "title": "import diffusers",
-      "goal": "打印版本。",
+      "title": "环境自检：确认 diffusers 与 PyTorch 版本，以及本机有没有 CUDA 显卡",
+      "goal": "跑文生图模型前，最先要确认三件事：`diffusers` 装好了没、`torch` 版本对不对、有没有可用的 GPU 加速。跑一遍轻量探针，几秒钟摸清当前机器的算力家底。",
       "result": {
-        "summary": "可导入或 SKIP。",
+        "summary": "打印 `diffusers` 与 `torch` 版本号以及 `torch.cuda.is_available()` 硬件状态；未安装时优雅打印 `SKIP`。",
         "sample": "diffusers=..."
       },
       "setup": {
@@ -205,17 +229,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "import diffusers",
-          "text": "依赖 torch。"
+          "target": "diffusers.__version__ 与 torch.__version__",
+          "text": "扩散模型生态更新极快（SDXL、Flux、SD3 对新版 `diffusers` 要求高），先核对版本号能提前避开大部分 `ImportError` 和算子不兼容。"
+        },
+        {
+          "target": "torch.cuda.is_available() 检测 NVIDIA 显卡",
+          "text": "返回 `True` 说明可用 CUDA 加速推理；如果是 Apple Silicon Mac，还可以顺手查 `torch.backends.mps.is_available()` 看能不能走 MPS 加速。"
+        },
+        {
+          "target": "捕获缺包异常而不直接炸栈",
+          "text": "在未安装重型深度学习依赖的轻量环境中安全打印 `SKIP`，方便跨环境自动化巡检。"
         }
       ],
       "modify": [
         {
-          "change": "CPU only",
-          "how": "仍可 import"
+          "change": "同时检测苹果芯片（MPS）和显存大小",
+          "how": "追加 `print('mps=', torch.backends.mps.is_available())`，若 `cuda` 可用再打印 `torch.cuda.get_device_name(0)` 与显存 GB 数。"
+        },
+        {
+          "change": "顺手检测 `accelerate` 和 `safetensors` 是否装齐",
+          "how": "导入 `accelerate` 与 `safetensors`——装齐这两个包后模型加载速度会快很多且显存占用更低。"
         }
       ],
-      "limits": "不等于可推理。",
+      "limits": "能成功导入 `diffusers` 和 `torch` 只说明 Python 包在位，不代表本机有足够显存或已下载好模型权重可以直接出图。",
       "refs": [
         "diffusers"
       ],
@@ -237,10 +273,10 @@
       "domain": "api",
       "group": "pipe",
       "level": "basic",
-      "title": "DiffusionPipeline 结构",
-      "goal": "检查 from_pretrained 存在。",
+      "title": "认识万能总入口 DiffusionPipeline：检查 from_pretrained 加载接口",
+      "goal": "Hugging Face 上有上万个不同架构的扩散模型（SD 1.5、SDXL、Flux 等），难道每种都得记不同的类名？`DiffusionPipeline.from_pretrained(model_id)` 会自动读取模型目录里的 `model_index.json`，自动帮你挑出最匹配的具体管线类！",
       "result": {
-        "summary": "API 在。",
+        "summary": "成功导入 `DiffusionPipeline` 并验证 `hasattr(DiffusionPipeline, 'from_pretrained')` 为 `True`，零下载开销。",
         "sample": "from_pretrained"
       },
       "setup": {
@@ -259,17 +295,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "DiffusionPipeline",
-          "text": "统一入口。"
+          "target": "DiffusionPipeline 是所有生成管线的万能入口",
+          "text": "不管仓库里放的是文生图、图生图还是文生视频，只要调用 `DiffusionPipeline.from_pretrained('模型ID')`，它就会按配置文件自动组装好文本编码器、UNet/DiT、VAE 和调度器。"
+        },
+        {
+          "target": "本案例刻意不触发网络下载",
+          "text": "只验证类与接口存在性，避免一运行就往你硬盘里偷偷下 5 GB 的模型文件。"
+        },
+        {
+          "target": "支持本地目录与 Hugging Face Hub 无缝切换",
+          "text": "`from_pretrained` 既可以传在线模型名，也可以直接传你提前下好的本地文件夹路径（配合 `local_files_only=True` 纯离线加载）。"
         }
       ],
       "modify": [
         {
-          "change": "子类",
-          "how": "StableDiffusionPipeline"
+          "change": "真正加载模型时用半精度（fp16/bf16）直接省一半显存",
+          "how": "写成 `DiffusionPipeline.from_pretrained(model_id, torch_dtype=torch.float16).to('cuda')`。"
+        },
+        {
+          "change": "显存紧张时开启模型 CPU 卸载（CPU Offload）",
+          "how": "加载完调用 `pipe.enable_model_cpu_offload()`，把暂时不用的子模块挪回内存，8GB 显存也能跑大模型。"
         }
       ],
-      "limits": "不下载权重。",
+      "limits": "本案例仅检查 `DiffusionPipeline` 的 API 结构，不下载权重也不做实际图像推理。",
       "refs": [
         "diffusers"
       ],
@@ -291,10 +339,10 @@
       "domain": "run",
       "group": "infer",
       "level": "advanced",
-      "title": "from_pretrained 推理（诚实 SKIP）",
-      "goal": "若无模型/GPU 则 SKIP，绝不伪造成功。",
+      "title": "标准预训练文生图推理入口：未配模型时诚实 SKIP，绝不假装出图",
+      "goal": "写面向多环境的文生图脚本时，既要给出完整的 `from_pretrained` 推理模板，又要避免在没有 GPU 或没下模型的机器上卡死下载几个 GB。通过读取环境变量 `DIFFUSERS_MODEL`，没设就诚实打印 `SKIP_EXTERNAL` 退出，设了本地或在线模型 ID 再真正加载推理。",
       "result": {
-        "summary": "SKIP 或生成。",
+        "summary": "未设置 `DIFFUSERS_MODEL` 时明确打印 `SKIP_EXTERNAL` 提示并安全退出；配置有效模型路径后可执行真实管线加载与推理。",
         "sample": "SKIP"
       },
       "setup": {
@@ -315,17 +363,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "from_pretrained",
-          "text": "需下载与算力。"
+          "target": "DIFFUSERS_MODEL 环境变量门控",
+          "text": "把动辄数 GB 的模型路径外部化：默认跑脚本零下载、秒退出；真正有显卡和模型时 `export DIFFUSERS_MODEL=你的模型路径` 即可开跑。"
+        },
+        {
+          "target": "诚实跳过，绝不伪造成功出图",
+          "text": "明确输出 `SKIP_EXTERNAL` 告知当前环境缺模型配置，既不会在 CI 机器里撑爆磁盘，也不会误导你以为已经生成了图片。"
+        },
+        {
+          "target": "无缝兼容 Hugging Face Hub ID 与本地离线文件夹",
+          "text": "无论 `DIFFUSERS_MODEL` 填在线仓库名还是本地下好的目录，底层 `DiffusionPipeline.from_pretrained(model)` 都能直接识别。"
         }
       ],
       "modify": [
         {
-          "change": "DIFFUSERS_MODEL",
-          "how": "环境变量"
+          "change": "在本地已有小模型测试权重时，指定参数跑完并保存 PNG",
+          "how": "设置 `export DIFFUSERS_MODEL=/path/to/sd-model` 后，调用 `img = pipe('a cute cat', num_inference_steps=20).images[0]; img.save('cat.png')`。"
+        },
+        {
+          "change": "固定随机种子（Generator）让同一句提示词每次画出完全一样的图",
+          "how": "传入 `generator=torch.Generator(device).manual_seed(42)`，方便对比不同参数对画面的影响。"
         }
       ],
-      "limits": "本机常 SKIP。",
+      "limits": "在无 GPU 或未配置 `DIFFUSERS_MODEL` 的普通机器上本案例会走 `SKIP_EXTERNAL` 分支；真实运行现代扩散模型通常需要 6～16 GB 以上显存及数 GB 磁盘空间。",
       "refs": [
         "diffusers"
       ],
@@ -347,10 +407,10 @@
       "domain": "api",
       "group": "pipe",
       "level": "basic",
-      "title": "StableDiffusionPipeline 类导入",
-      "goal": "确认类可导入。",
+      "title": "导入经典文生图管线 StableDiffusionPipeline，认识具体任务管线类",
+      "goal": "除了万能的 `DiffusionPipeline`，当你明确知道自己在跑 Stable Diffusion 1.5/2.1 且希望获得 IDE 代码补全和精确类型提示时，可以直接导入专属的 `StableDiffusionPipeline`。",
       "result": {
-        "summary": "类存在。",
+        "summary": "成功导入并打印 `StableDiffusionPipeline` 类对象，确认核心文生图管线可用。",
         "sample": "SDPipeline"
       },
       "setup": {
@@ -369,17 +429,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "StableDiffusionPipeline",
-          "text": "经典文生图。"
+          "target": "具体管线类 vs 万能 DiffusionPipeline",
+          "text": "直接导入 `StableDiffusionPipeline` 后，编辑器能直接提示 `prompt`、`negative_prompt`、`num_inference_steps`、`guidance_scale` 等专属参数，写代码更不容易拼错。"
+        },
+        {
+          "target": "一根管线串联“文字 → 潜空间去噪 → 像素出图”",
+          "text": "它内部把文本编码器（CLIP）、去噪网络（UNet）、调度器（Scheduler）和图像解码器（VAE）粘合在一起，外部只需传一句提示词就能出图。"
+        },
+        {
+          "target": "同类家族按任务清晰拆分",
+          "text": "图生图用 `StableDiffusionImg2ImgPipeline`，局部重绘用 `StableDiffusionInpaintPipeline`，SDXL 用 `StableDiffusionXLPipeline`。"
         }
       ],
       "modify": [
         {
-          "change": "SDXL",
-          "how": "StableDiffusionXLPipeline"
+          "change": "改用更新一代的 SDXL 或 Flux 管线类",
+          "how": "分别导入 `from diffusers import StableDiffusionXLPipeline` 或 `from diffusers import FluxPipeline`。"
+        },
+        {
+          "change": "给管线无缝切换更快的采样调度器",
+          "how": "加载完 `pipe` 后一行替换：`pipe.scheduler = DPMSolverMultistepScheduler.from_config(pipe.scheduler.config)`，通常 20 步就能出高质量图。"
         }
       ],
-      "limits": "不 from_pretrained。",
+      "limits": "本案例只验证类可正常导入，不调用 `from_pretrained` 加载预训练权重。",
       "refs": [
         "diffusers"
       ],
@@ -401,10 +473,10 @@
       "domain": "api",
       "group": "unet",
       "level": "intermediate",
-      "title": "UNet2DConditionModel 配置结构",
-      "goal": "用小配置实例化（无预训练）。",
+      "title": "用迷你配置搭建核心去噪网络 UNet2DConditionModel（理解文字如何引导画画）",
+      "goal": "扩散模型里干最重体力活、参数量最大的核心大脑就是 `UNet2DConditionModel`：它一边看当前带噪点的潜空间画面，一边听文字提示词（Condition）的指挥，一步步猜出该去掉哪些噪点。本案例用极小配置在纯 CPU 上把这座大脑搭出来看看。",
       "result": {
-        "summary": "模型可建或 SKIP。",
+        "summary": "使用 `sample_size=32`、`in_channels=4`、`block_out_channels=(32, 64)` 成功构建迷你 `UNet2DConditionModel` 实例。",
         "sample": "sample_size"
       },
       "setup": {
@@ -423,17 +495,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "UNet2DConditionModel",
-          "text": "去噪网络。"
+          "target": "为什么叫“ConditionModel”（条件去噪网络）？",
+          "text": "它不仅接收 4 通道的带噪潜空间图（`in_channels=4`）和当前步号 `timestep`，还接收文本编码器算出来的文字向量（`encoder_hidden_states`），通过交叉注意力让画面听懂你的文字提示。"
+        },
+        {
+          "target": "编码器下采样 + 解码器上采样的 U 形结构",
+          "text": "`down_block_types` 先把特征图越压越小抓取全局构图，再经上采样块恢复分辨率画清细节，同时用跳跃连接保留空间位置。"
+        },
+        {
+          "target": "迷你配置适合本地开发 LoRA / ControlNet 单元测试",
+          "text": "用 `(32, 64)` 通道建一个几百 KB 的微型 UNet，在普通笔记本上就能几毫秒测试自定义前向传播或 LoRA 注入逻辑。"
         }
       ],
       "modify": [
         {
-          "change": "channels",
-          "how": "改 in_channels"
+          "change": "查看这个迷你 UNet 一共有多少可训练参数",
+          "how": "打印 `sum(p.numel() for p in unet.parameters())`，对比真实 SD 1.5 UNet 的约 8.6 亿参数感受体量差距。"
+        },
+        {
+          "change": "跑一次带随机潜空间与时间步的假前向传播",
+          "how": "传入 `unet(torch.randn(1, 4, 32, 32), timestep=10, encoder_hidden_states=torch.randn(1, 77, unet.config.cross_attention_dim)).sample`。"
         }
       ],
-      "limits": "随机权重，不推理图像。",
+      "limits": "这是随机初始化权重的微型结构示例，不包含预训练参数，无法生成有意义的真实图像。",
       "refs": [
         "diffusers"
       ],
@@ -455,10 +539,10 @@
       "domain": "api",
       "group": "vae",
       "level": "basic",
-      "title": "VaeImageProcessor",
-      "goal": "预处理假图像张量流程探测。",
+      "title": "用 VaeImageProcessor 搞懂图片喂进模型前与出图后的标准缩放/归一化流程",
+      "goal": "为什么把普通 0～255 的 PIL 图片直接丢给 VAE 会报错，或者解码出来的张量看着发灰发暗？因为模型内部要求像素归一化到 `[-1, 1]` 且尺寸必须是 `vae_scale_factor`（通常为 8）的整数倍。`VaeImageProcessor` 把这套繁琐的预处理与后处理全封装好了。",
       "result": {
-        "summary": "类可用。",
+        "summary": "成功实例化 `VaeImageProcessor(vae_scale_factor=8)` 并打印处理器配置，验证预处理工具可用。",
         "sample": "VaeImageProcessor"
       },
       "setup": {
@@ -477,17 +561,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "VaeImageProcessor",
-          "text": "图像预/后处理。"
+          "target": "vae_scale_factor=8（为什么出图尺寸总要求是 8 的倍数？）",
+          "text": "标准 SD 的 VAE 有 3 次 2 倍下采样（$2^3 = 8$），所以输入图像的宽高必须是 8 的整数倍，`VaeImageProcessor` 会自动帮你对齐裁剪或缩放。"
+        },
+        {
+          "target": "preprocess() 把 PIL/NumPy 图片转成 [-1, 1] 张量",
+          "text": "自动完成通道重排（HWC → NCHW）、像素从 `[0, 255]` 映射到 `[-1, 1]`，直接喂给 `vae.encode()` 零报错。"
+        },
+        {
+          "target": "postprocess() 把模型输出变回可直接保存的 PIL 图片",
+          "text": "反归一化回 `[0, 255]` 的 `uint8` 并转成 `PIL.Image`，直接调 `.save('out.png')` 就能看图。"
         }
       ],
       "modify": [
         {
-          "change": "do_resize",
-          "how": "True"
+          "change": "把一张随机生成的假张量用 `postprocess` 转成 PIL 图片列表",
+          "how": "调用 `imgs = proc.postprocess(torch.randn(1, 3, 64, 64), output_type='pil')`，`imgs[0]` 就是标准 PIL 图像对象。"
+        },
+        {
+          "change": "需要对接 OpenCV/NumPy 流水线时直接输出 NumPy 数组",
+          "how": "把 `output_type='pil'` 改成 `output_type='np'` 即可拿到 `(B, H, W, 3)` 浮点数组。"
         }
       ],
-      "limits": "不加载管线。",
+      "limits": "本案例仅演示独立实例化 `VaeImageProcessor`，未加载完整扩散管线。",
       "refs": [
         "diffusers"
       ],

@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "probe",
   "level": "basic",
-  "title": "import diffusers",
-  "goal": "打印版本。",
+  "title": "环境自检：确认 diffusers 与 PyTorch 版本，以及本机有没有 CUDA 显卡",
+  "goal": "跑文生图模型前，最先要确认三件事：`diffusers` 装好了没、`torch` 版本对不对、有没有可用的 GPU 加速。跑一遍轻量探针，几秒钟摸清当前机器的算力家底。",
   "result": {
-    "summary": "可导入或 SKIP。",
+    "summary": "打印 `diffusers` 与 `torch` 版本号以及 `torch.cuda.is_available()` 硬件状态；未安装时优雅打印 `SKIP`。",
     "sample": "diffusers=..."
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "import diffusers",
-      "text": "依赖 torch。"
+      "target": "diffusers.__version__ 与 torch.__version__",
+      "text": "扩散模型生态更新极快（SDXL、Flux、SD3 对新版 `diffusers` 要求高），先核对版本号能提前避开大部分 `ImportError` 和算子不兼容。"
+    },
+    {
+      "target": "torch.cuda.is_available() 检测 NVIDIA 显卡",
+      "text": "返回 `True` 说明可用 CUDA 加速推理；如果是 Apple Silicon Mac，还可以顺手查 `torch.backends.mps.is_available()` 看能不能走 MPS 加速。"
+    },
+    {
+      "target": "捕获缺包异常而不直接炸栈",
+      "text": "在未安装重型深度学习依赖的轻量环境中安全打印 `SKIP`，方便跨环境自动化巡检。"
     }
   ],
   "modify": [
     {
-      "change": "CPU only",
-      "how": "仍可 import"
+      "change": "同时检测苹果芯片（MPS）和显存大小",
+      "how": "追加 `print('mps=', torch.backends.mps.is_available())`，若 `cuda` 可用再打印 `torch.cuda.get_device_name(0)` 与显存 GB 数。"
+    },
+    {
+      "change": "顺手检测 `accelerate` 和 `safetensors` 是否装齐",
+      "how": "导入 `accelerate` 与 `safetensors`——装齐这两个包后模型加载速度会快很多且显存占用更低。"
     }
   ],
-  "limits": "不等于可推理。",
+  "limits": "能成功导入 `diffusers` 和 `torch` 只说明 Python 包在位，不代表本机有足够显存或已下载好模型权重可以直接出图。",
   "refs": [
     "diffusers"
   ],

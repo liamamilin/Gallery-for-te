@@ -3,10 +3,10 @@
   "domain": "similarity-search",
   "group": "search",
   "level": "standard",
-  "title": "查询前缀 + 文档库非对称检索演示",
-  "goal": "encode query/docs",
+  "title": "非对称检索技巧：给简短提问加上查询前缀（query:），去搜较长的知识文档",
+  "goal": "实际搜索时，用户的提问通常只有几个词（“学 Python 列表”），而知识库文档却是一大段教程，这种“短问搜长文”叫**非对称检索**。很多现代嵌入模型（如 BGE、E5）要求给提问加上特定前缀（如 `query: `）而文档不加前缀，能显著拉高检索准度。",
   "result": {
-    "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+    "summary": "对带 `query: ` 前缀的提问与两篇教程文档分别编码，精准把 Python 列表教程排在第一名并打印相似度分数。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无（需可下载 Hugging Face 模型）",
   "explain": [
     {
-      "target": "encode",
-      "text": "encode query/docs"
+      "target": "文档库提前编一次、查询实时编一次",
+      "text": "生产系统里 `doc_emb` 是提前离线算好存起来的；用户来提问时只需要对短短一句 `query` 实时算一次 `q_emb`，然后立刻做向量检索。"
+    },
+    {
+      "target": "为什么要给查询加前缀（如 'query: ' 或 '为这个句子生成表示以用于检索相关文章：'）",
+      "text": "对于 E5、BGE 等训练时带指令前缀的模型，加上官方约定的前缀能明确告诉模型“这是一条搜索提问而非正文段落”，召回率提升非常明显。"
+    },
+    {
+      "target": "util.semantic_search(q_emb, doc_emb, top_k=1)",
+      "text": "直接在内存里完成归一化向量的 Top-K 检索，返回命中文档的原始下标 `corpus_id` 和相似度 `score`。"
     }
   ],
   "modify": [
     {
-      "change": "换更小/更大模型",
-      "how": "改脚本顶部 MODEL 常量。"
+      "change": "使用新版模型原生内置的 `prompt_name='query'` 参数",
+      "how": "支持提示词模板的模型可以直接写 `model.encode(q, prompt_name='query')`，无需手动拼字符串前缀。"
+    },
+    {
+      "change": "同时搜出前 2 条相关教程并按分展示",
+      "how": "把 `top_k=1` 改成 `top_k=2` 并遍历 `hits`。"
     }
   ],
-  "limits": "依赖网络下载模型；本库统一 device=cpu。",
+  "limits": "不同嵌入模型要求的查询前缀各不相同（例如 BGE 和 E5 的前缀文案不一样，而 `all-MiniLM-L6-v2` 本身并不强依赖前缀），切换模型时务必查阅该模型的模型卡说明。",
   "refs": [
     "st-usage"
   ],

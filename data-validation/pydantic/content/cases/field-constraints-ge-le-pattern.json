@@ -3,10 +3,10 @@
   "domain": "constrain",
   "group": "field",
   "level": "basic",
-  "title": "用 Field 声明数值范围、长度与正则约束",
-  "goal": "在字段上声明 ge/le/gt、min_length/max_length、pattern，一次性报告所有违规项。",
+  "title": "用 Field 限制数值上下限、字符长度与正则格式，一次找出全部错误",
+  "goal": "只检查“是不是数字/字符串”往往不够，业务里还要限定“年龄 0–150”“百分比 0–100”“编号必须符合固定编码规则”。本案例用 `Field` 声明边界和正则，并在校验失败时一次性列出全部 6 处违规。",
   "result": {
-    "summary": "合法数据通过；非法数据一次返回 6 个结构化错误（含 type 与 msg）。",
+    "summary": "合法数据顺利通过；非法输入一次性返回全部 6 个结构化错误（包含错误类型和具体提示），无需改一个错再跑一次。",
     "sample": "共 6 个错误:\n  sku       string_pattern_mismatch String should match pattern '^[A-Z]{3}-\\d{4}$'\n  price     greater_than       Input should be greater than 0\n  tags      too_long           List should have at most 3 items after validation, not 4"
   },
   "setup": {
@@ -25,28 +25,28 @@
   "explain": [
     {
       "target": "Field(ge=, le=, gt=)",
-      "text": "数值边界约束。"
+      "text": "直接声明数值边界：`ge` 表示大于等于、`le` 表示小于等于、`gt` 表示严格大于，免去满屏手写 `if` 判断。"
     },
     {
-      "target": "Field(pattern=)",
-      "text": "字符串正则（使用 Rust regex 引擎）。"
+      "target": "Field(pattern=...)",
+      "text": "用正则表达式约束字符串格式（如工号、编码），底层由高性能 Rust 正则引擎执行。"
     },
     {
-      "target": "Annotated[float, Field(...)]",
-      "text": "把约束封装成可复用的类型别名 Percent。"
+      "target": "Annotated[float, Field(...)] 复用别名",
+      "text": "把“0 到 100 的百分比”打包成一个可复用的类型别名 `Percent`，多个模型直接引用就能保持规则一致。"
     }
   ],
   "modify": [
     {
-      "change": "新增字段规则",
-      "how": "在 Field(...) 中追加 min_length / max_length / multiple_of 等。"
+      "change": "增加文本长度或倍数约束",
+      "how": "在 `Field(...)` 里追加 `min_length=2, max_length=50` 或 `multiple_of=5`。"
     },
     {
-      "change": "复用约束",
-      "how": "把 Annotated 别名放到公共模块。"
+      "change": "把常用业务类型抽到公共模块",
+      "how": "把 `Percent`、`PhoneNumber` 等 `Annotated` 别名放进 `types.py`，全项目统一导入使用。"
     }
   ],
-  "limits": "pattern 使用 Rust regex，不支持 lookaround 等特性；需要时改用 field_validator。",
+  "limits": "`pattern` 使用 Rust 正则引擎，不支持前瞻/后顾（lookaround）等高级语法；遇到复杂正则需求请改用 `@field_validator`。",
   "refs": [
     "fields",
     "types"

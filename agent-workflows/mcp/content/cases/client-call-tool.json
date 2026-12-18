@@ -3,10 +3,10 @@
   "domain": "client",
   "group": "invoke",
   "level": "basic",
-  "title": "调用 add 工具并读取文本与结构化结果",
-  "goal": "掌握 call_tool 的返回形态：content（给模型看）与 structured_content（给应用代码用）。",
+  "title": "用 MCP 客户端调用计算器 add 工具，同时读出文本与结构化结果",
+  "goal": "很多初学者拿到 `call_tool` 的返回值时，搞不清 `content`、`structured_content` 和 `is_error` 各自是干嘛的。本案例通过子进程拉起计算器服务端并调用 `add(19, 23)`，把这三部分字段拆解展示清楚。",
   "result": {
-    "summary": "调用 add(19,23)，打印 content 文本、structured_content 与 is_error。",
+    "summary": "成功调用 `add(19, 23)`，打印出给模型看的文本结果、给程序用的结构化结果以及 `is_error=False`。",
     "sample": "content: 42.0\nstructured_content: {'result': 42.0}\nis_error: False"
   },
   "setup": {
@@ -26,25 +26,29 @@
   "input": "固定 arguments：a=19, b=23。",
   "explain": [
     {
-      "target": "call_tool",
-      "text": "按工具名与 arguments 字典调用；成功时 is_error=False。"
+      "target": "result.content（给大模型读的内容块）",
+      "text": "是一个内容块列表（最常见是 `TextContent`），里面装着方便大模型直接理解的自然语言或文本结果。"
     },
     {
-      "target": "content / structured_content",
-      "text": "content 是内容块列表（需 isinstance 收窄）；structured_content 是结构化 JSON。"
+      "target": "result.structured_content（给程序代码用的结构化数据）",
+      "text": "直接给你原生字典/数值结构，应用层代码想做二次计算或存数据库时不用再去正则表达式抠字符串。"
+    },
+    {
+      "target": "务必先检查 result.is_error",
+      "text": "MCP 协议里，工具执行失败（甚至传了不存在的工具名）通常不会直接抛 Python 异常，而是把 `is_error` 标成 `True` 返回给你，所以业务代码一定要检查它。"
     }
   ],
   "modify": [
     {
-      "change": "设超时",
-      "how": "Client(..., read_timeout_seconds=30) 或 call_tool(..., read_timeout_seconds=10)。"
+      "change": "改成调用同一计算器服务里的其他运算（如乘法或除法）",
+      "how": "把 `call_tool('add', {'a': 19, 'b': 23})` 里的工具名换成 `'multiply'` 或 `'divide'`。"
     },
     {
-      "change": "换工具",
-      "how": "改为 call_tool('multiply', {'a': 3, 'b': 7})。"
+      "change": "测试传入不存在的工具名会发生什么",
+      "how": "把 `'add'` 改成 `'nonexistent'`，观察程序不会崩，但 `result.is_error` 会变成 `True`。"
     }
   ],
-  "limits": "未知工具名不会抛异常，而是 is_error=True；务必检查该标志。",
+  "limits": "工具参数名和类型必须严格符合服务端声明的 `input_schema`，漏传必填字段或传错类型会被服务端以错误结果打回。",
   "refs": [
     "client",
     "servers-tools"

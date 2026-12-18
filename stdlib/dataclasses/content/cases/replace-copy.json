@@ -3,10 +3,10 @@
   "domain": "immutable",
   "group": "replace",
   "level": "basic",
-  "title": "replace：基于旧实例改部分字段得新实例",
-  "goal": "frozen Point 用 replace 改 x，原实例不变。",
+  "title": "用 dataclasses.replace 基于旧实例克隆并只改个别字段",
+  "goal": "在不修改原不可变实例的前提下，用 replace(p, x=10) 生成一份仅改动指定字段的新副本。",
   "result": {
-    "summary": "新旧实例字段符合预期。",
+    "summary": "基于 Point(1, 2) 克隆出 Point(10, 2)，原实例保持 (1, 2) 丝毫未变。",
     "sample": "old=1 new=9\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/replace_copy.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "replace",
-      "text": "浅拷贝并覆盖指定字段；frozen 友好。"
-    }
+    "当我们把数据类设为 frozen=True 禁止原地修改后，如果业务确实需要“只改其中一个字段，其余十几个字段照抄”，手写构造函数会非常繁琐。",
+    "dataclasses.replace(obj, field=new_val) 会按原对象的各个字段值重新调用一次构造函数（也会触发 __post_init__ 校验），干净地造出一个新实例。",
+    "这种“原对象不动、改动出新副本”的不可变风格，特别适合状态机、撤销/重做历史记录和多线程共享配置。"
   ],
   "modify": [
-    {
-      "change": "改多个字段",
-      "how": "replace(p, x=1, y=2)。"
-    }
+    "在多线程并发读取全局配置时，热更新配置只需用 replace() 造出新配置对象再整体替换引用，读线程永远不会看到改了一半的中间态。",
+    "单元测试里先建一个标准合法的基准对象 base_req，每个异常用例用 replace(base_req, age=-1) 只改要测的那一个字段，用例极其清爽。"
   ],
-  "limits": "嵌套对象默认共享引用。",
+  "limits": "replace 是浅拷贝（未修改的嵌套列表或字典字段仍与原实例共用同一引用），且只接受在 __init__ 中参与初始化（init=True）的字段。",
   "refs": [
     "py-dc"
   ],

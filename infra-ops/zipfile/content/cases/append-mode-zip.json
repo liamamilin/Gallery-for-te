@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "create",
   "level": "intermediate",
-  "title": "模式 a 追加成员",
-  "goal": "已有 zip 再追加文件。",
+  "title": "用追加模式 ('a') 往已有 .zip 压缩包里补塞新文件",
+  "goal": "先创建含初始文件的 ZIP 包，再以 mode='a' 重新打开并写入新成员，验证旧文件完好且新文件已追加进去。",
   "result": {
-    "summary": "两个成员。",
+    "summary": "成功以追加模式向已有 ZIP 添加了新成员，原有文件内容保持完好无损。",
     "sample": "namelist=2"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/append_mode_zip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "mode='a'",
-      "text": "追加。"
-    }
+    "用 mode='w' 打开一个已存在的 ZIP 会直接把旧包清空重写；而 mode='a'（append）会在保留原有全部成员的前提下把新文件添到末尾。",
+    "如果目标 .zip 文件尚不存在，mode='a' 也会自动帮你新建一个，写增量日志归档脚本时非常省心。",
+    "注意 ZIP 格式底层结构不支持“直接原地删改旧成员”，如果向包里追加同名文件，旧条目仍会占着空间并出现重复名警告。"
   ],
   "modify": [
-    {
-      "change": "覆盖",
-      "how": "同名行为依实现"
-    }
+    "追加前先检查 if arcname not in zf.namelist(): 避免往同一个压缩包里塞出两个同名条目。",
+    "如果确实要删除或替换已有 ZIP 里的某个旧文件，标准做法是新建一个临时新 ZIP，把不需要删的成员流式拷过去，最后原子替换原文件。"
   ],
-  "limits": "损坏包勿追加。",
+  "limits": "往已有压缩包里追加同名文件不会覆盖释放旧数据块，而是会产生重复条目和 UserWarning，需要替换文件时应重建新包。",
   "refs": [
     "py-zipfile"
   ],

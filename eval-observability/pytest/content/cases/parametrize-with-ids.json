@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "ids",
   "level": "basic",
-  "title": "parametrize ids：可读的用例节点名",
-  "goal": "为 parametrize 提供 ids=，使 --collect-only / 失败报告显示 zh-hello 等业务名。",
+  "title": "给多组参数化测试起直观的业务别名，报告里一眼看懂哪条挂了",
+  "goal": "参数化用例传了长中文句子后，默认测试报告里的节点名常变成乱码或一串 Unicode 转义（如 `\\u4f60\\u597d`），排查极不直观。本案例用 `ids=` 给每组测试起短小清晰的业务名字，收集列表和失败报告立刻赏心悦目。",
   "result": {
-    "summary": "收集输出含 zh-hello / en-hello / empty；实跑 3 passed。",
+    "summary": "测试收集清单清晰显示 `zh-hello`、`en-hello`、`empty` 三个可读名称，实际运行 3 项全部通过。",
     "sample": "test_nonempty_prompt[zh-hello]\n...\n3 passed\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "ids=",
-      "text": "与参数行一一对应的短名；也可用 id 函数从参数生成。"
+      "target": "ids=['zh-hello', 'en-hello', 'empty']",
+      "text": "与参数行一一对应的短标签列表，让每条自动展开的用例拥有易读且稳定的名字。"
+    },
+    {
+      "target": "支持按别名精准单跑某一条",
+      "text": "起好别名后，命令行可以用 `pytest -k zh-hello` 只重跑挂掉的那一组，调试效率翻倍。"
+    },
+    {
+      "target": "动态生成别名函数",
+      "text": "如果用例有几十条不想手写列表，也可以把 `ids=` 传成一个小函数，自动从每条数据的 `case_id` 字段提取名字。"
     }
   ],
   "modify": [
     {
-      "change": "用 pytest.param(..., id=...)",
-      "how": "逐行写 pytest.param(text, ok, id=\"zh-hello\")。"
+      "change": "把别名和单行数据写在一起防错位",
+      "how": "改用 `pytest.param('你好', True, id='zh-hello')`，数据和名字绑在一起，增删行时不会对错位。"
+    },
+    {
+      "change": "只看用例清单不实际执行",
+      "how": "命令行加上 `--collect-only -q`，快速检查展开后的所有用例名字是否清晰。"
     }
   ],
-  "limits": "ids 仅影响展示与选择节点名，不改变断言逻辑。",
+  "limits": "`ids=` 只影响报告展示和 `-k` 过滤时的节点名称，完全不改变传给测试函数的参数值与断言逻辑。",
   "refs": [
     "pytest-parametrize"
   ],

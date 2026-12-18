@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "testing",
   "level": "basic",
-  "title": "用 TestModel 本地冒烟验证工具链路",
-  "goal": "不发起真实 LLM 请求，用 TestModel + ALLOW_MODEL_REQUESTS=False 验证工具注册与运行闭环。",
+  "title": "用 TestModel + 禁用真实联网，零费用在本地跑通 Agent 与工具单元测试",
+  "goal": "每次改完代码跑测试都去调真实大模型，既慢又花钱，结果还每次随机不一样。PydanticAI 内置了 `TestModel`，配合全局开关 `models.ALLOW_MODEL_REQUESTS = False`，能确保测试过程绝对不发真实网络请求，毫秒级验证工具注册和主流程是否畅通。",
   "result": {
-    "summary": "打印自定义输出文本，并确认 ALLOW_MODEL_REQUESTS=False。",
+    "summary": "在彻底禁止真实模型联网的前提下，成功触发 `echo_upper` 工具并返回预设输出文本。",
     "sample": "output: 工具已调用，结果已汇总。\nALLOW_MODEL_REQUESTS: False"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "固定：「请处理 hello」；工具 echo_upper 会把参数转大写。",
   "explain": [
     {
-      "target": "TestModel",
-      "text": "确定性模型：默认尝试调用全部工具并按 schema 填参，再返回文本或结构化结果。"
+      "target": "models.ALLOW_MODEL_REQUESTS = False（防误花钱保险丝）",
+      "text": "打开这把锁之后，只要测试代码里不小心漏替换了某个真实模型，程序会立刻报错拦截，绝不会在 CI 流水线里偷偷烧 API 费用。"
     },
     {
-      "target": "ALLOW_MODEL_REQUESTS=False",
-      "text": "全局禁止非测试模型请求，防止误连外网。"
+      "target": "TestModel(custom_output_text=...)",
+      "text": "一个纯本地运行的假模型：它会自动按工具的 Schema 生成合法测试参数去真正调用你的 `@agent.tool` 函数，然后返回你指定的固定回复，结果 100% 可复现。"
+    },
+    {
+      "target": "适合放进 pytest 自动化测试套件",
+      "text": "用来回归测试“工具函数有没有写错参数、依赖注入通不通、路由逻辑有没有崩”，跑完几十个用例不到 1 秒。"
     }
   ],
   "modify": [
     {
-      "change": "断言工具参数",
-      "how": "配合 capture_run_messages 检查 ToolCallPart（见官方 testing 文档）。"
+      "change": "在 pytest 里临时替换已定义好的生产 Agent 的模型",
+      "how": "使用 `with agent.override(model=TestModel()): result = agent.run_sync(...)`，不用改动生产代码里的 Agent 定义。"
+    },
+    {
+      "change": "验证某个特定工具确实被调用过",
+      "how": "检查 `result.all_messages()` 里是否包含 `ToolCallPart(tool_name='echo_upper', ...)`。"
     }
   ],
-  "limits": "TestModel 不评估回答质量；字段值为 schema 占位，不冒充真实 LLM 语义。",
+  "limits": "`TestModel` 只验证“代码链路、Schema 形状和工具能否跑通”，完全不具备真实语言理解能力，无法用来评估提示词效果或回答质量（质量评估需结合真实模型抽测）。",
   "refs": [
     "testing",
     "tools"

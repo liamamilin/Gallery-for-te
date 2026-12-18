@@ -3,10 +3,10 @@
   "domain": "stream",
   "group": "kdf",
   "level": "basic",
-  "title": "PBKDF2-HMAC 派生密钥",
-  "goal": "pbkdf2_hmac 派生 32 字节密钥。",
+  "title": "用 pbkdf2_hmac 加随机盐和高迭代次数，从用户口令派生安全密钥",
+  "goal": "调用 hashlib.pbkdf2_hmac('sha256', password, salt, iterations) 把人类好记的口令慢速拉伸成固定长度的强密钥或密码存储哈希。",
   "result": {
-    "summary": "不同口令不同密钥。",
+    "summary": "经过 10 万次迭代成功派生出 32 字节（256 位）定长密钥。",
     "sample": "<64-hex>\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/pbkdf2_hmac_derive.py",
   "input": "脚本内构造。",
   "explain": [
-    {
-      "target": "iterations",
-      "text": "越高越慢，抗暴力。"
-    }
+    "普通 SHA-256 算得太快了——现代显卡一秒能暴力穷举上百亿个常见密码！所以存用户密码或把口令变成加密密钥，必须用故意变慢的 KDF（密钥派生函数）。",
+    "pbkdf2_hmac 通过两大防线挡住暴力破解：一是每个用户独一无二的随机 salt（盐，彻底废掉彩虹表，哪怕两人密码相同存库哈希也完全不同）；二是几十万次循环迭代（拖慢破解速度几十万倍）。",
+    "存库时把 (算法名, 迭代次数, salt, 派生结果) 一起存下来，下次登录用同样的 salt 和次数重算一遍，再用 hmac.compare_digest() 核对。"
   ],
   "modify": [
-    {
-      "change": "随机盐",
-      "how": "每用户 secrets.token_bytes(16)。"
-    }
+    "示例里为了演示用了固定 salt；真实生产里每个用户注册/改密时务必用 secrets.token_bytes(16) 生成全新的真随机盐，且遵循 OWASP 建议将 PBKDF2-HMAC-SHA256 迭代次数设在 600,000 次左右。",
+    "如果允许引入第三方库，现代密码存储更推荐内存困难型算法 Argon2id（argon2-cffi），抗 GPU/ASIC 破解能力比 PBKDF2 更强。"
   ],
-  "limits": "勿用裸 sha256(password)。",
+  "limits": "绝对不要在多个用户间复用同一把静态盐，也不要把迭代次数设得过低（如几百次），否则极易被离线字典暴力破解。",
   "refs": [
     "py-hashlib"
   ],

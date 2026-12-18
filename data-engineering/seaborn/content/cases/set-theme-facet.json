@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "theme",
   "level": "standard",
-  "title": "set_theme + FacetGrid 分面",
-  "goal": "按类别分面散点。",
+  "title": "用 set_theme 统一样式并用 FacetGrid 按类别拆成分面图",
+  "goal": "先用 sns.set_theme(style='ticks') 设定干净的刻度线出版风格，再用 FacetGrid 按列 g 拆出两个子图并映射散点图。",
   "result": {
-    "summary": "PNG。",
+    "summary": "成功导出按 g=a 和 g=b 并排展示的 ticks 风格分面散点图 PNG。",
     "sample": "PASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/set_theme_facet.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "FacetGrid",
-      "text": "按列分面绘图。"
-    }
+    "sns.set_theme(style='ticks') 一行全局切换 Seaborn/Matplotlib 的默认外观（白底加干净外刻度线），适合学术论文和正式数据报告。",
+    "g = sns.FacetGrid(df, col='g') 先按分类列搭好并排子图骨架，再通过 g.map_dataframe(sns.scatterplot, x='x', y='y') 把同一绘图函数自动分发到每个子面板中。",
+    "这种方式让你能把任意自定义或第三方绘图函数轻松套进分面网格里。"
   ],
   "modify": [
-    {
-      "change": "主题",
-      "how": "style='whitegrid'。"
-    }
+    "在常规场景下，也可以直接用更简洁的高层入口 sns.relplot(data=df, x='x', y='y', col='g', kind='scatter') 一步完成同样效果。",
+    "给 FacetGrid 加上 col_wrap=3, height=3.2, aspect=1.2 控制每行最多放 3 个子图以及单图长宽比。"
   ],
-  "limits": "分面过多图不可读。",
+  "limits": "如果分面列包含几十个类别且未设 col_wrap，生成的横幅图会极窄根本无法阅读；通常建议把分面类别控制在个位数以内。",
   "refs": [
     "sns"
   ],

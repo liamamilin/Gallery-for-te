@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "sig",
   "level": "intermediate",
-  "title": "inspect containers.run 签名",
-  "goal": "打印关键字参数名。",
+  "title": "查看 containers.run() 的完整参数签名，写对端口、挂载卷与自动清理",
+  "goal": "离线检视 ContainerCollection.run 方法的完整参数列表，掌握后台运行（detach）、端口映射（ports）与退出自动删除（remove）的写法。",
   "result": {
-    "summary": "含 image/detach 等。",
+    "summary": "离线解析出了 containers.run 的全部参数签名，覆盖镜像、命令、端口、环境变量与清理开关。",
     "sample": "params=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/inspect_containers_run_signature.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "inspect.signature",
-      "text": "结构分析，不调用 daemon。"
-    }
+    "client.containers.run('nginx:alpine', detach=True, ports={'80/tcp': 8080}, remove=True) 等价于终端里敲 docker run -d -p 8080:80 --rm nginx:alpine。",
+    "几个最关键参数：detach=True 表示后台启动立刻返回 Container 对象（否则会卡住直到容器跑完返回日志字节）；auto_remove=True / remove=True 确保跑完自动删容器不留垃圾。",
+    "通过 volumes={'/宿主机路径': {'bind': '/容器内路径', 'mode': 'ro'}} 和 environment={'KEY': 'VAL'} 可以安全传文件和环境变量。"
   ],
   "modify": [
-    {
-      "change": "方法",
-      "how": "试 images.pull"
-    }
+    "用容器当一次性沙箱跑完代码拿输出时，设 detach=False, remove=True, mem_limit='256m', network_disabled=True，既拿到日志又锁死内存和断网隔离。",
+    "需要指定容器名防重复启动时加上 name='my-redis'，再次启动前先检查旧同名容器。"
   ],
-  "limits": "签名随版本变化。",
+  "limits": "如果本地还没有目标镜像，首次调 containers.run() 会自动触发从镜像仓库拉取，网络慢时会阻塞较长时间。",
   "refs": [
     "docker-py"
   ],

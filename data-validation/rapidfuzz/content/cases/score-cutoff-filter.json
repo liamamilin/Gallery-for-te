@@ -3,44 +3,66 @@
   "domain": "search-candidates",
   "group": "cutoff",
   "level": "basic",
-  "title": "score_cutoff：低于门槛当作不匹配",
-  "goal": "给 extractOne / extract / fuzz.ratio 设置 score_cutoff，让低分匹配返回 None、被过滤或记为 0。",
+  "title": "用 score_cutoff 设好相似度及格线：不够像就干脆返回 None，绝不硬凑",
+  "goal": "做模糊匹配最怕“指鹿为马”——用户搜一个库里压根没有的词，系统却硬塞回一个 35 分的毫不相干结果。给 `extractOne`、`extract` 或单个 `fuzz.ratio` 加上 `score_cutoff`，低于及格线直接拦截，顺带还能触发底层提前剪枝大幅提速！",
   "result": {
-    "summary": "cutoff=80 时『alphabt』命中 alphabet；cutoff=95 对无关词返回 None；fuzz.ratio(..., score_cutoff=90) 对不足 90 的对返回 0。",
+    "summary": "`cutoff=80` 时 `'alphabt'` 成功命中 `'alphabet'`；`cutoff=95` 对无关词返回 `None`；单个 `fuzz.ratio(..., score_cutoff=90)` 对不达标字符串直接返回 `0`。",
     "sample": "== extractOne：cutoff=95，无合格项 → None ==\n结果: None\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install rapidfuzz==3.14.5"],
+    "install": [
+      "pip install rapidfuzz==3.14.5"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["rapidfuzz"],
+  "packages": [
+    "rapidfuzz"
+  ],
   "run": "python examples/score_cutoff_filter.py",
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "score_cutoff（process）",
-      "text": "extractOne 在无任何 ≥ cutoff 的项时返回 None；extract 只保留达标项。"
+      "target": "extractOne / extract 里的 score_cutoff",
+      "text": "对 `extractOne`，所有候选都低于门槛时直接返回 `None`；对 `extract`，所有低分项自动被过滤掉，不会出现在结果列表里。"
     },
     {
-      "target": "score_cutoff（scorer）",
-      "text": "fuzz.* 在分数会低于 cutoff 时直接返回 0，可提前剪枝加速。"
+      "target": "fuzz.ratio(..., score_cutoff=90) 不仅过滤还加速",
+      "text": "RapidFuzz 底层发现两个字符串的长度差或前半段已经注定拿不到 90 分时，会直接中途放弃计算并返回 `0`，在大规模比对时能省掉大量 CPU。"
+    },
+    {
+      "target": "门槛数值怎么定比较合理？",
+      "text": "经验上：拼写微调/去重常用 `85`～`92`，宽松搜索联想常用 `65`～`75`，最好拿自己业务的一批正负样例实际画一遍分布来定。"
     }
   ],
   "modify": [
     {
-      "change": "调高/调低门槛",
-      "how": "改 score_cutoff=60 或 90，观察命中集合变化。"
+      "change": "用 `if match is None:` 优雅处理“未命中”分支",
+      "how": "写成 `m = process.extractOne(q, choices, score_cutoff=80); if not m: return '未找到匹配项'`。"
+    },
+    {
+      "change": "按命中分数分级处理（高分自动过，中分转人工，低分拒掉）",
+      "how": "先用 `score_cutoff=65` 捞出候选，若 `score >= 88` 自动采纳，`65 <= score < 88` 标为待人工复核。"
     }
   ],
-  "limits": "cutoff 语义依赖 scorer：相似度用『≥』；若换用 distance scorer，cutoff 表示『距离上限』。",
-  "refs": ["rapidfuzz-process", "rapidfuzz-fuzz"],
-  "tags": ["score_cutoff", "过滤", "None"],
+  "limits": "`score_cutoff` 的方向取决于打分器类型：对相似度打分器（`fuzz.*`）它代表**最低及格分（≥）**；但如果换成了编辑距离（`distance.Levenshtein.distance`），它代表**最大允许距离（≤）**，语义正好相反，切换时务必留神。",
+  "refs": [
+    "rapidfuzz-process",
+    "rapidfuzz-fuzz"
+  ],
+  "tags": [
+    "score_cutoff",
+    "过滤",
+    "None"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["process-extract-one", "route-query-to-tools"]
+  "related": [
+    "process-extract-one",
+    "route-query-to-tools"
+  ]
 }

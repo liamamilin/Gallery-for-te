@@ -3,10 +3,10 @@
   "domain": "assert",
   "group": "batch",
   "level": "basic",
-  "title": "evaluate 批跑两条用例",
-  "goal": "两条 LLMTestCase + 自定义 metric。",
+  "title": "用 evaluate() 批量跑整套评测集，一次产出汇总评测结果",
+  "goal": "上线前要一次跑 50 条或 500 条评测用例，用 `assert_test` 遇到第 1 条失败就中断显然不够看。用 `deepeval.evaluate(test_cases=cases, metrics=metrics)` 可以一口气跑完所有样本，完整保留每一条的得分和通过状态。",
   "result": {
-    "summary": "evaluate 返回结果对象。",
+    "summary": "对 2 条 `LLMTestCase` 批量运行 `KeywordOverlapMetric(threshold=0.4)`，顺利返回 `EvaluationResult` 汇总对象。",
     "sample": "result_type=..."
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "evaluate",
-      "text": "批量评测入口。"
+      "target": "evaluate(test_cases=..., metrics=...) 批跑引擎",
+      "text": "它会对每条用例逐一运行所有指定指标，哪怕中途某些用例不达标也不会中断，而是跑完全集并打印清晰的终端汇总报表。"
+    },
+    {
+      "target": "返回结构化的 EvaluationResult 对象",
+      "text": "你可以遍历 `result.test_results` 算出整体通过率、平均分，或者筛出所有失败样本导出成 CSV/JSON 报表。"
+    },
+    {
+      "target": "自定义指标与官方指标可自由混排",
+      "text": "同一个 `metrics` 列表里既能放零成本的本地规则指标，也能放 `GEval` 等大模型指标，一次批跑拿到多维度体检表。"
     }
   ],
   "modify": [
     {
-      "change": "并行",
-      "how": "看文档 hyperparams"
+      "change": "把批跑结果里的整体通过率算出来，用于 CI 质量卡点（如通过率 ≥ 90%）",
+      "how": "统计 `pass_rate = sum(r.success for r in result.test_results) / len(result.test_results)`，低于 0.9 时让流水线告警。"
+    },
+    {
+      "change": "关闭本地 `.deepeval` 缓存或控制并发数",
+      "how": "通过 `deepeval.evaluate.AsyncConfig(run_async=True, max_concurrent=5)` 控制并发节奏，避免调外部裁判模型时触发限流。"
     }
   ],
-  "limits": "可能写本地 .deepeval 缓存。",
+  "limits": "运行 `evaluate()` 时 DeepEval 可能会在当前目录写入本地 `.deepeval` 缓存或临时结果文件，建议把 `.deepeval/` 加入 `.gitignore`。",
   "refs": [
     "deepeval-docs"
   ],

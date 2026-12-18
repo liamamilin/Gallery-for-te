@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "torch",
   "level": "basic",
-  "title": "torch 张量 safetensors 往返",
-  "goal": "保存 Linear 权重字典并 load_file 恢复。",
+  "title": "把 PyTorch 张量存成 .safetensors 再原样读回",
+  "goal": "将随机生成的 4×3 PyTorch 权重张量保存为 .safetensors 文件并加载恢复，验证每个浮点数比特位完全相同。",
   "result": {
-    "summary": "weight 一致。",
+    "summary": "打印 equal=True，加载回来的 PyTorch 张量与原权重逐位一致。",
     "sample": "equal=True\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/save_load_torch.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "safetensors.torch",
-      "text": "与 PyTorch 张量互操作的官方适配。"
-    }
+    "使用 safetensors.torch 提供的 save_file / load_file，无需经过 NumPy 中转就能直接读写 torch.Tensor，支持零拷贝内存映射加载，启动大模型极快。",
+    "save_file({'weight': w}, path) 将权重字典落盘，load_file(path) 默认加载到 CPU 并返回一个键名相同的张量字典。",
+    "用 torch.equal(w, w2) 做逐位精确比对，确认读写往返没有发生数值漂移。"
   ],
   "modify": [
-    {
-      "change": "device",
-      "how": "load 后 .to(device)。"
-    }
+    "加载时传入 load_file(path, device='cuda:0') 或 device='mps'，直接把权重读入目标 GPU 显存，跳过多余的 CPU 拷贝。",
+    "如果模型存在共享内存权重（tied weights，如输入输出词嵌入共享同一张表），改用 safetensors.torch.save_model(model, path) 和 load_model(model, path) 自动处理。"
   ],
-  "limits": "需安装 torch。",
+  "limits": "需要环境已安装 PyTorch；如果字典里有两个不同的键指向同一块底层显存/内存（共享权重），直接调用 save_file 会报错提示数据别名冲突，需改用 save_model 或 clone 一份。",
   "refs": [
     "st"
   ],

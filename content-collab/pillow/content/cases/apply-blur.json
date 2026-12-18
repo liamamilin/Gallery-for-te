@@ -3,10 +3,10 @@
   "domain": "draw-filter",
   "group": "filter",
   "level": "basic",
-  "title": "对图像施加高斯模糊",
-  "goal": "ImageFilter.GaussianBlur。",
+  "title": "给图片施加高斯模糊滤镜并保存结果",
+  "goal": "使用 ImageFilter.GaussianBlur 对图像做柔和模糊处理（常用于背景虚化或隐私打码），并把结果保存为 PNG。",
   "result": {
-    "summary": "输出尺寸不变。",
+    "summary": "成功生成经高斯模糊处理的 blur.png，图像尺寸保持不变且像素平滑过渡。",
     "sample": "blur ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/apply_blur.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "filter",
-      "text": "应用内核滤镜。"
-    }
+    "img.filter(ImageFilter.GaussianBlur(radius=...)) 会对整张图做二维高斯卷积，radius 越大模糊程度越强。",
+    "filter() 会返回一张全新的 Image 对象，不会破坏原图，方便保留原件做对比或二次加工。",
+    "这常用来给海报背景做毛玻璃虚化，让前景文字更清晰可读，或者给截图里的敏感区域打模糊。"
   ],
   "modify": [
-    {
-      "change": "加大半径",
-      "how": "GaussianBlur(radius=4)。"
-    }
+    "如果只想模糊图片里的某一块隐私区域（例如人脸或手机号），先用 img.crop(box) 裁出该区域做 GaussianBlur，再用 img.paste(blurred, box) 贴回原图。",
+    "把滤镜换成 ImageFilter.SHARPEN 或 ImageFilter.UnsharpMask 可以反向做照片锐化增强。"
   ],
-  "limits": "强模糊会丢失细节。",
+  "limits": "非常大的 radius 配合高分辨率照片（如 4K 以上）会显著增加单张耗时；做大幅度背景虚化时可以先缩小 4 倍、模糊后再放大回来，速度能快十几倍且效果几乎无差。",
   "refs": [
     "pil-docs"
   ],

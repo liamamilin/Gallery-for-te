@@ -1,56 +1,56 @@
 {
   "generated": true,
   "title": "docker SDK Gallery",
-  "description": "",
+  "description": "docker SDK：操作容器与镜像（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "env",
-      "name": "环境",
-      "description": "import / from_env。",
+      "name": "探测 Docker SDK 环境与客户端集合结构",
+      "description": "确认 docker-py 已安装，并了解 DockerClient 提供的 containers、images、networks、volumes 四大管理集合。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "probe",
-          "探测"
+          "检查 docker SDK 导入与版本"
         ],
         [
           "client",
-          "客户端"
+          "了解 DockerClient 客户端结构"
         ]
       ]
     },
     {
       "id": "api",
-      "name": "API 结构",
-      "description": "签名与模型。",
+      "name": "掌握高层/底层客户端区别、run 参数与异常体系",
+      "description": "纯离线摸清 docker-py 编程接口：对比 DockerClient 与 APIClient、查看 containers.run 签名、容器模型方法与标准异常类。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "sig",
-          "签名"
+          "查看 containers.run 完整参数"
         ],
         [
           "models",
-          "模型"
+          "客户端分层、容器属性与异常体系"
         ]
       ]
     },
     {
       "id": "daemon",
-      "name": "守护进程操作",
-      "description": "需 Docker daemon。",
+      "name": "连通本机 Docker 守护进程（无服务时诚实跳过）",
+      "description": "尝试 ping 本机 Docker 引擎并列出全部容器；如果当前机器未启动 Docker Desktop/Daemon，诚实跳过而不报错崩溃。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "ping",
-          "ping"
+          "探测 Docker 守护进程在线状态"
         ],
         [
           "list",
-          "列表"
+          "列出本机全部容器（含已停止）"
         ]
       ]
     }
@@ -75,10 +75,10 @@
       "domain": "api",
       "group": "models",
       "level": "basic",
-      "title": "对比 APIClient 与 DockerClient",
-      "goal": "打印两类是否可构造引用。",
+      "title": "分清高层 DockerClient 和底层 APIClient 的使用分工",
+      "goal": "对比 docker.DockerClient（推荐日常使用）和 docker.APIClient（底层贴近 REST API）两个入口类。",
       "result": {
-        "summary": "类可导入。",
+        "summary": "清晰核对了 DockerClient、APIClient 与 docker.from_env 快捷工厂的对应关系。",
         "sample": "APIClient DockerClient"
       },
       "setup": {
@@ -95,18 +95,15 @@
       "run": "python examples/apiclient_vs_dockerclient.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "DockerClient",
-          "text": "高级封装；APIClient 更底层。"
-        }
+        "DockerClient（通过 docker.from_env() 创建）是面向对象的高层接口：client.containers.run() 返回的是 Container 对象，可以直接调 c.logs()、c.stop()、c.remove()，写起来非常顺手。",
+        "APIClient 则是薄封装的底层 HTTP 客户端，方法名和参数几乎 1:1 照搬 Docker Engine REST API，返回原生 dict/流，适合流式查看镜像构建进度或使用高层尚未封装的生僻参数。",
+        "日常 95% 的运维和自动化脚本直接用高层 DockerClient 即可，需要细粒度底层控制时可通过 client.api 随时拿到它内部的 APIClient。"
       ],
       "modify": [
-        {
-          "change": "base_url",
-          "how": "传 unix://"
-        }
+        "需要在 DockerClient 里调某个底层参数时，不必另建连接，直接用 client.api.inspect_container(cid) 复用现有连接即可。",
+        "连接远端 SSH 或 TLS 加密的 Docker 主机时，用 docker.DockerClient(base_url='ssh://user@host') 即可远程管理。"
       ],
-      "limits": "不连 daemon。",
+      "limits": "高层 DockerClient 抽象掉了一部分流式输出细节（例如 build 镜像时想逐行打印实时日志，底层 client.api.build(..., decode=True) 更顺手）。",
       "refs": [
         "docker-api"
       ],
@@ -128,10 +125,10 @@
       "domain": "api",
       "group": "models",
       "level": "basic",
-      "title": "Container 模型属性文档化",
-      "goal": "列出 Container 公共方法名片段。",
+      "title": "盘点 Container 容器对象的常用生命周期与诊断方法",
+      "goal": "通过离线反射列出 docker.models.containers.Container 类的公开方法，快速摸清拿到容器对象后能做哪些操作。",
       "result": {
-        "summary": "含 start/stop/logs 等名。",
+        "summary": "离线列出了 Container 的核心控制与诊断方法（start/stop/restart/logs/exec_run/stats/remove 等）。",
         "sample": "methods=..."
       },
       "setup": {
@@ -148,18 +145,15 @@
       "run": "python examples/container_model_attrs_doc.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "models.containers.Container",
-          "text": "资源对象。"
-        }
+        "当你通过 client.containers.get(name) 或 list() 拿到一个 Container 对象后，不需要记命令行参数——所有运维动作都是直观的对象方法。",
+        "最常用的几个方法：c.logs(tail=100) 看最近日志、c.exec_run('ls -la') 进容器跑命令、c.reload() 刷新最新状态、c.stop() 与 c.remove(force=True) 清理容器。",
+        "c.attrs 字典里还保存了完整的 docker inspect 原始 JSON，能查 IP 地址、挂载卷和环境变量。"
       ],
       "modify": [
-        {
-          "change": "Image",
-          "how": "同样 dir(Image)"
-        }
+        "检查容器有没有异常退出时，先调一次 c.reload() 再读 c.status（如 'running' / 'exited'），否则看到的仍是刚拿到对象时的旧缓存快照。",
+        "给容器做监控采集时，调 c.stats(stream=False) 即可拿回该容器实时的 CPU 和内存占用快照字典。"
       ],
-      "limits": "仅结构。",
+      "limits": "Container 对象的 .status 和 .attrs 属性不会自动实时刷新，在等待容器启动或退出循环里必须反复调用 c.reload() 才会更新。",
       "refs": [
         "docker-py"
       ],
@@ -181,10 +175,10 @@
       "domain": "daemon",
       "group": "ping",
       "level": "intermediate",
-      "title": "daemon ping（诚实 SKIP）",
-      "goal": "client.ping()；失败不伪造成功。",
+      "title": "用 client.ping() 探测本机 Docker 引擎是否正在运行（未启动则诚实 SKIP）",
+      "goal": "尝试通过 docker.from_env() 连接本机 Docker 守护进程并调用 client.ping()，在未安装或未启动 Docker 时捕获 DockerException 优雅跳过。",
       "result": {
-        "summary": "OK 或 SKIP。",
+        "summary": "本机 Docker 在线时返回 ping=True，未启动守护进程时诚实输出 SKIP 而不炸脚本。",
         "sample": "ping=True|SKIP"
       },
       "setup": {
@@ -201,18 +195,15 @@
       "run": "python examples/daemon_ping_or_skip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ping",
-          "text": "需 dockerd。"
-        }
+        "和 pytesseract 类似，pip install docker 只是装了客户端 SDK，真正干活的是本机后台跑着的 Docker Desktop 或 dockerd 守护进程。",
+        "自动化脚本一上来先调 client.ping() 做探活：如果报 DockerException（如 socket 不存在或权限不足），立刻给用户清晰的“请先启动 Docker”提示，而不是跑一半抛一屏底层堆栈。",
+        "这种诚实探测写法保证了在无 Docker 的 CI 节点或普通办公电脑上测试也能安全通过。"
       ],
       "modify": [
-        {
-          "change": "DOCKER_HOST",
-          "how": "指向可用引擎"
-        }
+        "连上后顺便调 client.version()['Version'] 打印引擎版本，方便排查不同 Docker 引擎版本的特性差异。",
+        "在 Linux 上遇到 PermissionError 访问 /var/run/docker.sock 时，通常是因为当前用户未加入 docker 用户组（sudo usermod -aG docker $USER）。"
       ],
-      "limits": "无 daemon 时 SKIP。",
+      "limits": "仅验证能否连上 Docker Engine，不代表有权限从 Docker Hub 拉取私有镜像或宿主机磁盘空间充足。",
       "refs": [
         "docker-py"
       ],
@@ -234,10 +225,10 @@
       "domain": "env",
       "group": "probe",
       "level": "basic",
-      "title": "探测 import docker",
-      "goal": "打印版本。",
+      "title": "探测 docker Python SDK 是否安装及版本号",
+      "goal": "导入 docker 模块并打印 __version__，确认没有误装过时的旧包名 docker-py。",
       "result": {
-        "summary": "可导入。",
+        "summary": "成功导入 docker SDK 并输出了当前版本号。",
         "sample": "docker=..."
       },
       "setup": {
@@ -254,18 +245,15 @@
       "run": "python examples/docker_import_probe.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "import docker",
-          "text": "SDK 包名 docker。"
-        }
+        "Docker 官方 Python SDK 现在的正确包名是 pip install docker（早期曾叫 docker-py，同时装两个包会导致极其诡异的导入冲突）。",
+        "在写容器编排脚本前先做一次导入探测，既确认依赖已就绪，也能核对 SDK 版本是否支持你需要的特性。",
+        "整个探测纯本地导入，不触发任何网络或守护进程连接。"
       ],
       "modify": [
-        {
-          "change": "升级",
-          "how": "pip install -U docker"
-        }
+        "如果部署环境需要通过 SSH 连接远端 Docker，记得同时安装 paramiko（pip install 'docker[ssh]'）。",
+        "在虚拟环境里确认过 docker 版本后，将其固定进 requirements.txt 防止大版本升级破坏兼容。"
       ],
-      "limits": "不等于 daemon 可用。",
+      "limits": "导入成功只说明 Python 库存在，不代表宿主机已经安装或启动了 Docker Engine。",
       "refs": [
         "docker-py"
       ],
@@ -287,10 +275,10 @@
       "domain": "env",
       "group": "client",
       "level": "basic",
-      "title": "from_env 客户端对象结构",
-      "goal": "创建 client 并列出常用属性名（不强制 ping）。",
+      "title": "检查 DockerClient 暴露的四大资源管理集合（容器/镜像/网络/卷）",
+      "goal": "查看 DockerClient 对象上的 containers、images、networks、volumes 属性结构，在无守护进程环境下也能安全离线探查。",
       "result": {
-        "summary": "有 images/containers 属性。",
+        "summary": "准确核验了 DockerClient 的四大核心资源集合属性，无守护进程时采用显式 version 离线构造不伪造连通。",
         "sample": "attrs=..."
       },
       "setup": {
@@ -307,18 +295,15 @@
       "run": "python examples/from_env_client_shape.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "from_env",
-          "text": "读 DOCKER_HOST 等。"
-        }
+        "docker.from_env() 会自动读取本机 DOCKER_HOST、DOCKER_TLS_VERIFY 等环境变量建立客户端，这和命令行 docker cli 的行为完全一致。",
+        "客户端把 Docker 里的所有实体整理成了 4 个整齐的集合：client.containers（容器）、client.images（镜像）、client.networks（网络）和 client.volumes（数据卷）。",
+        "示例在没开 Docker 守护进程时通过显式传 version 参数构造离线客户端对象，只检查接口结构、绝不假装 ping 成功。"
       ],
       "modify": [
-        {
-          "change": "环境变量",
-          "how": "DOCKER_HOST"
-        }
+        "通过 client.images.list() 查看本地缓存的全部镜像，用 client.images.prune() 定期清理悬空（dangling）无用镜像释放磁盘。",
+        "给容器挂载持久化目录时，先通过 client.volumes.create(name='app_data') 建好命名卷再传给 containers.run()。"
       ],
-      "limits": "创建对象不代表 daemon 通。",
+      "limits": "在无守护进程环境下构造出的客户端对象只能做接口属性检查，一旦调用真实 API（如 list 或 run）仍会抛出 DockerException。",
       "refs": [
         "docker-py"
       ],
@@ -340,10 +325,10 @@
       "domain": "api",
       "group": "sig",
       "level": "intermediate",
-      "title": "inspect containers.run 签名",
-      "goal": "打印关键字参数名。",
+      "title": "查看 containers.run() 的完整参数签名，写对端口、挂载卷与自动清理",
+      "goal": "离线检视 ContainerCollection.run 方法的完整参数列表，掌握后台运行（detach）、端口映射（ports）与退出自动删除（remove）的写法。",
       "result": {
-        "summary": "含 image/detach 等。",
+        "summary": "离线解析出了 containers.run 的全部参数签名，覆盖镜像、命令、端口、环境变量与清理开关。",
         "sample": "params=..."
       },
       "setup": {
@@ -360,18 +345,15 @@
       "run": "python examples/inspect_containers_run_signature.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "inspect.signature",
-          "text": "结构分析，不调用 daemon。"
-        }
+        "client.containers.run('nginx:alpine', detach=True, ports={'80/tcp': 8080}, remove=True) 等价于终端里敲 docker run -d -p 8080:80 --rm nginx:alpine。",
+        "几个最关键参数：detach=True 表示后台启动立刻返回 Container 对象（否则会卡住直到容器跑完返回日志字节）；auto_remove=True / remove=True 确保跑完自动删容器不留垃圾。",
+        "通过 volumes={'/宿主机路径': {'bind': '/容器内路径', 'mode': 'ro'}} 和 environment={'KEY': 'VAL'} 可以安全传文件和环境变量。"
       ],
       "modify": [
-        {
-          "change": "方法",
-          "how": "试 images.pull"
-        }
+        "用容器当一次性沙箱跑完代码拿输出时，设 detach=False, remove=True, mem_limit='256m', network_disabled=True，既拿到日志又锁死内存和断网隔离。",
+        "需要指定容器名防重复启动时加上 name='my-redis'，再次启动前先检查旧同名容器。"
       ],
-      "limits": "签名随版本变化。",
+      "limits": "如果本地还没有目标镜像，首次调 containers.run() 会自动触发从镜像仓库拉取，网络慢时会阻塞较长时间。",
       "refs": [
         "docker-py"
       ],
@@ -393,10 +375,10 @@
       "domain": "daemon",
       "group": "list",
       "level": "advanced",
-      "title": "containers.list（诚实 SKIP）",
-      "goal": "列出容器；无 daemon 则 SKIP。",
+      "title": "列出本机全部容器（含已停止），无 Docker 服务时诚实跳过",
+      "goal": "尝试调用 client.containers.list(all=True) 获取运行中及已退出的所有容器清单，守护进程未运行时优雅跳过。",
       "result": {
-        "summary": "列表或 SKIP。",
+        "summary": "守护进程在线时准确列出全部容器信息；离线或未启动 Docker 时安全输出 SKIP。",
         "sample": "n=..."
       },
       "setup": {
@@ -413,18 +395,15 @@
       "run": "python examples/list_containers_or_skip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "containers.list",
-          "text": "all=True 含停止。"
-        }
+        "默认 client.containers.list() 只返回正在运行的容器（相当于 docker ps）；传入 all=True 才会连同已停止的容器一起列出来（相当于 docker ps -a）。",
+        "配合 filters={'status': 'exited'} 或 filters={'label': 'app=demo'}，可以精准挑出一批特定项目的容器做批量巡检或一键清理。",
+        "和 ping 一样，用 try/except DockerException 包裹是所有本地 Docker 运维脚本防崩溃的基本功。"
       ],
       "modify": [
-        {
-          "change": "filters",
-          "how": "status=running"
-        }
+        "写自动清理脚本时，筛出所有已退出容器：for c in client.containers.list(all=True, filters={'status': 'exited'}): c.remove()。",
+        "给脚本启动的所有临时容器都打上 labels={'managed_by': 'my_tool'}，以后清理时只动带自己标签的容器，绝不误删用户自己的服务。"
       ],
-      "limits": "需 daemon。",
+      "limits": "需要当前用户具备访问 Docker 守护进程 socket 的权限，且在未启动 Docker Desktop/daemon 时无法读取容器列表。",
       "refs": [
         "docker-py"
       ],
@@ -446,10 +425,10 @@
       "domain": "api",
       "group": "models",
       "level": "basic",
-      "title": "errors 类型一览",
-      "goal": "导入常见 DockerException。",
+      "title": "认清 docker.errors 四大常用异常类，写出精准容错逻辑",
+      "goal": "导入并梳理 DockerException、APIError、ImageNotFound 和 NotFound 四类异常的继承关系与常见触发场景。",
       "result": {
-        "summary": "类型可用。",
+        "summary": "成功导入并确认四大核心异常类，明确各自的精准捕获分工。",
         "sample": "DockerException"
       },
       "setup": {
@@ -466,18 +445,15 @@
       "run": "python examples/types_overview_errors.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "docker.errors",
-          "text": "统一异常。"
-        }
+        "DockerException 是整个 SDK 的顶层基类，连不上守护进程（Docker 未启动）时就会抛它；APIError 代表连上了引擎但服务端返回了 HTTP 4xx/5xx 错误。",
+        "NotFound 和 ImageNotFound 是 APIError 的高频子类：查一个不存在的容器名抛 NotFound，拉一个拼错名字的镜像抛 ImageNotFound。",
+        "分清这几个子类后，你就能写出非常干净的幂等逻辑：比如先 try: c = client.containers.get('redis') except NotFound: 再创建新容器。"
       ],
       "modify": [
-        {
-          "change": "捕获",
-          "how": "try/except APIError"
-        }
+        "捕获 APIError 时可以读取 e.status_code 和 e.explanation，把 Docker 引擎返回的具体冲突原因（如端口 8080 已被占用）直接呈现给用户。",
+        "在启动脚本里专门捕获 NotFound 做“不存在就新建”，而把其他 APIError 原样抛出报警，不掩盖真正的配置错误。"
       ],
-      "limits": "仅 import。",
+      "limits": "底层网络超时（如拉取超大镜像时 read timeout）可能直接抛出 requests.exceptions.ReadTimeout 而不是 DockerException，高可靠脚本里最好一并兜底。",
       "refs": [
         "docker-py"
       ],

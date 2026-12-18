@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "tpl",
   "level": "basic",
-  "title": "Template：字符串模板渲染上下文",
-  "goal": "用 Template + Context 渲染问候语。",
+  "title": "用 Template 与 Context 把变量安全渲染进模板文本",
+  "goal": "配置 DjangoTemplates 引擎，构造模板 'Hello, {{ name }}' 并传入上下文 {'name': 'Gallery'} 渲染成最终字符串。",
   "result": {
-    "summary": "输出 Hello, Gallery。",
+    "summary": "成功渲染出 'Hello, Gallery'，并默认享受 HTML 自动转义防护。",
     "sample": "Hello, Gallery\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/template_render_string.py",
   "input": "模板与上下文在脚本内。",
   "explain": [
-    {
-      "target": "Template.render",
-      "text": "把 {{ name }} 替换为上下文值。"
-    }
+    "Template('Hello, {{ name }}').render(Context({'name': 'Gallery'})) 展示了 Django 模板引擎最核心的渲染流水线：双花括号占位变量，Context 提供渲染数据。",
+    "Django 模板默认开启 HTML 自动转义（Auto-escaping），如果变量里混入 <script> 等危险标签会自动转成安全字符实体，天然防御 XSS 注入攻击。",
+    "这种方式不仅能渲染网页，也常用来渲染邮件正文、通知消息和 Markdown 报告。"
   ],
   "modify": [
-    {
-      "change": "循环",
-      "how": "{% for x in items %}…{% endfor %}。"
-    }
+    "在模板里使用过滤器与控制流，例如 {{ name|upper }}、{% if items %}...{% else %}暂无数据{% endif %}。",
+    "正式 Web 项目应把模板放进 templates/ 目录，配合 settings.TEMPLATES 的 DIRS/APP_DIRS 使用 render(request, 'home.html', ctx)。"
   ],
-  "limits": "未配置文件系统 TEMPLATES；形式验证。",
+  "limits": "本例只演示内存中字符串模板渲染，未配置文件系统模板目录和 {% extends %} 模板继承体系。",
   "refs": [
     "django-templates"
   ],

@@ -3,10 +3,10 @@
   "domain": "compose",
   "group": "include",
   "level": "basic",
-  "title": "include：嵌入页眉片段",
-  "goal": "主模板 include header.html，断言合并输出。",
+  "title": "用 {% include %} 把独立页眉片段拼进主模板",
+  "goal": "渲染包含 {% include 'header.html' %} 的 main.html，传入 site 和 body 变量，验证公共片段与主正文无缝合并。",
   "result": {
-    "summary": "include 把片段拼进主模板。",
+    "summary": "准确渲染合并结果 'HEADER:站点 BODY:正文'。",
     "sample": "HEADER:站点 BODY:正文\nPASS"
   },
   "setup": {
@@ -26,18 +26,15 @@
   "run": "python examples/include_partial.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "include",
-      "text": "在当前位置嵌入另一模板的渲染结果。"
-    }
+    "与“父子继承骨架”不同，{% include 'header.html' %} 是“横向积木拼接”：把页眉、侧边栏、分页条或版权声明拆成独立小文件，在需要的地方直接嵌入。",
+    "被 include 的子片段默认自动共享当前模板的全部变量上下文，因此 header.html 可以直接读到主模板传入的 site='站点'。",
+    "断言拼装后的完整输出严格匹配预期。"
   ],
   "modify": [
-    {
-      "change": "可选包含",
-      "how": "include 'x.html' ignore missing。"
-    }
+    "如果某个可选挂件片段可能不存在，写成 {% include 'banner.html' ignore missing %} 防止报错。",
+    "如果希望被包含的纯静态片段不读取当前上下文变量（隔离防污染），写成 {% include 'footer.html' without context %}。"
   ],
-  "limits": "include 默认共享上下文；with context / without context 可改。",
+  "limits": "include 过多且互相深度嵌套会让变量来源变得难以追踪；需要明确参数契约的复用组件应优先改用 macro。",
   "refs": [
     "jinja2-templates"
   ],

@@ -3,10 +3,10 @@
   "domain": "persistence",
   "group": "memory",
   "level": "basic",
-  "title": "用 InMemorySaver 在同一 thread 跨两次 invoke 记住笔记",
-  "goal": "演示 checkpointer + thread_id：第一次写入事实，第二次「回忆」读到累加的 notes。",
+  "title": "给工作流挂上“记忆存档器”，同一会话多次调用自动记住历史笔记",
+  "goal": "普通工作流跑完一次就把状态丢了，第二次调用完全不记得刚才聊过什么。只要在编译图时挂上存档器（Checkpointer），并在每次调用时传入同一个会话编号（`thread_id`），图就会像游戏存档一样自动续接上次的记忆。",
   "result": {
-    "summary": "第一行确认记住；第二行回忆出已存事实；notes 列表含该事实。",
+    "summary": "第一次调用记住一条事实，第二次在同一会话里提问“回忆”时，成功读回之前累加的笔记列表。",
     "sample": "已记住:用户叫林沫\\n回忆:用户叫林沫\\nnotes=['用户叫林沫']"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "固定两轮：记住:用户叫林沫 → 请回忆；同一 thread_id。",
   "explain": [
     {
-      "target": "InMemorySaver",
-      "text": "compile(checkpointer=InMemorySaver()) 后，状态按 thread_id 持久在进程内。"
+      "target": "InMemorySaver() 存档器",
+      "text": "在 `compile(checkpointer=InMemorySaver())` 里挂上内存存档器，每跑完一步它都会把当前状态自动拍一张快照存下来。"
     },
     {
-      "target": "Annotated + operator.add",
-      "text": "notes 用 reducer 累加；第二次 invoke 传入 notes=[] 不会抹掉 checkpoint 中已有列表。"
+      "target": "config={'configurable': {'thread_id': ...}}",
+      "text": "`thread_id` 就像聊天窗口的房间号：两次 `invoke` 传同一个 `thread_id`，就会接着上一轮的状态往下走；换一个 `thread_id` 则是全新独立会话。"
+    },
+    {
+      "target": "Annotated[list[str], operator.add] 追加而非覆盖",
+      "text": "普通字段第二次返回会直接覆盖旧值；加上 `operator.add` 这个合并规则（reducer）后，新笔记会自动拼接到旧笔记列表后面，不会把历史覆盖掉。"
     }
   ],
   "modify": [
     {
-      "change": "跨进程持久化",
-      "how": "换成 SqliteSaver / PostgresSaver，并固定同一 thread_id。"
+      "change": "同时模拟两个互不干扰的用户会话",
+      "how": "用 `thread_id='user-a'` 和 `thread_id='user-b'` 分别调用，会发现两边的笔记完全隔离。"
     },
     {
-      "change": "对话消息记忆",
-      "how": "状态改为 messages + add_messages，节点追加 Human/AI 消息。"
+      "change": "重启程序后依然保留记忆（不丢数据）",
+      "how": "把 `InMemorySaver` 换成持久化的 `SqliteSaver` 或 `PostgresSaver`，把存档写进真实数据库。"
     }
   ],
-  "limits": "InMemorySaver 仅进程内有效，重启即丢；本例无 LLM。",
+  "limits": "`InMemorySaver` 只存在当前进程内存里，脚本退出或服务重启后所有记忆都会清空，仅适合本地开发、演示与单元测试。",
   "refs": [
     "langgraph",
     "persistence"

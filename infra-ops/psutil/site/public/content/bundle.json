@@ -1,91 +1,91 @@
 {
   "generated": true,
   "title": "psutil Gallery",
-  "description": "",
+  "description": "psutil：采集进程与系统资源指标。",
   "taxonomy": [
     {
       "id": "cpu",
-      "name": "CPU",
-      "description": "利用率与计数。",
+      "name": "采样实时 CPU 总体使用率",
+      "description": "用 psutil.cpu_percent(interval=0.1) 在短采样窗口内测出准确的 CPU 占用百分比。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "usage",
-          "利用率"
+          "实时 CPU 占用采样"
         ]
       ]
     },
     {
       "id": "mem",
-      "name": "内存",
-      "description": "virtual_memory。",
+      "name": "查看物理内存总量、可用余额与占用百分比",
+      "description": "用 psutil.virtual_memory() 拿到内存快照，重点看 available（真正还能分配给程序的内存）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "virt",
-          "虚拟内存"
+          "系统内存快照"
         ]
       ]
     },
     {
       "id": "disk",
-      "name": "磁盘",
-      "description": "disk_usage / io。",
+      "name": "检查磁盘分区容量与累计读写吞吐量",
+      "description": "用 disk_usage 看根目录剩余空间，用 disk_io_counters 读取系统级磁盘读写字节统计。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "usage",
-          "用量"
+          "根目录磁盘空间使用"
         ],
         [
           "io",
-          "IO"
+          "磁盘累计读写 IO 统计"
         ]
       ]
     },
     {
       "id": "net",
-      "name": "网络",
-      "description": "net_io_counters。",
+      "name": "监控整机网络累计收发字节与流量",
+      "description": "用 psutil.net_io_counters() 读取网卡累计发送与接收字节数，相减即可算出实时网速。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "io",
-          "计数"
+          "网络收发字节统计"
         ]
       ]
     },
     {
       "id": "proc",
-      "name": "进程",
-      "description": "Process / pid。",
+      "name": "遍历系统进程列表与监测当前脚本自身内存占用",
+      "description": "用 process_iter 安全枚举正在运行的进程，并用 Process().memory_info() 追踪自己程序有没有内存泄漏。",
       "color": "slate",
       "kind": "outcome",
       "groups": [
         [
           "list",
-          "列表"
+          "枚举系统运行中进程"
         ],
         [
           "self",
-          "当前"
+          "监测当前进程真实内存（RSS）"
         ]
       ]
     },
     {
       "id": "sys",
-      "name": "系统",
-      "description": "boot_time 等。",
+      "name": "获取机器开机时间戳并推算已持续运行时长",
+      "description": "用 psutil.boot_time() 拿到系统上次启动的 Unix 时间戳，换算成可读日期与 uptime。",
       "color": "mint",
       "kind": "common",
       "groups": [
         [
           "boot",
-          "启动"
+          "系统开机时间（boot_time）"
         ]
       ]
     }
@@ -110,10 +110,10 @@
       "domain": "sys",
       "group": "boot",
       "level": "basic",
-      "title": "boot_time 开机时间",
-      "goal": "打印 epoch 与可读时间。",
+      "title": "用 psutil.boot_time() 获取系统开机时间并转成可读日期",
+      "goal": "读取系统启动时的 Unix 时间戳，并用 datetime.fromtimestamp() 转换成清晰的 ISO 日期时间格式。",
       "result": {
-        "summary": "boot_time>0。",
+        "summary": "成功读取当前机器开机时间戳并格式化为可读 ISO 时间。",
         "sample": "boot_time=..."
       },
       "setup": {
@@ -130,18 +130,15 @@
       "run": "python examples/boot_time_epoch.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "boot_time",
-          "text": "返回 epoch 秒。"
-        }
+        "psutil.boot_time() 返回一个浮点数秒级时间戳（自 1970-01-01 起的秒数），跨 Windows、macOS 和 Linux 统一可用，无需分别解析 uptime 或系统事件日志。",
+        "用 time.time() - psutil.boot_time() 就能一秒算出这台服务器已经连续不重启运行了多少天（uptime）。",
+        "在巡检脚本里监控服务器有没有昨晚偷偷发生过意外宕机重启，直接比对 boot_time 有没有变大即可。"
       ],
       "modify": [
-        {
-          "change": "格式化",
-          "how": "datetime.fromtimestamp"
-        }
+        "转成带明确时区的日期：datetime.datetime.fromtimestamp(bt, tz=datetime.timezone.utc).astimezone()。",
+        "把 uptime_days = (time.time() - bt) / 86400 放进每日服务器健康早报里。"
       ],
-      "limits": "容器可能是宿主机时间。",
+      "limits": "如果服务器中途通过 NTP 校时大幅调整过系统时钟，boot_time() 的返回值可能会出现对应偏移；在 Docker 容器内调用返回的通常是宿主机的开机时间。",
       "refs": [
         "psutil-docs"
       ],
@@ -163,10 +160,10 @@
       "domain": "cpu",
       "group": "usage",
       "level": "basic",
-      "title": "cpu_percent 采样",
-      "goal": "interval=0.1 采样 CPU%。",
+      "title": "用 cpu_percent(interval=0.1) 采样真实的瞬时 CPU 占用率",
+      "goal": "传入 0.1 秒采样间隔调用 psutil.cpu_percent()，避免新手直接无参调用总是拿到无意义的 0.0%。",
       "result": {
-        "summary": "打印 float。",
+        "summary": "在 0.1 秒采样窗口内准确测出了当前系统的浮点 CPU 占用百分比。",
         "sample": "cpu_percent=..."
       },
       "setup": {
@@ -183,18 +180,15 @@
       "run": "python examples/cpu_percent_sample.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "cpu_percent",
-          "text": "interval>0 阻塞采样。"
-        }
+        "CPU 占用率本质上是“一段时间内 CPU 忙的比例”，所以**第一次无参调用 psutil.cpu_percent() 一定会返回无意义的 0.0**！",
+        "传入 interval=0.1 表示阻塞采样 100 毫秒，直接对比起止两个时刻的 CPU 时间片差值，返回真实可靠的百分比（0.0 ~ 100.0）。",
+        "如果在后台监控循环里每隔 1 秒查一次，也可以在循环外先空调用一次预热，之后每次传 interval=None 做非阻塞读取。"
       ],
       "modify": [
-        {
-          "change": "单核",
-          "how": "percpu=True"
-        }
+        "想分别看每个 CPU 核心的负载是否不均时，加上 percpu=True 会返回一个长度等于逻辑核数的百分比列表。",
+        "配合 psutil.cpu_count(logical=False) 查看真实物理核数，用来给多进程池设合理的并发上限。"
       ],
-      "limits": "虚拟机数值可能抖动。",
+      "limits": "在容器（Docker/K8s）里如果不做 cgroup 适配，psutil.cpu_percent() 默认反映的是整台宿主机的 CPU 负载而不是当前容器配额内的占用率。",
       "refs": [
         "psutil-docs"
       ],
@@ -216,10 +210,10 @@
       "domain": "disk",
       "group": "io",
       "level": "basic",
-      "title": "disk_io_counters",
-      "goal": "读读写字节计数。",
+      "title": "用 disk_io_counters() 读取系统累计磁盘读写字节与次数",
+      "goal": "调用 psutil.disk_io_counters() 获取累计 read_bytes、write_bytes 等指标，并在受限容器不支持该统计时优雅跳过。",
       "result": {
-        "summary": "有 read_bytes 或 SKIP。",
+        "summary": "成功读取系统磁盘累计读写统计（在无块设备统计的受限环境则安全跳过）。",
         "sample": "read_bytes=..."
       },
       "setup": {
@@ -236,18 +230,15 @@
       "run": "python examples/disk_io_counters.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "disk_io_counters",
-          "text": "部分平台返回 None。"
-        }
+        "disk_io_counters() 返回开机至今累计的 read_count、write_count、read_bytes、write_bytes 等计数器。",
+        "隔 1 秒读两次并把两次的 read_bytes/write_bytes 相减，就能实时算出当前机器的磁盘读写速度（MB/s），第一时间揪出把硬盘打满的慢查询或日志刷屏。",
+        "在部分精简虚拟机或受限沙箱容器里该方法可能返回 None，示例提前做了 if c is None: 判空跳过，代码非常稳健。"
       ],
       "modify": [
-        {
-          "change": "perdisk",
-          "how": "perdisk=True"
-        }
+        "传入 perdisk=True 会返回一个按磁盘设备名（如 disk0、nvme0n1）分组的字典，精准定位哪一块硬盘最忙。",
+        "配合 time.sleep(1) 采样两次差值，把读写速率换算成 MB/s 输出给监控面板。"
       ],
-      "limits": "沙箱可能无权限。",
+      "limits": "部分无特权容器、虚拟云盘或特殊文件系统下 disk_io_counters() 可能返回 None 或缺少 busy_time 字段，业务代码务必判空。",
       "refs": [
         "psutil-docs"
       ],
@@ -269,10 +260,10 @@
       "domain": "disk",
       "group": "usage",
       "level": "basic",
-      "title": "disk_usage 根路径",
-      "goal": "统计 / 或当前盘用量。",
+      "title": "用 disk_usage() 跨平台监控根目录磁盘总空间与使用率",
+      "goal": "根据操作系统自动选择 '/' 或 'C:\\\\' 路径，调用 psutil.disk_usage() 拿到总容量、已用、可用字节及直观的 percent 占用率。",
       "result": {
-        "summary": "total>0。",
+        "summary": "成功获取根分区总容量、已用/剩余字节及使用率百分比。",
         "sample": "disk_usage=..."
       },
       "setup": {
@@ -289,18 +280,15 @@
       "run": "python examples/disk_usage_root.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "disk_usage",
-          "text": "路径所在挂载点。"
-        }
+        "相比标准库 shutil.disk_usage()，psutil.disk_usage() 额外帮你算好了直观的 .percent 百分比字段，写告警阈值（如 if u.percent > 85）极其顺手。",
+        "示例按 os.name != 'nt' 自动切换 '/' 与 'C:\\\\'，一套监控脚本无缝通吃 macOS、Linux 和 Windows。",
+        "可以搭配 psutil.disk_partitions() 自动枚举机器上挂载的所有磁盘分区，逐个做容量巡检。"
       ],
       "modify": [
-        {
-          "change": "路径",
-          "how": "换家目录"
-        }
+        "把巡检扩展到全部挂载盘：for p in psutil.disk_partitions(): u = psutil.disk_usage(p.mountpoint)，顺便用 try/except PermissionError 跳过光驱或无权访问的特殊卷。",
+        "将 total/used/free 除以 1024**3 格式化为 f'{u.free / 1024**3:.1f} GB' 展示给运维人员。"
       ],
-      "limits": "无权限挂载点会报错。",
+      "limits": "对已断开的网络挂载盘（NFS/SMB）调用 disk_usage() 可能会短暂卡住或抛出 OSError，巡检全部挂载点时建议只检查 disk_partitions(all=False) 里的本地物理盘。",
       "refs": [
         "psutil-docs"
       ],
@@ -322,10 +310,10 @@
       "domain": "net",
       "group": "io",
       "level": "basic",
-      "title": "net_io_counters",
-      "goal": "打印 bytes_sent/recv。",
+      "title": "用 net_io_counters() 监控整机网络累计发送与接收流量",
+      "goal": "调用 psutil.net_io_counters() 获取 bytes_sent、bytes_recv 等全机网卡累计流量统计。",
       "result": {
-        "summary": "计数可读。",
+        "summary": "成功读取系统网络累计发送字节与接收字节计数。",
         "sample": "bytes_sent=..."
       },
       "setup": {
@@ -342,18 +330,15 @@
       "run": "python examples/net_io_counters.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "net_io_counters",
-          "text": "累计值。"
-        }
+        "net_io_counters() 返回开机以来所有网卡汇总的 bytes_sent、bytes_recv、packets_sent、packets_recv 以及丢包错包计数（errin/errout/dropin/dropout）。",
+        "同样地，间隔 1 秒取两次快照做差值，就能轻松算出实时的上行/下行带宽（KB/s 或 Mbps）。",
+        "如果发现 errin 或 dropin 持续增长，往往是网线松动、网卡缓冲溢出或网络拥塞的早期信号。"
       ],
       "modify": [
-        {
-          "change": "pernic",
-          "how": "pernic=True"
-        }
+        "传入 pernic=True 可以按单个网卡名（如 en0、eth0、lo0）分别统计，排除本机回环网卡（lo）的内部流量干扰。",
+        "在长时间运行的爬虫或文件同步工具里顺手记录起止 bytes_recv 差值，就能精确核算本次任务消耗了多少流量。"
       ],
-      "limits": "虚拟网卡噪声大。",
+      "limits": "返回的计数器是全操作系统所有进程共享的总流量，无法直接区分其中某一个 Python 进程单独跑了多少字节网络流量。",
       "refs": [
         "psutil-docs"
       ],
@@ -375,10 +360,10 @@
       "domain": "proc",
       "group": "list",
       "level": "intermediate",
-      "title": "process_iter 取前几进程",
-      "goal": "列出最多 5 个 pid+name。",
+      "title": "用 process_iter(attrs=...) 安全高效地枚举系统运行中的进程",
+      "goal": "使用 psutil.process_iter(attrs=['pid', 'name']) 批量遍历当前系统进程，避免因进程中途退出触发 NoSuchProcess 异常。",
       "result": {
-        "summary": "可迭代。",
+        "summary": "安全枚举并打印了系统前若干个运行中进程的 PID 与名称，未出现权限或瞬态进程报错。",
         "sample": "pid=..."
       },
       "setup": {
@@ -395,18 +380,15 @@
       "run": "python examples/process_iter_top.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "process_iter",
-          "text": "attrs 减少调用。"
-        }
+        "系统里每毫秒都有短命子进程诞生和消失；如果手动遍历 pid 再逐个调 Process(pid).name()，极易撞上 NoSuchProcess 或 AccessDenied 异常。",
+        "psutil.process_iter(attrs=['pid', 'name']) 是官方推荐的高效安全写法：它一次性批量抓取指定属性塞进 p.info 字典，且内部自动吞掉瞬态消失或无权限的进程字段（设为 None）。",
+        "只把真正需要的字段放进 attrs 列表（比如 ['pid', 'name', 'memory_percent']），比默认全抓所有属性快好几倍。"
       ],
       "modify": [
-        {
-          "change": "过滤",
-          "how": "按 name 过滤"
-        }
+        "排查机器卡顿时，用 attrs=['pid', 'name', 'memory_info'] 收集全部进程后按 p.info['memory_info'].rss 倒序取 Top 10 内存大户。",
+        "检查某个后台服务（如 nginx 或 redis-server）是不是活着，只需遍历判断 any(p.info['name'] == 'redis-server' for p in psutil.process_iter(['name']))。"
       ],
-      "limits": "无权限进程会 AccessDenied。",
+      "limits": "普通非管理员用户枚举其他用户或系统内核进程时，部分敏感属性（如 cmdline、open_files）可能因权限受限返回 None。",
       "refs": [
         "psutil-proc"
       ],
@@ -428,10 +410,10 @@
       "domain": "proc",
       "group": "self",
       "level": "basic",
-      "title": "当前进程 memory_info",
-      "goal": "打印自身 RSS。",
+      "title": "用 Process().memory_info() 监测当前 Python 脚本的真实物理内存（RSS）",
+      "goal": "实例化无参 psutil.Process() 代表当前进程自己，读取 memory_info() 中的 rss（常驻物理内存）与 vms（虚拟内存）。",
       "result": {
-        "summary": "rss>0。",
+        "summary": "准确测出了当前 Python 进程的 PID、真实物理内存占用（RSS）和虚拟内存（VMS）。",
         "sample": "rss=..."
       },
       "setup": {
@@ -448,18 +430,15 @@
       "run": "python examples/process_self_rss.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Process",
-          "text": "默认当前进程。"
-        }
+        "无参调用 psutil.Process() 默认指向当前脚本自身（os.getpid()）；它的 memory_info().rss 就是操作系统真正划给你的物理内存字节数，是最该盯紧的指标。",
+        "而 vms（虚拟内存）包含大量映射但尚未真正占用的共享库地址空间，通常虚高，排查内存泄漏时应以 rss 为准。",
+        "在批处理循环每处理 100 批数据后打一行 RSS（rss / 1024**2 MB），能第一时间发现是不是有缓存列表忘了清空导致内存一路狂飙。"
       ],
       "modify": [
-        {
-          "change": "cpu_times",
-          "how": "p.cpu_times()"
-        }
+        "把 psutil.Process().memory_info().rss 写进长跑数据处理或大模型推理脚本的日志指标里，配合预警阈值主动触发 gc.collect() 或优雅重启。",
+        "顺带调用 p.num_threads() 和 p.num_fds()（Unix）监控线程数和打开文件句柄数有没有持续泄漏。"
       ],
-      "limits": "RSS 定义因 OS 而异。",
+      "limits": "Python 的内存分配器（pymalloc）在释放小对象后有时会先把内存留着复用而不立刻还给操作系统，因此释放大对象后 RSS 未必瞬间回落，但只要持续运行不再单调上涨就说明没有泄漏。",
       "refs": [
         "psutil-proc"
       ],
@@ -481,10 +460,10 @@
       "domain": "mem",
       "group": "virt",
       "level": "basic",
-      "title": "virtual_memory 快照",
-      "goal": "打印 total/available/percent。",
+      "title": "用 virtual_memory() 看清系统总内存、真正可用内存（available）与占用率",
+      "goal": "调用 psutil.virtual_memory() 获取物理内存快照，理解为什么判断机器还剩多少内存该看 available 而不是 free。",
       "result": {
-        "summary": "字段齐全。",
+        "summary": "成功采集系统总内存、可用内存（available）及占用百分比快照。",
         "sample": "percent=..."
       },
       "setup": {
@@ -501,18 +480,15 @@
       "run": "python examples/virtual_memory_snapshot.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "virtual_memory",
-          "text": "命名元组。"
-        }
+        "很多新手看到 Linux/macOS 的 free 内存只剩几百 MB 就吓坏了——其实操作系统会把空闲内存拿来当磁盘文件缓存加速读写，程序一旦需要内存系统会瞬间把缓存腾出来。",
+        "psutil.virtual_memory().available 才是真正准确的数字：它统计了“不触发硬盘 Swap 交换的前提下，新程序立刻就能分走多少内存”。",
+        "percent 则直接给出综合占用率（(total - available) / total * 100），非常适合拿来做内存告警红线。"
       ],
       "modify": [
-        {
-          "change": "swap",
-          "how": "psutil.swap_memory()"
-        }
+        "在加载大模型权重或超大 pandas DataFrame 前，先检查 if psutil.virtual_memory().available < need_bytes: 提示改用分块流式处理或量化加载。",
+        "如果想一并看交换分区（Swap）是不是已经被吃满导致机器变卡，再补调一次 psutil.swap_memory()。"
       ],
-      "limits": "容器内 total 可能受限。",
+      "limits": "在受 cgroup 内存限额约束的 Docker 容器里，psutil.virtual_memory() 默认读到的是宿主机的整机内存，而非当前容器的 2GB 限额（容器限额需读 /sys/fs/cgroup）。",
       "refs": [
         "psutil-docs"
       ],

@@ -3,10 +3,10 @@
   "domain": "geom",
   "group": "clip",
   "level": "standard",
-  "title": "clip 用多边形裁剪线",
-  "goal": "线被矩形 mask 裁剪后仍相交。",
+  "title": "用矩形范围（mask）精准裁剪穿过边界的线段",
+  "goal": "用 (0.5, 0.5) 到 (1.5, 1.5) 的矩形多边形去裁剪从 (0, 0) 到 (2, 2) 的斜线，只保留落在矩形内部的线段部分。",
   "result": {
-    "summary": "裁剪结果非空。",
+    "summary": "裁剪结果非空，线段两端超出矩形的部分被干净截断。",
     "sample": "non-empty"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/clip_by_mask.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "clip",
-      "text": "保留与 mask 相交部分。"
-    }
+    "gpd.clip(lines, mask) 就像用饼干模具压面皮：把主图层 lines 中超出范围框 mask 的几何部分全部切掉，只保留落在范围内的片段和对应属性。",
+    "示例里先用 shapely.geometry.box(0.5, 0.5, 1.5, 1.5) 快速造出一个矩形裁剪框，两个图层都显式设为同一坐标系 EPSG:4326。",
+    "这在“把全国路网按某个城市边界切出来”或“只提取某片园区内的管线”场景下非常常用。"
   ],
   "modify": [
-    {
-      "change": "多边形输入",
-      "how": "换 Polygon 图层。"
-    }
+    "把 keep_geom_type=True 传给 gpd.clip(lines, mask, keep_geom_type=True)，避免裁剪恰好切在边界点上时混入多余的 Point 类型。",
+    "把矩形 box 换成从行政区划 GeoJSON 读入的真实多边形边界，一键裁出目标城市子集。"
   ],
-  "limits": "CRS 必须一致。",
+  "limits": "参与裁剪的两个图层必须处于完全相同的坐标系（CRS），否则会直接报错或裁出空结果；如果待裁剪图层存在自相交的无效多边形，需先调用 make_valid() 修复。",
   "refs": [
     "gpd"
   ],

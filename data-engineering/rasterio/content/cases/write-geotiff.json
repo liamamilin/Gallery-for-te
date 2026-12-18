@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "write",
   "level": "basic",
-  "title": "写出单波段 GeoTIFF",
-  "goal": "用 profile 写 8×8 uint8 栅格。",
+  "title": "把 NumPy 二维数组写出为带地理坐标的 GeoTIFF 影像",
+  "goal": "构造包含尺寸、数据类型、坐标系和仿射变换的 profile，把 8×8 的 uint8 数组写成标准单波段 GeoTIFF 并校验落盘。",
   "result": {
-    "summary": "文件生成。",
+    "summary": "成功生成带 EPSG:4326 地理参考的 GeoTIFF 文件并清理临时文件。",
     "sample": "exists"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/write_geotiff.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "rasterio.open(w)",
-      "text": "按 profile 创建栅格。"
-    }
+    "GeoTIFF 可以理解为“带地理定位说明书的 TIFF 图像”：profile 字典里必须声明 driver='GTiff'、宽高、波段数 count=1、像素类型 dtype='uint8'、坐标系 crs 以及描述左上角起点与像元大小的 transform。",
+    "from_origin(0, 8, 1, 1) 定义左上角坐标为 (0, 8)，每个像素宽 1 单位、高 1 单位（沿纬度向下递减）。",
+    "用 with rasterio.open(p, 'w', **profile) as ds: ds.write(data, 1) 写入第 1 波段（注意 Rasterio 波段号从 1 开始，不是 0）。"
   ],
   "modify": [
-    {
-      "change": "压缩",
-      "how": "compress='lzw'。"
-    }
+    "给 profile 加上 compress='deflate', tiled=True，大幅压缩真实遥感影像体积并提升局部读取速度。",
+    "写三波段 RGB 真彩色影像时，把 count 改成 3，传入形状为 (3, H, W) 的数组并调用 ds.write(rgb_array)。"
   ],
-  "limits": "需 GDAL。",
+  "limits": "Rasterio 底层强依赖 GDAL C++ 库；写出多波段数组时维度顺序必须是 (波段, 高, 宽) 而非普通图像库的 (高, 宽, 通道)。",
   "refs": [
     "rio"
   ],

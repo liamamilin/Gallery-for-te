@@ -3,10 +3,10 @@
   "domain": "generate",
   "group": "stream",
   "level": "basic",
-  "title": "generate_content_stream 流式",
-  "goal": "拼接 chunk.text。",
+  "title": "流式接收 Gemini 生成内容，边吐字边显示不卡顿",
+  "goal": "当 Gemini 需要写一段较长的分析或代码时，用流式接口 `generate_content_stream` 可以第一时间看到开头几个字，不必对着空白屏幕干等整段生成结束。",
   "result": {
-    "summary": "stream 非空。",
+    "summary": "逐块收到非空的增量文本碎片，最终拼接为完整的回复字符串。",
     "sample": "mock-ok"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "generate_content_stream",
-      "text": "迭代响应块。"
+      "target": "models.generate_content_stream",
+      "text": "与 `generate_content` 参数几乎完全一致，但返回的是一个实时推送数据块的迭代器。"
+    },
+    {
+      "target": "chunk.text",
+      "text": "每个返回块里的 `.text` 代表这一刻新生成的增量文字，循环中实时打印即可做出打字机体验。"
+    },
+    {
+      "target": "空块防御判断",
+      "text": "部分收尾块或元数据包里的 `chunk.text` 可能为空，拼接前做个判空处理更稳妥。"
     }
   ],
   "modify": [
     {
-      "change": "打印增量",
-      "how": "边迭代边 print"
+      "change": "在终端实时滚动显示生成过程",
+      "how": "在循环里写 `print(chunk.text, end='', flush=True)`，就能看到文字一字一字蹦出来。"
+    },
+    {
+      "change": "记录首字延迟（TTFT）",
+      "how": "在发请求前记下时间戳，在收到第一个非空 chunk 时算时间差，就能衡量用户体验响应速度。"
     }
   ],
-  "limits": "部分字段可能在最终块才齐。",
+  "limits": "安全评级、完整用量统计（usage_metadata）等汇总信息通常要到最后一个数据块才会齐备。",
   "refs": [
     "genai-docs"
   ],

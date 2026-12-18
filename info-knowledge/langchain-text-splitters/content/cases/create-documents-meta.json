@@ -3,10 +3,10 @@
   "domain": "docs",
   "group": "documents",
   "level": "basic",
-  "title": "create_documents 批量生成带 metadata 的 Document",
-  "goal": "对多篇原文调用 create_documents，附加 source 元数据。",
+  "title": "用 create_documents 批量切分多篇文档并自动继承来源元数据",
+  "goal": "传入文本列表与等长的 metadatas 列表，一次生成带 page_content 和来源 metadata 的 Document 切片列表。",
   "result": {
-    "summary": "Document 列表含 page_content 与 metadata。",
+    "summary": "两篇长文档被切成多条 Document，每条切片都完整继承了各自所属的来源元数据。",
     "sample": "n_docs=4\nmeta0={'source': 'demo.md'}\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/create_documents_meta.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "create_documents",
-      "text": "切分后包装为 Document 对象。"
-    },
-    {
-      "target": "metadatas",
-      "text": "与 texts 对齐的元数据列表。"
-    }
+    "搭 RAG（检索增强生成）知识库时，只存切片文字远远不够——搜到结果后你必须知道它出自哪份文件、第几页，才能给用户列出出处引用。",
+    "splitter.create_documents(texts, metadatas=...) 会把每篇文本切完后的所有碎片都自动挂上对应那篇的 metadata 字典，省去手动双重循环组装。",
+    "产出的 Document 对象可以直接喂给 Chroma、Qdrant、FAISS 等向量数据库入库。"
   ],
   "modify": [
-    {
-      "change": "加 page 字段",
-      "how": "在 metadatas 中写入 page 号。"
-    }
+    "初始化切分器时加上 add_start_index=True，每块 Document 的 metadata 里还会自动多出一个 start_index 字段，记录它在原文里的精确字符偏移量。",
+    "如果上游已经拿到了 LangChain Document 列表（如 PDF 加载器产出），直接改调 splitter.split_documents(docs) 即可原地切分并保留全部元数据。"
   ],
-  "limits": "Document 类型来自 langchain_core（传递依赖）。",
+  "limits": "texts 和 metadatas 两个列表长度必须严格一致，否则会直接报错；另外元数据里的值建议只放简单标量（str/int/float/bool），方便各类向量库过滤索引。",
   "refs": [
     "lts-docs"
   ],

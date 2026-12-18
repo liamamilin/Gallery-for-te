@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "resources",
   "level": "basic",
-  "title": "task 声明 num_cpus",
-  "goal": "num_cpus=0.5 的 light 任务。",
+  "title": "给轻量任务声明小数 CPU（num_cpus=0.5），让 2 核机器一次并发跑 4 个",
+  "goal": "Ray 默认假设每个 `@ray.remote` 任务要独占 1 整颗 CPU 核——如果任务大部分时间在等网络响应（I/O 密集型），2 核机器一次只能跑 2 个，CPU 闲得发慌！声明 `@ray.remote(num_cpus=0.5)`，就能在同一台 2 核机器上同时并发跑 4 个轻量任务。",
   "result": {
-    "summary": "四个结果正确。",
+    "summary": "将 `light` 任务声明为 `num_cpus=0.5` 并并发执行 4 个任务，成功准确收齐 4 项计算结果。",
     "sample": "vals=[0,2,4,6]"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "num_cpus=",
-      "text": "调度器用分数 CPU。"
+      "target": "@ray.remote(num_cpus=0.5) 小数资源配额",
+      "text": "Ray 的资源调度器支持小数核（甚至 `num_gpus=0.25` 让 4 个小模型共享 1 张显卡！），本质是按逻辑配额控制最大并发槽位数。"
+    },
+    {
+      "target": "注意：这是“逻辑调度配额”，不是硬性 CPU 限速器",
+      "text": "声明 `0.5` 只是告诉调度器“每颗核上允许同时塞 2 个这种任务”，操作系统本身仍会自由调度实际算力，因此最适合 I/O 密集或轻量任务。"
+    },
+    {
+      "target": "也可以在每次调用时动态覆写资源需求",
+      "text": "不需要写两个函数，用 `light.options(num_cpus=1).remote(x)` 就能临时给某次重计算多分配核数。"
     }
   ],
   "modify": [
     {
-      "change": "GPU",
-      "how": "num_gpus=1（需硬件）"
+      "change": "声明需要 GPU 显卡的推理任务",
+      "how": "写成 `@ray.remote(num_gpus=1)`（或者小模型共用一张卡写 `num_gpus=0.5`），Ray 会自动注入对应的 `CUDA_VISIBLE_DEVICES`。"
+    },
+    {
+      "change": "给吃内存的任务设置最小内存预留防止 OOM",
+      "how": "加上 `memory=512 * 1024 * 1024`（单位字节），调度器会挑剩余内存充足的节点派发。"
     }
   ],
-  "limits": "超额声明会排队。",
+  "limits": "如果声明的资源超过了整个集群单个节点的最大上限（比如在 2 核本机声明 `num_cpus=4`），任务会一直处于等待资源的排队挂起状态而永远跑不起来。",
   "refs": [
     "ray-tasks"
   ],

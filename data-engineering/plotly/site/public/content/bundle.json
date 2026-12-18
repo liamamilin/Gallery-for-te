@@ -1,60 +1,60 @@
 {
   "generated": true,
   "title": "plotly Gallery",
-  "description": "Plotly：Express 快图、分面、imshow、子图、HTML 导出与布局标题。",
+  "description": "Plotly：交互图表与地图可视化。",
   "taxonomy": [
     {
       "id": "express",
-      "name": "Express 快图",
-      "description": "scatter/bar/line/facet。",
+      "name": "一行画出交互式基础图表与分面图",
+      "description": "用高层接口 plotly.express（px）快速创建可缩放、悬停看数值的散点图、柱状图、折线图以及按类别拆分的多面子图。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "scatter",
-          "散点"
+          "交互散点图"
         ],
         [
           "bar",
-          "柱"
+          "类别柱状图"
         ],
         [
           "line",
-          "线"
+          "折线趋势图"
         ],
         [
           "facet",
-          "分面"
+          "按列分面多图"
         ]
       ]
     },
     {
       "id": "figure",
-      "name": "Figure 组合",
-      "description": "热力与子图。",
+      "name": "矩阵热力图与多子图自由拼装",
+      "description": "用 px.imshow 可视化二维数值矩阵，以及用 make_subplots 在同一画布上自由排布不同类型的多个图表。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "heat",
-          "热力"
+          "二维矩阵热力图"
         ],
         [
           "sub",
-          "子图"
+          "多子图组合画布"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "导出 HTML。",
+      "name": "美化排版与导出可分享网页",
+      "description": "统一设置图表标题、清爽白底主题模板，并把交互图表导出成双击就能在浏览器打开的 HTML 文件。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "export",
-          "导出"
+          "设主题与导出 HTML"
         ]
       ]
     }
@@ -77,10 +77,10 @@
       "domain": "figure",
       "group": "heat",
       "level": "basic",
-      "title": "px.imshow 矩阵热力",
-      "goal": "显示 2D 矩阵。",
+      "title": "用 px.imshow 把二维矩阵画成交互式热力图",
+      "goal": "把 3×3 的 NumPy 数值矩阵交给 px.imshow 生成热力图，鼠标悬停即可查看任意行列格子的精确数值。",
       "result": {
-        "summary": "heatmap trace。",
+        "summary": "成功生成包含 1 条 heatmap 图元的矩阵热力图 Figure。",
         "sample": "PASS"
       },
       "setup": {
@@ -97,18 +97,15 @@
       "run": "python examples/imshow_heat.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "imshow",
-          "text": "矩阵着色。"
-        }
+        "px.imshow(np.arange(9).reshape(3, 3)) 把二维数组的数值大小自动映射成颜色深浅，并附带右侧色标（colorbar），是展示相关性矩阵、混淆矩阵和图像像素的利器。",
+        "与普通静态热力图不同，交互式热力图支持框选放大局部格子并实时悬停读取 (row, col, value)。",
+        "断言 len(fig.data) == 1 验证热力图图元已正确生成。"
       ],
       "modify": [
-        {
-          "change": "color_continuous_scale",
-          "how": "改色带。"
-        }
+        "传入 text_auto=True, color_continuous_scale='RdBu_r', x=['预测A','预测B','预测C'], y=['真实A','真实B','真实C']，把混淆矩阵或相关系数表做得一目了然。",
+        "传入三维 RGB 图像数组（H×W×3），px.imshow 也能直接用来展示可缩放查看像素坐标的图片。"
       ],
-      "limits": "超大矩阵浏览器压力。",
+      "limits": "对于上千×上千像素的超大矩阵，直接把原始矩阵塞进 HTML JSON 会让网页体积暴涨并拖慢浏览器渲染，应先降采样或改用静态 PNG。",
       "refs": [
         "plotly"
       ],
@@ -129,10 +126,10 @@
       "domain": "figure",
       "group": "sub",
       "level": "standard",
-      "title": "make_subplots 组合两图",
-      "goal": "上下放折线与柱。",
+      "title": "用 make_subplots 在同一画布上下拼装折线图和柱状图",
+      "goal": "用 plotly.subplots.make_subplots 创建 2 行 1 列网格，分别在第 1 行放折线图、第 2 行放柱状图，组成复合仪表板。",
       "result": {
-        "summary": "2 行布局。",
+        "summary": "成功组合出包含 2 条异构图元（Scatter + Bar）的上下双图画布。",
         "sample": "PASS"
       },
       "setup": {
@@ -149,18 +146,15 @@
       "run": "python examples/make_subplots.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "make_subplots",
-          "text": "多坐标轴布局。"
-        }
+        "当需要把不同类型图表（例如上面画股价折线、下面画成交量柱状图）放进同一个画面时，高层 px 不够用，需要切换到 plotly.graph_objects（go）搭配 make_subplots。",
+        "make_subplots(rows=2, cols=1) 先划好网格，再通过 fig.add_trace(go.Scatter(...), row=1, col=1) 和 fig.add_trace(go.Bar(...), row=2, col=1) 精准安放到指定格子。",
+        "验证 len(fig.data) == 2 确认两个子图都已挂载到同一 Figure 中。"
       ],
       "modify": [
-        {
-          "change": "共享轴",
-          "how": "shared_xaxes=True。"
-        }
+        "传 shared_xaxes=True, vertical_spacing=0.08, subplot_titles=('趋势', '分布')，让上下两张图联动缩放并拥有各自小标题。",
+        "如需在网格里放入饼图（Pie）等非直角坐标图，可通过 specs=[[{'type': 'xy'}], [{'type': 'domain'}]] 声明各格坐标系类型。"
       ],
-      "limits": "需手动指定 row/col。",
+      "limits": "相比 plotly.express，使用 make_subplots + go 需要手动指定每个 trace 的 row、col 位置以及坐标轴标题，代码略繁琐。",
       "refs": [
         "plotly"
       ],
@@ -181,10 +175,10 @@
       "domain": "express",
       "group": "bar",
       "level": "basic",
-      "title": "px.bar 类别柱状图",
-      "goal": "三类柱状图。",
+      "title": "用 px.bar 画类别对比柱状图",
+      "goal": "针对 A、B、C 三个类别及其数值 [3, 1, 2] 生成交互式柱状图，并确认底层图元类型为 'bar'。",
       "result": {
-        "summary": "Figure 生成。",
+        "summary": "成功构造柱状图 Figure，fig.data[0].type 确认为 'bar'。",
         "sample": "PASS"
       },
       "setup": {
@@ -201,18 +195,15 @@
       "run": "python examples/px_bar.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "px.bar",
-          "text": "类别柱。"
-        }
+        "px.bar(x=['A', 'B', 'C'], y=[3, 1, 2]) 自动配置离散分类横轴与连续数值纵轴，悬停在每根柱子上会自动显示精确类别与数值。",
+        "检查 fig.data[0].type == 'bar' 确认生成的底层图元类型无误。",
+        "相比静态柱状图，Plotly 柱状图支持点击图例隐藏/突出单个分组，非常适合多系列对比看板。"
       ],
       "modify": [
-        {
-          "change": "堆叠",
-          "how": "barmode。"
-        }
+        "传入 color='sub_group', barmode='group'（分组并排）或 barmode='stack'（堆叠），直观对比多维占比。",
+        "加上 text_auto=True 在每根柱子顶部直接标出数值，或交换 x/y 配合 orientation='h' 画横向条形图，解决长类别名斜着难读的问题。"
       ],
-      "limits": "类别过多难读。",
+      "limits": "当横轴类别超过 20～30 个时柱子会挤得很细且标签重叠，建议只展示 Top-N 类别并把其余合并为“其他”，或改用横向滚动条形图。",
       "refs": [
         "plotly"
       ],
@@ -233,10 +224,10 @@
       "domain": "express",
       "group": "facet",
       "level": "standard",
-      "title": "px.scatter 按列分面",
-      "goal": "facet_col 分两面。",
+      "title": "用 facet_col 按分组把散点图自动拆成并排多面子图",
+      "goal": "用包含分组列 g（a/b 两组）的 DataFrame 调用 px.scatter(..., facet_col='g')，一行自动拆出左右两个同坐标系的对比面板。",
       "result": {
-        "summary": "两个 subplot。",
+        "summary": "成功按分组拆出 2 个带标题标注的并排子图面板。",
         "sample": "PASS"
       },
       "setup": {
@@ -253,18 +244,15 @@
       "run": "python examples/px_facet_col.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "facet_col",
-          "text": "按类别分列。"
-        }
+        "当多个分组叠在同一张图上太乱、又想保持相同横纵坐标尺子方便横向对比时，分面（Facet）是最清晰的可视化手段。",
+        "只需在 px.scatter 里加一个参数 facet_col='g'，Plotly 就会自动按 g 的每个唯一值生成独立子图，并自动在顶部加上 g=a、g=b 的面板标题（annotations）。",
+        "所有子图默认共享坐标轴范围，肉眼一眼就能看出各组分布差异，无需手写子图循环。"
       ],
       "modify": [
-        {
-          "change": "facet_row",
-          "how": "改行分面。"
-        }
+        "当分组超过 4 个时，加上 facet_col_wrap=3 自动换行排成多行网格，避免单行挤成细长条。",
+        "如果各组数值量级差很多，调用 fig.update_yaxes(matches=None) 解除纵轴锁定，让每个面板独立自适应刻度。"
       ],
-      "limits": "类别爆炸布局。",
+      "limits": "如果分组字段有几十上百个唯一值，直接做分面会导致面板爆炸、画布被压扁无法阅读，分面通常只建议用于 2～9 个分组。",
       "refs": [
         "plotly"
       ],
@@ -285,10 +273,10 @@
       "domain": "express",
       "group": "line",
       "level": "basic",
-      "title": "px.line 折线趋势",
-      "goal": "时间点折线。",
+      "title": "用 px.line 画序列折线趋势图",
+      "goal": "用 3 个有序点生成折线趋势图，验证生成单条折线图元，适用于监控指标或时间序列走势展示。",
       "result": {
-        "summary": "scatter 线模式。",
+        "summary": "成功生成含 1 条折线图元（scatter 线模式）的 Figure 对象。",
         "sample": "PASS"
       },
       "setup": {
@@ -305,18 +293,15 @@
       "run": "python examples/px_line.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "px.line",
-          "text": "折线。"
-        }
+        "px.line(x=[1, 2, 3], y=[1, 3, 2]) 底层创建一个 mode='lines' 的 scatter 图元，把有序数据点连成连续趋势线。",
+        "x 轴既可以传数字序号，也可以直接传 datetime 时间列，Plotly 会自动按缩放级别智能切换年/月/日/小时刻度。",
+        "验证 len(fig.data) == 1 确认单序列趋势图构造成功。"
       ],
       "modify": [
-        {
-          "change": "markers",
-          "how": "markers=True。"
-        }
+        "加上 markers=True 在折线拐点处显示圆点，数据点较少时更方便看清采样位置。",
+        "配合 fig.update_xaxes(rangeslider_visible=True) 在图表底部加上时间范围滑块，拖动即可局部放大查看历史波动。"
       ],
-      "limits": "缺失点会断开。",
+      "limits": "如果输入序列中存在 NaN 缺失值，折线会在缺失处默认断开（如需跨越缺失点连线可设 connectgaps=True）；此外输入数据若未按 x 排序，折线会来回折返打结。",
       "refs": [
         "plotly"
       ],
@@ -337,10 +322,10 @@
       "domain": "express",
       "group": "scatter",
       "level": "basic",
-      "title": "px.scatter 交互散点",
-      "goal": "生成散点 Figure 并检查 traces。",
+      "title": "用 px.scatter 一行画交互式散点图",
+      "goal": "传入 x 和 y 坐标列表，用 plotly.express.scatter 生成标准 Figure 对象并检查底层图元（trace）数量。",
       "result": {
-        "summary": "1 条 trace。",
+        "summary": "成功生成含 1 条散点 trace 的交互式 Figure 对象。",
         "sample": "n_traces=1\nPASS"
       },
       "setup": {
@@ -357,18 +342,15 @@
       "run": "python examples/px_scatter.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "px.scatter",
-          "text": "快速散点。"
-        }
+        "plotly.express（简称 px）是 Plotly 的高层快捷接口，只需一行 px.scatter(x=..., y=...) 就能生成自带悬停提示、框选放大和导出图片按钮的交互图表。",
+        "返回的 fig 是一个结构化 Figure 对象，fig.data 列表存放所有数据图层（trace），这里正好是 1 条散点图元。",
+        "不需要打开浏览器窗口就能在脚本里构造并断言 fig.data，非常适合先写自动化单测再上线。"
       ],
       "modify": [
-        {
-          "change": "color",
-          "how": "color='cat'。"
-        }
+        "传入 pandas DataFrame 并指定 color='category', size='value', hover_data=['name']，在散点图上同时表达 4 个维度的数据。",
+        "当数据点超过数万个时，改用 px.scatter(..., render_mode='webgl') 开启 GPU WebGL 渲染，避免浏览器卡顿。"
       ],
-      "limits": "大数据需 WebGL。",
+      "limits": "默认 SVG 渲染模式在超过 1～2 万个散点时浏览器交互会明显掉帧，大样本可视化必须切换到 WebGL 模式或先做降采样。",
       "refs": [
         "plotly"
       ],
@@ -389,10 +371,10 @@
       "domain": "common",
       "group": "export",
       "level": "basic",
-      "title": "update_layout 设置标题与模板",
-      "goal": "设置 title 与 template。",
+      "title": "用 update_layout 定制图表标题与清爽白底主题",
+      "goal": "对已生成的散点图调用 update_layout，同时设置主标题为 'Demo' 并切换为简洁的 'plotly_white' 模板。",
       "result": {
-        "summary": "title 文本匹配。",
+        "summary": "图表标题文本准确更新为 'Demo'，并应用清爽白底网格模板。",
         "sample": "PASS"
       },
       "setup": {
@@ -409,18 +391,15 @@
       "run": "python examples/update_layout_title.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "update_layout",
-          "text": "统一改布局属性。"
-        }
+        "Plotly 默认的蓝灰网格底色偏科研风格；在汇报 PPT 或商业周报中，只需 fig.update_layout(title='Demo', template='plotly_white') 就能瞬间换成干净的白底浅灰线风格。",
+        "update_layout 可以链式或一次性统一修改标题、字体、图例位置、边距和宽高，不会触动底层数据。",
+        "通过断言 fig.layout.title.text == 'Demo' 确认布局配置已生效。"
       ],
       "modify": [
-        {
-          "change": "模板",
-          "how": "template='plotly_dark'。"
-        }
+        "在 update_layout 中加上 font=dict(family='PingFang SC, sans-serif', size=14), hovermode='x unified'，让中文更美观且悬停时同一横坐标的所有系列合并显示。",
+        "在脚本开头设置 pio.templates.default = 'plotly_white'，让后续生成的所有图表自动统一风格。"
       ],
-      "limits": "模板影响默认色板。",
+      "limits": "切换 template 会同时覆盖默认配色板、字体大小和网格线样式；如果自己手动调过配色，要注意 template 别把自定义样式冲掉。",
       "refs": [
         "plotly"
       ],
@@ -441,10 +420,10 @@
       "domain": "common",
       "group": "export",
       "level": "basic",
-      "title": "write_html 导出离线页面",
-      "goal": "散点导出 HTML 文件非空。",
+      "title": "用 write_html 把交互图表导出成可直接发人的网页文件",
+      "goal": "将散点图导出为独立 HTML 页面（通过 CDN 引用 Plotly.js 保持文件极小），确认生成文件非空并清理临时文件。",
       "result": {
-        "summary": "HTML 存在。",
+        "summary": "成功写出大于 100 字节的交互式 HTML 网页文件，浏览器打开即可缩放交互。",
         "sample": "PASS"
       },
       "setup": {
@@ -461,18 +440,15 @@
       "run": "python examples/write_html.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "write_html",
-          "text": "嵌入或 CDN 的交互页。"
-        }
+        "fig.write_html(p, include_plotlyjs='cdn') 把图表数据和配置封装成一份轻量网页：收件人不需要装 Python 或任何软件，双击用浏览器就能打开缩放、悬停看数。",
+        "include_plotlyjs='cdn' 让网页从公网 CDN 加载绘图引擎脚本，生成的 HTML 文件只有几 KB，非常适合发邮件或嵌进博客。",
+        "断言文件存在且体积大于 100 字节，确认导出内容有效。"
       ],
       "modify": [
-        {
-          "change": "include_plotlyjs",
-          "how": "True 离线完整。"
-        }
+        "如果收件人处于完全断网的内网环境，把 include_plotlyjs='cdn' 改成 include_plotlyjs=True，把完整 JS 引擎打进单个离线 HTML（文件约 3～4 MB，但 100% 离线可用）。",
+        "如果只需要嵌进已有网页的某个 div 里，加上 full_html=False 只输出片段。"
       ],
-      "limits": "完整 JS 体积大。",
+      "limits": "使用 include_plotlyjs='cdn' 在断网环境打开会白屏；而改用 include_plotlyjs=True 全量内嵌虽然能离线打开，但单个 HTML 文件体积会增至数 MB。",
       "refs": [
         "plotly"
       ],

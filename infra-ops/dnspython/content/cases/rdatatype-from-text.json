@@ -3,10 +3,10 @@
   "domain": "msg",
   "group": "build",
   "level": "basic",
-  "title": "rdatatype.from_text",
-  "goal": "把 'A'/'MX' 转枚举值。",
+  "title": "用 dns.rdatatype.from_text() 在记录名与协议编号间互转",
+  "goal": "将常见的 'A'、'MX'、'TXT' 文本记录类型转为标准整数协议码（1、15、16），便于校验用户输入的查询类型。",
   "result": {
-    "summary": "数值正确。",
+    "summary": "准确将 A、MX、TXT 转为标准 IANA 整数编号，离线校验通过。",
     "sample": "A=1"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/rdatatype_from_text.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "rdatatype",
-      "text": "类型常量。"
-    }
+    "DNS 协议底层用整数区分记录类型（例如 A=1、NS=2、CNAME=5、MX=15、TXT=16、AAAA=28）。",
+    "用 dns.rdatatype.from_text(name) 既可以把配置或命令行传进来的字符串安全转成枚举/整数，也能在用户输错无效记录类型时立刻抛出 UnknownRdatatype 拦截。",
+    "反向调用 dns.rdatatype.to_text(16) 则能把抓包里的数字编号还原成可读的 'TXT'。"
   ],
   "modify": [
-    {
-      "change": "类型",
-      "how": "试 CNAME"
-    }
+    "写域名体检命令行工具时，先用 dns.rdatatype.from_text(arg.upper()) 校验用户传入的 --type 参数是否合法，再发起网络查询。",
+    "支持同时检查 AAAA（IPv6）、CNAME（别名）和 CAA（证书颁发机构授权）等现代记录。"
   ],
-  "limits": "未知类型抛错。",
+  "limits": "极少数最新草案中的实验性记录类型在旧版 dnspython 中可能尚未收录，会以 TYPE12345 通用格式表示。",
   "refs": [
     "dns-docs"
   ],

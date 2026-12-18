@@ -3,10 +3,10 @@
   "domain": "http",
   "group": "http",
   "level": "basic",
-  "title": "手工 HTTP CLIENT Span",
-  "goal": "本地临时 HTTPServer + urllib，包 CLIENT span。",
+  "title": "不装自动探针，手工给一次真实 HTTP GET 请求包上 CLIENT Span",
+  "goal": "很多时候你不想引入一整套重型自动埋点插桩包，或者只用标准库 `urllib` 发几个请求。本案例在本机起一个临时 HTTP 服务，演示如何用 `SpanKind.CLIENT` 手工包住一次 HTTP GET，记录状态码并在出错时标记 `StatusCode.ERROR`。",
   "result": {
-    "summary": "body=ok 且 status=200 属性。",
+    "summary": "向本机临时 HTTPServer 发起 GET 请求，成功在 `SpanKind.CLIENT` Span 内读回 `body='ok'` 并写入 `http.status_code=200` 属性。",
     "sample": "body=ok"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "SpanKind.CLIENT",
-      "text": "出站调用用 CLIENT。"
+      "target": "kind=SpanKind.CLIENT 声明这是“向外发起调用”",
+      "text": "OpenTelemetry 靠 `SpanKind` 区分调用方向：对外发请求标 `CLIENT`，接收入口请求标 `SERVER`，这样监控拓扑图就能自动画出“服务 A → 服务 B”的箭头。"
+    },
+    {
+      "target": "Status(StatusCode.OK / ERROR) 标记调用成败",
+      "text": "拿到 200 时标记正常，遇到 5xx 或连接超时时设成 `StatusCode.ERROR`，看板的错误率统计会自动把它算进去。"
+    },
+    {
+      "target": "零额外插件，任何网络库通用",
+      "text": "不管底层用的是 `urllib`、`httpx`、`requests` 还是冷门私有 SDK，套上这套 5 行 `with` 模板都能立刻接入全链路追踪。"
     }
   ],
   "modify": [
     {
-      "change": "instrument",
-      "how": "可换 opentelemetry-instrumentation-urllib"
+      "change": "把当前 Trace 上下文塞进 HTTP 请求头，实现跨微服务分布式追踪",
+      "how": "引入 `from opentelemetry.propagate import inject`，发请求前准备 `headers = {}` 并调用 `inject(headers)`，它会自动写入标准的 `traceparent` 请求头。"
+    },
+    {
+      "change": "如果用的是 `httpx` 或 `requests` 想一键全自动埋点",
+      "how": "安装对应探针包（如 `opentelemetry-instrumentation-httpx`）并调用 `HTTPXClientInstrumentor().instrument()`。"
     }
   ],
-  "limits": "未装 auto-instrumentation。",
+  "limits": "本案例采用手工埋点方式，未安装 `opentelemetry-instrumentation-*` 自动插桩包，因此仅对显式包了 `with` 块的那次请求生效。",
   "refs": [
     "otel-trace"
   ],

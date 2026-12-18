@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "probe",
   "level": "basic",
-  "title": "探测 import docker",
-  "goal": "打印版本。",
+  "title": "探测 docker Python SDK 是否安装及版本号",
+  "goal": "导入 docker 模块并打印 __version__，确认没有误装过时的旧包名 docker-py。",
   "result": {
-    "summary": "可导入。",
+    "summary": "成功导入 docker SDK 并输出了当前版本号。",
     "sample": "docker=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/docker_import_probe.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "import docker",
-      "text": "SDK 包名 docker。"
-    }
+    "Docker 官方 Python SDK 现在的正确包名是 pip install docker（早期曾叫 docker-py，同时装两个包会导致极其诡异的导入冲突）。",
+    "在写容器编排脚本前先做一次导入探测，既确认依赖已就绪，也能核对 SDK 版本是否支持你需要的特性。",
+    "整个探测纯本地导入，不触发任何网络或守护进程连接。"
   ],
   "modify": [
-    {
-      "change": "升级",
-      "how": "pip install -U docker"
-    }
+    "如果部署环境需要通过 SSH 连接远端 Docker，记得同时安装 paramiko（pip install 'docker[ssh]'）。",
+    "在虚拟环境里确认过 docker 版本后，将其固定进 requirements.txt 防止大版本升级破坏兼容。"
   ],
-  "limits": "不等于 daemon 可用。",
+  "limits": "导入成功只说明 Python 库存在，不代表宿主机已经安装或启动了 Docker Engine。",
   "refs": [
     "docker-py"
   ],

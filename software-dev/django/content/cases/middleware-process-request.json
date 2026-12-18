@@ -3,10 +3,10 @@
   "domain": "http",
   "group": "mw",
   "level": "basic",
-  "title": "中间件：__call__ 包装 get_response",
-  "goal": "实现简单中间件，给 request 挂属性并改写响应头。",
+  "title": "编写现代函数式中间件，统一拦截请求并追加自定义响应头",
+  "goal": "实现带 __init__(get_response) 和 __call__(request) 的自定义中间件，在进入视图前给 request 打标、返回前自动加上 X-Gallery: 1 响应头。",
   "result": {
-    "summary": "响应含 X-Gallery: 1。",
+    "summary": "视图内成功读到 request.gallery_seen，最终响应头准确包含 X-Gallery: 1。",
     "sample": "X-Gallery=1\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/middleware_process_request.py",
   "input": "脚本内模拟 get_response。",
   "explain": [
-    {
-      "target": "Middleware.__call__",
-      "text": "Django 新式中间件：包装 get_response。"
-    }
+    "Django 中间件采用洋葱模型包裹视图：请求先经过中间件前半段（这里给 request 挂上 gallery_seen = True），再调用 self.get_response(request) 交给下游视图，拿到响应后再经过后半段（统一加上 X-Gallery 响应头）。",
+    "日志耗时统计、全站限流、身份认证、CORS 跨域头和链路追踪 ID（Request-ID）都是通过这种中间件统一收口，避免在几百个视图里复制粘贴。",
+    "单测时只需传入一个假的 get_response 桩函数，就能独立验证中间件前后两段逻辑。"
   ],
   "modify": [
-    {
-      "change": "短路",
-      "how": "在调用 get_response 前直接返回 HttpResponse。"
-    }
+    "在调用 self.get_response(request) 前后用 time.perf_counter() 计时，把接口耗时写入 response['X-Process-Time-Ms']。",
+    "在真实 Django 项目里，把 'myapp.middleware.GalleryHeaderMiddleware' 放进 settings.py 的 MIDDLEWARE 列表即可全站生效。"
   ],
-  "limits": "未挂入 MIDDLEWARE 列表跑完整请求栈；形式验证。",
+  "limits": "本例独立调用中间件对象做单元测试，未挂入完整 MIDDLEWARE 栈测试与其他内置中间件（如 Session/CSRF）的先后顺序交互。",
   "refs": [
     "django-mw"
   ],

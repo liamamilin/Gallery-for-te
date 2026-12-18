@@ -3,10 +3,10 @@
   "domain": "array",
   "group": "shape",
   "level": "basic",
-  "title": "reshape 与 vstack 拼矩阵",
-  "goal": "把长度 6 向量变成 2×3 再纵向堆叠。",
+  "title": "把一维长条重排成 2×3 表格，再纵向拼成 4×3 大矩阵",
+  "goal": "传感器数据或模型特征经常以一条长长的一维数组进来，你需要把它按“每 3 个数一行”折成二维表格，再把两批表格上下拼在一起。本案例演示 `reshape` 变形和 `vstack` 纵向堆叠。",
   "result": {
-    "summary": "得到 4×3。",
+    "summary": "把长度 6 的向量重排为 2×3 矩阵，与另一块 2×3 矩阵纵向堆叠后得到 `4×3` 矩阵。",
     "sample": "shape=(4, 3)\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "reshape",
-      "text": "不改数据顺序改视图形状。"
+      "target": "arr.reshape(2, 3)",
+      "text": "在不改变底层元素顺序的前提下，重新解释数组的“行数和列数”；通常返回零拷贝视图，速度极快。"
+    },
+    {
+      "target": "np.vstack([a, b])",
+      "text": "垂直（Vertical）堆叠：像在表格下面追加新行一样，把列数相同的两块矩阵上下摞起来。"
+    },
+    {
+      "target": "巧用 -1 自动推算维度",
+      "text": "写 `arr.reshape(-1, 3)` 表示“每行固定 3 列，行数你帮我自动算”，处理不确定长度的数据非常好用。"
     }
   ],
   "modify": [
     {
-      "change": "hstack",
-      "how": "横向拼接。"
+      "change": "把两张行数相同的表左右并排拼在一起",
+      "how": "把 `np.vstack([a, b])` 换成 `np.hstack([a, b])`（水平堆叠）。"
+    },
+    {
+      "change": "把任意多维矩阵拉平成一维长条",
+      "how": "调用 `mat.ravel()`（优先返回视图）或 `mat.flatten()`（返回独立拷贝）。"
     }
   ],
-  "limits": "元素总数必须匹配。",
+  "limits": "`reshape` 前后元素总数必须严格相等（例如 6 个数不能变成 2×4）；`vstack` 要求参与堆叠的所有数组列数完全一致，否则报 `ValueError`。",
   "refs": [
     "np-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "jsonl",
   "group": "rw",
   "level": "standard",
-  "title": "区分单 JSON 与 JSONL 文件",
-  "goal": "先尝试整体 loads，失败再按行 loads。",
+  "title": "自动判断一个文件是普通 JSON 还是逐行 JSONL",
+  "goal": "接手外部数据集或接口导出文件时，后缀有时写得不规范：有的整个文件是一个大 JSON，有的是每行一条独立 JSON 的 JSONL（JSON Lines，大模型微调与日志最常用格式）。本案例先试整体解析，失败再逐行解析，自动识别文件类型。",
   "result": {
-    "summary": "分别判定 json 与 jsonl。",
+    "summary": "准确区分单个 JSON 对象文件与多行 JSONL 文件，分别返回 `'json'` 和 `'jsonl'`。",
     "sample": "json jsonl\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "启发式",
-      "text": "整文件可 loads 则视为单 JSON；否则 JSONL。"
+      "target": "先整体 json.loads(text) 试探",
+      "text": "如果整个文件内容本身就是一个合法的 JSON（哪怕它带缩进跨了很多行），第一次 `loads` 就会直接成功，判定为 `'json'`。"
+    },
+    {
+      "target": "捕获 JSONDecodeError 后转逐行验证",
+      "text": "JSONL 因为有多行并列对象，整体解析必然报 `Extra data` 错误；此时逐行 `json.loads(line)`，只要非空行全部合法且至少有一行，就判定为 `'jsonl'`。"
+    },
+    {
+      "target": "忽略空行（if not line.strip(): continue）",
+      "text": "真实文件末尾常带空行，跳过纯空白行可以防止误判文件损坏。"
     }
   ],
   "modify": [
     {
-      "change": "看扩展名",
-      "how": "优先 .jsonl 后缀。"
+      "change": "对几百 MB 的大文件做快速识别，不把全文读进内存",
+      "how": "只读取前 20 行做探测，或者流式逐行检查，避免 `read_text()` 占满内存。"
+    },
+    {
+      "change": "遇到既不是 JSON 也不是 JSONL 的文件时返回 `'unknown'`",
+      "how": "在逐行解析外层再包一层 `try/except json.JSONDecodeError: return 'unknown'`。"
     }
   ],
-  "limits": "单个 JSON 数组跨多行会被判为 json，不是 jsonl。",
+  "limits": "如果一个 JSONL 文件恰好只有 1 行记录，它本身也是合法的单 JSON，本逻辑会判定为 `'json'`；另外多行格式化的 JSON 数组（`[...]`）也会正确归类为 `'json'` 而非 `'jsonl'`。",
   "refs": [
     "py-json",
     "jsonl"

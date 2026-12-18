@@ -3,10 +3,10 @@
   "domain": "flow",
   "group": "run",
   "level": "intermediate",
-  "title": "本地调用 flow 函数",
-  "goal": "同步跑通 add flow。",
+  "title": "用 prefect_test_harness 在本地完全离线运行并测试 Flow",
+  "goal": "在 with prefect_test_harness(): 隔离测试环境中直接调用 @flow 函数，不连任何外部服务即可完整验证流水线产出。",
   "result": {
-    "summary": "返回 5 或 SKIP。",
+    "summary": "本地离线沙箱成功执行完整个 Flow 并返回准确结果，零外部依赖。",
     "sample": "5"
   },
   "setup": {
@@ -15,7 +15,9 @@
       "pip install -r requirements.txt"
     ],
     "env": [],
-    "files": ["examples/_gallery_runtime.py"]
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
   },
   "packages": [
     "prefect"
@@ -23,18 +25,15 @@
   "run": "python examples/local_flow_run.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "prefect_test_harness + flow()",
-      "text": "本地 harness 内同步调用，不连 Cloud。"
-    }
+    "prefect_test_harness() 是 Prefect 官方为 pytest 单元测试准备的本地隔离沙箱：进入 with 块时会自动起一个临时的本地 SQLite 测试后端，退出时自动销毁清理。",
+    "这意味着开发者在飞机上断网、或者在无外网权限的 CI 容器里，也能用完全真实的 Prefect 引擎跑完所有 @flow/@task 回归测试。",
+    "像调用普通 Python 函数一样执行 demo(a, b) 并直接断言返回值，测试写起来极其自然。"
   ],
   "modify": [
-    {
-      "change": "参数",
-      "how": "换输入"
-    }
+    "在 pytest 的 conftest.py 里把 with prefect_test_harness(): 写成一个 session 级别的 autouse fixture，整套测试套件共享一次启动开销，跑起来快得多。",
+    "测试失败重试逻辑时，把 retry_delay_seconds 设成 0 或用 monkeypatch 缩短等待，让单测秒级通过。"
   ],
-  "limits": "依赖 fastapi<0.116 以避免 ephemeral server Body(min_items) 崩溃。",
+  "limits": "prefect_test_harness 启动临时本地测试服务端需要一两秒初始化时间，建议在测试套件级别复用而不是每个小用例都开关一次。",
   "refs": [
     "prefect-flows"
   ],

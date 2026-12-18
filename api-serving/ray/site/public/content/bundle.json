@@ -4,78 +4,78 @@
   "taxonomy": [
     {
       "id": "tasks",
-      "name": "远程任务",
-      "description": "ray.remote 函数并行执行。",
+      "name": "分布式并行任务（@ray.remote 函数）",
+      "description": "给普通 Python 函数贴一个装饰器，就能把单次计算或整批列表丢到多核/多机并行跑，拿回结果只需一句 `ray.get()`。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础 task"
+          "单个远程任务"
         ],
         [
           "map",
-          "并行 map"
+          "批量并行执行"
         ]
       ]
     },
     {
       "id": "actors",
-      "name": "Actor",
-      "description": "有状态 Actor 计数与调用。",
+      "name": "带状态的服务角色（Actor）",
+      "description": "普通远程函数跑完就忘，而 Actor 像一个常驻后台的微服务对象——自己保存内部状态（如计数器、已加载模型），供多方并发调用。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "state",
-          "有状态 Actor"
+          "有状态计数器 Actor"
         ]
       ]
     },
     {
       "id": "objects",
-      "name": "对象存储",
-      "description": "put/get 与 wait。",
+      "name": "共享内存对象库与“谁先算完先取谁”",
+      "description": "把大对象一次存进共享内存避免反复拷贝（`put`/`get`），并用 `ray.wait` 边算边收结果，不被最慢的那个任务拖住。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "put",
-          "put/get"
+          "存入与读取对象"
         ],
         [
           "wait",
-          "wait"
+          "优先取最先完成的结果"
         ]
       ]
     },
     {
       "id": "control",
-      "name": "控制",
-      "description": "取消、资源提示。",
+      "name": "任务取消与细粒度 CPU 资源声明",
+      "description": "随时强行叫停耗时过长的远程任务，或为轻量任务声明小数 CPU（如 `0.5` 核）提高机器并发利用率。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "cancel",
-          "取消"
+          "强制取消慢任务"
         ],
         [
           "resources",
-          "资源"
+          "按需声明 CPU 资源"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "ray.init 本地模式。",
+      "name": "本地单机模式初始化",
+      "description": "不用搭集群，直接在本机用固定核数一键拉起轻量 Ray 运行时。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "init",
-          "初始化"
+          "本地初始化"
         ]
       ]
     }
@@ -108,10 +108,10 @@
       "domain": "actors",
       "group": "state",
       "level": "basic",
-      "title": "有状态 Actor 计数器",
-      "goal": "Counter Actor inc/value。",
+      "title": "用有状态 Actor（@ray.remote class）在后台常驻一个共享计数器",
+      "goal": "普通 `@ray.remote` 函数是无状态的，跑完内存就销毁了；如果你想在分布式环境里维护一个常驻内存的状态（比如计数器、已加载进显存的大模型、限流令牌桶），就给 Python 类贴上 `@ray.remote` 变成 Actor！",
       "result": {
-        "summary": "最终 value=5。",
+        "summary": "创建 `Counter` Actor，多次远程调用 `inc` 后读取 `value`，最终准确累加得到 `5`。",
         "sample": "value=5"
       },
       "setup": {
@@ -131,17 +131,29 @@
       "input": "",
       "explain": [
         {
-          "target": "@ray.remote class",
-          "text": "Actor 保持状态。"
+          "target": "Counter.remote() 启动一个常驻工作进程",
+          "text": "实例化 Actor 时，Ray 会为它分配一个专属后台进程并保留 `self.n` 等所有实例属性，只要句柄还在它就一直活着。"
+        },
+        {
+          "target": "Actor 方法调用也必须加 .remote()",
+          "text": "调用 `c.inc.remote(2)` 和 `c.value.remote()` 都会返回 `ObjectRef`，需要用 `ray.get()` 取值；且同一个 Actor 内部的方法调用默认按顺序排队执行，天然无竞态脏写。"
+        },
+        {
+          "target": "AI 推理部署的基石",
+          "text": "把耗时的模型加载写在 `__init__` 里、预测写在 `predict()` 里，起 4 个 Actor 就是一套多进程并行推理池。"
         }
       ],
       "modify": [
         {
-          "change": "多 actor",
-          "how": "创建多个 Counter"
+          "change": "给 Actor 起个全局名字，让其他脚本也能直接按名字连上来调用",
+          "how": "创建时传 `Counter.options(name='global_counter').remote()`，别处用 `ray.get_actor('global_counter')` 即可获取句柄。"
+        },
+        {
+          "change": "允许单个 Actor 同时处理多个异步 I/O 请求（如调外部 API）",
+          "how": "把 Actor 方法写成 `async def` 并在装饰器传 `@ray.remote(max_concurrency=10)`。"
         }
       ],
-      "limits": "方法调用也是 .remote()。",
+      "limits": "所有对 Actor 的方法调用都必须带上 `.remote()`，不能像普通对象那样直接读写 `c.n` 属性；另外如果没用完就丢掉 Actor 句柄，Ray 会在引用归零后自动回收销毁该 Actor 及其状态。",
       "refs": [
         "ray-actors"
       ],
@@ -163,10 +175,10 @@
       "domain": "control",
       "group": "cancel",
       "level": "basic",
-      "title": "取消未完成任务",
-      "goal": "force cancel 长 sleep task。",
+      "title": "用 ray.cancel(..., force=True) 强行叫停卡住或超时的慢任务",
+      "goal": "某个远程任务因为外部接口卡死或者用户点了“停止生成”，需要立刻中止而不是白占 CPU 10 秒钟。用 `ray.cancel(ref, force=True)` 可以直接中止正在运行的远程任务，之后对它调 `ray.get()` 会明确抛出取消异常。",
       "result": {
-        "summary": "get 抛错。",
+        "summary": "提交耗时 10 秒的 `sleepy` 任务后立即强制取消，验证后续 `ray.get(ref)` 按预期抛出 `TaskCancelledError`。",
         "sample": "TaskCancelledError 或类似"
       },
       "setup": {
@@ -186,17 +198,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ray.cancel",
-          "text": "force=True 更强杀。"
+          "target": "ray.cancel(ref, force=True) 强制中止正在执行的任务",
+          "text": "`force=False`（默认）只能取消还在队列里没开跑的任务；加了 `force=True` 后，Ray 会向正在运行该任务的 Worker 发送中断信号将其强行终止。"
+        },
+        {
+          "target": "被取消后调用 ray.get() 会抛出 TaskCancelledError",
+          "text": "调用方可以通过 `except ray.exceptions.TaskCancelledError:` 精准区分“任务被主动取消”还是“代码执行报错”。"
+        },
+        {
+          "target": "常与 ray.wait(..., timeout=...) 搭配做任务级超时止损",
+          "text": "在限定时间内没出现在 `ready` 里的慢任务，直接循环 `cancel` 掉，避免僵尸任务拖垮整个节点。"
         }
       ],
       "modify": [
         {
-          "change": "非 force",
-          "how": "cancel(ref)"
+          "change": "递归连带取消该任务内部派生出来的所有子任务",
+          "how": "加上参数 `recursive=True`（默认即为 `True`），防止父任务停了子任务还在后台偷跑。"
+        },
+        {
+          "change": "在取消前给任务留一点软清理机会（不直接杀进程）",
+          "how": "对于普通纯 Python 循环，先设 `force=False` 测试排队取消，或结合外部停止标志优雅退出。"
         }
       ],
-      "limits": "已完成 task 取消无意义。",
+      "limits": "对已经跑完的任务调用 `ray.cancel` 不会生效也不会回滚结果；且 `force=True` 会强行中断甚至杀掉执行中的 Worker 进程，若任务正在写本地文件可能会留下半截脏文件。",
       "refs": [
         "ray-tasks"
       ],
@@ -218,10 +242,10 @@
       "domain": "objects",
       "group": "put",
       "level": "basic",
-      "title": "ray.put / ray.get 对象",
-      "goal": "字典放入 object store。",
+      "title": "用 ray.put() 把大对象一次存进共享内存，供多个任务零拷贝复用",
+      "goal": "假设你有一张 500 MB 的特征矩阵要传给 10 个并行任务处理：如果直接 `task.remote(big_data)` 传 10 次，数据会被重复序列化和拷贝 10 遍！先用 `ref = ray.put(big_data)` 一次放进共享内存对象库，再把轻量凭证 `ref` 传给任务，省时又省内存。",
       "result": {
-        "summary": "读回中文字段。",
+        "summary": "将含中文内容的字典 `{'msg': '你好', 'n': 42}` 存入对象存储并通过 `ray.get(ref)` 完整无损读回。",
         "sample": "got.msg=你好"
       },
       "setup": {
@@ -241,17 +265,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ray.put",
-          "text": "大对象共享避免反复序列化。"
+          "target": "ray.put(payload) 存入 Plasma 共享内存对象库",
+          "text": "把 Python 对象写入本机共享内存并返回极轻量的 `ObjectRef` 凭证；同一节点上的多个 Worker 进程可以直接零拷贝读取 NumPy 数组。"
+        },
+        {
+          "target": "ray.get(ref) 从共享内存读回",
+          "text": "任何持有 `ref` 的任务或主进程都能读回原对象（注意取出来的共享 NumPy 数组默认只读，防止多进程互相写乱）。"
+        },
+        {
+          "target": "什么时候该显式用 ray.put()？",
+          "text": "当同一份较大只读数据（模型权重、大字典、大表）需要被多个远程任务反复共享时，先 `put` 一次再传 `ref` 收益最大。"
         }
       ],
       "modify": [
         {
-          "change": "numpy",
-          "how": "put ndarray"
+          "change": "把一份共享配置字典传给 10 个并行任务",
+          "how": "先 `cfg_ref = ray.put(big_cfg)`，再 `[worker.remote(cfg_ref, i) for i in range(10)]`，任务函数形参直接收到解包后的字典。"
+        },
+        {
+          "change": "对只读 NumPy 大数组做零拷贝共享处理",
+          "how": "直接 `arr_ref = ray.put(np.zeros((10000, 1000)))`，传给各 Worker 读取计算几乎不额外占内存。"
         }
       ],
-      "limits": "小对象收益有限。",
+      "limits": "对于只有几十字节的小字典或整数，显式 `ray.put()` 反而多一次对象库读写，性能收益有限；Ray 本身会自动内联小对象，只有共享较大数据时才值得手动 `put`。",
       "refs": [
         "ray-objects"
       ],
@@ -273,10 +309,10 @@
       "domain": "tasks",
       "group": "map",
       "level": "basic",
-      "title": "一批 remote 并行 map",
-      "goal": "8 个 heavy.remote 一次 get。",
+      "title": "一行列表推导式并行跑 8 个任务，再一次性 ray.get() 齐收结果",
+      "goal": "如果你把 `ray.get(heavy.remote(i))` 写进 `for` 循环里，每派发 1 个就原地干等它算完，就白白变成了串行！正确的“并行 Map”姿势是：先用列表推导式把 8 个任务一口气全派发出去，最后一次性 `ray.get(refs)` 收网。",
       "result": {
-        "summary": "得到 1..8。",
+        "summary": "并发提交 8 个 `heavy.remote(i)` 任务并一次性 `ray.get(refs)`，按原顺序准确收齐 `[1, 2, ..., 8]`。",
         "sample": "out=[1..8]"
       },
       "setup": {
@@ -296,17 +332,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ray.get(list)",
-          "text": "批量等待。"
+          "target": "先全发出去：refs = [heavy.remote(i) for i in range(8)]",
+          "text": "循环里只做非阻塞提交，瞬间把 8 个任务全塞进 Ray 调度队列，所有空闲 CPU 核立刻满载开工。"
+        },
+        {
+          "target": "再统一收网：ray.get(refs)",
+          "text": "`ray.get()` 直接支持传凭证列表，并且保证返回结果的顺序与输入 `refs` 列表一一对应，不会因为谁先算完而乱序。"
+        },
+        {
+          "target": "切忌写成 [ray.get(heavy.remote(i)) for i in range(8)]",
+          "text": "这是 Ray 新手最容易踩的“伪并行”反模式——每次循环都卡在 `get()` 上，8 个任务变成一个个排队串行。"
         }
       ],
       "modify": [
         {
-          "change": "规模",
-          "how": "增大 range"
+          "change": "当任务有几万个时，按每批 100 个控制并发水位避免内存爆掉",
+          "how": "配合 `ray.wait` 维护一个固定长度的在途队列：每完成 1 个就补交 1 个新任务。"
+        },
+        {
+          "change": "每个任务计算量极小时，把 100 条数据打包成一批传给一个任务",
+          "how": "把 `heavy` 改成接收 `chunk: list[int]`，减少任务调度和序列化开销。"
         }
       ],
-      "limits": "受 num_cpus 限制并发。",
+      "limits": "同时真正跑起来的并发数受集群/本机 `num_cpus` 总核数限制（本机设 2 核时最多同时跑 2 个，其余自动排队）；如果单个任务耗时极短（微秒级），调度开销可能高于计算本身。",
       "refs": [
         "ray-tasks"
       ],
@@ -328,10 +376,10 @@
       "domain": "common",
       "group": "init",
       "level": "basic",
-      "title": "ray.init 本地启动",
-      "goal": "num_cpus=2、关闭 dashboard。",
+      "title": "免搭集群：用 ray.init() 在本机一键拉起轻量本地并行环境",
+      "goal": "很多人以为用 Ray 必须先配一堆云服务器集群。其实开发和单机多核加速只需调一次 `ray.init(num_cpus=2, include_dashboard=False)`，几秒钟就能在本机启动完整调度底座，以后上集群代码几乎不用改。",
       "result": {
-        "summary": "is_initialized True。",
+        "summary": "本地模式成功初始化 Ray，断言 `ray.is_initialized() is True` 并打印当前可用节点数。",
         "sample": "initialized=True"
       },
       "setup": {
@@ -351,17 +399,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ray.init",
-          "text": "进程内本地集群。"
+          "target": "num_cpus=2 限制本地测试占用的 CPU 核数",
+          "text": "显式指定核数能防止测试脚本把你整台笔记本 CPU 吃满卡死，也方便精准复现资源排队行为。"
+        },
+        {
+          "target": "include_dashboard=False 轻量启动提速",
+          "text": "关闭 Web 监控面板不仅启动更快、省内存，也避免了本地端口（8265）冲突或缺少 dashboard 依赖的警告。"
+        },
+        {
+          "target": "ensure_ray() 幂等封装避免重复 init 报错",
+          "text": "Ray 重复调用 `ray.init()` 默认会报错，先检查 `if not ray.is_initialized():`（或传 `ignore_reinit_error=True`）最稳妥。"
         }
       ],
       "modify": [
         {
-          "change": "地址",
-          "how": "ray.init(address='auto') 连已有集群"
+          "change": "把本地代码无缝切到公司已有的 Ray 集群",
+          "how": "只需把 `ray.init(...)` 改成 `ray.init(address='auto')`（在集群节点内）或 `ray.init(address='ray://head-ip:10001')`。"
+        },
+        {
+          "change": "脚本跑完后主动释放后台 Ray 进程",
+          "how": "在 `main()` 末尾或 `finally` 块里加上 `ray.shutdown()`，干净回收内存与子进程。"
         }
       ],
-      "limits": "首次导入较慢。",
+      "limits": "首次导入和启动 Ray 需要拉起本地调度进程与对象存储（约 1～3 秒），不适合总耗时只有几毫秒的微型脚本。",
       "refs": [
         "ray-docs"
       ],
@@ -383,10 +443,10 @@
       "domain": "tasks",
       "group": "basic",
       "level": "basic",
-      "title": "remote 任务计算平方",
-      "goal": "square.remote(7) → ray.get。",
+      "title": "给普通函数贴上 @ray.remote：异步派发任务并用 ray.get() 拿回结果",
+      "goal": "想把一个耗时的 Python 函数放到独立工作进程里异步跑，但不想折腾 `multiprocessing.Pool` 的繁琐样板？在函数头上加 `@ray.remote`，调用时把 `square(7)` 改成 `square.remote(7)` 就立刻提交到后台并行执行。",
       "result": {
-        "summary": "结果 49。",
+        "summary": "远程派发 `square.remote(7)` 后调用 `ray.get(ref)`，成功取回计算结果 `49`。",
         "sample": "square(7)=49"
       },
       "setup": {
@@ -406,17 +466,29 @@
       "input": "",
       "explain": [
         {
-          "target": "@ray.remote",
-          "text": "函数变成分布式 task。"
+          "target": "square.remote(7) 立刻返回一个“取件凭证”（ObjectRef）",
+          "text": "调用 `.remote()` 不会傻等算完，而是毫秒级返回一个 `ObjectRef`（类似 Future/Promise 凭证），后台 Worker 进程同时开始干活。"
+        },
+        {
+          "target": "ray.get(ref) 阻塞等待并取出真实结果",
+          "text": "只有当你真正需要结果时才调 `ray.get()`；如果远程函数里抛了异常，`ray.get()` 会把异常封装成 `RayTaskError` 带回主进程方便排查。"
+        },
+        {
+          "target": "天然绕开 Python 全局解释器锁（GIL）",
+          "text": "每个远程任务跑在独立的工作进程里，纯 Python CPU 密集型计算也能真正吃满多核。"
         }
       ],
       "modify": [
         {
-          "change": "参数",
-          "how": "换输入"
+          "change": "给 `ray.get()` 加上超时上限防止远程任务死锁卡死",
+          "how": "传入 `ray.get(ref, timeout=5.0)`，超过 5 秒未算完就会抛出 `GetTimeoutError`。"
+        },
+        {
+          "change": "把上一个任务的凭证直接传给下一个任务（自动形成流水线依赖）",
+          "how": "直接把 `ObjectRef` 作为参数传给下一个 `.remote()` 调用，Ray 会等 `r1` 算完后直接从共享内存喂给 `step2`。"
         }
       ],
-      "limits": "返回值需可序列化。",
+      "limits": "远程函数的入参和返回值都必须能被 `cloudpickle` 序列化（像已打开的文件句柄、数据库连接等不可序列化对象不能直接传进或传出任务）。",
       "refs": [
         "ray-tasks"
       ],
@@ -438,10 +510,10 @@
       "domain": "control",
       "group": "resources",
       "level": "basic",
-      "title": "task 声明 num_cpus",
-      "goal": "num_cpus=0.5 的 light 任务。",
+      "title": "给轻量任务声明小数 CPU（num_cpus=0.5），让 2 核机器一次并发跑 4 个",
+      "goal": "Ray 默认假设每个 `@ray.remote` 任务要独占 1 整颗 CPU 核——如果任务大部分时间在等网络响应（I/O 密集型），2 核机器一次只能跑 2 个，CPU 闲得发慌！声明 `@ray.remote(num_cpus=0.5)`，就能在同一台 2 核机器上同时并发跑 4 个轻量任务。",
       "result": {
-        "summary": "四个结果正确。",
+        "summary": "将 `light` 任务声明为 `num_cpus=0.5` 并并发执行 4 个任务，成功准确收齐 4 项计算结果。",
         "sample": "vals=[0,2,4,6]"
       },
       "setup": {
@@ -461,17 +533,29 @@
       "input": "",
       "explain": [
         {
-          "target": "num_cpus=",
-          "text": "调度器用分数 CPU。"
+          "target": "@ray.remote(num_cpus=0.5) 小数资源配额",
+          "text": "Ray 的资源调度器支持小数核（甚至 `num_gpus=0.25` 让 4 个小模型共享 1 张显卡！），本质是按逻辑配额控制最大并发槽位数。"
+        },
+        {
+          "target": "注意：这是“逻辑调度配额”，不是硬性 CPU 限速器",
+          "text": "声明 `0.5` 只是告诉调度器“每颗核上允许同时塞 2 个这种任务”，操作系统本身仍会自由调度实际算力，因此最适合 I/O 密集或轻量任务。"
+        },
+        {
+          "target": "也可以在每次调用时动态覆写资源需求",
+          "text": "不需要写两个函数，用 `light.options(num_cpus=1).remote(x)` 就能临时给某次重计算多分配核数。"
         }
       ],
       "modify": [
         {
-          "change": "GPU",
-          "how": "num_gpus=1（需硬件）"
+          "change": "声明需要 GPU 显卡的推理任务",
+          "how": "写成 `@ray.remote(num_gpus=1)`（或者小模型共用一张卡写 `num_gpus=0.5`），Ray 会自动注入对应的 `CUDA_VISIBLE_DEVICES`。"
+        },
+        {
+          "change": "给吃内存的任务设置最小内存预留防止 OOM",
+          "how": "加上 `memory=512 * 1024 * 1024`（单位字节），调度器会挑剩余内存充足的节点派发。"
         }
       ],
-      "limits": "超额声明会排队。",
+      "limits": "如果声明的资源超过了整个集群单个节点的最大上限（比如在 2 核本机声明 `num_cpus=4`），任务会一直处于等待资源的排队挂起状态而永远跑不起来。",
       "refs": [
         "ray-tasks"
       ],
@@ -493,10 +577,10 @@
       "domain": "objects",
       "group": "wait",
       "level": "basic",
-      "title": "ray.wait 取最先完成",
-      "goal": "快/慢两个 task，wait num_returns=1。",
+      "title": "用 ray.wait() 优先捞出“最先算完”的结果，不被慢任务卡住进度",
+      "goal": "派发了两个任务：一个 0.05 秒就算完，另一个要跑 1 秒。如果直接 `ray.get(refs)`，你必须死等 1 秒后才能看到快的那个结果！用 `ray.wait(refs, num_returns=1)` 可以谁先跑完立刻先收谁，适合流式展示进度或做“双路竞速”。",
       "result": {
-        "summary": "ready 为 fast。",
+        "summary": "同时提交快、慢两个任务，调用 `ray.wait(refs, num_returns=1)` 立刻拿到 `ready` 中的快任务结果 `'fast'`。",
         "sample": "ready=['fast']"
       },
       "setup": {
@@ -516,17 +600,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ray.wait",
-          "text": "不要阻塞等全部完成。"
+          "target": "ready, not_ready = ray.wait(refs, num_returns=1)",
+          "text": "`ray.wait` 把凭证列表一分为二：`ready` 是已经算完可以直接秒 `get` 的列表，`not_ready` 是还在后台跑着的剩余凭证。"
+        },
+        {
+          "target": "边完成边消费的经典循环模式",
+          "text": "写 `while not_ready: ready, not_ready = ray.wait(not_ready, num_returns=1)`，就能按真实完成顺序逐个处理结果、实时更新进度条。"
+        },
+        {
+          "target": "竞速模式（Speculative Execution）",
+          "text": "同时向两个备用接口发请求，谁先返回就用谁，另一个直接取消，轻松压低长尾延迟。"
         }
       ],
       "modify": [
         {
-          "change": "timeout",
-          "how": "调 timeout"
+          "change": "加上超时参数避免无限期干等",
+          "how": "调用 `ready, not_ready = ray.wait(refs, num_returns=1, timeout=0.5)`，超时后哪怕一个没完也会把空 `ready` 返回给你做降级。"
+        },
+        {
+          "change": "拿到最先完成的结果后，顺手把剩下没用的慢任务取消掉",
+          "how": "遍历 `for ref in not_ready: ray.cancel(ref, force=True)` 及时释放算力。"
         }
       ],
-      "limits": "剩余 pending 仍需 get 或 cancel。",
+      "limits": "`ray.wait` 只是检查完成状态，并不会自动取消 `not_ready` 里的慢任务；如果不再需要它们，记得显式 `ray.get` 收尾或 `ray.cancel` 释放资源。",
       "refs": [
         "ray-objects"
       ],

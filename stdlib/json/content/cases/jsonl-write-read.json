@@ -3,10 +3,10 @@
   "domain": "jsonl",
   "group": "rw",
   "level": "basic",
-  "title": "JSONL 写入再逐行读回",
-  "goal": "写 3 行样本到 fixtures/samples.jsonl 并读回。",
+  "title": "写入并逐行读取 JSONL 数据集（大模型微调与日志标准格式）",
+  "goal": "相比把几万条数据塞进一个大列表存成普通 JSON，JSONL（每行一条独立 JSON 对象）支持边生成边追加写入、边读边处理，不占内存。本案例演示最规范的 JSONL 写入与流式读回写法。",
   "result": {
-    "summary": "列表相等。",
+    "summary": "把 3 条样本逐行写入 `fixtures/samples.jsonl`，再逐行读回并验证与原列表完全一致。",
     "sample": "[{'id': 0, ...}]\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "JSONL",
-      "text": "每行一个 JSON 值，便于流式与追加。"
+      "target": "每条记录 dumps 后加换行符 '\\n'",
+      "text": "JSONL 的核心约定就是“一条记录严格占一行”，写入时用 `json.dumps(row, ensure_ascii=False) + '\\n'` 确保中文直出且每条独占一行。"
+    },
+    {
+      "target": "with path.open(...) 逐行流式读取",
+      "text": "用 `for line in f:` 一行一行从磁盘读，哪怕文件有 10 GB，内存里同一时刻也只存当前这一行，完全不会撑爆内存。"
+    },
+    {
+      "target": "先 line.strip() 再跳过空行",
+      "text": "去掉行尾换行符并过滤掉末尾可能多出来的空行，再交给 `json.loads(line)` 转回字典。"
     }
   ],
   "modify": [
     {
-      "change": "追加模式",
-      "how": "open(..., 'a')。"
+      "change": "往已有的 JSONL 日志末尾不断追加新记录",
+      "how": "把打开模式从 `'w'` 改成 `'a'`（append），即可在不重写旧数据的情况下持续追加。"
+    },
+    {
+      "change": "按需一边读一边处理（写成生成器函数）",
+      "how": "把 `loaded.append(...)` 改成 `yield json.loads(line)`，调用方就能用 `for row in iter_jsonl(path):` 零内存积压地消费数据。"
     }
   ],
-  "limits": "一行内不要随意换行，除非转义。",
+  "limits": "写 JSONL 时绝不能传 `indent=2`，否则一条记录会被拆成多行破坏格式；字符串字段内部如果有换行符，`json.dumps` 会自动转义成 `\\n`，无需手动处理。",
   "refs": [
     "py-json",
     "jsonl"

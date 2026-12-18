@@ -3,10 +3,10 @@
   "domain": "dataset",
   "group": "iter",
   "level": "basic",
-  "title": "iterdir：一层 .json 配置",
-  "goal": "只列出 configs 下一层 json 文件名。",
+  "title": "只列出当前文件夹第一层的 .json 配置文件（不进子目录）",
+  "goal": "当某个配置目录里混着 `.json` 配置、`.txt` 说明甚至子文件夹，而你只关心这一层里的 JSON 文件时，用 `iterdir()` 配合 `.suffix` 判断就能精准挑出它们，不会误抓子目录里的文件。",
   "result": {
-    "summary": "a.json b.json。",
+    "summary": "忽略 `note.txt`，只列出当前层目录里的 `['a.json', 'b.json']`。",
     "sample": "['a.json', 'b.json']\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "iterdir",
-      "text": "非递归目录迭代；需手动过滤。"
+      "target": "cfg.iterdir()（单层遍历）",
+      "text": "只枚举 `cfg` 目录直接包含的一级条目（文件和子目录），不会递归进入子目录，速度和可控性都比全盘搜索更好。"
+    },
+    {
+      "target": "p.suffix == '.json'（按扩展名过滤）",
+      "text": "`.suffix` 会直接取出文件最后一个点号及其后的扩展名（带点号，例如 `.json`），比自己用字符串 `endswith` 切分更清晰。"
+    },
+    {
+      "target": "p.name（只取文件名）",
+      "text": "从完整路径对象里只拿最后一段文件名（如 `a.json`），去掉前面的父目录路径，方便日志展示或当作字典键使用。"
     }
   ],
   "modify": [
     {
-      "change": "只要文件",
-      "how": "if p.is_file() and ...。"
+      "change": "防止把名字碰巧带 `.json` 的文件夹也算进来",
+      "how": "在条件里多加一句 `p.is_file()`，写成 `if p.is_file() and p.suffix == '.json'`。"
+    },
+    {
+      "change": "不区分大小写（同时匹配 `.JSON` 和 `.json`）",
+      "how": "把条件改成 `p.suffix.lower() == '.json'`。"
     }
   ],
-  "limits": "iterdir 不含 . 与 ..。",
+  "limits": "`iterdir()` 本身不保证返回顺序，且只遍历一层；如果需要按修改时间排序，需配合 `sorted(cfg.iterdir(), key=lambda p: p.stat().st_mtime)`。",
   "refs": [
     "py-pathlib"
   ],

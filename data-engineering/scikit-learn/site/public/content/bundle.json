@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "scikit-learn Gallery",
-  "description": "scikit-learn：划分、缩放、Pipeline、森林、交叉验证、网格搜索、混淆矩阵与 PCA。",
+  "description": "scikit-learn：经典机器学习分类、回归与聚类。",
   "taxonomy": [
     {
       "id": "prep",
-      "name": "数据准备",
-      "description": "划分与缩放。",
+      "name": "划分训练/测试集与特征标准化",
+      "description": "把原始数据按比例合理切分成学习集与考试卷，并把不同量纲的数值缩放到同一尺码。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "split",
-          "划分"
+          "分层划分数据集"
         ],
         [
           "scale",
-          "缩放"
+          "特征标准化缩放"
         ]
       ]
     },
     {
       "id": "model",
-      "name": "建模",
-      "description": "分类/回归与流水线。",
+      "name": "训练分类模型与组装防泄露流水线",
+      "description": "把预处理和分类器串成一条 `Pipeline` 防数据泄露，或用随机森林做非线性分类。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "clf",
-          "分类"
+          "随机森林分类"
         ],
         [
           "pipe",
-          "流水线"
+          "一站式流水线（Pipeline）"
         ]
       ]
     },
     {
       "id": "eval",
-      "name": "评估与选择",
-      "description": "交叉验证与搜索。",
+      "name": "交叉验证评估、混淆矩阵与自动调参",
+      "description": "多折交叉打分看模型稳不稳、用混淆矩阵查清哪类容易判错，以及网格搜索找最优超参数。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "cv",
-          "交叉验证"
+          "多折交叉验证"
         ],
         [
           "search",
-          "搜索"
+          "自动网格调参"
         ],
         [
           "metric",
-          "指标"
+          "混淆矩阵诊断"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "降维。",
+      "name": "高维特征压缩降维（PCA）",
+      "description": "把多维特征浓缩成 2 个最核心的主成分，方便画图观察或去掉冗余列。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "reduce",
-          "降维"
+          "主成分降维（PCA）"
         ]
       ]
     }
@@ -88,10 +88,10 @@
       "domain": "eval",
       "group": "metric",
       "level": "basic",
-      "title": "confusion_matrix 三类混淆矩阵",
-      "goal": "计算 3×3 混淆矩阵且对角线非负。",
+      "title": "用混淆矩阵逐类体检：一眼看出模型最容易把哪两类搞混",
+      "goal": "光看“总准确率 90%”只能知道大概，却不知道模型到底是把 A 错认成 B，还是漏掉了关键类别 C。本案例算出 3×3 混淆矩阵，行是真实类别、列是模型预测类别，错在哪一目了然。",
       "result": {
-        "summary": "矩阵 shape (3,3)。",
+        "summary": "生成 3×3 混淆矩阵，对角线（预测正确数）非负且清晰展示每类的判对与误判分布。",
         "sample": "(3,3)\nPASS"
       },
       "setup": {
@@ -109,17 +109,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "confusion_matrix",
-          "text": "行真实列预测。"
+          "target": "confusion_matrix(y_true, y_pred)",
+          "text": "一张“真实标签 × 预测标签”的对照表：主对角线上的数字越大越好（全猜对），对角线之外的数字就是具体的翻车记录。"
+        },
+        {
+          "target": "行代表真实，列代表预测",
+          "text": "例如第 1 行第 2 列的数字是 3，就表示“有 3 个本来是第 1 类的样本，被模型错判成了第 2 类”。"
+        },
+        {
+          "target": "比单一准确率更有指导价值",
+          "text": "在医疗筛查或欺诈检测里，“漏报”和“误报”的代价完全不同，必须靠混淆矩阵拆开看。"
         }
       ],
       "modify": [
         {
-          "change": "归一化",
-          "how": "normalize='true'。"
+          "change": "把绝对个数换成百分比召回率更好对比",
+          "how": "加上参数 `confusion_matrix(y_true, y_pred, normalize='true')`，每一行加起来正好等于 1.0。"
+        },
+        {
+          "change": "固定类别顺序并输出完整精确率/召回率报告",
+          "how": "显式传 `labels=[0, 1, 2]`，并配合 `classification_report(y_true, y_pred)` 一起打印。"
         }
       ],
-      "limits": "类别顺序默认排序标签。",
+      "limits": "默认按标签值从小到大排序排列行列；如果某次小样本测试里恰好缺了某个类别，矩阵尺寸会缩小，因此生产代码建议显式传 `labels=...` 固定顺序。",
       "refs": [
         "sk-docs"
       ],
@@ -140,10 +152,10 @@
       "domain": "eval",
       "group": "cv",
       "level": "basic",
-      "title": "cross_val_score 五折评估",
-      "goal": "对逻辑回归做 5 折得到均值分数。",
+      "title": "做 5 折交叉验证：让数据轮流当考卷，避免一次划分碰运气",
+      "goal": "只切一次训练/测试集，可能刚好切到一份特别简单或特别难的测试卷，导致分数忽高忽低。本案例用 `cross_val_score(..., cv=5)` 把数据切成 5 份轮流考试，拿到 5 个分数和更靠谱的平均表现。",
       "result": {
-        "summary": "返回 5 个分数。",
+        "summary": "返回 5 折各自的验证分数数组，并汇总出更稳健的平均模型表现。",
         "sample": "len=5\nPASS"
       },
       "setup": {
@@ -161,17 +173,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "cross_val_score",
-          "text": "快捷交叉验证打分。"
+          "target": "cross_val_score(model, X, y, cv=5)",
+          "text": "自动把数据分成 5 份：每次拿 4 份训练、1 份考试，循环 5 次让每条样本都当过一次考题，彻底消除单次切分运气。"
+        },
+        {
+          "target": "看均值也要看标准差",
+          "text": "5 个分数的均值代表平均实力，波动幅度（`scores.std()`）代表模型稳不稳定；波动很大说明数据量偏少或过拟合。"
+        },
+        {
+          "target": "分类任务默认自动分层",
+          "text": "面对分类器时，`cv=5` 默认使用 `StratifiedKFold`，保证每一折里各类别的比例都和原数据一致。"
         }
       ],
       "modify": [
         {
-          "change": "scoring",
-          "how": "scoring='f1_macro'。"
+          "change": "类别不平衡时改用 F1 分数而非准确率",
+          "how": "传入 `scoring='f1_macro'`（多分类）或 `scoring='roc_auc'`（二分类）。"
+        },
+        {
+          "change": "开启多核 CPU 并行加速 5 折计算",
+          "how": "加上参数 `n_jobs=-1`，让电脑所有核心同时跑 5 折。"
         }
       ],
-      "limits": "默认分类用 accuracy。",
+      "limits": "如果数据里包含标准化等预处理步骤，必须把预处理和模型一起装进 `Pipeline` 再传给 `cross_val_score`，绝不能在交叉验证之前对全量数据先做缩放（会造成数据泄露）。",
       "refs": [
         "sk-docs"
       ],
@@ -192,10 +216,10 @@
       "domain": "eval",
       "group": "search",
       "level": "standard",
-      "title": "GridSearchCV 搜索 C",
-      "goal": "在网格中选最优 LogisticRegression C。",
+      "title": "用 GridSearchCV 自动试遍候选超参数，挑出交叉验证得分最高的那组",
+      "goal": "像逻辑回归里的正则强度 `C` 该设 0.1、1 还是 10，靠人手动改一次跑一次太慢且容易看花眼。本案例用网格搜索（`GridSearchCV`）把所有候选值配对交叉验证，一键自动挑出最优参数并可直接预测。",
       "result": {
-        "summary": "best_params_ 含 C。",
+        "summary": "网格搜索完成，`best_params_` 成功选出最优正则参数 `C` 及对应最佳交叉验证得分。",
         "sample": "C in params\nPASS"
       },
       "setup": {
@@ -213,17 +237,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "GridSearchCV",
-          "text": "穷举参数并交叉验证。"
+          "target": "GridSearchCV(estimator, param_grid, cv=...)",
+          "text": "穷举 `param_grid` 字典里的每一种参数组合，对每种组合跑一遍交叉验证，最后选出平均分最高的冠军。"
+        },
+        {
+          "target": "best_params_ 与 best_estimator_",
+          "text": "跑完后 `best_params_` 告诉你哪组参数最强，`best_estimator_` 默认已经用这组最优参数在全部训练数据上重训好了，可直接拿来 `.predict()`。"
+        },
+        {
+          "target": "与 Pipeline 联动调参",
+          "text": "把 `Pipeline` 放进网格搜索时，参数名用双下划线连接步骤名（如 `'clf__C': [0.1, 1, 10]`），零泄露同时调优全流程。"
         }
       ],
       "modify": [
         {
-          "change": "更多参数",
-          "how": "加入 penalty。"
+          "change": "同时搜索多个超参数组合",
+          "how": "在 `param_grid` 里追加其他参数（如 `{'C': [0.1, 1, 10], 'solver': ['lbfgs', 'liblinear']}`）。"
+        },
+        {
+          "change": "参数组合多到上百种时改用随机搜索省时间",
+          "how": "换成 `RandomizedSearchCV(..., n_iter=20)`，随机抽 20 组高效摸索，往往能达到接近穷举的效果。"
         }
       ],
-      "limits": "网格爆炸需 RandomizedSearchCV。",
+      "limits": "网格搜索的计算量是“所有参数候选数的乘积 × 折数”，参数一多会指数级变慢；且网格搜索应在训练集上跑，最终仍需在留出的独立测试集上做终考。",
       "refs": [
         "sk-docs"
       ],
@@ -244,10 +280,10 @@
       "domain": "model",
       "group": "pipe",
       "level": "basic",
-      "title": "Pipeline：缩放 + 逻辑回归",
-      "goal": "Pipeline 在测试集准确率>0.8。",
+      "title": "用 Pipeline 把“特征缩放 + 逻辑回归”串成一条流水线，从根源防数据泄露",
+      "goal": "新手常犯的隐蔽错误是在切分数据前先对整张表做 `StandardScaler`，不小心把测试集的均值和方差“偷看”进了训练过程。本案例用 `Pipeline` 把缩放器和逻辑回归焊成一条流水线，训练和测试一步到位，且绝不泄露。",
       "result": {
-        "summary": "准确率达标。",
+        "summary": "流水线在独立测试集上取得高于 0.8 的分类准确率，全流程规范无泄露。",
         "sample": "acc>0.8\nPASS"
       },
       "setup": {
@@ -265,17 +301,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "Pipeline",
-          "text": "串联预处理与估计器。"
+          "target": "Pipeline([('scaler', ...), ('clf', ...)])",
+          "text": "把多个处理步骤按顺序串成一个整体模型：调 `pipe.fit(X_train, y_train)` 时，每一步只在训练集上学习参数；调 `pipe.predict(X_test)` 时，自动用训练集学到的标尺去变换测试集。"
+        },
+        {
+          "target": "彻底杜绝数据泄露（Data Leakage）",
+          "text": "保证测试集信息一丝一毫都不会渗入预处理环节，测出来的分数才是真实上线水平。"
+        },
+        {
+          "target": "部署上线只需保存这一个对象",
+          "text": "用 `joblib.dump(pipe, 'model.joblib')` 打包存盘，上线加载后直接喂原始特征就能出预测，不怕漏掉某步预处理。"
         }
       ],
       "modify": [
         {
-          "change": "C",
-          "how": "LogisticRegression(C=0.5)。"
+          "change": "调整逻辑回归的正则化强度 C",
+          "how": "把流水线里的 `LogisticRegression()` 改成 `LogisticRegression(C=0.5, max_iter=500)`。"
+        },
+        {
+          "change": "用更简短的 make_pipeline 省去给每步起名",
+          "how": "简写为 `make_pipeline(StandardScaler(), LogisticRegression())`。"
         }
       ],
-      "limits": "线性模型对非线性边界弱。",
+      "limits": "逻辑回归本质上是线性边界分类器，遇到异或（XOR）或复杂环形分布等高度非线性问题时，可把流水线末尾的分类器无缝换成随机森林或梯度提升树。",
       "refs": [
         "sk-docs"
       ],
@@ -296,10 +344,10 @@
       "domain": "common",
       "group": "reduce",
       "level": "standard",
-      "title": "PCA 降到 2 维",
-      "goal": "把 4 维特征投影到 2 维并检查方差解释。",
+      "title": "用主成分分析（PCA）把 4 维特征浓缩成 2 维，保留超 90% 信息量",
+      "goal": "特征维度一多，既没法在平面图上画出来看，又可能混着大量高度重复的冗余列。本案例用 PCA 把 4 维花瓣/花萼特征投影到信息量最大的 2 个主方向上，并验证这 2 维就保留了超过 90% 的原始信息方差。",
       "result": {
-        "summary": "explained_variance_ratio_ 求和>0.9。",
+        "summary": "成功将 4 维数据压缩到 2 维，且前 2 个主成分的累计方差解释率（`explained_variance_ratio_` 之和）大于 0.9。",
         "sample": ">0.9\nPASS"
       },
       "setup": {
@@ -317,17 +365,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "PCA",
-          "text": "主成分线性降维。"
+          "target": "PCA(n_components=2)",
+          "text": "寻找数据变化最剧烈的几个正交方向（主成分），把高维点投影到低维空间里，尽量用最少的维度留住最多的信息。"
+        },
+        {
+          "target": "explained_variance_ratio_",
+          "text": "告诉你压缩后的每一维各自保留了原数据百分之多少的信息量；加起来超过 90% 通常说明降维损失很小。"
+        },
+        {
+          "target": "可视化与去噪两不误",
+          "text": "降到 2 维后就能直接用散点图肉眼观察不同类别有没有聚成团，也能帮下游模型去掉共线噪声。"
         }
       ],
       "modify": [
         {
-          "change": "维数",
-          "how": "n_components=3。"
+          "change": "不写死维数，改成“自动保留 95% 信息量”",
+          "how": "把 `n_components=2` 改成小数 `PCA(n_components=0.95)`，让算法自己决定留几维。"
+        },
+        {
+          "change": "各特征单位差异很大时先做标准化再 PCA",
+          "how": "用 `make_pipeline(StandardScaler(), PCA(n_components=2))`，避免数值大的列（如年薪）霸占全部主成分。"
         }
       ],
-      "limits": "非线性流形需其他方法。",
+      "limits": "PCA 是纯线性降维且会丢失原始特征的可解释性（新维度是原特征的线性组合）；遇到高度弯曲的非线性流形结构时，可视化可改用 t-SNE 或 UMAP。",
       "refs": [
         "sk-docs"
       ],
@@ -348,10 +408,10 @@
       "domain": "model",
       "group": "clf",
       "level": "standard",
-      "title": "RandomForest 分类预测",
-      "goal": "拟合随机森林并预测类别数正确。",
+      "title": "用随机森林训练非线性分类器：多棵决策树投票，开箱即用表现稳",
+      "goal": "面对表格数据分类问题，随机森林（Random Forest）是最受青睐的“万金油”基线模型——不需要提前做特征缩放，能自动捕捉非线性组合关系，也不容易像单棵决策树那样严重过拟合。",
       "result": {
-        "summary": "预测长度=测试集。",
+        "summary": "成功拟合随机森林模型并输出与测试集等长的类别预测结果。",
         "sample": "len match\nPASS"
       },
       "setup": {
@@ -370,16 +430,28 @@
       "explain": [
         {
           "target": "RandomForestClassifier",
-          "text": "集成树模型。"
+          "text": "同时训练几十到上百棵各有侧重的决策树，预测新样本时让所有树一起投票，少数服从多数，既准又稳。"
+        },
+        {
+          "target": "对特征量纲不敏感",
+          "text": "因为决策树只看大小顺序切分阈值，所以哪怕一列是“年龄（0–100）”一列是“年薪（十万级）”，不标准化也能直接跑。"
+        },
+        {
+          "target": "自带特征重要度（feature_importances_）",
+          "text": "训练完顺手打印 `clf.feature_importances_`，就能看出哪些特征对分类贡献最大。"
         }
       ],
       "modify": [
         {
-          "change": "树数",
-          "how": "n_estimators=50。"
+          "change": "调整树的数量并固定随机种子保证可复现",
+          "how": "传入 `RandomForestClassifier(n_estimators=100, max_depth=8, random_state=42)`。"
+        },
+        {
+          "change": "输出每个类别的预测概率而不只是硬标签",
+          "how": "把 `clf.predict(X_test)` 换成 `clf.predict_proba(X_test)`，方便业务自行调整拦截阈值。"
         }
       ],
-      "limits": "默认参数不一定最优。",
+      "limits": "默认参数虽然开箱不错，但树太深时容易记死训练集噪声且模型文件偏大；大规模表格竞赛或生产排序场景常进一步升级为 LightGBM/XGBoost。",
       "refs": [
         "sk-docs"
       ],
@@ -400,10 +472,10 @@
       "domain": "prep",
       "group": "scale",
       "level": "basic",
-      "title": "StandardScaler 零均值单位方差",
-      "goal": "fit_transform 后均值≈0。",
+      "title": "用 StandardScaler 把各列特征拉到同一尺码（均值 0、标准差 1）",
+      "goal": "如果表格里一列是“房屋面积（100）”、另一列是“卧室数（3）”，距离类算法（KNN、SVM、逻辑回归、神经网络）会被大数值那一列带偏。本案例用 `StandardScaler` 把每列统一标准化成零均值、单位方差。",
       "result": {
-        "summary": "均值接近 0。",
+        "summary": "经过 `fit_transform` 标准化后，各列均值均接近 0、标准差接近 1。",
         "sample": "mean≈0\nPASS"
       },
       "setup": {
@@ -421,17 +493,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "StandardScaler",
-          "text": "按列标准化。"
+          "target": "StandardScaler（Z-score 标准化）",
+          "text": "对每一列减去该列均值再除以标准差，把不同单位的特征全部换算成“偏离平均值几个标准差”的统一尺码。"
+        },
+        {
+          "target": "fit_transform vs transform 铁律",
+          "text": "在训练集上调 `fit_transform(X_train)` 学出均值和标准差，在测试集上只能调 `transform(X_test)` 套用训练集的标尺，绝不能对测试集重新 `fit`。"
+        },
+        {
+          "target": "加速梯度下降收敛",
+          "text": "缩放后损失函数的等高线更圆润，逻辑回归和神经网络迭代收敛更快、也更不容易数值不稳定。"
         }
       ],
       "modify": [
         {
-          "change": "MinMax",
-          "how": "换 MinMaxScaler。"
+          "change": "想把所有数值严格压进 [0, 1] 区间",
+          "how": "把 `StandardScaler()` 换成 `MinMaxScaler()`。"
+        },
+        {
+          "change": "数据里混着极端离群点（如极高收入）",
+          "how": "改用 `RobustScaler()`，它用中位数和四分位距缩放，不会被极端大值拉偏。"
         }
       ],
-      "limits": "含异常值可改 RobustScaler。",
+      "limits": "包含严重极端异常值的数据用 `StandardScaler` 时，均值和标准差会被异常值拉歪，此时应先截断异常值或换用 `RobustScaler`。",
       "refs": [
         "sk-docs"
       ],
@@ -452,10 +536,10 @@
       "domain": "prep",
       "group": "split",
       "level": "basic",
-      "title": "train_test_split 分层划分",
-      "goal": "按 stratify 划分鸢尾花数据。",
+      "title": "用分层抽样（stratify）划分训练集与测试集，保证各类比例不失衡",
+      "goal": "做机器学习必须留出一份模型从未见过的“独立考卷（测试集）”来检验真实泛化能力。如果直接纯随机切分，小样本里可能出现某一类全分进训练集、测试集里一个没有的尴尬。本案例加上 `stratify=y`，确保两边类别比例完全一致。",
       "result": {
-        "summary": "测试集约 25%。",
+        "summary": "按分层抽样切分鸢尾花数据，测试集占约 25% 且三类花的占比与原始数据集严格一致。",
         "sample": "test=38\nPASS"
       },
       "setup": {
@@ -473,17 +557,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "stratify",
-          "text": "保持类别比例。"
+          "target": "train_test_split(X, y, test_size=0.25, random_state=42)",
+          "text": "一行代码把特征矩阵 `X` 和标签 `y` 同步打乱并按比例切开；固定 `random_state` 确保每次重跑切分完全一致。"
+        },
+        {
+          "target": "stratify=y 分层保比例",
+          "text": "按标签 `y` 的原始分布等比抽样——例如原数据正负样本是 1:9，切完后的训练集和测试集也严格保持 1:9。"
+        },
+        {
+          "target": "严守测试集隔离底线",
+          "text": "测试集只用来在最后考一次真实成绩，切记不要拿测试集去反复调参选模型。"
         }
       ],
       "modify": [
         {
-          "change": "比例",
-          "how": "test_size=0.3。"
+          "change": "把测试集比例调成 30%",
+          "how": "把 `test_size=0.25` 改成 `test_size=0.3`。"
+        },
+        {
+          "change": "时间序列数据（如股价、明日销量）如何划分",
+          "how": "绝对不能随机打乱切分（会用未来预测过去），应传 `shuffle=False` 按时间顺序把最近一段留作测试集。"
         }
       ],
-      "limits": "极小样本分层可能失败。",
+      "limits": "开启 `stratify=y` 时，每个类别至少要有 2 条以上样本才能分进两边，否则会报错；此外时间序列或带用户分组的数据应分别用 `TimeSeriesSplit` 或 `GroupShuffleSplit`。",
       "refs": [
         "sk-docs"
       ],

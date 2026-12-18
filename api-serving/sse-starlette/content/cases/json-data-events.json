@@ -3,10 +3,10 @@
   "domain": "basic",
   "group": "tokens",
   "level": "basic",
-  "title": "data 字段承载 JSON",
-  "goal": "dumps 后作为 data 推送 delta。",
+  "title": "在 SSE 的 data 字段里塞 JSON 对象，同时传递文字片段、序号与元数据",
+  "goal": "纯字符串 `data: 你好` 很难同时携带“文字内容 + 是否思考过程 + 引用来源编号”等多维度信息。把字典用 `json.dumps(..., ensure_ascii=False)` 序列化后放进 `data`，前端每收到一帧 `JSON.parse(e.data)` 就能拿到结构化增量包。",
   "result": {
-    "summary": "响应含 JSON 字段。",
+    "summary": "将含中文和业务字段的字典序列化为 JSON 推入 SSE `data:` 行，验证响应包含完整 JSON 结构。",
     "sample": "{\"delta\": \"答\"}"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "json.dumps",
-      "text": "SSE data 是文本，JSON 需自行序列化。"
+      "target": "json.dumps(payload, ensure_ascii=False)",
+      "text": "SSE 的 `data` 字段只接受字符串；加上 `ensure_ascii=False` 让中文直接以 UTF-8 原样传输，既节省带宽，抓包调试时也一眼能看懂中文而不是一堆 `\\u4f60\\u597d`。"
+    },
+    {
+      "target": "单行 JSON 天然规避 SSE 多行换行拆包问题",
+      "text": "SSE 协议规定空行代表一帧结束，而 `json.dumps` 默认输出紧凑单行字符串（内部的换行会转义成 `\\n`），绝不会意外把一帧劈成两半。"
+    },
+    {
+      "target": "前后端扩展字段零破坏",
+      "text": "以后想在每帧里顺手多塞一个 `latency_ms` 或 `citation_id`，只往字典里加个键即可，老前端照常解析不报错。"
     }
   ],
   "modify": [
     {
-      "change": "schema",
-      "how": "对齐 OpenAI chunk 形状"
+      "change": "推送 Pydantic 模型对象作为 SSE JSON 载荷",
+      "how": "直接调用 `ServerSentEvent(data=chunk_model.model_dump_json(), event='delta')`，省去手写 `json.dumps`。"
+    },
+    {
+      "change": "用 `type` 字段在同一个默认通道里区分思考、正文、引用与统计",
+      "how": "推送 `{'type': 'thinking', 'delta': '...'}`、`{'type': 'text', 'delta': '...'}`、`{'type': 'usage', 'tokens': 120}`。"
     }
   ],
-  "limits": "中文需 ensure_ascii=False。",
+  "limits": "如果不传 `ensure_ascii=False`，中文会被转义成 `\\uXXXX` 拉长传输体积；另外不要在单帧 JSON 里塞几 MB 的大二进制 Base64，以免阻塞流式解析。",
   "refs": [
     "sse-starlette"
   ],

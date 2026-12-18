@@ -3,10 +3,10 @@
   "domain": "compute",
   "group": "filter",
   "level": "standard",
-  "title": "compute.filter 按条件筛行",
-  "goal": "保留 qty>=2 的行。",
+  "title": "用 pyarrow.compute 向量化表达式按条件筛行",
+  "goal": "对包含 3 条订单的 Arrow Table 调用 pc.greater_equal(t['qty'], 2) 生成布尔掩码，精准筛出数量 ≥ 2 的 2 条记录。",
   "result": {
-    "summary": "剩 2 行。",
+    "summary": "过滤后保留 2 行（qty 分别为 2 和 5），全程在 C++ 向量化引擎内完成。",
     "sample": "num_rows=2\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/compute_filter.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "pc.greater_equal",
-      "text": "列表达式比较。"
-    }
+    "pyarrow.compute（简称 pc）提供了数百个用 C++ SIMD 向量化加速的列算子，不需把数据转成 Python 对象就能直接做比较、聚合、字符串正则和日期运算。",
+    "先用 pc.greater_equal(t['qty'], 2) 算出布尔数组 [True, False, True]，再交给 t.filter(...) 一次性挑出所有为 True 的行。",
+    "验证 out.num_rows == 2 确认过滤准确。"
   ],
   "modify": [
-    {
-      "change": "and",
-      "how": "pc.and_ 组合条件。"
-    }
+    "用 pc.and_(pc.greater_equal(t['qty'], 2), pc.equal(t['sku'], 'A')) 组合多条件复合筛选。",
+    "用 t.group_by('sku').aggregate([('qty', 'sum')]) 直接在 Arrow 里完成分组求和，连 pandas 都不用转。"
   ],
-  "limits": "null 比较语义需注意。",
+  "limits": "注意空值（null）比较语义：任何与 null 的大小比较结果仍是 null，在 filter 时会被视为不保留（类似 SQL WHERE），如需保留空值需显式配合 pc.is_null。",
   "refs": [
     "pa-docs"
   ],

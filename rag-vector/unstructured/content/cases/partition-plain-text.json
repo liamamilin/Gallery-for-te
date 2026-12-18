@@ -3,10 +3,10 @@
   "domain": "partition",
   "group": "text",
   "level": "basic",
-  "title": "partition_text 解析 txt",
-  "goal": "partition_text",
+  "title": "用 partition_text 把纯文本文件自动拆成“标题 + 正文”元素列表",
+  "goal": "普通读文件只能拿到一整坨字符串，分不清哪行是标题、哪行是正文。用 `unstructured` 的 `partition_text` 读取 `.txt` 文件，它会自动按排版规律把文档拆成一个个带类型的元素对象（如 `Title`、`NarrativeText`），直接对接下游 RAG 流水线。",
   "result": {
-    "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+    "summary": "成功解析 `fixtures/sample.txt`，输出元素总数与前 5 条元素的类型名和摘要文本，断言结果非空且包含核心关键词。",
     "sample": "PASS"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "fixtures",
   "explain": [
     {
-      "target": "partition_text",
-      "text": "partition_text"
+      "target": "partition_text(filename=...) 是什么？",
+      "text": "“Partition（分区拆解）”是 `unstructured` 的核心入口：不管输入什么格式，都统一吐出一个 `Element` 对象列表，省得为每种文件写不同的解析逻辑。"
+    },
+    {
+      "target": "type(e).__name__ 展示自动识别的结构类型",
+      "text": "解析器会根据行长、标点、空行等特征自动判断每段是 `Title`（标题）、`NarrativeText`（叙述正文）还是 `ListItem`（列表项）。"
+    },
+    {
+      "target": "str(e) 直接取元素的纯文本内容",
+      "text": "每个元素对象都实现了字符串转换，直接 `str(e)` 就能拿到它的文字，拼接或入库非常顺手。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的文件",
-      "how": "改 filename= 路径。"
+      "change": "直接解析内存里的字符串而不是磁盘文件",
+      "how": "把 `filename=...` 换成 `partition_text(text=raw_str)`，适合处理从接口或数据库读出来的文本。"
+    },
+    {
+      "change": "按段落边界切分而不是按空行猜标题",
+      "how": "传入 `paragraph_grouper=...` 自定义合并函数，或先用 `min_partition` 控制最短分段长度。"
     }
   ],
-  "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+  "limits": "纯文本本身没有排版标签，`partition_text` 只能靠启发式规则（如短行、无句号）猜测哪行是标题，遇到非标准格式或中英混排时可能会把短正文误判成 `Title`。",
   "refs": [
     "un-partition"
   ],

@@ -3,10 +3,10 @@
   "domain": "meta",
   "group": "list",
   "level": "basic",
-  "title": "列出可用时区并检查上海",
-  "goal": "available_timezones 包含 Asia/Shanghai。",
+  "title": "列出当前系统所有可用 IANA 时区并确认包含上海",
+  "goal": "调用 zoneinfo.available_timezones() 获取环境支持的所有标准时区名集合，打印总数并检查 'Asia/Shanghai' 在内。",
   "result": {
-    "summary": "集合含上海。",
+    "summary": "成功读取数百个系统时区名称，确认包含 'Asia/Shanghai'。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/available_timezones.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "available_timezones",
-      "text": "返回 IANA 名集合。"
-    }
+    "available_timezones() 会扫描系统时区目录（以及已安装的 tzdata 包），返回一个包含所有合法 IANA 时区字符串的集合（通常近 600 个）。",
+    "在给用户做下拉时区选择器或校验外部 API 传来的时区字符串是否合法时，直接用 tz_name in available_timezones() 就能提前拦截非法输入。",
+    "断言 'Asia/Shanghai' in zones 确认基础亚洲时区数据完整可用。"
   ],
   "modify": [
-    {
-      "change": "过滤",
-      "how": "只保留 Asia/*。"
-    }
+    "按大洲前缀筛选出常用亚洲时区：sorted(z for z in available_timezones() if z.startswith('Asia/'))。",
+    "若在 Windows 或精简容器里发现 available_timezones() 为空集合，立刻安装 pip install tzdata 即可解决。"
   ],
-  "limits": "精简系统可能缺区。",
+  "limits": "部分极简 Linux 容器镜像默认未装系统 tzdata 包，可能导致集合为空或缺失部分地区；另外官方标准里中国统一使用 Asia/Shanghai（没有 Asia/Beijing）。",
   "refs": [
     "zi"
   ],

@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "basic",
   "level": "basic",
-  "title": "同一 Agent 按问题选择天气或订单工具",
-  "goal": "挂载 get_weather 与 find_order，用两则用户问题演示模型按意图择一调用并打印最终回答。",
+  "title": "同一 Agent 挂上“查天气”和“查订单”两个工具，按用户提问自动挑对的工具",
+  "goal": "当助手身兼数职（既能查天气又能查订单），不需要你手写一堆 `if '天气' in question:` 来分派——把两个工具函数一起放进 `create_agent(..., tools=[get_weather, find_order])`，大模型会自己读懂用户意图，精准挑选对应的那个工具去执行。",
   "result": {
-    "summary": "问订单时走 find_order；问天气时走 get_weather；各打印一段最终回答。",
+    "summary": "分别提出查订单和查天气两个问题，Agent 准确为第一个问题调 `find_order`、为第二个问题调 `get_weather` 并各自给出最终答复。",
     "sample": "订单 A100 状态为 shipped。 / 东京天气晴朗。"
   },
   "setup": {
@@ -32,25 +32,29 @@
   "input": "两则固定消息：订单 A100 状态；东京天气。",
   "explain": [
     {
-      "target": "tools=[get_weather, find_order]",
-      "text": "create_agent 接收多个可调用对象；模型根据 docstring 与参数选择工具。"
+      "target": "工具的 docstring 就是模型的“选人说明书”",
+      "text": "大模型看不到函数内部代码，它完全靠函数名、参数名和第一行中文说明（docstring）来决定“该叫谁干活”，所以不同工具的描述一定要边界清晰、互不重叠。"
     },
     {
-      "target": "两次 invoke",
-      "text": "同一 Agent 实例分别处理订单与天气问题，验证择一调用。"
+      "target": "一次注册、按需路由",
+      "text": "把所有工具放进同一个 `tools=[...]` 列表，用户问订单它只调订单工具，问天气只调天气工具，甚至一句话同时问两件事时还能连调两个。"
+    },
+    {
+      "target": "纯函数无需额外装饰器也能传进 create_agent",
+      "text": "在 LangChain 1.x 里，只要普通 Python 函数写清楚类型注解和文档字符串，直接放进 `tools` 列表就会自动被转换成标准工具。"
     }
   ],
   "modify": [
     {
-      "change": "增加第三个工具",
-      "how": "定义新函数并加入 tools 列表，同步更新 system_prompt。"
+      "change": "给工具加上更细的参数说明防止模型传错格式（比如订单号格式）",
+      "how": "在 docstring 或 Pydantic `args_schema` 里写明 `order_id: 形如 A100 的订单编号`。"
     },
     {
-      "change": "扩展订单目录",
-      "how": "编辑 find_order 内 catalog 字典。"
+      "change": "打印本次对话到底调用了哪个工具方便调试",
+      "how": "遍历返回结果 `res['messages']`，打印类型为 `ToolMessage` 的 `msg.name` 和 `msg.content`。"
     }
   ],
-  "limits": "工具描述需足够区分，否则可能选错工具。需要支持 tool calling 的模型。",
+  "limits": "如果挂载了太多功能描述很相似的工具（例如同时挂 3 个都叫“搜索”的工具），模型很容易选错；建议保持工具职责互斥，单 Agent 工具数尽量控制在 10 个以内。",
   "refs": [
     "create-agent",
     "tools"

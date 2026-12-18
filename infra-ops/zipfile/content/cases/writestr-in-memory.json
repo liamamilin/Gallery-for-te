@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "writestr",
   "level": "basic",
-  "title": "writestr 写入字符串",
-  "goal": "不经临时文件写入成员。",
+  "title": "用 writestr() 不写临时文件，直接把内存里的字符串或 JSON 塞进 ZIP",
+  "goal": "调用 zf.writestr('note.txt', '内容') 把内存中的文本或字节串直接写入压缩包，省去先存临时文件再打包删除的折腾。",
   "result": {
-    "summary": "读回内容。",
+    "summary": "零临时文件成功将内存字符串写入 ZIP 包并读回校验内容一致。",
     "sample": "hello"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/writestr_in_memory.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "writestr",
-      "text": "直接写 bytes/str。"
-    }
+    "动态生成导出报告（如几份 CSV + 一份 manifest.json）打包给用户下载时，先写硬盘临时文件再打包再删临时文件既慢又容易留垃圾。",
+    "zf.writestr(arcname, data) 支持直接传入 str（自动按 UTF-8 编码）或 bytes，一步直接压进压缩包里。",
+    "甚至连外层的 ZipFile 也可以套在 io.BytesIO() 内存缓冲上，整套打包流程从头到尾不碰一次硬盘，Web 接口里超级好用。"
   ],
   "modify": [
-    {
-      "change": "压缩",
-      "how": "compress_type"
-    }
+    "在 FastAPI/Flask 里把多份动态生成的表格打成内存 ZIP 流返回下载：buf = io.BytesIO(); with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf: zf.writestr(...); return buf.getvalue()。",
+    "如果需要给 writestr 写入的成员自定义修改时间或文件权限，第一个参数可以传一个配置好的 ZipInfo 对象而不是裸字符串。"
   ],
-  "limits": "大文件仍建议 write。",
+  "limits": "writestr() 要求把单个成员的完整内容先装在内存里，如果单个成员有好几个 GB，应改用 zf.open(name, 'w') 流式分块写入。",
   "refs": [
     "py-zipfile"
   ],

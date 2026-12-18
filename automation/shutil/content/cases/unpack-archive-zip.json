@@ -3,10 +3,10 @@
   "domain": "archive",
   "group": "unpack",
   "level": "intermediate",
-  "title": "unpack_archive 解压",
-  "goal": "解压 make_archive 产物。",
+  "title": "用 shutil.unpack_archive() 自动识别格式一键解压归档文件",
+  "goal": "调用 shutil.unpack_archive(archive_path, extract_dir) 把压缩包里的全部目录结构完整还原到指定解压目录。",
   "result": {
-    "summary": "文件恢复。",
+    "summary": "归档包被自动识别为 ZIP 格式并完整解压到目标目录，还原文件可读可校验。",
     "sample": "a.txt"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/unpack_archive_zip.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "unpack_archive",
-      "text": "自动辨格式。"
-    }
+    "unpack_archive(filename, extract_dir) 是 make_archive() 的对称搭档：不传格式参数时它会根据后缀名（.zip、.tar.gz、.tar.xz 等）自动挑选解压器，一行解压完整个包。",
+    "解压目标目录如果还不存在，它会自动帮你创建好，省去额外 mkdir 代码。",
+    "写自动下载并解压数据集、插件包或备份恢复脚本时，比分别判断 zip 和 tarfile 写两套逻辑省心太多。"
   ],
   "modify": [
-    {
-      "change": "目标",
-      "how": "extract_dir"
-    }
+    "如果压缩包文件名没有标准后缀（比如临时文件），可以显式传第三个参数 format='zip' 或 'gztar' 指定解压格式。",
+    "在 Python 3.12+ 解压不受信任来源的 tar 包时，建议传 filter='data' 防止恶意压缩包利用 ../ 路径穿越覆盖系统文件。"
   ],
-  "limits": "注意路径穿越。",
+  "limits": "unpack_archive 不支持解压带密码的加密 ZIP，也无法只挑包里某一个单文件解压；处理不可信外部压缩包时仍需留意 Zip Slip 路径穿越和压缩炸弹风险。",
   "refs": [
     "py-shutil"
   ],

@@ -1,82 +1,82 @@
 {
   "generated": true,
   "title": "shutil Gallery",
-  "description": "",
+  "description": "shutil：标准库高级文件复制、移动与归档。",
   "taxonomy": [
     {
       "id": "copy",
-      "name": "复制",
-      "description": "copy2/copytree。",
+      "name": "保留元数据复制单文件与按规则忽略复制整棵目录",
+      "description": "用 copy2 连同修改时间权限一起复制文件，用 copytree + ignore_patterns 复制文件夹时自动跳过临时垃圾文件。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "file",
-          "文件"
+          "保留元数据复制文件（copy2）"
         ],
         [
           "tree",
-          "目录树"
+          "过滤复制整个目录（copytree）"
         ]
       ]
     },
     {
       "id": "move",
-      "name": "移动删除",
-      "description": "move/rmtree。",
+      "name": "跨磁盘移动重命名与递归清空目录树",
+      "description": "用 shutil.move 安全搬运文件/目录（哪怕跨分区），用 shutil.rmtree 一键删除非空文件夹。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "mv",
-          "移动"
+          "移动与重命名（move）"
         ],
         [
           "rm",
-          "删除"
+          "递归删除目录树（rmtree）"
         ]
       ]
     },
     {
       "id": "which",
-      "name": "which",
-      "description": "查找可执行。",
+      "name": "跨平台查找系统 PATH 里的外部命令路径",
+      "description": "用 shutil.which('python3') 替代只支持 Linux/macOS 的命令行 which，安全定位外部可执行文件。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "exe",
-          "可执行"
+          "定位外部可执行程序（which）"
         ]
       ]
     },
     {
       "id": "disk",
-      "name": "磁盘",
-      "description": "disk_usage。",
+      "name": "一行查询磁盘总容量、已用与剩余可用空间",
+      "description": "用 shutil.disk_usage() 拿到总空间与可用字节数，写大文件或跑备份前先防爆盘。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "usage",
-          "用量"
+          "查询磁盘空间（disk_usage）"
         ]
       ]
     },
     {
       "id": "archive",
-      "name": "归档",
-      "description": "make/unpack_archive。",
+      "name": "一行打包整目录为 ZIP 与一键解压归档",
+      "description": "无需手动遍历写 ZipFile 循环：用 make_archive 一行打包文件夹，用 unpack_archive 自动识别格式解压。",
       "color": "slate",
       "kind": "outcome",
       "groups": [
         [
           "make",
-          "打包"
+          "一键打包目录（make_archive）"
         ],
         [
           "unpack",
-          "解包"
+          "一键解压归档（unpack_archive）"
         ]
       ]
     }
@@ -96,10 +96,10 @@
       "domain": "copy",
       "group": "file",
       "level": "basic",
-      "title": "copy2 复制文件",
-      "goal": "复制文本并校验内容。",
+      "title": "用 shutil.copy2 复制文件并完整保留修改时间与权限元数据",
+      "goal": "相比只拷内容的 copyfile，使用 shutil.copy2(src, dst) 把文件内容连同修改时间（mtime）和权限一并复制过去。",
       "result": {
-        "summary": "内容一致。",
+        "summary": "文件复制成功，目标文件内容与原始修改时间等元数据均被完整保留。",
         "sample": "copied"
       },
       "setup": {
@@ -114,18 +114,15 @@
       "run": "python examples/copy2_preserve_meta.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "copy2",
-          "text": "尽量保留元数据。"
-        }
+        "shutil.copy() 只复制文件内容和权限，会把新文件的修改时间变成“当前此刻”；而 shutil.copy2() 还会尽量把原始的访问/修改时间戳（mtime）等元数据一起拷过去。",
+        "在做增量备份、照片整理或同步脚本时，保留原始修改时间极其关键，否则下次按时间比对时会误以为所有文件都被改过了。",
+        "目标参数 dst 既可以传具体的新文件路径，也可以直接传一个已存在的目标文件夹路径（自动沿用原文件名）。"
       ],
       "modify": [
-        {
-          "change": "copy",
-          "how": "不保留全部元数据"
-        }
+        "如果目标位置已有同名文件，copy2 会直接覆盖它；需要防误覆盖时先判断 if dst.exists(): 再决定跳过或改名。",
+        "在受限文件系统（如部分网络挂载盘或 FAT32 U 盘）如果只需要纯拷内容且不希望复制元数据报权限告警，可退回 shutil.copyfile(src, dst)。"
       ],
-      "limits": "跨文件系统权限可能丢。",
+      "limits": "copy2 虽然尽量保留元数据，但在不同操作系统或跨文件系统复制时，文件所有者（owner）、ACL 扩展权限或 macOS 扩展属性（xattr）可能无法 100% 保留。",
       "refs": [
         "py-shutil"
       ],
@@ -147,10 +144,10 @@
       "domain": "copy",
       "group": "tree",
       "level": "intermediate",
-      "title": "copytree + ignore_patterns",
-      "goal": "复制目录并忽略 *.tmp。",
+      "title": "用 copytree + ignore_patterns 复制整目录时自动跳过垃圾文件",
+      "goal": "递归复制整个文件夹树，同时用 shutil.ignore_patterns('*.tmp', '__pycache__') 自动排除不需要的缓存和临时文件。",
       "result": {
-        "summary": "无 tmp。",
+        "summary": "源目录结构与业务文件完整复制到目标路径，匹配忽略规则的临时文件被自动跳过。",
         "sample": "ok"
       },
       "setup": {
@@ -165,18 +162,15 @@
       "run": "python examples/copytree_with_ignore.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ignore_patterns",
-          "text": "返回 ignore 回调。"
-        }
+        "shutil.copytree(src, dst) 递归复制整个目录树下的全部子目录和文件，省去了手写 os.walk() 建目录再逐个拷文件的繁琐代码。",
+        "传入 ignore=shutil.ignore_patterns('*.pyc', '__pycache__', '.git', '*.tmp')，就能在复制项目模板或打包发布产物时干干净净滤掉缓存垃圾。",
+        "Python 3.8+ 还支持 dirs_exist_ok=True，允许往已经存在的目标文件夹里合并覆盖复制，不再报 FileExistsError。"
       ],
       "modify": [
-        {
-          "change": "dirs_exist_ok",
-          "how": "Py3.8+"
-        }
+        "把 copytree(..., dirs_exist_ok=True, ignore=shutil.ignore_patterns('.DS_Store', 'node_modules', '.venv')) 用在脚手架初始化或构建产物同步里非常顺手。",
+        "如果需要按文件大小或自定义逻辑决定是否跳过，可以把 ignore 换成自定义函数 def my_ignore(dirpath, names) -> set[str]:。"
       ],
-      "limits": "目标已存在需处理。",
+      "limits": "默认 dirs_exist_ok=False 时如果目标目录已经存在会直接报错；另外遇到循环符号链接（symlink 指向父目录）时需注意设置 symlinks=True 防止无限递归。",
       "refs": [
         "py-shutil"
       ],
@@ -198,10 +192,10 @@
       "domain": "disk",
       "group": "usage",
       "level": "basic",
-      "title": "shutil.disk_usage",
-      "goal": "打印 total/used/free。",
+      "title": "用 shutil.disk_usage() 一行查磁盘总空间、已用和剩余可用字节",
+      "goal": "调用 shutil.disk_usage(path) 获取当前路径所在分区的 total、used、free 字节数，在导出大文件或下载模型前做好防爆盘检查。",
       "result": {
-        "summary": "total>0。",
+        "summary": "成功读取当前工作目录所在磁盘分区的总容量、已用和可用字节数。",
         "sample": "total=..."
       },
       "setup": {
@@ -216,18 +210,15 @@
       "run": "python examples/disk_usage_shutil.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "disk_usage",
-          "text": "与 psutil 类似但 stdlib。"
-        }
+        "shutil.disk_usage(path) 是 Python 标准库内置的跨平台查盘工具（Windows/macOS/Linux 全通吃），返回一个具名元组 (total, used, free)，单位均为字节。",
+        "把字节除以 1024**3 就能立刻换算成直观的 GB 数值，无需再去调 df -h 解析不同系统格式各异的文本输出。",
+        "在下载大模型权重、转码高清视频或做自动备份前先检查 if u.free < 5 * 1024**3: 提前拦截，能省去跑到 99% 磁盘写满崩溃的惨剧。"
       ],
       "modify": [
-        {
-          "change": "路径",
-          "how": "换目录"
-        }
+        "计算剩余空间占比：free_pct = u.free / u.total * 100，在巡检脚本里低于 10% 就自动发告警或触发旧日志清理。",
+        "想查外接硬盘（如 /Volumes/MyDisk）空间时，直接把外接盘路径传给 disk_usage() 即可。"
       ],
-      "limits": "网络盘可能慢。",
+      "limits": "在 Linux ext4 等文件系统上，普通用户看到的 free 会扣掉系统预留给 root 的 5% 空间，因此 total 可能略大于 used + free。",
       "refs": [
         "py-shutil"
       ],
@@ -249,10 +240,10 @@
       "domain": "archive",
       "group": "make",
       "level": "intermediate",
-      "title": "make_archive 打 zip",
-      "goal": "把目录打成 zip。",
+      "title": "用 shutil.make_archive() 一行把整个文件夹打包成 .zip 压缩包",
+      "goal": "调用 shutil.make_archive(base_name, 'zip', root_dir=...) 把目标目录一键压缩成标准 ZIP 包并验证文件生成。",
       "result": {
-        "summary": "文件存在。",
+        "summary": "成功将整个源目录递归压缩打包为 .zip 文件，无需手动遍历目录树。",
         "sample": "archive.zip"
       },
       "setup": {
@@ -267,18 +258,15 @@
       "run": "python examples/make_archive_zip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "make_archive",
-          "text": "format=zip。"
-        }
+        "如果只想把整个文件夹快速打包发给同事或做快照备份，完全不需要写几十行 zipfile.ZipFile + os.walk()——一行 shutil.make_archive() 就能搞定。",
+        "注意第一个参数 base_name **不要带 .zip 后缀**（比如传 'backup_2026'，它会自动加上 '.zip' 并返回最终完整路径 'backup_2026.zip'）。",
+        "除了 'zip'，第二个格式参数还原生支持 'gztar'（.tar.gz）、'bztar'、'xztar' 和 'tar'，换个字符串就能切归档格式。"
       ],
       "modify": [
-        {
-          "change": "gztar",
-          "how": "format='gztar'"
-        }
+        "同时指定 root_dir 和 base_dir 参数，可以精确控制压缩包解压出来时顶层带不带外层文件夹名（避免“解压炸弹”撒满一桌面文件）。",
+        "不要把生成的 zip 目标路径放在正在被压缩的 root_dir 文件夹里面，否则可能把压缩包自己也套娃压进去。"
       ],
-      "limits": "大目录耗时。",
+      "limits": "make_archive 不支持在打包时按规则排除特定文件（如排除 .git）或设置密码加密；需要精细过滤文件列表时应改用 zipfile 模块。",
       "refs": [
         "py-shutil"
       ],
@@ -300,10 +288,10 @@
       "domain": "move",
       "group": "mv",
       "level": "basic",
-      "title": "move 重命名/移动",
-      "goal": "文件移到新名。",
+      "title": "用 shutil.move() 安全移动或重命名文件与目录（自动兼容跨分区）",
+      "goal": "调用 shutil.move(src, dst) 移动/重命名路径，确保源路径消失、目标路径内容完整就位。",
       "result": {
-        "summary": "目标存在。",
+        "summary": "成功将源文件移动并重命名到目标位置，源位置不再残留旧文件。",
         "sample": "moved"
       },
       "setup": {
@@ -318,18 +306,15 @@
       "run": "python examples/move_rename_path.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "move",
-          "text": "跨设备时复制+删除。"
-        }
+        "os.rename() 或 Path.rename() 在同一个硬盘分区里很快，但只要跨了不同磁盘或挂载卷（比如从本地盘移到外接移动硬盘）就会直接抛 OSError: Invalid cross-device link。",
+        "shutil.move(src, dst) 聪明得多：同分区内直接秒级原子重命名，跨分区时则自动退化成“copy2 复制过去 -> 再删除源文件”，一套代码通吃所有场景。",
+        "既能移动单个文件，也能把整棵非空文件夹连根搬走。"
       ],
       "modify": [
-        {
-          "change": "目录",
-          "how": "移动整个目录"
-        }
+        "注意一个常见差异：如果 dst 是一个**已经存在的文件夹**，shutil.move 会把 src 搬进 dst 文件夹里面；如果 dst 是不存在的路径，则把 src 直接改名成 dst。",
+        "做文件整理脚本（按扩展名归类下载文件夹）时，先 dst_dir.mkdir(exist_ok=True) 再 shutil.move(str(f), str(dst_dir / f.name)) 最稳妥。"
       ],
-      "limits": "目标存在行为依平台。",
+      "limits": "跨分区移动本质是“先拷贝再删源”，大文件耗时较长且不具备原子性——如果拷贝到一半断电，目标位置可能留下残缺文件而源文件仍在。",
       "refs": [
         "py-shutil"
       ],
@@ -351,10 +336,10 @@
       "domain": "move",
       "group": "rm",
       "level": "basic",
-      "title": "rmtree 删除目录树",
-      "goal": "删除临时目录。",
+      "title": "用 shutil.rmtree() 递归删除整个非空目录树",
+      "goal": "使用 shutil.rmtree(target_dir) 一次性彻底删除包含子目录和文件的整个临时工作区。",
       "result": {
-        "summary": "不存在。",
+        "summary": "目标非空目录树被彻底清空并移除，验证路径已不存在。",
         "sample": "removed"
       },
       "setup": {
@@ -369,18 +354,15 @@
       "run": "python examples/rmtree_directory.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "rmtree",
-          "text": "递归删除。"
-        }
+        "标准库的 os.rmdir() 和 Path.rmdir() 只能删空文件夹，里面只要有一个文件就会报错；shutil.rmtree() 会递归删光里面所有子文件和子文件夹，再把目录本身删掉。",
+        "它是清理构建产物（如 dist/、build/）和临时工作目录的常用利器。",
+        "由于删除是直接从文件系统抹除（**不进回收站，不可撤销**），写代码时务必把路径校验死，绝不能把空变量或根目录误传进去。"
       ],
       "modify": [
-        {
-          "change": "onexc",
-          "how": "错误回调"
-        }
+        "清理可能本来就不存在的缓存目录时，先判断 if path.exists(): shutil.rmtree(path)（或传 ignore_errors=True 忽略不存在错误）。",
+        "在 Windows 上遇到只读文件（如 .git 目录里的 pack 文件）导致 rmtree 报 PermissionError 时，通过 onerror/onexc 回调先 os.chmod 去掉只读属性再重试删除。"
       ],
-      "limits": "危险操作，路径要准。",
+      "limits": "shutil.rmtree() 破坏力极强且不会把文件放进系统废纸篓/回收站；误传错误路径（如用户主目录或项目根目录）会造成不可逆的数据丢失，执行前强烈建议做白名单路径校验。",
       "refs": [
         "py-shutil"
       ],
@@ -402,10 +384,10 @@
       "domain": "archive",
       "group": "unpack",
       "level": "intermediate",
-      "title": "unpack_archive 解压",
-      "goal": "解压 make_archive 产物。",
+      "title": "用 shutil.unpack_archive() 自动识别格式一键解压归档文件",
+      "goal": "调用 shutil.unpack_archive(archive_path, extract_dir) 把压缩包里的全部目录结构完整还原到指定解压目录。",
       "result": {
-        "summary": "文件恢复。",
+        "summary": "归档包被自动识别为 ZIP 格式并完整解压到目标目录，还原文件可读可校验。",
         "sample": "a.txt"
       },
       "setup": {
@@ -420,18 +402,15 @@
       "run": "python examples/unpack_archive_zip.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "unpack_archive",
-          "text": "自动辨格式。"
-        }
+        "unpack_archive(filename, extract_dir) 是 make_archive() 的对称搭档：不传格式参数时它会根据后缀名（.zip、.tar.gz、.tar.xz 等）自动挑选解压器，一行解压完整个包。",
+        "解压目标目录如果还不存在，它会自动帮你创建好，省去额外 mkdir 代码。",
+        "写自动下载并解压数据集、插件包或备份恢复脚本时，比分别判断 zip 和 tarfile 写两套逻辑省心太多。"
       ],
       "modify": [
-        {
-          "change": "目标",
-          "how": "extract_dir"
-        }
+        "如果压缩包文件名没有标准后缀（比如临时文件），可以显式传第三个参数 format='zip' 或 'gztar' 指定解压格式。",
+        "在 Python 3.12+ 解压不受信任来源的 tar 包时，建议传 filter='data' 防止恶意压缩包利用 ../ 路径穿越覆盖系统文件。"
       ],
-      "limits": "注意路径穿越。",
+      "limits": "unpack_archive 不支持解压带密码的加密 ZIP，也无法只挑包里某一个单文件解压；处理不可信外部压缩包时仍需留意 Zip Slip 路径穿越和压缩炸弹风险。",
       "refs": [
         "py-shutil"
       ],
@@ -453,10 +432,10 @@
       "domain": "which",
       "group": "exe",
       "level": "basic",
-      "title": "which 查找 python3",
-      "goal": "定位解释器路径。",
+      "title": "用 shutil.which() 跨平台查找系统 PATH 中的外部命令绝对路径",
+      "goal": "调用 shutil.which('python3') 定位当前环境 PATH 里可执行的外部命令位置，无需依赖操作系统专属的 which 或 where 命令。",
       "result": {
-        "summary": "非空或 SKIP。",
+        "summary": "成功在系统 PATH 中定位到了可执行程序绝对路径，并对照了 sys.executable。",
         "sample": "/usr/bin/python3"
       },
       "setup": {
@@ -471,18 +450,15 @@
       "run": "python examples/which_python.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "which",
-          "text": "搜 PATH。"
-        }
+        "脚本需要调用 ffmpeg、git、tesseract、docker 等外部命令行工具时，提前用 shutil.which('ffmpeg') 检查它装没装、装在哪，能给出比 FileNotFoundError 友好十倍的提示。",
+        "它在 macOS/Linux 上等价于命令行 which，在 Windows 上还会自动按 PATHEXT 补全 .exe/.bat/.cmd 后缀，一套代码完全跨平台。",
+        "如果找不到该命令，shutil.which() 会干净地返回 None，不会抛异常。"
       ],
       "modify": [
-        {
-          "change": "命令",
-          "how": "which('git')"
-        }
+        "查当前正在跑脚本的 Python 解释器本身时，优先直接用 sys.executable（它 100% 指向当前虚拟环境），而 shutil.which() 用来找其他外部二进制工具。",
+        "可以传自定义 path='/opt/homebrew/bin:/usr/local/bin' 参数，只在指定目录里找命令，避免被系统旧版本抢先匹配。"
       ],
-      "limits": "Windows 看 PATHEXT。",
+      "limits": "shutil.which() 只检查环境变量 PATH 里且具备可执行权限的文件；如果用户把工具装在了未加入 PATH 的自定义目录（如 Windows 常见情况），which 会返回 None。",
       "refs": [
         "py-shutil"
       ],

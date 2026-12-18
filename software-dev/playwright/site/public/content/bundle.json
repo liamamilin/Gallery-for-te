@@ -5,77 +5,77 @@
   "taxonomy": [
     {
       "id": "nav",
-      "name": "页面导航",
-      "description": "打开 data URL / 本地 HTML，等待选择器。",
+      "name": "打开网页与智能等待",
+      "description": "用无头浏览器打开内联或本地网页，并自动等待异步加载出来的元素就绪。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "goto",
-          "打开页面"
+          "打开网页"
         ],
         [
           "wait",
-          "等待"
+          "等待动态元素"
         ]
       ]
     },
     {
       "id": "interact",
-      "name": "交互操作",
-      "description": "点击、填写、定位器断言。",
+      "name": "模拟点击、填表与稳健找元素",
+      "description": "像真人一样点击按钮、输入文字，并用角色/文案定位器替代脆弱的 CSS 选择器。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "click",
-          "点击"
+          "点击按钮"
         ],
         [
           "fill",
-          "填写"
+          "填写输入框"
         ],
         [
           "locate",
-          "定位"
+          "按语义找元素"
         ]
       ]
     },
     {
       "id": "page-api",
-      "name": "页面 API",
-      "description": "evaluate、截图、下载。",
+      "name": "执行页面脚本与网页截图",
+      "description": "在页面里直接跑一小段 JavaScript 读状态，或把当前画面保存成 PNG 截图。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "eval",
-          "脚本求值"
+          "执行页面 JS"
         ],
         [
           "shot",
-          "截图"
+          "保存网页截图"
         ],
         [
           "download",
-          "下载"
+          "文件下载"
         ]
       ]
     },
     {
       "id": "network-context",
-      "name": "网络与上下文",
-      "description": "route mock、Cookie。",
+      "name": "拦截替换接口数据与注入 Cookie",
+      "description": "不改后端也能固定前端依赖的接口返回值，或预先写入登录态 Cookie 跳过登录页。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "route",
-          "路由拦截"
+          "拦截模拟接口"
         ],
         [
           "cookie",
-          "Cookie"
+          "读写 Cookie 登录态"
         ]
       ]
     }
@@ -104,10 +104,10 @@
       "domain": "interact",
       "group": "click",
       "level": "basic",
-      "title": "click：点击本地按钮",
-      "goal": "打开 fixtures/sample.html，点击 #btn，#out 为 clicked。",
+      "title": "用无头浏览器打开页面并点击按钮，验证页面文字随之变化",
+      "goal": "自动化测试或网页操作最基础的动作就是“点一下按钮，看看页面有没有按预期响应”。本案例用 Playwright 打开本地示例网页，点击 `#btn` 按钮，并确认结果区域 `#out` 变成了 `clicked`。",
       "result": {
-        "summary": "out=clicked。",
+        "summary": "点击按钮后 `#out` 区域成功更新为 `clicked` 并通过验证。",
         "sample": "out='clicked'\nPASS"
       },
       "setup": {
@@ -128,17 +128,29 @@
       "input": "fixtures/sample.html",
       "explain": [
         {
-          "target": "page.click",
-          "text": "自动等待可点击；亦可用 locator.click。"
+          "target": "page.click('#btn')",
+          "text": "Playwright 点击前会自动等待按钮出现在页面上、可见且没有被动画遮挡，大幅减少传统 Selenium 常见的随机点空报错。"
+        },
+        {
+          "target": "无头浏览器（Headless）",
+          "text": "默认在后台静默运行真实的 Chromium 引擎，不弹出窗口也能完整执行页面 JavaScript，适合服务器和自动化流水线。"
+        },
+        {
+          "target": "读回页面状态验收",
+          "text": "点完按钮后读取 `#out` 的文本内容，形成“操作 → 观察结果”的完整自动化验收闭环。"
         }
       ],
       "modify": [
         {
-          "change": "双击",
-          "how": "page.dblclick('#btn')。"
+          "change": "改成双击或右键点击元素",
+          "how": "把 `page.click('#btn')` 换成 `page.dblclick('#btn')` 或 `page.click('#btn', button='right')`。"
+        },
+        {
+          "change": "调试时想亲眼看到浏览器操作过程",
+          "how": "启动浏览器时传 `chromium.launch(headless=False, slow_mo=300)`，就能弹出真窗口慢动作回放。"
         }
       ],
-      "limits": "动画遮挡需 force 或先等待。",
+      "limits": "如果按钮被弹窗、加载遮罩或持续动画挡住，默认会等待直到超时；确认无碍时需先关弹窗或显式传 `force=True`。",
       "refs": [
         "pw-locators"
       ],
@@ -162,10 +174,10 @@
       "domain": "network-context",
       "group": "cookie",
       "level": "basic",
-      "title": "Cookie：写入上下文并读回",
-      "goal": "add_cookies 后对本地源 cookies() 含 session。",
+      "title": "提前注入 Cookie 模拟已登录状态，并读回核对会话值",
+      "goal": "自动化脚本如果每次都要从头输账号、过验证码登录会非常慢。本案例演示如何在打开网页前直接往浏览器上下文（`BrowserContext`）写入 `session` Cookie，并读回确认已生效。",
       "result": {
-        "summary": "session=abc123。",
+        "summary": "成功写入并在同源页面读回 `session=abc123` 的 Cookie 记录。",
         "sample": "cookies={'session': 'abc123'}\nPASS"
       },
       "setup": {
@@ -184,17 +196,29 @@
       "input": "脚本内启动本地 HTTPServer。",
       "explain": [
         {
-          "target": "context.add_cookies",
-          "text": "需 url 或 domain+path；在 goto 前注入。"
+          "target": "BrowserContext 独立会话沙盒",
+          "text": "每个 Context 就像一个独立的无痕浏览器窗口，彼此 Cookie 和本地存储完全隔离，非常适合并行跑多账号任务。"
+        },
+        {
+          "target": "context.add_cookies([...])",
+          "text": "在 `page.goto()` 访问页面之前预先注入 Cookie（需指明归属的 `url` 或 `domain + path`），一打开网页就能带上登录态。"
+        },
+        {
+          "target": "context.cookies()",
+          "text": "从浏览器内核直接读出当前上下文保存的所有 Cookie（包括页面 JS 看不到的 `HttpOnly` Cookie），方便校验或导出复用。"
         }
       ],
       "modify": [
         {
-          "change": "清除",
-          "how": "context.clear_cookies()。"
+          "change": "一键清空当前上下文所有登录态",
+          "how": "调用 `context.clear_cookies()`，即可在不重启浏览器的情况下回到未登录状态。"
+        },
+        {
+          "change": "把登录态保存成文件供下次直接免登",
+          "how": "登录后调用 `context.storage_state(path='auth.json')`，下次新建上下文传 `storage_state='auth.json'`。"
         }
       ],
-      "limits": "与页面 document.cookie 可见性受 HttpOnly 等影响。",
+      "limits": "注入的 Cookie 必须与目标页面域名/协议匹配；标记了 `HttpOnly` 的 Cookie 只能通过 `context.cookies()` 读取，页面内 `document.cookie` 看不到。",
       "refs": [
         "pw-python"
       ],
@@ -218,10 +242,10 @@
       "domain": "interact",
       "group": "fill",
       "level": "basic",
-      "title": "fill：填写输入框",
-      "goal": "fill #name 为张三并 input_value 校验。",
+      "title": "自动往网页输入框填写中文姓名，并读回核对输入值",
+      "goal": "做自动填表、搜索查询或表单回归测试时，经常需要把文字稳妥地填进输入框。本案例用 `page.fill()` 给 `#name` 填入“张三”，再用 `input_value()` 确认输入框里的值准确无误。",
       "result": {
-        "summary": "value=张三。",
+        "summary": "成功填入并从输入框读回 `value=张三`。",
         "sample": "value='张三'\nPASS"
       },
       "setup": {
@@ -242,17 +266,29 @@
       "input": "fixtures/sample.html",
       "explain": [
         {
-          "target": "page.fill",
-          "text": "清空后填入；逐键可用 type/press_sequentially。"
+          "target": "page.fill('#name', '张三')",
+          "text": "自动先清空输入框里原有的文字，再一次性填入新内容，并触发网页的 `input`/`change` 事件（兼容 React/Vue 表单）。"
+        },
+        {
+          "target": "locator.input_value()",
+          "text": "专门读取 `<input>`/`<textarea>` 当前实际的值；注意不要用 `text_content()`，因为输入框的值不在标签正文中。"
+        },
+        {
+          "target": "原生支持中文与特殊字符",
+          "text": "`fill` 直接设置值而不依赖系统输入法，填中文非常稳定且极快。"
         }
       ],
       "modify": [
         {
-          "change": "清空",
-          "how": "locator.clear()。"
+          "change": "需要模拟真人逐字敲键盘（触发联想下拉框）",
+          "how": "把 `fill` 换成 `page.locator('#name').press_sequentially('张三', delay=80)`。"
+        },
+        {
+          "change": "只清空输入框不填新内容",
+          "how": "直接调用 `page.locator('#name').clear()`。"
         }
       ],
-      "limits": "contenteditable 用 locator.fill 或 evaluate。",
+      "limits": "遇到富文本编辑器（`contenteditable` 区域）时，部分复杂编辑器需改用 `locator.click()` 后配合 `keyboard.type()` 或 `evaluate` 写入。",
       "refs": [
         "pw-locators"
       ],
@@ -275,10 +311,10 @@
       "domain": "nav",
       "group": "goto",
       "level": "basic",
-      "title": "goto：打开 data: URL",
-      "goal": "导航到内联 HTML，读取 title 与 h1。",
+      "title": "不搭服务器也能打开网页：用内联 data URL 读取标题与正文",
+      "goal": "写最小复现用例或测试一段简单 HTML 时，专门起一个 Web 服务器太重了。本案例演示直接把一小段 HTML 拼成 `data:text/html` 网址交给 `page.goto()` 打开，并读取页面标题和一级标题文字。",
       "result": {
-        "summary": "标题与正文正确。",
+        "summary": "成功渲染内联 HTML 页面，准确读取出网页 `<title>` 和 `<h1>` 正文。",
         "sample": "title='数据页' h1='Hello'\nPASS"
       },
       "setup": {
@@ -297,17 +333,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "data:text/html",
-          "text": "无需本地文件或网络即可打开页面。"
+          "target": "page.goto('data:text/html;charset=utf-8,...')",
+          "text": "把整段 HTML 直接放进网址里让浏览器渲染，不需要联网也不需要本地 HTTP 服务，写单元测试极方便。"
+        },
+        {
+          "target": "page.title() 与 locator('h1').text_content()",
+          "text": "分别提取浏览器标签页标题和正文里的主标题文字，是最常见的页面加载成功校验。"
+        },
+        {
+          "target": "显式声明 charset=utf-8",
+          "text": "内联 HTML 包含中文时务必加上 `;charset=utf-8`，否则浏览器默认编码可能导致中文乱码。"
         }
       ],
       "modify": [
         {
-          "change": "本地文件",
-          "how": "page.goto(Path('x.html').as_uri())。"
+          "change": "打开本地硬盘上已有的 HTML 文件",
+          "how": "用 `page.goto(Path('demo.html').resolve().as_uri())` 转成标准 `file://` 地址打开。"
+        },
+        {
+          "change": "直接往空白页注入 HTML 字符串",
+          "how": "也可以用 `page.set_content('<h1>你好</h1>')`，比手拼 `data:` URL 更省心。"
         }
       ],
-      "limits": "需已安装 Chromium 浏览器二进制。",
+      "limits": "运行前需已在本机安装 Playwright 的 Chromium 浏览器二进制（`python -m playwright install chromium`）；且 `data:` 网页没有真实域名源，部分涉及 Cookie/localStorage 的功能受限。",
       "refs": [
         "pw-python"
       ],
@@ -331,10 +379,10 @@
       "domain": "interact",
       "group": "locate",
       "level": "basic",
-      "title": "locator：角色与文本",
-      "goal": "get_by_role / get_by_text 定位标题与按钮。",
+      "title": "按“标题”“按钮”等用户可见语义找元素，比写死 CSS 更抗改版",
+      "goal": "前端改个样式类名（如 `.btn-primary` 改成 `.btn-v2`），写死 CSS 选择器的脚本就全挂了。Playwright 主推按用户真正看到的角色和文字定位元素，本案例用 `get_by_role` 和 `get_by_text` 精准找到标题和按钮。",
       "result": {
-        "summary": "heading 计数 1，按钮可见。",
+        "summary": "准确找到唯一的页面标题（计数为 1）并确认目标按钮处于可见状态。",
         "sample": "heading=1 button_visible=True\nPASS"
       },
       "setup": {
@@ -355,17 +403,29 @@
       "input": "fixtures/sample.html",
       "explain": [
         {
-          "target": "get_by_role",
-          "text": "优先用户可见语义，比 CSS 更稳。"
+          "target": "page.get_by_role('heading', ...)",
+          "text": "按网页无障碍角色（标题、按钮、链接、输入框等）定位元素，贴近真实用户视角，页面换皮肤也不容易失效。"
+        },
+        {
+          "target": "page.get_by_text(...)",
+          "text": "直接按屏幕上显示的文字找元素，写出来的自动化脚本像自然语言一样好读。"
+        },
+        {
+          "target": "Locator 惰性定位与自动等待",
+          "text": "Locator 不是一次性拍死的快照，每次操作都会重新查找并等待元素就绪，天然抗衡现代前端框架的频繁重渲染。"
         }
       ],
       "modify": [
         {
-          "change": "精确",
-          "how": "get_by_text('点我', exact=True)。"
+          "change": "防止模糊匹配误点到相似文字按钮",
+          "how": "加上精确匹配参数：`page.get_by_text('点我', exact=True)`。"
+        },
+        {
+          "change": "在长列表里定位特定卡片里的按钮",
+          "how": "链式缩小范围：`page.locator('.card').filter(has_text='VIP').get_by_role('button')`。"
         }
       ],
-      "limits": "动态列表需 filter / nth。",
+      "limits": "如果页面上有多个相同文案的按钮，直接操作会报“严格模式命中多个元素”错误，需通过 `.filter()`、`.first` 或 `.nth(i)` 明确消歧。",
       "refs": [
         "pw-locators"
       ],
@@ -388,10 +448,10 @@
       "domain": "page-api",
       "group": "eval",
       "level": "basic",
-      "title": "evaluate：页面内 JS 求值",
-      "goal": "读取 data-x 并返回 doubled。",
+      "title": "在浏览器页面内部执行一段 JavaScript，把结果带回 Python",
+      "goal": "有时候你需要读取网页自定义属性（如 `data-x`）、浏览器窗口尺寸或前端全局状态，这些光靠点按钮拿不到。本案例用 `page.evaluate()` 在页面上下文里跑一小段 JS，算出翻倍结果后无缝传回 Python 变量。",
       "result": {
-        "summary": "doubled=14。",
+        "summary": "成功读取页面元素的 `data-x` 属性并在 JS 内翻倍，Python 端收到整数 `doubled=14`。",
         "sample": "result={...}\nPASS"
       },
       "setup": {
@@ -410,17 +470,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "page.evaluate",
-          "text": "在浏览器上下文执行；可传参 arg。"
+          "target": "page.evaluate('() => ...')",
+          "text": "把一段 JavaScript 函数直接送进当前网页的运行环境里执行，能访问完整的 `window`、`document` 和 DOM 树。"
+        },
+        {
+          "target": "自动跨语言数据转换",
+          "text": "JS 返回的数字、字符串、数组和普通对象会自动序列化成对应的 Python `int`/`str`/`list`/`dict`。"
+        },
+        {
+          "target": "从 Python 向 JS 安全传参",
+          "text": "不要手拼字符串插值（容易被引号搞坏），而是把参数作为第二个参数传给 `evaluate('(n) => n + 1', 41)`。"
         }
       ],
       "modify": [
         {
-          "change": "传参",
-          "how": "page.evaluate('(n) => n+1', 41)。"
+          "change": "把 Python 数据传进页面里计算或写入",
+          "how": "写成 `page.evaluate('({a, b}) => a + b', {'a': 10, 'b': 32})`（多个参数打包成一个字典传入）。"
+        },
+        {
+          "change": "一次性抓取页面上所有链接地址",
+          "how": "运行 `page.evaluate('() => Array.from(document.querySelectorAll(\"a\")).map(a => a.href)')`。"
         }
       ],
-      "limits": "返回值需可 JSON 序列化。",
+      "limits": "`evaluate` 的返回值必须能被 JSON 序列化，不能直接把浏览器的 DOM 元素节点或函数对象返回给 Python（需要引用元素请用 `Locator`）。",
       "refs": [
         "pw-python"
       ],
@@ -443,10 +515,10 @@
       "domain": "network-context",
       "group": "route",
       "level": "intermediate",
-      "title": "route：Mock API 响应",
-      "goal": "拦截 /api/ping，fulfill JSON，页面 dataset 为 pong。",
+      "title": "拦截浏览器发出的 API 请求并返回假数据，不连真后端也能测前端",
+      "goal": "前端页面加载时会发 `/api/ping` 找后端要数据；如果后端还没开发好、或者你想稳定测试“接口返回异常时页面怎么提示”，可以用 Playwright 的路由拦截（`page.route`）直接替浏览器造一份假响应。",
       "result": {
-        "summary": "msg=pong。",
+        "summary": "浏览器请求 `/api/ping` 被成功拦截并收到假 JSON，页面据此把结果更新为 `msg=pong`。",
         "sample": "msg='pong'\nPASS"
       },
       "setup": {
@@ -465,17 +537,29 @@
       "input": "脚本内启动本地 HTTPServer。",
       "explain": [
         {
-          "target": "page.route + fulfill",
-          "text": "不改后端即可固定前端依赖的 API。"
+          "target": "page.route('**/api/ping', handler)",
+          "text": "在浏览器发出网络请求前设一道关卡，凡是网址匹配 `/api/ping` 的请求都会交给你写的处理函数。"
+        },
+        {
+          "target": "route.fulfill(status=200, json={...})",
+          "text": "直接原地回给页面一份预设的 HTTP 状态码和 JSON，请求根本不会发到真实服务器，又快又 100% 稳定。"
+        },
+        {
+          "target": "前后端解耦验收",
+          "text": "非常适合在 CI 里稳定验收复杂前端交互，或者复现生产环境里偶发的 500 报错画面。"
         }
       ],
       "modify": [
         {
-          "change": "继续真实请求",
-          "how": "route.continue_() 或 fetch 改写。"
+          "change": "放行请求但只偷偷改掉返回里的某个字段",
+          "how": "在 handler 里先 `resp = route.fetch()` 拿到真实响应，改完 JSON 再 `route.fulfill(response=resp, json=modified)`。"
+        },
+        {
+          "change": "屏蔽图片和字体加载大幅提速爬虫",
+          "how": "拦截 `**/*.{png,jpg,woff2}` 并调用 `route.abort()`，省带宽又提速。"
         }
       ],
-      "limits": "模式需匹配实际请求 URL。",
+      "limits": "URL 匹配模式（如 `**/api/ping`）必须覆盖页面实际发出的请求路径，且 `page.route()` 要在触发该请求的 `goto` 或点击之前注册好。",
       "refs": [
         "pw-network"
       ],
@@ -499,10 +583,10 @@
       "domain": "page-api",
       "group": "shot",
       "level": "basic",
-      "title": "screenshot：写入临时 PNG",
-      "goal": "截图到 TemporaryDirectory，文件大于 100 字节。",
+      "title": "把网页渲染画面保存成 PNG 截图，用于巡检存档或视觉排查",
+      "goal": "无头浏览器在后台跑定时巡检或抓取时，出错了看不到屏幕怎么办？拍一张当前网页截图是最直观的留证方式。本案例打开页面并把截图保存到临时目录，校验生成的 PNG 文件有效且非空。",
       "result": {
-        "summary": "PNG 已生成。",
+        "summary": "成功在临时目录生成大于 100 字节的有效 PNG 截图文件。",
         "sample": "path=shot.png bytes=N\nPASS"
       },
       "setup": {
@@ -521,17 +605,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "page.screenshot",
-          "text": "path 写文件；full_page=True 可整页。"
+          "target": "page.screenshot(path=...)",
+          "text": "把当前浏览器可视区域的真实渲染画面编码保存为 PNG（或 JPEG）图片文件。"
+        },
+        {
+          "target": "TemporaryDirectory 安全存放",
+          "text": "示例用标准库临时目录存放测试产物，跑完自动回收，不把测试图片散落到项目文件夹里。"
+        },
+        {
+          "target": "视觉回归与现场留证",
+          "text": "自动化测试失败时在 `except` 里顺手拍一张图，排查为什么找不到按钮会轻松十倍。"
         }
       ],
       "modify": [
         {
-          "change": "元素截图",
-          "how": "locator.screenshot(path=...)。"
+          "change": "截取包含滚动条以下的整张长网页",
+          "how": "加上参数 `page.screenshot(path='full.png', full_page=True)`。"
+        },
+        {
+          "change": "只精准截取某张图表或弹窗区域",
+          "how": "改用定位器截图：`page.locator('#chart').screenshot(path='chart.png')`。"
         }
       ],
-      "limits": "字体/动画会导致像素差。",
+      "limits": "不同操作系统安装的系统字体、抗锯齿效果以及页面动画时机都会导致截图存在细微像素差异，做像素级比对时需设置容差并禁用动画。",
       "refs": [
         "pw-python"
       ],
@@ -554,10 +650,10 @@
       "domain": "nav",
       "group": "wait",
       "level": "basic",
-      "title": "wait_for_selector：等待延迟节点",
-      "goal": "200ms 后出现 #late，读取文本就绪。",
+      "title": "聪明等待动态加载出来的元素，彻底告别不靠谱的 time.sleep",
+      "goal": "现代网页里很多内容是接口返回后延迟几百毫秒才画出来的；写死 `time.sleep(3)` 既浪费时间又可能在网慢时依然报错。本案例演示等待 200ms 后才出现的 `#late` 节点，一出现就立刻读取文本“就绪”。",
       "result": {
-        "summary": "text=就绪。",
+        "summary": "无需死等固定秒数，在 `#late` 出现后立即捕获并读出 `text=就绪`。",
         "sample": "text='就绪'\nPASS"
       },
       "setup": {
@@ -576,17 +672,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "wait_for_selector",
-          "text": "也可 locator.wait_for；推荐自动等待的 locator 操作。"
+          "target": "page.wait_for_selector('#late')",
+          "text": "持续监听页面 DOM 变化，只要目标节点一出现并可见就立刻往下走，通常比写死 `sleep` 快得多也稳得多。"
+        },
+        {
+          "target": "可配置的 timeout 上限",
+          "text": "默认等待 30 秒，也可以单独传 `timeout=5000`（单位毫秒），超时未出现就立刻抛出清晰异常，不会无限死等。"
+        },
+        {
+          "target": "与 Locator 自动等待配合",
+          "text": "日常点击或取文本时，直接用 `page.locator('#late').text_content()` 其实已内置了同样的自动等待机制。"
         }
       ],
       "modify": [
         {
-          "change": "隐藏",
-          "how": "state='hidden' 等待消失。"
+          "change": "等待“加载中...”转圈动画消失后再继续",
+          "how": "传入状态参数：`page.wait_for_selector('.spinner', state='hidden')` 或 `state='detached'`。"
+        },
+        {
+          "change": "使用更现代的 Locator 写法等待",
+          "how": "改写为 `page.locator('#late').wait_for(state='visible', timeout=5000)`。"
         }
       ],
-      "limits": "超时抛 TimeoutError。",
+      "limits": "如果页面接口挂了导致元素永远不会出现，超过 `timeout` 后会抛出 `TimeoutError`，需在自动化脚本里做好重试或截图留证。",
       "refs": [
         "pw-python"
       ],

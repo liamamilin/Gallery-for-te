@@ -3,10 +3,10 @@
   "domain": "models",
   "group": "list",
   "level": "basic",
-  "title": "列出本机已下载模型",
-  "goal": "用 ollama.list() 打印模型名与体积。",
+  "title": "列出电脑里已经下载好的全部 Ollama 模型与硬盘占用",
+  "goal": "模型下多了容易忘记本机到底装了哪些型号、哪个占了十几个 G 的硬盘。本案例用 `ollama.list()` 一键拉出本机所有已安装模型的名字和体积，方便写脚本前自动选型或定期清理。",
   "result": {
-    "summary": "模型列表。",
+    "summary": "打印本机已缓存的模型清单，包含每个模型的名称和占用体积。",
     "sample": "qwen3.5:2b\tnomic-embed-text:latest"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "ollama.list",
-      "text": "封装 /api/tags。"
+      "target": "ollama.list()",
+      "text": "官方 Python 包对 `/api/tags` 接口的封装，直接返回本机所有已拉取模型的结构化对象。"
+    },
+    {
+      "target": "模型名与体积（size）",
+      "text": "每个条目都包含精确的模型标签（如 `qwen3.5:2b`）和字节数大小，换算成 GB 一目了然。"
+    },
+    {
+      "target": "脚本启动前自检",
+      "text": "自动化脚本可以先查一遍列表，确认目标模型已就位再开始跑批，避免跑一半报错。"
     }
   ],
   "modify": [
     {
-      "change": "过滤嵌入模型",
-      "how": "按 name 含 embed 过滤。"
+      "change": "只筛选出本机已装的嵌入模型",
+      "how": "遍历列表时按名称过滤：`[m for m in models if 'embed' in m.model or 'bge' in m.model]`。"
+    },
+    {
+      "change": "按占用体积从大到小排序找空间大户",
+      "how": "用 `sorted(models, key=lambda m: m.size, reverse=True)` 排序打印，方便决定删掉哪个大文件。"
     }
   ],
-  "limits": "只反映本机缓存，不含远程仓库目录。",
+  "limits": "只会列出已经下载到你当前机器本地缓存的模型，不会联网搜索 Ollama 官方仓库里的所有可用模型。",
   "refs": [
     "ollama-python",
     "ollama-api"

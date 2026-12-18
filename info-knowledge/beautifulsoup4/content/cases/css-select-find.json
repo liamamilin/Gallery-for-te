@@ -3,10 +3,10 @@
   "domain": "select",
   "group": "css",
   "level": "basic",
-  "title": "用 CSS 选择器选取卡片标题",
-  "goal": "对列表页 HTML 使用 select/select_one 抓取 .card h2 文本。",
+  "title": "用 CSS 选择器一行挑出所有卡片标题与自定义属性",
+  "goal": "调用 soup.select('li.card h2') 匹配所有卡片内的标题，并读取父节点上的 data-id 属性。",
   "result": {
-    "summary": "选中两张卡片标题。",
+    "summary": "CSS 选择器准确命中全部卡片标题（Alpha、Beta），代码比嵌套 find_all 清爽得多。",
     "sample": "titles=['Alpha', 'Beta']\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/css_select_find.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "soup.select('.card h2')",
-      "text": "返回匹配节点列表（SoupSieve）。"
-    },
-    {
-      "target": "select_one",
-      "text": "只取第一个匹配，无则 None。"
-    }
+    "如果你在浏览器开发者工具里复制过元素选择器，soup.select() 能让你直接用熟悉的 CSS 语法（如 div.post > h2、a[href^='https']）精准定位节点。",
+    "soup.select() 返回匹配列表，而 soup.select_one() 只返回第一个匹配项（找不到返回 None），非常适合提取单页唯一标题。",
+    "对于 li.card 上的自定义属性 data-id，直接像读字典一样写 tag['data-id'] 或 tag.get('data-id') 就能拿出来。"
   ],
   "modify": [
-    {
-      "change": "过滤 data-id",
-      "how": "用 '[data-id=\"2\"] h2' 精确定位。"
-    }
+    "想同时拿到每张卡片的编号和标题时，先 select('li.card') 遍历每张卡片，再在卡片内部 card.select_one('h2').get_text(strip=True)。",
+    "匹配属性包含特定关键词时，使用 CSS 子串选择器如 a[href*='download']。"
   ],
-  "limits": "CSS 选择器能力取决于 soupsieve 版本。",
+  "limits": "BeautifulSoup 底层由 soupsieve 实现 CSS 选择器，绝大多数 CSS3/CSS4 选择器都支持，但不支持依赖浏览器排版渲染状态的伪类（如 :hover 或 :visited）。",
   "refs": [
     "bs4-css"
   ],

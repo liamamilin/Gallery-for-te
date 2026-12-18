@@ -1,68 +1,104 @@
 [
   {
     "id": "stop-wait",
-    "name": "何时停、等多久",
-    "description": "决定最多重试几次、每次之间等多久：固定次数、指数退避、抖动，以及它们的组合。",
+    "name": "控制重试几次与每次等多久",
+    "description": "给不稳定操作设好止损线和节奏：固定最多试几次、越失败等越久（指数退避）、加随机抖动防拥堵，以及用符号自由组合规则。",
     "color": "amber",
     "kind": "outcome",
     "groups": [
-      ["attempts", "固定次数与放弃"],
-      ["backoff", "指数退避与抖动"],
-      ["combine", "stop / wait / retry 组合"]
+      [
+        "attempts",
+        "固定次数与放弃"
+      ],
+      [
+        "backoff",
+        "越等越久（指数退避）"
+      ],
+      [
+        "combine",
+        "多条件自由组合"
+      ]
     ]
   },
   {
     "id": "what-to-retry",
-    "name": "重试什么",
-    "description": "只对该重试的失败重试：按异常类型、按返回值、主动 TryAgain；其余立即抛出。",
+    "name": "只重试该重试的失败（精准过滤）",
+    "description": "网络超时该重试，但代码写错或参数非法绝不该傻傻重跑：学会按异常类型、按返回值内容或主动触发来决定要不要重试。",
     "color": "mint",
     "kind": "outcome",
     "groups": [
-      ["exception", "按异常类型"],
-      ["result", "按返回值"]
+      [
+        "exception",
+        "按异常类型筛选"
+      ],
+      [
+        "result",
+        "按返回值触发重试"
+      ]
     ]
   },
   {
     "id": "observe-errors",
-    "name": "回调、日志与失败收尾",
-    "description": "重试过程可观测，重试耗尽后的失败形态可控：before/after/before_sleep 日志，reraise 与兜底值。",
+    "name": "过程打日志与耗尽后的收尾方式",
+    "description": "让每次重试都在日志里留痕，并自主决定彻底失败后是抛 `RetryError`、原样抛出真实异常，还是返回一个兜底默认值。",
     "color": "rose",
     "kind": "outcome",
     "groups": [
-      ["logging", "回调与日志"],
-      ["reraise", "reraise 与失败收尾"]
+      [
+        "logging",
+        "重试过程打日志"
+      ],
+      [
+        "reraise",
+        "彻底失败后怎么收尾"
+      ]
     ]
   },
   {
     "id": "async-blocks",
-    "name": "异步与代码块",
-    "description": "在 asyncio 中重试，或对一段代码块（而非整个函数）重试。",
+    "name": "异步协程与局部代码块重试",
+    "description": "既支持直接装饰 `async def` 异步函数（等待时不卡死事件循环），也支持不单独拆函数、直接对循环里的一小段代码块重试。",
     "color": "blue",
     "kind": "outcome",
     "groups": [
-      ["async", "asyncio"],
-      ["block", "代码块重试"]
+      [
+        "async",
+        "asyncio 异步重试"
+      ],
+      [
+        "block",
+        "局部代码块重试"
+      ]
     ]
   },
   {
     "id": "scenarios",
-    "name": "HTTP 与 LLM 抖动场景",
-    "description": "把 tenacity 用在真实形态的调用上：本机服务的 503/429、模拟 LLM 限流与输出格式不合格。",
+    "name": "真实 HTTP 与大模型抖动实战",
+    "description": "把重试策略用到最常见的生产痛点：HTTP 503/429 抖动、听从服务端 `Retry-After` 等待、大模型限流退避以及把格式错误喂回去重试。",
     "color": "lilac",
     "kind": "outcome",
     "groups": [
-      ["http", "HTTP 调用"],
-      ["llm", "LLM 调用（本地模拟）"]
+      [
+        "http",
+        "HTTP 接口抖动与限流"
+      ],
+      [
+        "llm",
+        "大模型限流与纠错"
+      ]
     ]
   },
   {
     "id": "common",
-    "name": "通用操作",
-    "description": "不绑定具体场景的运行时操作：读统计、运行时覆盖策略。",
+    "name": "运行时查统计与临时改策略",
+    "description": "不改原函数定义，就能读取刚刚重试了几次、花了多久，或临时派生一个不同次数的版本来跑。",
     "color": "slate",
     "kind": "common",
     "groups": [
-      ["runtime", "运行时调整与统计"]
+      [
+        "runtime",
+        "查统计与临时覆写"
+      ]
     ]
   }
 ]

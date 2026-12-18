@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "probe",
   "level": "basic",
-  "title": "import cv2",
-  "goal": "打印版本。",
+  "title": "环境自检：确认 OpenCV（cv2）成功导入并打印版本号",
+  "goal": "OpenCV 的包名是 `opencv-python`（无界面服务器常装 `opencv-python-headless`），但代码里导入名却是 `cv2`。动手写图像脚本前先跑一遍导入探针，确认版本号且没有缺失系统动态库。",
   "result": {
-    "summary": "可导入。",
+    "summary": "成功导入 `cv2` 并打印当前版本号；若未安装则优雅打印 `SKIP_EXTERNAL`。",
     "sample": "cv2="
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "cv2",
-      "text": "OpenCV Python 绑定。"
+      "target": "pip 装 opencv-python，代码里 import cv2",
+      "text": "这是 Python 生态最经典的“包名和导入名不一致”案例；看到 `cv2.__version__` 正常打出（通常是 `4.x`）就说明核心 C++ 引擎已就绪。"
+    },
+    {
+      "target": "无界面 Linux 服务器首选 opencv-python-headless",
+      "text": "如果你只做后台图像处理、不弹 `cv2.imshow` 窗口，装 `headless` 版能省掉 `libGL.so` 等一堆桌面 GUI 依赖报错。"
+    },
+    {
+      "target": "OpenCV 的图像本质就是 NumPy 数组",
+      "text": "所有图像在 `cv2` 里都是 `dtype=uint8` 的 NumPy `ndarray`，因此可以直接和 NumPy 切片、PyTorch、Matplotlib 无缝配合。"
     }
   ],
   "modify": [
     {
-      "change": "headless",
-      "how": "opencv-python-headless"
+      "change": "查看当前 OpenCV 编译时开启了哪些硬件加速与编解码器（如 FFmpeg、CUDA）",
+      "how": "打印 `cv2.getBuildInformation()` 里的 `FFMPEG` 或 `CUDA` 相关行即可查清。"
+    },
+    {
+      "change": "确认装的是不是无头版本（是否支持弹窗）",
+      "how": "检查 `cv2.getBuildInformation()` 中 `GUI:` 一栏是否为 `NONE`。"
     }
   ],
-  "limits": "GUI 函数需系统后端。",
+  "limits": "能导入 `cv2` 代表图像处理算法可用，但弹窗函数（`cv2.imshow`、`cv2.waitKey`）依赖系统桌面图形后端，在纯命令行 SSH 或 Docker 容器里调用会报错。",
   "refs": [
     "opencv"
   ],

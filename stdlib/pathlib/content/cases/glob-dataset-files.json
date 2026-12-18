@@ -3,10 +3,10 @@
   "domain": "dataset",
   "group": "glob",
   "level": "basic",
-  "title": "rglob('*.txt')：递归收集语料",
-  "goal": "在 fixtures/corpus 构造两层 txt，rglob 只要 txt。",
+  "title": "递归扫描所有子文件夹，一次性收集全部 .txt 文本文件",
+  "goal": "整理语料或批量处理文档时，文件往往散落在好几层子文件夹里，中间还夹着 `.md` 等无关文件。本案例用 `rglob('*.txt')` 一行代码翻遍所有子目录，只把 `.txt` 文件挑出来并按统一格式排好序。",
   "result": {
-    "summary": "得到 a/1.txt 与 b/2.txt。",
+    "summary": "跳过 `ignore.md`，稳定收集并排序输出 `['a/1.txt', 'b/2.txt']`。",
     "sample": "['a/1.txt', 'b/2.txt']\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "rglob",
-      "text": "递归 glob；glob 仅当前模式层。"
+      "target": "base.rglob('*.txt')（递归通配符搜索）",
+      "text": "`rglob` 是 recursive glob 的缩写，会自动钻进当前目录及下面所有层级的子目录，只匹配以 `.txt` 结尾的文件，省去自己手写 `os.walk` 循环。"
+    },
+    {
+      "target": "p.relative_to(base).as_posix()",
+      "text": "把冗长的本机绝对路径裁成相对于 `base` 的短路径，并用 `.as_posix()` 强制统一成正斜杠 `/`——这样在 Windows 和 macOS 上打印出的路径完全一致。"
+    },
+    {
+      "target": "sorted(...) 固定顺序",
+      "text": "不同操作系统返回目录文件的顺序不保证一致，套一层 `sorted()` 可以确保每次运行、每台电脑拿到的文件列表顺序完全相同。"
     }
   ],
   "modify": [
     {
-      "change": "多模式",
-      "how": "分别 rglob *.txt 与 *.md 再合并。"
+      "change": "同时收集 `.txt` 和 `.md` 多种后缀",
+      "how": "把筛选改成 `[p for p in base.rglob('*') if p.is_file() and p.suffix in {'.txt', '.md'}]`。"
+    },
+    {
+      "change": "只想搜索文件名包含 `train` 的 JSONL 文件",
+      "how": "把通配符改成 `base.rglob('*train*.jsonl')`。"
     }
   ],
-  "limits": "超大目录注意性能；可改 os.scandir 自管队列。",
+  "limits": "如果目标文件夹下有几十万个文件（如 `node_modules` 或海量图片库），`rglob` 会一次性遍历全部子目录且不能中途跳过特定目录；超大目录建议改用 `os.scandir` 手动剪枝。",
   "refs": [
     "py-pathlib"
   ],

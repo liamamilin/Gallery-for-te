@@ -3,10 +3,10 @@
   "domain": "compose",
   "group": "overlay",
   "level": "standard",
-  "title": "CompositeVideoClip 叠放小剪辑",
-  "goal": "主剪辑 + 位移后的前景，检查 size。",
+  "title": "用 CompositeVideoClip 把小画面叠放到大背景上（画中画）",
+  "goal": "把一块小尺寸色块以指定坐标叠放在 320x180 背景画布上，构建多层合成视频并校验最终画布尺寸。",
   "result": {
-    "summary": "合成剪辑 size 正确。",
+    "summary": "CompositeVideoClip 成功合成双层画面，最终输出尺寸严格保持背景画布的 (320, 180)。",
     "sample": "composite ok\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/overlay_composite.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "CompositeVideoClip",
-      "text": "多层叠放。"
-    },
-    {
-      "target": "with_position",
-      "text": "设置位置（API 名随版本可能为 set_position）。"
-    }
+    "CompositeVideoClip([base, overlay]) 按列表顺序从底向上叠放图层：第一个元素在最底层并默认决定最终画布尺寸，后面的图层依次盖在上面。",
+    "通过给上层素材设置 .with_position(('center', 'center')) 或像素坐标 (x, y)，可以精确摆放角标 Logo、画中画摄像头或底部字幕条。",
+    "上层素材还可以用 .with_start(2.0) 指定从第 2 秒才开始出现，轻松实现分时段弹出卡片。"
   ],
   "modify": [
-    {
-      "change": "改位置",
-      "how": "('center','top')。"
-    }
+    "给上层叠加素材加上 .with_opacity(0.8) 做半透明水印，或者传 position=lambda t: (int(50*t), 20) 让元素随时间滑动起来。",
+    "在 CompositeVideoClip(..., size=(1920, 1080)) 里显式锁死输出画布尺寸，防止误把小图放在列表第一位导致整条视频画布缩小。"
   ],
-  "limits": "不导出。",
+  "limits": "图层叠得越多、每帧像素混合计算量越大，真实导出时纯 CPU 逐帧合成速度会明显下降。",
   "refs": [
     "mp-docs"
   ],

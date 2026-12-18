@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "memory",
   "level": "basic",
-  "title": ":memory: 内存数据库：测试友好",
-  "goal": "使用 :memory: 完成读写，进程结束即消失。",
+  "title": "使用 :memory: 纯内存数据库：跑单元测试飞快且零残留文件",
+  "goal": "写自动化测试或临时在内存里做几张表的复杂 SQL 关联查询时，专门在硬盘建一个 `.db` 文件既拖慢速度，事后还要清理。连接字符串填 `':memory:'`，SQLite 会在内存里秒建一个干净空库，程序一结束自动消失。",
   "result": {
-    "summary": "内存库读写成功。",
+    "summary": "在纯内存数据库里完成建表、写入数字 7 并成功读回，硬盘上不产生任何文件。",
     "sample": "ok\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": ":memory:",
-      "text": "纯内存库，适合单元测试。"
+      "target": "sqlite3.connect(':memory:')",
+      "text": "SQLite 约定的特殊名字，不会触发任何磁盘 IO，建表和读写都在内存里瞬间完成，非常适合做单元测试夹具。"
+    },
+    {
+      "target": "进程退出或 close() 后自动清空",
+      "text": "每个测试函数都可以拿到一个 100% 干净的新数据库，彻底杜绝“上一个测试留下的脏数据影响下一个测试”的问题。"
+    },
+    {
+      "target": "与真实文件库 SQL 语法 100% 一致",
+      "text": "平时开发测试用 `:memory:`，上线时只需要把连接路径换成一个真实的 `.db` 文件名，业务 SQL 一行都不用改。"
     }
   ],
   "modify": [
     {
-      "change": "共享内存",
-      "how": "file:memdb1?mode=memory&cache=shared（URI）。"
+      "change": "把内存数据库里的当前快照导出保存成一个真实硬盘文件",
+      "how": "新建文件连接 `dst = sqlite3.connect('backup.db')`，然后调用 `con.backup(dst)` 即可一键落盘。"
+    },
+    {
+      "change": "需要同一个进程里多个连接共享同一份内存库",
+      "how": "使用 URI 模式：`sqlite3.connect('file:mem1?mode=memory&cache=shared', uri=True)`。"
     }
   ],
-  "limits": "默认每连接独立内存库。",
+  "limits": "默认情况下，每次调用 `sqlite3.connect(':memory:')` 都会创建彼此完全隔离的独立空库，且一旦调用 `con.close()` 里面的数据就会立刻彻底消失。",
   "refs": [
     "py-sqlite"
   ],

@@ -3,10 +3,10 @@
   "domain": "structured",
   "group": "context",
   "level": "basic",
-  "title": "extra=：单条附加 user_id",
-  "goal": "log.info(..., extra={user_id}) 并在 Formatter 使用。",
+  "title": "用 extra= 为单条日志附带 user_id 等业务字段",
+  "goal": "在单次 log.info(..., extra={...}) 调用里注入自定义上下文字段，并通过自定义 Formatter 把它们格式化打印出来。",
   "result": {
-    "summary": "输出 u-9 quota check。",
+    "summary": "单条日志成功输出了附带的 user_id 与 span 字段，便于按用户追踪单次请求。",
     "sample": "u-9 quota check\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/extra_fields_user.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "extra",
-      "text": "不能覆盖 LogRecord 保留属性名（如 name/message）。"
-    }
+    "单纯把变量拼进消息字符串里不方便统一排版和筛选；logging 支持用 extra={'user_id': 'u42'} 把结构化属性直接挂到 LogRecord 对象上。",
+    "要让这些自定义字段显示出来，Formatter 的格式串里必须对应写上 %(user_id)s 占位符，系统才会把值填进去。",
+    "把局部上下文用 extra 传递，适合只需要在某几条关键业务日志上临时补字段的场景。"
   ],
   "modify": [
-    {
-      "change": "多字段",
-      "how": "extra 加 span_id。"
-    }
+    "注意 extra 字典里的键名不能和 LogRecord 内置属性（如 name、levelname、msg、args、asctime）重名，否则会直接抛 KeyError。",
+    "如果该 logger 上有的日志不传 extra，建议在自定义 Filter 或 Formatter 里给缺失字段补默认值（如 '-'），防止格式化报 KeyError。"
   ],
-  "limits": "与 Adapter 相比更适合单条差异字段。",
+  "limits": "如果在 Formatter 里写了 %(user_id)s，但某条经过该 Handler 的日志忘记传 extra={'user_id': ...}，格式化时会直接报错，需要做好默认值兜底。",
   "refs": [
     "py-logging"
   ],

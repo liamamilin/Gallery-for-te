@@ -3,10 +3,10 @@
   "domain": "basic",
   "group": "hello",
   "level": "basic",
-  "title": "EventSourceResponse 推送中文问候",
-  "goal": "异步生成器 yield ServerSentEvent。",
+  "title": "10 行搭一个 SSE 流式接口，把中文问候逐条推给前端",
+  "goal": "像 ChatGPT 那种一个字一个字往外蹦的“打字机效果”，背后的标准 HTTP 协议就是 **SSE（Server-Sent Events）**。在 Starlette/FastAPI 里把一个 `async def` 异步生成器包进 `EventSourceResponse`，就能单向持续往浏览器推数据。",
   "result": {
-    "summary": "响应行含「你好」。",
+    "summary": "通过 `TestClient` 请求 SSE 路由，返回 `text/event-stream` 响应且流内容包含完整中文问候「你好」。",
     "sample": "data: 你好"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "",
   "explain": [
     {
-      "target": "EventSourceResponse",
-      "text": "把 async generator 变成 text/event-stream。"
+      "target": "EventSourceResponse(async_generator())",
+      "text": "它会自动把响应头设成 `Content-Type: text/event-stream`、`Cache-Control: no-cache`，并每当你 `yield` 一条事件就立刻刷出到网络。"
+    },
+    {
+      "target": "为什么 AI 对话优先选 SSE 而不是 WebSocket？",
+      "text": "大模型回答本质是“用户发一次请求，服务端单向持续吐字”：SSE 就是普通 HTTP，天然兼容鉴权头、CDN、负载均衡和浏览器断线自动重连，比 WebSocket 简单太多。"
+    },
+    {
+      "target": "yield ServerSentEvent(data=...)",
+      "text": "每 `yield` 一次就向客户端推送一帧完整消息，支持直接传中文 UTF-8 字符串。"
     }
   ],
   "modify": [
     {
-      "change": "延时",
-      "how": "调整 asyncio.sleep"
+      "change": "在 FastAPI 路由里直接返回 SSE 流",
+      "how": "FastAPI 底层就是 Starlette，直接在 `@app.get('/stream') async def stream(): return EventSourceResponse(gen())` 里用即可，零适配成本。"
+    },
+    {
+      "change": "在循环里检查用户是否已经关闭浏览器，及时停止烧大模型 Token",
+      "how": "在 `async for` 里判断 `if await request.is_disconnected(): break`，用户关掉页面立刻停掉后台生成。"
     }
   ],
-  "limits": "TestClient 会消费完整流。",
+  "limits": "单元测试用的 `TestClient` 会一次性把整条流消费完再返回字符串，看不到实时逐帧到达的时间间隔；要测真实逐行流式到达请看 `httpx-stream-consume` 案例。",
   "refs": [
     "sse-starlette"
   ],

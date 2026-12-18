@@ -3,44 +3,65 @@
   "domain": "search-candidates",
   "group": "extract",
   "level": "basic",
-  "title": "extract：取 Top-K 相似候选",
-  "goal": "用 process.extract(..., limit=K) 返回按分数降序的前 K 项，用于『给用户几个选项』而非只取第一名。",
+  "title": "用 process.extract(..., limit=K) 返回前 K 个最像候选，做搜索联想下拉框",
+  "goal": "很多时候只取第一名风险太大（比如输 `'New York'` 时可能对应好几支纽约球队）。用 `process.extract` 设 `limit=3`，按相似度从高到低一次返回前 K 个候选项，既适合做前端自动补全，也适合做人工复核候选列表。",
   "result": {
-    "summary": "『new york jets』Top-1 为 New York Jets(100)，Top-3 分数降序且包含另一支 New York / New England 队；『Dallas』Top-1 为 Dallas Cowboys。",
+    "summary": "`'new york jets'` 的 Top-1 为 `New York Jets (100)`，Top-3 按分降序且涵盖同城/相近队名；`'Dallas'` 的 Top-1 准确命中 `Dallas Cowboys`。",
     "sample": "== extract Top-3 ==\n  ('New York Jets', 100.0, …)\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install rapidfuzz==3.14.5"],
+    "install": [
+      "pip install rapidfuzz==3.14.5"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["rapidfuzz"],
+  "packages": [
+    "rapidfuzz"
+  ],
   "run": "python examples/process_extract_topk.py",
   "input": "候选与查询写死在脚本内。",
   "explain": [
     {
-      "target": "process.extract",
-      "text": "返回 list[(choice, score, index)]，已按 score 降序。limit 控制条数；limit=None 返回全部。"
+      "target": "process.extract(query, choices, limit=3)",
+      "text": "返回按分数降序排列的 `[(词, 分数, 下标), ...]` 列表，默认 `limit=5`，设为 `None` 则返回全部候选的排序结果。"
     },
     {
-      "target": "与 extractOne 的关系",
-      "text": "extractOne 等价于取 extract(..., limit=1) 的首项（若为空则 None）。"
+      "target": "底层 C++ 实现 + 堆排提速",
+      "text": "当你只需要从几万条候选里取前 5 名时，RapidFuzz 底层用 C++ 维护小顶堆并自动剪枝，速度比纯 Python 算完再排序快几个数量级。"
+    },
+    {
+      "target": "适合做“人机协同”二次确认",
+      "text": "如果第 1 名和第 2 名分数很接近（比如 88 分 vs 85 分），把前 3 名都展示出来让用户点选，比盲目取第一名稳得多。"
     }
   ],
   "modify": [
     {
-      "change": "只要分数 ≥75 的项",
-      "how": "同时传 score_cutoff=75 与 limit=None。"
+      "change": "同时限制数量和最低分数（只返回 70 分以上的前 5 名）",
+      "how": "传入 `process.extract(query, choices, limit=5, score_cutoff=70)`，不足 5 条合格时只返回实际达标的几条。"
+    },
+    {
+      "change": "流式返回所有达标结果而不一次性排序（适合百万级名单）",
+      "how": "改用 `process.extract_iter(query, choices, score_cutoff=80)` 逐条产出达标项，内存占用极低。"
     }
   ],
-  "limits": "候选很大时优先依赖 C 实现的 scorer；自定义纯 Python scorer 会慢很多。",
-  "refs": ["rapidfuzz-process"],
-  "tags": ["extract", "Top-K", "limit"],
+  "limits": "当候选列表达到数万甚至数十万条时，务必使用 RapidFuzz 内置的 C++ 打分器（如 `fuzz.ratio`/`fuzz.WRatio`）；如果传入自己写的纯 Python 函数作为 `scorer`，速度会大幅退化。",
+  "refs": [
+    "rapidfuzz-process"
+  ],
+  "tags": [
+    "extract",
+    "Top-K",
+    "limit"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["process-extract-one", "score-cutoff-filter"]
+  "related": [
+    "process-extract-one",
+    "score-cutoff-filter"
+  ]
 }

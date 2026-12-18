@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "filter",
   "level": "basic",
-  "title": "用 query 筛选达标订单",
-  "goal": "筛选 qty>=2 且 sku=='A'。",
+  "title": "按多个条件筛选达标订单，像写自然句子一样过滤表格",
+  "goal": "面对成千上万行订单表，你经常需要挑出“同时满足多个条件”的子集（比如数量不少于 2 且商品是 A）。本案例用 `df.query()` 写出清爽易读的筛选表达式，避免传统方括号嵌套里满屏的 `&` 和括号。",
   "result": {
-    "summary": "筛出 2 行。",
+    "summary": "从订单表中精准筛出符合 `qty >= 2` 且 `sku == 'A'` 的 2 条订单（编号 1 和 3）。",
     "sample": "order_id 1,3\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "query",
-      "text": "表达式字符串筛选。"
+      "target": "df.query(\"qty >= 2 and sku == 'A'\")",
+      "text": "直接用接近英语/SQL 的条件字符串筛选行，支持 `and`、`or`、`not`，比 `df[(df['qty']>=2) & (df['sku']=='A')]` 好读得多。"
+    },
+    {
+      "target": "多条件组合逻辑",
+      "text": "字符串里可以直接写数值比较和文本相等，筛出来的是一张包含原表列结构的新表，不会改坏原数据。"
+    },
+    {
+      "target": "结果核对",
+      "text": "通过检查筛出行的 `order_id` 列表，确认没有漏选或误选边界值（例如 `qty == 2` 是否包含）。"
     }
   ],
   "modify": [
     {
-      "change": "或条件",
-      "how": "qty>=2 or price>15。"
+      "change": "改成“满足任意一个条件即可”（或关系）",
+      "how": "把 `and` 换成 `or`，例如 `df.query(\"qty >= 2 or price > 15\")`。"
+    },
+    {
+      "change": "在筛选条件里引用外部 Python 变量",
+      "how": "变量名前加 `@` 符号即可，比如 `min_qty = 2; df.query('qty >= @min_qty')`。"
     }
   ],
-  "limits": "列名空格需反引号。",
+  "limits": "如果列名里包含空格或短横线（如 `order-id`），在 `query()` 字符串里需要用反引号包裹（`` `order-id` ``），否则会被当成减号报错。",
   "refs": [
     "pd-docs"
   ],

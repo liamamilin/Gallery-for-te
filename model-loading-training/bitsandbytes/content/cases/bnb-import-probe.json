@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "import",
   "level": "basic",
-  "title": "导入探测：bitsandbytes 是否可安装导入",
-  "goal": "尝试 import bitsandbytes 并打印版本或明确失败原因。",
+  "title": "探测当前环境能否成功导入 bitsandbytes 及其版本",
+  "goal": "尝试导入 bitsandbytes 并打印版本号，若未安装或缺少动态链接库则捕获异常并清晰汇报原因。",
   "result": {
-    "summary": "导入成功或诚实说明缺失。",
+    "summary": "已安装且可用时打印版本号；缺失或加载失败时输出 SKIP_EXTERNAL 及具体异常类型。",
     "sample": "PASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/bnb_import_probe.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "import",
-      "text": "macOS/CPU 轮子常不可用。"
-    }
+    "把 import bitsandbytes as bnb 放进 try/except：bitsandbytes 包含编译好的底层二进制库，不同操作系统或 CUDA 驱动不匹配时常在 import 阶段直接报错。",
+    "成功时用 getattr(bnb, '__version__', 'unknown') 安全读取版本号，便于排查与 transformers/accelerate 的版本兼容要求。",
+    "失败时打印完整的异常类名和报错文本，帮助快速区分是没装包（ModuleNotFoundError）还是缺少 CUDA 运行时库。"
   ],
   "modify": [
-    {
-      "change": "pip 安装",
-      "how": "pip install bitsandbytes（Linux+CUDA 更常见）。"
-    }
+    "顺带运行 python -m bitsandbytes（或在脚本中检查 bnb.cuda_setup），查看它实际绑定的 CUDA 运行时版本。",
+    "把这段探测放进项目启动自检逻辑里：导入失败时自动降级到常规半精度或 CPU 模式，而不是直接崩溃。"
   ],
-  "limits": "无 GPU 时功能受限。",
+  "limits": "仅探测包能否导入，即使导入成功也不代表当前机器一定有可用 NVIDIA GPU 或支持 4bit/8bit 全部算子。",
   "refs": [
     "bnb"
   ],

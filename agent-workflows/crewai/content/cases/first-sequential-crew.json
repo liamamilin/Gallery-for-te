@@ -3,10 +3,10 @@
   "domain": "crews",
   "group": "sequential",
   "level": "basic",
-  "title": "用两个 Agent 顺序写出一篇短文",
-  "goal": "研究员先列要点，作者再据此写成不超过 120 字的中文短文，验证 Process.sequential。",
+  "title": "两位 AI 成员顺序接力写短文：研究员列要点 → 作家改写成 120 字短文",
+  "goal": "与其让一个大模型一口气既调研又润色（往往顾头不顾尾），CrewAI 鼓励把工作拆给两个专职角色按流水线交接（`Process.sequential`）：第一位“素材研究员”只管列事实要点，第二位“作家”接过要点写成不超过 120 字的流畅中文短文。",
   "result": {
-    "summary": "终端打印最终短文（CrewOutput.raw）。",
+    "summary": "两名成员按顺序接力完成各自任务，终端打印作家交出的最终中文短文（`CrewOutput.raw`）。",
     "sample": "城市骑行通勤省时省钱，还能把日常锻炼嵌进上下班；选好安全路线与灯光，就能把路途变成可持续的生活方式。"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "固定主题：城市骑行通勤",
   "explain": [
     {
-      "target": "Process.sequential",
-      "text": "任务按 tasks 列表顺序执行；下游 Task 通过 context 引用上游输出。"
+      "target": "Process.sequential（默认流水线模式）",
+      "text": "任务严格按照 `tasks=[task1, task2]` 的列表顺序依次执行，前一个任务的产出默认会自动作为背景上下文递给下一个任务。"
     },
     {
-      "target": "Crew.kickoff",
-      "text": "启动整支 Crew；返回 CrewOutput，最终文本在 .raw。"
+      "target": "把“找素材”和“写文风”拆给两个 Agent",
+      "text": "研究员只管精准提炼事实、不胡编出处；作家专注把干巴巴的要点写顺畅并控字数，分工后成稿质量明显更稳。"
+    },
+    {
+      "target": "Crew(agents=[...], tasks=[...], process=Process.sequential)",
+      "text": "把人（`agents`）和事（`tasks`）装进同一个小队对象，一行 `crew.kickoff()` 自动完成全部交接。"
     }
   ],
   "modify": [
     {
-      "change": "换主题",
-      "how": "修改脚本中的 topic 字符串后重跑。"
+      "change": "在末尾再加第三位“事实校对员”检查字数与错别字",
+      "how": "新建 `editor` Agent 和 `review_task` Task，追加进 `agents` 和 `tasks` 列表末尾即可。"
     },
     {
-      "change": "加第三个 Agent",
-      "how": "新增 Agent 与 Task，并把写文 Task 放进新 Task 的 context。"
+      "change": "想看到研究员列出的原始要点中间稿",
+      "how": "打印 `result.tasks_output[0].raw` 就能看到第一步的交接内容。"
     }
   ],
-  "limits": "需要本机 Ollama 与对应模型；本地小模型偶发超字数或风格漂移。",
+  "limits": "顺序小队每个任务至少消耗一次大模型调用，成员越多耗时越长；本地小模型偶尔仍会超出“120 字以内”的字数约束。",
   "refs": [
     "crews",
     "processes",

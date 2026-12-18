@@ -3,10 +3,10 @@
   "domain": "digest",
   "group": "sha2",
   "level": "basic",
-  "title": "SHA-256 十六进制摘要",
-  "goal": "调用 hashlib.sha256(...).hexdigest()。",
+  "title": "一行代码计算字符串的 SHA-256 十六进制指纹",
+  "goal": "对 UTF-8 字节串调用 hashlib.sha256(data).hexdigest()，拿到最通用的 64 位小写十六进制哈希字符串。",
   "result": {
-    "summary": "得到 64 位 hex。",
+    "summary": "成功计算出 64 位十六进制 SHA-256 摘要，确定性且防碰撞。",
     "sample": "<64-hex>\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/sha256_hexdigest.py",
   "input": "脚本内构造。",
   "explain": [
-    {
-      "target": "hexdigest()",
-      "text": "返回小写十六进制；digest() 返回原始字节。"
-    }
+    "SHA-256 是当今软件工程里使用最广泛的哈希算法：不管输入是 1 个字还是一本书，它都吐出一个固定 64 字符（256 位）的“数字指纹”。",
+    "原文只要改了一个标点符号，生成的 SHA-256 就会面目全非（雪崩效应），而且几乎不可能伪造出两份不同内容却碰巧撞出相同指纹。",
+    "注意 hashlib 只接收 bytes 字节串，处理中文或普通 str 时必须先显式 .encode('utf-8')。"
   ],
   "modify": [
-    {
-      "change": "改输入",
-      "how": "替换字节串。"
-    }
+    "做内容去重（比如判断同一篇文档或同一条提示词之前有没有算过缓存）时，把规范化后的内容算个 sha256().hexdigest() 当主键最省心。",
+    "如果想省一半存储空间放进数据库二进制列，用 .digest() 拿 32 字节原始 bytes 而不是 64 字符十六进制文本。"
   ],
-  "limits": "口令存储请用 pbkdf2_hmac。",
+  "limits": "SHA-256 是公开无密钥算法，不能证明数据来源（谁都能重算），需要防伪认证请改用 hmac.new(secret_key, data, 'sha256')；且不能直接用来存用户密码。",
   "refs": [
     "py-hashlib"
   ],

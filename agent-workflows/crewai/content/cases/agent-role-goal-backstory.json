@@ -3,10 +3,10 @@
   "domain": "agents",
   "group": "persona",
   "level": "basic",
-  "title": "用 role/goal/backstory 塑造专职顾问",
-  "goal": "完整设定家常菜顾问的角色三元组，根据鸡蛋西红柿葱给出菜名与三步步骤。",
+  "title": "用“角色 + 目标 + 背景履历”三要素，塑造一位接地气的家常菜顾问",
+  "goal": "CrewAI 最大的特色是“像招团队一样写提示词”：不用堆砌晦涩的指令模板，而是给每个 `Agent` 写清 `role`（职位）、`goal`（KPI）和 `backstory`（工作经历）。本案例把这三项填扎实，让它根据鸡蛋、西红柿、葱给出普通厨房 20 分钟能做完的家常菜方案。",
   "result": {
-    "summary": "打印角色字段与任务输出（菜名+步骤）。",
+    "summary": "打印顾问的角色设定字段，并输出一道 20 分钟内可完成的家常菜名及三步实操步骤。",
     "sample": "ROLE: 家常菜顾问\n---OUTPUT---\n西红柿炒蛋\n1. 鸡蛋打散\n2. 西红柿下锅出汁\n3. 倒入蛋液翻炒出锅"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "固定食材：鸡蛋、西红柿、葱",
   "explain": [
     {
-      "target": "Agent(role, goal, backstory)",
-      "text": "三者共同构成提示人格：role 是职能，goal 是决策目标，backstory 约束风格与边界。"
+      "target": "role / goal / backstory（人设三元组）",
+      "text": "CrewAI 会自动把这三个字段拼成系统提示词——`role` 定身份、`goal` 定交付标准、`backstory` 决定语气与取舍（例如“在社区食堂带教十年、拒绝花哨摆盘”会直接抑制模型写繁琐西餐步骤）。"
     },
     {
-      "target": "max_iter",
-      "text": "限制 Agent 迭代轮数，避免本地模型空转。"
+      "target": "Task(description=..., expected_output=...)",
+      "text": "任务单既要写清“做什么”，也要在 `expected_output` 里写明“交卷长什么样”（菜名 + 三步步骤），这样输出格式才稳。"
+    },
+    {
+      "target": "verbose=False 控制终端安静输出",
+      "text": "本地调试看思考过程可开 `verbose=True`，嵌入脚本或生产服务时关掉能让输出更干净。"
     }
   ],
   "modify": [
     {
-      "change": "换成其他职业",
-      "how": "改 role/goal/backstory，并替换 Task.description 中的场景。"
+      "change": "把家常菜顾问改成“严苛的简历修改顾问”",
+      "how": "把 `role`、`goal`、`backstory` 换成对应招聘总监人设，再改 `Task.description` 里的输入内容即可。"
+    },
+    {
+      "change": "限制单次任务最多思考步数防止跑偏",
+      "how": "在 `Agent(...)` 里加上 `max_iter=3`。"
     }
   ],
-  "limits": "人格约束是软约束，本地模型仍可能偶尔偏离格式。",
+  "limits": "人设提示词属于软约束，遇到参数较小的本地模型时偶尔仍会多说废话或偏离三步格式；如果下游代码强依赖固定 JSON 结构，建议配合 `Task(..., output_pydantic=...)`。",
   "refs": [
     "agents"
   ],

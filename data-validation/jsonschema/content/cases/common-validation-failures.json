@@ -3,44 +3,69 @@
   "domain": "schema-meta",
   "group": "failures",
   "level": "basic",
-  "title": "五种常见失败：required / type / enum / minimum / additionalProperties",
-  "goal": "用同一份 Schema 依次触发最常见的五种 ValidationError.validator，便于写友好错误映射。",
+  "title": "五种最高频校验失败速查：required / type / enum / minimum / additionalProperties",
+  "goal": "想给接口写一套“把英文校验报错自动翻译成友好中文”的映射表，最先该覆盖哪些规则？本案例用同一份 Schema 依次触发最常见的五种失败关键字，把它们的 `err.validator` 名称和触发形态一次看透。",
   "result": {
-    "summary": "五种载荷分别得到对应关键字，顺序断言稳定。",
+    "summary": "五组测试数据依次精准触发 `required`、`type`、`enum`、`minimum`、`additionalProperties` 五种关键字，顺序与预期完全一致。",
     "sample": "== 五种常见失败 ==\n  required               -> required: 'role' is a required property\n  type                   -> type: '高' is not of type 'integer'\n  enum                   -> enum: 'root' is not one of [...]\n  minimum                -> minimum: 0 is less than the minimum of 1\n  additionalProperties   -> additionalProperties: ... ('hack' was unexpected)\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install jsonschema==4.26.0"],
+    "install": [
+      "pip install jsonschema==4.26.0"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["jsonschema"],
+  "packages": [
+    "jsonschema"
+  ],
   "run": "python examples/common_validation_failures.py",
   "input": "无。",
   "explain": [
     {
-      "target": "err.validator",
-      "text": "用关键字做 switch/映射表，比解析英文 message 更稳。"
+      "target": "required（缺必填字段）与 additionalProperties（多了非法字段）",
+      "text": "一缺一多，合起来就能把请求字典的字段集合卡得严丝合缝，防止前端传错字段名（比如把 `user_id` 传成 `userId`）被静默忽略。"
     },
     {
-      "target": "只取第一个错误",
-      "text": "本例用 next(iter_errors)；若要一次展示全部，改用完整列表（见 iter-all-errors）。"
+      "target": "type（类型不符）与 minimum（数值越界）",
+      "text": "`type` 拦住把数字传成字符串等类型错；`minimum`/`maximum` 拦住年龄为负数或评分超过 100 等业务范围越界。"
+    },
+    {
+      "target": "enum（不在允许的固定选项内）",
+      "text": "把状态、角色、分类锁死在给定列表里，防止出现大小写不一或凭空多出的非法取值。"
     }
   ],
   "modify": [
     {
-      "change": "加上 pattern 失败",
-      "how": "给 role 加 pattern，再喂一个不匹配的字符串。"
+      "change": "写一个轻量中文报错翻译函数覆盖这五种高频错误",
+      "how": "建一个字典把 `required`/`type`/`enum`/`minimum`/`additionalProperties` 映射到中文格式化模板，其余兜底回退到 `err.message`。"
+    },
+    {
+      "change": "顺手加上字符串长度和数组个数限制",
+      "how": "在 Schema 字段上加 `minLength`/`maxLength`（字符串长度）以及 `minItems`/`maxItems`（数组长度）并加入映射表。"
     }
   ],
-  "limits": "oneOf/anyOf 失败时 validator 可能是 oneOf，message 较长；需要再下钻 context。",
-  "refs": ["jsonschema-errors", "jsonschema-validate"],
-  "tags": ["required", "type", "enum", "additionalProperties", "常见失败"],
+  "limits": "当 Schema 使用 `oneOf` 或 `anyOf` 组合多个分支且全部失败时，`err.validator` 会变成 `'oneOf'`/`'anyOf'` 且报错信息较长，需要进一步遍历 `err.context` 查看每个子分支的具体失败原因。",
+  "refs": [
+    "jsonschema-errors",
+    "jsonschema-validate"
+  ],
+  "tags": [
+    "required",
+    "type",
+    "enum",
+    "additionalProperties",
+    "常见失败"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 jsonschema 4.26.0 / Python 3.10 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["validate-dict-basic", "iter-all-errors", "error-path-details"]
+  "related": [
+    "validate-dict-basic",
+    "iter-all-errors",
+    "error-path-details"
+  ]
 }

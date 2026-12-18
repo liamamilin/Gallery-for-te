@@ -3,10 +3,10 @@
   "domain": "write",
   "group": "resource",
   "level": "intermediate",
-  "title": "写入 resource 类型记录保存原始载荷",
-  "goal": "不附 HTTP 头，直接以 resource 类型归档字节载荷。",
+  "title": "写入 resource 类型 WARC 记录，保存非 HTTP 来源的原始文件",
+  "goal": "使用 writer.create_warc_record(uri, 'resource', payload=...) 将本地纯二进制或文本资源直接封装进 WARC 档案并读回验证。",
   "result": {
-    "summary": "读回 resource 正文。",
+    "summary": "成功写入 resource 类型记录，无须伪造 HTTP 头即可保存原始数据并准确读回。",
     "sample": "type=resource body=raw-bytes\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/write_resource_record.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "rec_type='resource'",
-      "text": "适合非 HTTP 封装的原始对象。"
-    }
+    "有时要归档的数据并不是通过 HTTP 抓回来的（例如 FTP 文件、本地生成的 JSON 摘要、或者直接提取的截图/PDF），没有 HTTP 状态行和响应头。",
+    "WARC 标准专门提供了 'resource' 记录类型：只需传目标 URI、'resource'、BytesIO 负载和 warc_content_type，就能把任意原始字节流规范地存进同一份 WARC 档案。",
+    "这样网页快照和它关联的截图、抽取结果就能全部打包进同一个自包含的归档文件里长期保存。"
   ],
   "modify": [
-    {
-      "change": "改 URI scheme",
-      "how": "使用 urn: 或 file: 标识。"
-    }
+    "通过 warc_headers_dict={'Content-Type': 'application/json'} 明确标注资源 MIME 类型，方便后续工具按类型分发解析。",
+    "给本地文件起一个规范的虚拟 URI（如 file:///archive/summary.json 或 urn:uuid:...）作为记录标识。"
   ],
-  "limits": "与 response 不同，通常无 http_headers。",
+  "limits": "resource 记录的 record.http_headers 为 None，读取混合档案时不要对所有记录盲目访问 http_headers 属性。",
   "refs": [
     "warcio-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "signal",
   "group": "filter",
   "level": "standard",
-  "title": "savgol_filter 平滑噪声序列",
-  "goal": "对含噪序列做 Savitzky-Golay 滤波。",
+  "title": "用 Savitzky-Golay 滤波器平滑带噪声的趋势曲线",
+  "goal": "对叠加上高斯噪声的 50 点线性信号套用窗口长度 5、二阶多项式的 savgol_filter，验证滤波后序列方差明显下降。",
   "result": {
-    "summary": "平滑后方差下降。",
+    "summary": "平滑后序列方差 z.var() 严格小于原始含噪序列 y.var()，有效抑制毛刺。",
     "sample": "var_down\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/signal_savgol.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "savgol_filter",
-      "text": "局部多项式平滑。"
-    }
+    "相比简单移动平均容易把曲线的波峰压扁、相位拉偏，Savitzky-Golay 滤波器在每个滑动窗口内做局部多项式最小二乘拟合，既能滤掉高频随机毛刺，又能很好地保住信号峰值形状和趋势。",
+    "savgol_filter(y, window_length=5, polyorder=2) 表示每 5 个相邻点用二次抛物线拟合中心点平滑值。",
+    "对比滤波前后方差 z.var() < y.var()，直观量化去噪效果。"
   ],
   "modify": [
-    {
-      "change": "窗口",
-      "how": "window_length=7。"
-    }
+    "增大 window_length（如 11 或 15，必须保持为奇数且大于 polyorder）获得更强平滑效果，适合噪声很大的传感器读数。",
+    "传入 deriv=1 还能直接算出平滑后的一阶导数（变化速率），避免直接对含噪数据做差分导致噪声被剧烈放大。"
   ],
-  "limits": "窗口须为奇数。",
+  "limits": "window_length 必须是正奇数且严格大于 polyorder，同时不能超过输入数组长度；此外它要求采样点在横轴上是等间距的。",
   "refs": [
     "sp-docs"
   ],

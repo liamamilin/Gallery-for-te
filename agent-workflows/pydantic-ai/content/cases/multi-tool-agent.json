@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "multi",
   "level": "standard",
-  "title": "串联订单查询与运费估算两个工具",
-  "goal": "注册 get_order 与 estimate_shipping，让模型按需组合调用后汇总。",
+  "title": "给 Agent 同时挂“查订单”和“估运费”两个工具，让它自己串联完成任务",
+  "goal": "很多真实需求一步工具搞不定：比如用户只报了订单号 `ORD-1001`，想知道状态和运费——Agent 必须先调 `get_order` 查出收货城市和重量，再把查到的城市和重量传给 `estimate_shipping` 算出运费，最后合成一句话回复。本案例演示这种多工具自主接力。",
   "result": {
-    "summary": "打印含 ORD-1001 状态与估算运费的中文摘要。",
+    "summary": "Agent 自动串联调用订单查询与运费估算两个工具，最终输出包含 `ORD-1001` 发货状态和估算运费的中文摘要。",
     "sample": "订单 ORD-1001 已发货，收货地杭州，估算运费约 8.50 元。"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "固定：「查一下 ORD-1001，并估算运费。」",
   "explain": [
     {
-      "target": "多 @agent.tool",
-      "text": "同一 Agent 可注册多个工具；模型决定调用顺序与参数。"
+      "target": "注册多个 @agent.tool 并写清各自职责",
+      "text": "模型会根据每个工具的函数名、参数名和 docstring 自动规划调用顺序——看到 `estimate_shipping` 需要城市和重量，它就会先去调 `get_order`。"
     },
     {
-      "target": "estimate_shipping",
-      "text": "演示运费公式，便于对照工具返回值。"
+      "target": "指令里给清晰的工作指引",
+      "text": "`instructions` 里写明“先用 get_order 查订单，必要时再用 estimate_shipping 估运费”，能显著降低小模型漏调第二步的概率。"
+    },
+    {
+      "target": "自动多轮工具循环无需手写 while",
+      "text": "PydanticAI 内部会自动处理“调第 1 个工具 → 把结果喂回模型 → 模型再调第 2 个工具 → 最终生成中文总结”的全套循环。"
     }
   ],
   "modify": [
     {
-      "change": "增加退货工具",
-      "how": "再加 @agent.tool 并更新 instructions 说明何时调用。"
+      "change": "查不到订单号时让工具给出明确提示",
+      "how": "在 `get_order` 里查无此单时返回 `'未找到该订单号，请提醒用户核对'`，防止模型编造不存在的订单。"
+    },
+    {
+      "change": "限制单次问答最多调用工具的轮数",
+      "how": "运行时传入 `usage_limits=UsageLimits(request_limit=6)` 避免模型陷入反复查工具的死循环。"
     }
   ],
-  "limits": "小模型可能只调一个工具；可用更大模型或 UsageLimits 约束循环。",
+  "limits": "参数量较小的本地模型有时只调用第一个工具就急着回答、漏掉第二个工具；生产场景建议选用工具调用能力较强的模型，或在指令中明确要求给出具体计算项。",
   "refs": [
     "tools",
     "agents",

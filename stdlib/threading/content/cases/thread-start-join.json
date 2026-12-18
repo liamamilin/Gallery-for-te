@@ -3,10 +3,10 @@
   "domain": "basic",
   "group": "start",
   "level": "basic",
-  "title": "Thread 启动与 join：后台计算后回收",
-  "goal": "启动线程写共享列表，主线程 join 后读取结果。",
+  "title": "用 Thread 启动后台线程并在主线程用 join 等待它干完活",
+  "goal": "创建最基础的 Thread(target=work, args=(...)) 在后台执行函数，再用 t.join() 等它结束再读取结果。",
   "result": {
-    "summary": "结果列表含线程写入值。",
+    "summary": "后台线程顺利算出结果写入共享列表，主线程 join() 后准确拿到了预期值。",
     "sample": "out=[42]\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/thread_start_join.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Thread",
-      "text": "target 为可调用对象；daemon=False 时主进程会等其结束（仍建议显式 join）。"
-    }
+    "创建 Thread 时把要跑的函数传给 target、位置参数以元组形式传给 args（注意单元素元组必须带逗号，如 (21,)）。",
+    "调用 t.start() 才会真正启动新线程去跑 target（千万别错写成 t.run()，那会在当前主线程里同步跑完）。",
+    "调用 t.join() 让主线程停下来等该线程执行完毕，保证主线程去读 out 列表时后台计算已经全部落袋。"
   ],
   "modify": [
-    {
-      "change": "传参",
-      "how": "args=(...) 或 kwargs={...}。"
-    }
+    "同时起多个线程时，先把所有线程放进列表统一 start()，再写第二个循环统一 join()，切忌在同一个循环里 start 完立刻 join（那样就退化成串行了）。",
+    "如果是拿计算结果并且要处理异常，日常开发更推荐使用更高层的 concurrent.futures.ThreadPoolExecutor。"
   ],
-  "limits": "CPython GIL 下 CPU 密集并行受限。",
+  "limits": "原生的 Thread.start() 不会把子线程里抛出的异常传回主线程（只会在终端打印一条异常提示），主线程无法直接靠 try/except 捕获。",
   "refs": [
     "py-th"
   ],

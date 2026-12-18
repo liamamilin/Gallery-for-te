@@ -3,10 +3,10 @@
   "domain": "partition",
   "group": "pdf",
   "level": "standard",
-  "title": "partition_pdf 解析 PDF（可 partial）",
-  "goal": "partition_pdf",
+  "title": "用 partition_pdf 解析 PDF，并在缺少重型系统依赖时优雅降级",
+  "goal": "PDF 解析往往依赖额外的系统组件（如 `pdfminer`、`poppler`、`tesseract` 等），在不同机器上很容易因缺依赖直接崩溃。本案例展示如何用 `strategy='fast'` 快速提取 PDF 元素，并在环境缺少 PDF 扩展包时给出清晰的 `PARTIAL` 提示而不让流水线炸掉。",
   "result": {
-    "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+    "summary": "本机装齐 PDF 依赖时解析 `fixtures/sample.pdf` 并打印元素；若缺少 PDF extras 或系统依赖则走诚实的 `PARTIAL` 降级分支并正常退出。",
     "sample": "PASS"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "fixtures",
   "explain": [
     {
-      "target": "partition_pdf",
-      "text": "partition_pdf"
+      "target": "strategy='fast' 轻量纯文本提取策略",
+      "text": "`partition_pdf` 支持多种策略：`fast` 直接抽 PDF 内嵌文字，速度快、不加载视觉模型；适合电子版 PDF（而非扫描件）。"
+    },
+    {
+      "target": "两层 try/except 区分“未装包”与“缺系统组件”",
+      "text": "第一层捕获 `import` 失败（未安装 `unstructured[pdf]`），第二层捕获运行时异常（如缺 `poppler`/`tesseract` 系统命令），排障时一眼就能定位缺什么。"
+    },
+    {
+      "target": "诚实报告 PARTIAL 而不是静默吞错",
+      "text": "缺少可选依赖时明确打印 `PARTIAL` 与真实异常原因，方便在 CI 或部署脚本里决定是否回退到 `PyMuPDF` 等轻量方案。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的文件",
-      "how": "改 filename= 路径。"
+      "change": "处理扫描版 PDF 或需要识别复杂双栏表格",
+      "how": "安装完整扩展 `pip install \"unstructured[pdf]\"` 并配好 `poppler`/`tesseract` 后，把 `strategy='fast'` 改为 `strategy='hi_res'` 或 `'ocr_only'`。"
+    },
+    {
+      "change": "按文档页码过滤，只保留第 1～5 页的元素",
+      "how": "解析完成后用 `[e for e in elements if (e.metadata.page_number or 0) <= 5]` 过滤即可。"
     }
   ],
-  "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+  "limits": "`unstructured` 的 PDF 解析（尤其是 `hi_res` 和 OCR 模式）对系统级依赖和内存要求较重；如果只需要高速提取普通电子版 PDF 文字，轻量的 `PyMuPDF` 往往更省事。",
   "refs": [
     "un-partition"
   ],

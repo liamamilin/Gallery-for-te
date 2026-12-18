@@ -3,10 +3,10 @@
   "domain": "robust",
   "group": "errors",
   "level": "standard",
-  "title": "跳过字段数不一致的坏行",
-  "goal": "读文件时捕获 Error 并跳过。",
+  "title": "按表头列数过滤并跳过错位的损坏行",
+  "goal": "读取包含一行多出字段的脏 CSV 文本，对比每行长度与表头长度，跳过列数不一致的坏行，只保留正常记录。",
   "result": {
-    "summary": "保留 1 行好数据。",
+    "summary": "成功跳过 3 列的异常行 ['1', '2', '3']，干净保留正常行 [['4', '5']]。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/skip_bad_rows.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Error",
-      "text": "字段数不匹配抛错。"
-    }
+    "先用 header = next(reader) 取出表头并确定标准列数（2 列），再用循环逐行检查 len(row) != len(header)。",
+    "当遇到因缺少引号或手工编辑出错而多出一列/少一列的脏行时，直接 continue 跳过，防止后续按列解包时程序崩溃。",
+    "配合 io.StringIO(raw) 可以直接把内存里的测试文本当文件来跑，非常适合给清洗逻辑写单元测试。"
   ],
   "modify": [
-    {
-      "change": "strict",
-      "how": "调整 restval。"
-    }
+    "不要静默丢弃坏行：把被跳过的行号（用 enumerate(reader, start=2)）和原始内容记到 bad_rows.log 或单独的隔离文件里，方便事后人工复核。",
+    "同时用 try/except csv.Error 包住迭代步骤，捕获空字节（NUL）或超长字段导致的底层解析异常。"
   ],
-  "limits": "静默跳过可能丢数据。",
+  "limits": "静默跳过坏行虽然保证了流程不中断，但可能掩盖上游数据导出 Bug 导致静默丢数据；财务或核心业务表应记录坏行比例并在超阈值时告警。",
   "refs": [
     "csv-doc"
   ],

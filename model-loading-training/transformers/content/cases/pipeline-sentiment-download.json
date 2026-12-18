@@ -3,10 +3,10 @@
   "domain": "pipe",
   "group": "sentiment",
   "level": "basic",
-  "title": "pipeline 情感分析（需下载模型，可能 external）",
-  "goal": "尝试 sentiment-analysis pipeline；若无网/未缓存则优雅跳过并说明。",
+  "title": "用 pipeline 一行做情感分析（含无网优雅跳过）",
+  "goal": "演示高层 pipeline('sentiment-analysis') 的标准调用方式，同时在离线或未缓存模型时捕获异常并优雅跳过，避免示例脚本因网络环境报错中断。",
   "result": {
-    "summary": "有缓存则跑通；否则标记需下载。",
+    "summary": "若本地已有模型缓存或可联网则输出情感标签与置信度；否则打印 SKIP_EXTERNAL 说明原因并正常结束。",
     "sample": "PASS 或 SKIP_EXTERNAL"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/pipeline_sentiment_download.py",
   "input": "可选：已缓存的默认情感模型；否则需联网下载。",
   "explain": [
-    {
-      "target": "pipeline",
-      "text": "高阶推理 API；默认拉 Hub 模型。"
-    }
+    "先检查环境变量 GALLERY_SKIP_DOWNLOAD == '1'：在离线评测或批量跑本地用例时，可主动跳过需要拉取远程大文件的步骤。",
+    "正常路径下用 pipeline('sentiment-analysis', model='distilbert-base-uncased-finetuned-sst-2-english') 一步串联分词、模型前向与结果解码，直接把英文句子转成带 label 和 score 的字典列表。",
+    "外层用 try/except 捕获网络超时、代理受限或本地无缓存等异常并打印 SKIP_EXTERNAL：这种写法既保留了真实的生产调用代码，又能诚实汇报外部依赖状态。"
   ],
   "modify": [
-    {
-      "change": "指定本地路径",
-      "how": "pipeline(..., model='/path')。"
-    }
+    "将 model 参数换成本地已下载好的模型目录路径，或换用支持中文的情感分类模型，即可在完全断网环境下稳定运行。",
+    "把单个字符串换成字符串列表 clf(['I love this!', 'This is terrible.'])，并传入 batch_size=8 批量分析多条评论。"
   ],
-  "limits": "需网络或本地缓存；本环境如实记录。",
+  "limits": "首次运行该模型需要访问 Hugging Face Hub 下载约 260 MB 权重文件（或提前设置镜像/本地缓存）；断网且无缓存时本示例只会走跳过分支。",
   "refs": [
     "pipe"
   ],

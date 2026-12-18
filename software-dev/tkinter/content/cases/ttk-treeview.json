@@ -3,19 +3,46 @@
   "domain": "ttk",
   "group": "tree",
   "level": "basic",
-  "title": "ttk.Treeview：行列选中",
-  "goal": "插入一行 values，selection_set 后读取。",
-  "result": {"summary": "values=('42KB',)。", "sample": "sel=(iid,) values=('42KB',)\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["# 标准库 tkinter.ttk"], "env": [], "files": []},
+  "title": "用 ttk.Treeview 展示多列表格并读取选中行",
+  "goal": "使用 ttk 现代主题控件里的 Treeview 创建带列名的表格，插入数据行并读出选中行的各列数值。",
+  "result": {
+    "summary": "创建多列 Treeview 插入记录，程序选中目标行后通过 tree.item(sel)['values'] 完整读回行数据。",
+    "sample": "sel=(iid,) values=('42KB',)\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 标准库 tkinter.ttk"
+    ],
+    "env": [],
+    "files": []
+  },
   "packages": [],
   "run": "python examples/ttk_treeview.py",
   "input": "无。",
-  "explain": [{"target": "columns + show='headings'", "text": "纯表格模式；树节点用 insert 父子 iid。"}],
-  "modify": [{"change": "多列", "how": "columns=('size','mtime') 并分别 heading。"}],
-  "limits": "海量行需分页或虚拟化。",
-  "refs": ["tkinter-ttk"],
-  "tags": ["ttk", "Treeview"],
+  "explain": [
+    "ttk.Treeview(root, columns=(...), show='headings') 把树形控件切换为纯表格模式（隐藏最左侧空白树形列），只显示你定义的业务列。",
+    "tree.insert('', tk.END, values=(...)) 往表格末尾追加一行，并返回一个唯一的 row_id；之后通过 tree.selection_set(row_id) 选中该行。",
+    "tree.selection() 返回所有选中行的 row_id 元组，再传给 tree.item(iid)['values'] 就能取出这一行的所有单元格内容。"
+  ],
+  "modify": [
+    "给每列配置 tree.heading(col, text='中文表头', command=...)，就能实现点击表头按该列排序的常见桌面表格体验。",
+    "数据超过一屏时在旁边配一个 ttk.Scrollbar 并把 yscrollcommand 和 tree.yview 互绑，即可平滑滚动查看几千行数据。"
+  ],
+  "limits": "ttk.Treeview 读取出的 values 会被 Tcl 自动转成字符串（或基础标量），原始的 Python 对象类型（如 datetime、Decimal）不会保留，需要自行按需转换或另外用字典映射。",
+  "refs": [
+    "tkinter-ttk"
+  ],
+  "tags": [
+    "ttk",
+    "Treeview"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["listbox-select"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "listbox-select"
+  ]
 }

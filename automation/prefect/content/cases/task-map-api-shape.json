@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "map",
   "level": "intermediate",
-  "title": "task.map API 形状",
-  "goal": "确认 map 属性存在（不强制跑并行）。",
+  "title": "核对 task.map() 并行扇出接口，一行实现列表并发处理",
+  "goal": "验证 @task 装饰后的函数拥有 .map() 方法，掌握把一个列表元素自动并行分发处理的扇出模式。",
   "result": {
-    "summary": "有 map。",
+    "summary": "确认 @task 对象具备 .map() 并行映射接口，可直接用于批量数据并发处理。",
     "sample": "map"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/task_map_api_shape.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "task.map",
-      "text": "映射输入。"
-    }
+    "在普通 Python 里对 50 个文件循环调用 fetch(url) 是串行一个一个跑的；在 Prefect 里只需改成 futures = fetch.map(urls)，它会自动把 50 个任务提交给并发执行器并行跑。",
+    "task.map() 返回一组 PrefectFuture 列表，既可以直接传给下一个任务（自动等待上游完成），也可以调用 [f.result() for f in futures] 统一收回结果。",
+    "如果有某个公共配置参数不想跟着列表拆开，用 prefect.unmapped(config) 包一下传进 .map(urls, unmapped(config)) 即可。"
   ],
   "modify": [
-    {
-      "change": "return_state",
-      "how": "True"
-    }
+    "在 @flow(task_runner=ThreadPoolTaskRunner(max_workers=8)) 里控制最大并发线程数，避免 map 一次性把目标接口或数据库打满。",
+    "如果是纯 CPU 重计算，可以把 task_runner 换成 DaskTaskRunner 或 RayTaskRunner 扩展到多核甚至多台机器。"
   ],
-  "limits": "实际 map 可能触发电话服务。",
+  "limits": "task.map() 会为输入列表里的每一项创建一个独立任务追踪记录，列表元素超过几千条时应先分批（batching）再 map，避免追踪开销过大。",
   "refs": [
     "prefect-docs"
   ],

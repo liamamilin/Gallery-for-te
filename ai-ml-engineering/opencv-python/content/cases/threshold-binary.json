@@ -3,10 +3,10 @@
   "domain": "proc",
   "group": "thresh",
   "level": "basic",
-  "title": "threshold 二值化",
-  "goal": "THRESH_BINARY。",
+  "title": "用 cv2.threshold() 做黑白二值化：一刀把图像分成纯黑背景和纯白前景",
+  "goal": "做文字 OCR 预处理、条码识别或零件计数时，把灰蒙蒙的 256 级灰度图变成“非黑即白”的纯二值图（只有 0 和 255），能让后续轮廓查找和字符分割准确率大幅飙升。",
   "result": {
-    "summary": "两级像素。",
+    "summary": "对包含 0～255 渐变值的 `16×16` 灰度图以阈值 `127` 执行 `THRESH_BINARY`，验证输出像素仅包含 `{0, 255}` 两级。",
     "sample": "0/255"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "threshold",
-      "text": "返回 retval, dst。"
+      "target": "ret, binary = cv2.threshold(img, 127, 255, cv2.THRESH_BINARY)",
+      "text": "规则极其直白：凡是亮度 `> 127` 的像素一律变成 `255`（纯白），`≤ 127` 的一律变成 `0`（纯黑）；返回的第一个值 `ret` 是实际生效的阈值。"
+    },
+    {
+      "target": "THRESH_BINARY_INV 可一键反色（黑底白字）",
+      "text": "OpenCV 的 `findContours` 默认把“白色”当物体、“黑色”当背景；处理白纸黑字的文档时用 `THRESH_BINARY_INV` 就能把文字翻成白色前景。"
+    },
+    {
+      "target": "不用手猜 127：叠加 Otsu 大津自动阈值",
+      "text": "把标志位改成 `cv2.THRESH_BINARY + cv2.THRESH_OTSU`（阈值传 `0`），算法会自动分析直方图双峰挑出最佳分割点。"
     }
   ],
   "modify": [
     {
-      "change": "OTSU",
-      "how": "THRESH_OTSU"
+      "change": "开启 Otsu 全自动找最佳全局阈值",
+      "how": "调用 `ret, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)`，`ret` 会告诉你自动算出的阈值。"
+    },
+    {
+      "change": "处理有阴影或光照不均匀的手机拍文档照片",
+      "how": "改用局部自适应阈值 `cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2)`，按每个小局部的亮度动态切黑白。"
     }
   ],
-  "limits": "光照不均用自适应。",
+  "limits": "全局固定阈值（如 `127`）只适合光照均匀的场景；如果照片一侧被台灯照得很亮、另一侧在阴影里，一刀切会把暗处文字整片糊黑，必须改用 `adaptiveThreshold`。",
   "refs": [
     "opencv-imgproc"
   ],

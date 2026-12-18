@@ -4,69 +4,69 @@
   "taxonomy": [
     {
       "id": "ingest",
-      "name": "加载文档",
-      "description": "从文本/目录构建 Document / SimpleDirectoryReader。",
+      "name": "把文档读进知识库（数据加载）",
+      "description": "从内存字符串或整个本地文件夹一键读入文档对象，自动带上来源路径和标签。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "docs",
-          "Document"
+          "手动构造内存文档"
         ],
         [
           "dir",
-          "目录加载"
+          "一键扫目录读文件"
         ]
       ]
     },
     {
       "id": "index-query",
-      "name": "索引与查询",
-      "description": "VectorStoreIndex、QueryEngine、Retriever。",
+      "name": "建向量索引、搜片段与直接问答",
+      "description": "把文档建成 `VectorStoreIndex`，按需只召回最相关的原始段落（Retriever），或一步直接让大模型总结回答（QueryEngine）。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "index",
-          "向量索引"
+          "构建向量索引"
         ],
         [
           "query",
-          "查询引擎"
+          "一步问答引擎（QueryEngine）"
         ],
         [
           "retrieve",
-          "检索器"
+          "只召回相关段落（Retriever）"
         ]
       ]
     },
     {
       "id": "chat-persist",
-      "name": "对话与持久化",
-      "description": "轻量 Chat Engine；索引存储与加载。",
+      "name": "多轮知识库聊天与索引落盘复用",
+      "description": "升级成记住上下文的多轮聊天引擎（Chat Engine），并把建好的索引存到硬盘下次秒加载。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "chat",
-          "Chat Engine"
+          "多轮对话（Chat Engine）"
         ],
         [
           "persist",
-          "持久化"
+          "索引存硬盘与重加载"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "MockEmbedding 与 Settings 配置。",
+      "name": "全局模型配置与零费用离线冒烟",
+      "description": "通过 `Settings` 统一配置嵌入模型与聊天模型，先用内置 `MockEmbedding` 免下载免花钱验证管线。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "settings",
-          "全局 Settings"
+          "全局 Settings 与离线 Mock"
         ]
       ]
     }
@@ -107,10 +107,10 @@
       "domain": "chat-persist",
       "group": "chat",
       "level": "standard",
-      "title": "as_chat_engine 两轮对话",
-      "goal": "as_chat_engine",
+      "title": "用 as_chat_engine 把知识库变成支持追问的多轮聊天机器人",
+      "goal": "`as_query_engine` 每次提问都是独立单轮（问完“退货几天”再追问“那运费呢？”它不知道你在说同一个订单）。换成 `index.as_chat_engine()` 后，LlamaIndex 会自动记住历史对话并结合知识库做多轮连续追问。",
       "result": {
-        "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+        "summary": "在离线 Mock 环境下跑通两轮连续 `chat.chat(...)` 调用，验证多轮知识库对话管线畅通。",
         "sample": "PASS"
       },
       "setup": {
@@ -130,21 +130,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "as_chat_engine",
-          "text": "as_chat_engine"
+          "target": "index.as_chat_engine(similarity_top_k=2)",
+          "text": "一行把静态索引变成有状态的多轮聊天会话；每次 `chat.chat(问题)` 都会自动召回最相关的 2 段资料并结合历史上下文生成回复。"
         },
         {
-          "target": "MockEmbedding / MockLLM",
-          "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+          "target": "与 as_query_engine 的分工",
+          "text": "单次查资料、接口问答用 `as_query_engine`（无状态、更省 Token）；给用户做可连续追问的客服窗口用 `as_chat_engine`。"
+        },
+        {
+          "target": "chat.reset() 清空对话开启新话题",
+          "text": "聊完一个主题想重新开始时，调 `chat.reset()` 即可清空聊天记忆，不用重新建索引。"
         }
       ],
       "modify": [
         {
-          "change": "接 Ollama embedding",
-          "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+          "change": "切换更明确先改写问题再检索的聊天模式",
+          "how": "传参 `index.as_chat_engine(chat_mode='condense_plus_context', similarity_top_k=2)`，适合代词追问较多的场景。"
+        },
+        {
+          "change": "接上真实本地 Ollama 模型跑真实语义问答",
+          "how": "把 `apply_mocks()` 换成设置 `Settings.llm = Ollama(...)` 和 `Settings.embed_model = OllamaEmbedding(...)`。"
         }
       ],
-      "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+      "limits": "本案例为保证离线秒跑使用了 `MockLLM` 和 `MockEmbedding`，返回文本仅用于验证 API 与调用链路，不代表真实大模型的语义理解质量。",
       "refs": [
         "li-chat"
       ],
@@ -165,10 +173,10 @@
       "domain": "ingest",
       "group": "dir",
       "level": "basic",
-      "title": "从目录加载 txt 文档",
-      "goal": "SimpleDirectoryReader",
+      "title": "用 SimpleDirectoryReader 一键把整个文件夹里的文档批量读进 LlamaIndex",
+      "goal": "实际知识库文档通常散落在某个文件夹里（`.txt`、`.md`、`.pdf` 等）。不用自己写循环逐个打开文件，LlamaIndex 自带的 `SimpleDirectoryReader` 一行代码就能把目录下所有受支持的文件全部加载成 `Document` 列表。",
       "result": {
-        "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+        "summary": "扫描 `fixtures/docs` 目录并把其中的 `.txt` 文件批量加载为带来源路径元数据的 `Document` 列表。",
         "sample": "PASS"
       },
       "setup": {
@@ -188,21 +196,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "SimpleDirectoryReader",
-          "text": "SimpleDirectoryReader"
+          "target": "SimpleDirectoryReader(str(DOCS)).load_data()",
+          "text": "自动根据文件后缀挑选对应解析器，把目录下所有文档统一变成标准 `Document` 对象列表，方便直接喂给 `VectorStoreIndex.from_documents(docs)`。"
         },
         {
-          "target": "MockEmbedding / MockLLM",
-          "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+          "target": "自动附带 file_name / file_path 元数据",
+          "text": "加载出来的每个 `Document.metadata` 里会自动记下它来自哪个文件名，后面回答问题就能追溯出处。"
+        },
+        {
+          "target": "默认只扫当前一层目录",
+          "text": "如果文档分散在多层子文件夹里，需要显式传 `recursive=True` 才会递归扫描。"
         }
       ],
       "modify": [
         {
-          "change": "接 Ollama embedding",
-          "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+          "change": "递归扫描所有子目录，且只加载 `.md` 和 `.txt` 文件",
+          "how": "写成 `SimpleDirectoryReader(str(DOCS), recursive=True, required_exts=['.md', '.txt']).load_data()`。"
+        },
+        {
+          "change": "文件特别多时开启多进程并行加速读取",
+          "how": "在 `load_data(num_workers=4)` 里传入并发进程数。"
         }
       ],
-      "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+      "limits": "读取 PDF、Word 等复杂格式时需安装对应解析依赖（如 `pypdf`、`docx2txt`）；遇到超大扫描件 PDF 仍需先走 OCR 流程。",
       "refs": [
         "li-starter"
       ],
@@ -223,10 +239,10 @@
       "domain": "ingest",
       "group": "docs",
       "level": "basic",
-      "title": "用 Document 构造内存文档",
-      "goal": "Document(text=...)",
+      "title": "用 Document(text=..., metadata=...) 手动构造内存文档对象",
+      "goal": "当你的文本不是来自本地文件，而是刚从数据库、网页爬虫或接口拿回来的字符串时，只需用 `Document(text=..., metadata={...})` 把它包成 LlamaIndex 认识的标准文档对象，就能直接送进索引和检索流程。",
       "result": {
-        "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+        "summary": "成功在内存中构造包含正文和 `id` 标签的两条 `Document` 对象并验证字段完整。",
         "sample": "PASS"
       },
       "setup": {
@@ -246,21 +262,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "Document",
-          "text": "Document(text=...)"
+          "target": "Document(text='...', metadata={'id': 'c1'})",
+          "text": "`text` 存放给向量化和模型阅读的正文内容，`metadata` 存放来源编号、作者、更新时间等结构化标签。"
         },
         {
-          "target": "MockEmbedding / MockLLM",
-          "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+          "target": "metadata 默认会参与向量化与提示词",
+          "text": "LlamaIndex 的一个贴心细节：默认情况下 `metadata` 也会被拼进发给嵌入模型和 LLM 的内容里；如果存了内部 UUID 不想干扰语义，可配置 `excluded_embed_metadata_keys`。"
+        },
+        {
+          "target": "灵活对接任意数据源",
+          "text": "不管是 SQLite 查出来的行、Notion API 拉回来的笔记，还是用户刚贴进来的文本，转成 `list[Document]` 就能复用整套 LlamaIndex 生态。"
         }
       ],
       "modify": [
         {
-          "change": "接 Ollama embedding",
-          "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+          "change": "把内部 ID 排除在向量化计算之外（避免干扰语义相似度）",
+          "how": "构造时加上 `excluded_embed_metadata_keys=['id']`。"
+        },
+        {
+          "change": "指定固定的 `doc_id` 方便日后增量更新或删除",
+          "how": "传入 `Document(text='...', doc_id='cat-001')`。"
         }
       ],
-      "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+      "limits": "单条 `Document` 正文如果长达几万字，建索引时会被自动切分成多个更小的 `Node`（块），切块粒度取决于 `Settings.chunk_size`。",
       "refs": [
         "li-docs"
       ],
@@ -281,10 +305,10 @@
       "domain": "chat-persist",
       "group": "persist",
       "level": "standard",
-      "title": "persist 后 load_index_from_storage",
-      "goal": "storage_context.persist",
+      "title": "把建好的向量索引保存到硬盘（persist），下次启动直接秒加载不用重算向量",
+      "goal": "给几千篇文档算一次向量可能要花好几分钟甚至不少 API 费用；如果每次重启脚本都要重新 `from_documents`，实在太浪费。用 `index.storage_context.persist(persist_dir=...)` 把索引存到文件夹，下次用 `load_index_from_storage` 一秒恢复！",
       "result": {
-        "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+        "summary": "先建索引并持久化写入 `fixtures/storage` 目录，再通过 `StorageContext` + `load_index_from_storage` 完整读回并验证可用。",
         "sample": "PASS"
       },
       "setup": {
@@ -304,21 +328,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "persist",
-          "text": "storage_context.persist"
+          "target": "index.storage_context.persist(persist_dir=...)",
+          "text": "把内存里的文档节点、向量数据和索引结构全部序列化成 JSON 文件存进指定文件夹。"
         },
         {
-          "target": "MockEmbedding / MockLLM",
-          "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+          "target": "StorageContext.from_defaults(persist_dir=...) + load_index_from_storage",
+          "text": "程序重启后指向同一个文件夹即可把整套索引原样恢复进内存，零 Embedding 费用、秒级启动。"
+        },
+        {
+          "target": "重加载时必须保持同一个嵌入模型",
+          "text": "恢复索引后做查询时，`Settings.embed_model` 必须和当初建索引时用的是同一个模型（维度和语义空间一致），否则查出来全是错的。"
         }
       ],
       "modify": [
         {
-          "change": "接 Ollama embedding",
-          "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+          "change": "写一段“硬盘有索引就直接加载，没有才新建并保存”的标准启动模板",
+          "how": "判断 `if STORE.exists(): index = load_index_from_storage(...) else: index = VectorStoreIndex.from_documents(docs); index.storage_context.persist(STORE)`。"
+        },
+        {
+          "change": "数据量上万条后换成专业外部向量库持久化",
+          "how": "把默认本地 JSON 存储替换成 `ChromaVectorStore` 或 `QdrantVectorStore`，内存占用更低、检索更快。"
         }
       ],
-      "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+      "limits": "默认的 `persist` 会把所有向量以明文 JSON 存到磁盘，启动时全量加载进内存，适合中小规模（几千段文本以内）；超大规模知识库请接入 Chroma / Qdrant / Milvus。",
       "refs": [
         "li-docs"
       ],
@@ -339,10 +371,10 @@
       "domain": "index-query",
       "group": "query",
       "level": "basic",
-      "title": "as_query_engine 跑通查询管线",
-      "goal": "as_query_engine + MockLLM",
+      "title": "用 as_query_engine 跑通“检索相关文档 + 大模型总结作答”一站式 RAG",
+      "goal": "不想自己手动写“先搜向量 → 再拼 Prompt → 再调大模型”三段胶水代码？LlamaIndex 最招牌的快捷入口就是 `index.as_query_engine()`：传入一个问题，它自动帮你完成召回、拼上下文、调用模型生成答案并附带参考出处。",
       "result": {
-        "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+        "summary": "构建包含首都事实的索引并调用 `qe.query('法国的首都是哪里？')`，在离线 Mock 模式下验证完整查询管线跑通。",
         "sample": "PASS"
       },
       "setup": {
@@ -362,21 +394,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "as_query_engine",
-          "text": "as_query_engine + MockLLM"
+          "target": "qe = index.as_query_engine(similarity_top_k=1)",
+          "text": "一行把索引包装成问答引擎；`similarity_top_k=1` 表示每次提问先从库里捞出最相关的 1 段文档喂给模型参考。"
         },
         {
-          "target": "MockEmbedding / MockLLM",
-          "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+          "target": "resp.response 与 resp.source_nodes",
+          "text": "`str(resp)` 或 `resp.response` 是最终回答文本，而 `resp.source_nodes` 里完整保留了这次回答参考了哪几段原文以及各自的相似度分数，方便做引用溯源。"
+        },
+        {
+          "target": "适合单轮知识库精准问答",
+          "text": "不需要维护会话状态，非常适合做文档搜索框、API 问答接口或批处理问答评测。"
         }
       ],
       "modify": [
         {
-          "change": "接 Ollama embedding",
-          "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+          "change": "把返回改成流式打字机输出",
+          "how": "创建时传 `index.as_query_engine(streaming=True)`，然后调用 `resp.print_response_stream()`。"
+        },
+        {
+          "change": "多召回几段原文提高复杂问题覆盖率",
+          "how": "把 `similarity_top_k=1` 调大到 `3` 或 `5`。"
         }
       ],
-      "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+      "limits": "本例用 `MockLLM` 离线跑通流程，输出文本是模拟占位符；接入真实问答时需在 `Settings.llm` 配置真实本地 Ollama 或云端大模型。",
       "refs": [
         "li-starter"
       ],
@@ -397,10 +437,10 @@
       "domain": "index-query",
       "group": "retrieve",
       "level": "basic",
-      "title": "as_retriever 取 top-3 节点",
-      "goal": "as_retriever",
+      "title": "只搜不生成：用 as_retriever 直接捞出最相关的 Top-3 原始段落（Node）",
+      "goal": "有时候你并不想让 LlamaIndex 直接替你调大模型写回答——比如你想自己检查召回质量、把召回结果丢给自定义 Prompt、或者和其他检索路做混合融合。此时用 `index.as_retriever(similarity_top_k=3)`，只拿最相关的原始段落和分数即可。",
       "result": {
-        "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+        "summary": "对 5 条文档建索引后调用 `retriever.retrieve('主题 2')`，精准返回 Top-3 节点对象列表。",
         "sample": "PASS"
       },
       "setup": {
@@ -420,21 +460,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "as_retriever",
-          "text": "as_retriever"
+          "target": "retriever = index.as_retriever(similarity_top_k=3)",
+          "text": "只执行向量检索这一步、完全不触发聊天大模型调用，速度极快且省去 LLM 费用。"
         },
         {
-          "target": "MockEmbedding / MockLLM",
-          "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+          "target": "NodeWithScore 对象（node.text 与 node.score）",
+          "text": "返回的每个元素都装着召回出来的原文段落（`n.text`）、原始标签（`n.metadata`）以及相似度得分（`n.score`），排查 RAG 效果差到底是“没搜到”还是“模型答不好”时必备。"
+        },
+        {
+          "target": "调试 RAG 的黄金第一步",
+          "text": "每次觉得知识库答非所问，先用 `as_retriever` 打印前 3 条召回段落看一眼——80% 的问题其实出在检索没捞对，而不是大模型笨。"
         }
       ],
       "modify": [
         {
-          "change": "接 Ollama embedding",
-          "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+          "change": "按相似度分数阈值过滤掉不相关的凑数段落",
+          "how": "拿到 `nodes` 后过滤 `[n for n in nodes if (n.score or 0) >= 0.7]`，或搭配 `SimilarityPostprocessor(similarity_cutoff=0.7)`。"
+        },
+        {
+          "change": "打印每条召回结果的得分和前 50 字预览",
+          "how": "循环 `for n in nodes: print(round(n.score or 0, 4), n.text[:50])`。"
         }
       ],
-      "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+      "limits": "本例使用 `MockEmbedding` 验证 Top-K 检索接口形态，得分不代表真实语义相似度；生产检索请替换真实嵌入模型。",
       "refs": [
         "li-retrievers"
       ],
@@ -455,10 +503,10 @@
       "domain": "common",
       "group": "settings",
       "level": "basic",
-      "title": "配置 MockEmbedding 并取向量",
-      "goal": "Settings.embed_model",
+      "title": "用全局 Settings 配好嵌入模型，并用 MockEmbedding 零依赖测通向量生成",
+      "goal": "新版 LlamaIndex 废除了老旧繁琐的 `ServiceContext`，所有全局默认模型（聊天模型、嵌入模型、切块大小）现在全收拢在 `Settings` 单例里。本案例展示如何显式配置 `Settings.embed_model = MockEmbedding(embed_dim=16)` 并验证生成的向量维度。",
       "result": {
-        "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+        "summary": "成功设置 16 维 `MockEmbedding`，把测试句子编成长度为 16 的浮点向量并打印前 4 维数值。",
         "sample": "PASS"
       },
       "setup": {
@@ -478,21 +526,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "MockEmbedding",
-          "text": "Settings.embed_model"
+          "target": "Settings.embed_model 全局默认嵌入模型",
+          "text": "只要在这里设好一次，后面建索引（`VectorStoreIndex`）、检索和查询都会自动共用它，避免不配置时默认去找 OpenAI 而报缺 Key 错误。"
         },
         {
-          "target": "MockEmbedding / MockLLM",
-          "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+          "target": "MockEmbedding(embed_dim=16)（单元测试神器）",
+          "text": "无需联网、无需下载几百 MB 权重文件，瞬间吐出指定维度的确定性假向量，非常适合放在 CI 流水线里跑管线回归测试。"
+        },
+        {
+          "target": "emb.get_text_embedding('...') 单独调用编码",
+          "text": "你也可以随时直接调用嵌入模型把任意一句话变成浮点数列表，检查维度或送入其他向量库。"
         }
       ],
       "modify": [
         {
-          "change": "接 Ollama embedding",
-          "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+          "change": "顺手全局调整默认文档切块大小",
+          "how": "加上 `Settings.chunk_size = 512` 和 `Settings.chunk_overlap = 50`。"
+        },
+        {
+          "change": "一键切换成真实本机 HuggingFace 或 Ollama 嵌入模型",
+          "how": "安装对应扩展包后把 `Settings.embed_model` 换成 `HuggingFaceEmbedding(model_name='BAAI/bge-small-zh-v1.5')` 或 `OllamaEmbedding(...)`。"
         }
       ],
-      "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+      "limits": "`MockEmbedding` 生成的向量没有真实语义含义，只用来验证代码逻辑、维度对齐和离线 CI 冒烟，绝不可用于真实生产检索。",
       "refs": [
         "li-embeddings"
       ],
@@ -513,10 +569,10 @@
       "domain": "index-query",
       "group": "index",
       "level": "basic",
-      "title": "用 MockEmbedding 建 VectorStoreIndex",
-      "goal": "from_documents",
+      "title": "一行代码把文档列表建成 VectorStoreIndex（LlamaIndex 最核心索引）",
+      "goal": "把一堆散乱的 `Document` 变成能毫秒级语义搜索的知识库，在 LlamaIndex 里核心就一行：`VectorStoreIndex.from_documents(docs)`。它会在幕后自动帮你完成“切分成块（Node）→ 调嵌入模型算向量 → 存入内存索引”全套流水线。",
       "result": {
-        "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+        "summary": "把 3 条中文短文档成功构建成 `VectorStoreIndex` 实例并打印类名验证。",
         "sample": "PASS"
       },
       "setup": {
@@ -536,21 +592,29 @@
       "input": "无",
       "explain": [
         {
-          "target": "VectorStoreIndex",
-          "text": "from_documents"
+          "target": "VectorStoreIndex.from_documents(docs)",
+          "text": "高度封装的建索引入口：自动读取全局 `Settings` 里的切分器和嵌入模型，一步产出可查询、可检索、可持久化的索引对象。"
         },
         {
-          "target": "MockEmbedding / MockLLM",
-          "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+          "target": "从索引衍生出三种用法",
+          "text": "建好这一个 `index` 后，你可以按需调 `.as_retriever()` 只搜原文、`.as_query_engine()` 单轮问答，或 `.as_chat_engine()` 多轮聊天。"
+        },
+        {
+          "target": "支持建完后动态追加新文档",
+          "text": "后面新来一篇文档不用推倒重建，直接调 `index.insert(Document(text='新文档'))` 就能增量加进去。"
         }
       ],
       "modify": [
         {
-          "change": "接 Ollama embedding",
-          "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+          "change": "在建索引时开启进度条查看大批量文档处理进度",
+          "how": "传参 `VectorStoreIndex.from_documents(docs, show_progress=True)`。"
+        },
+        {
+          "change": "往建好的索引里增量追加一篇新文档",
+          "how": "调用 `index.insert(Document(text='新增的一条知识点'))`。"
         }
       ],
-      "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+      "limits": "默认内存索引在进程退出后会丢失（持久化见 `persist-reload-index`）；本例用 `MockEmbedding` 离线验证流程，生产请换真实语义嵌入模型。",
       "refs": [
         "li-starter"
       ],

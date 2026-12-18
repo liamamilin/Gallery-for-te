@@ -3,10 +3,10 @@
   "domain": "cli-shape",
   "group": "multi",
   "level": "basic",
-  "title": "nargs='+' 收集多文件",
-  "goal": "收集一个或多个 files。",
+  "title": "用 nargs='+' 收集一个或多个输入文件并配合布尔开关",
+  "goal": "定义接受 1 个及以上文件名的位置参数 files 和布尔标志 -v/--verbose，解析 ['a.txt', 'b.txt', '-v']。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "成功把两个文件名收集为列表 ['a.txt', 'b.txt']，verbose 设为 True。",
     "sample": "files=['a.txt', 'b.txt'] verbose=True\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/nargs_plus_files.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "nargs='+'",
-      "text": "至少一个；'*' 允许零个。"
-    }
+    "nargs='+' 表示“至少要传 1 个值，多传不限”，解析结果始终是一个 Python 列表（即便只传 1 个文件也是单元素列表），非常适合批量处理多个输入文件。",
+    "action='store_true' 定义经典布尔开关：不写 -v 时默认 False，写了 -v 就变成 True，后面不需要跟值。",
+    "argparse 能智能识别后面的 '-v' 是选项开关而不是第三个文件名，因此 files 干净拿到 ['a.txt', 'b.txt']。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "如果允许一个文件都不传（例如不传就默认读标准输入 stdin），把 nargs='+' 改成 nargs='*'。",
+    "需要严格接收两个值（例如 --range MIN MAX）时，设为 nargs=2。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "如果某个文件名本身碰巧以短横杠 '-' 开头，命令行用户需要在文件名前加 '--' 分隔符，否则 argparse 会把它误当成未知选项。",
   "refs": [
     "py-argparse"
   ],

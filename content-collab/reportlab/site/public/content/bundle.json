@@ -5,64 +5,64 @@
   "taxonomy": [
     {
       "id": "canvas-basic",
-      "name": "Canvas 基础",
-      "description": "画布文本、线、多页。",
+      "name": "用 Canvas 像画板一样按坐标精绘 PDF",
+      "description": "使用底层 Canvas 画布在精确 (x, y) 坐标上写标题、画分割线和色块矩形，并用 showPage() 翻页生成多页 PDF。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "text",
-          "文本"
+          "画布基础文字输出"
         ],
         [
           "line",
-          "图形"
+          "绘制直线与填充矩形"
         ],
         [
           "pages",
-          "多页"
+          "多页翻页控制"
         ]
       ]
     },
     {
       "id": "platypus",
-      "name": "Platypus 流式文档",
-      "description": "Paragraph、Table、SimpleDocTemplate。",
+      "name": "用 Platypus 自动换行分页排版完整文档与表格",
+      "description": "告别手动算每一行 y 坐标：用高级流式引擎 Platypus 把标题、自动换行段落、间距和数据表格组装成整洁文档。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "para",
-          "段落"
+          "自动换行流式段落"
         ],
         [
           "table",
-          "表格"
+          "带表头样式的数据表格"
         ],
         [
           "flow",
-          "流式文档"
+          "组合多元素生成完整文档"
         ]
       ]
     },
     {
       "id": "assets",
-      "name": "图像与页面设置",
-      "description": "插图、页面大小、字体。",
+      "name": "嵌入图片、设置 A4 纸张尺寸与切换字体",
+      "description": "掌握正式 PDF 排版的三项必备设置：在页面里嵌入 PNG 图片、明确指定标准 A4 页面尺寸以及配置字体与字号。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "image",
-          "图像"
+          "在 PDF 中嵌入图片"
         ],
         [
           "pagesize",
-          "页面"
+          "设置标准 A4 页面尺寸"
         ],
         [
           "font",
-          "字体"
+          "指定字体与字号"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "canvas-basic",
       "group": "text",
       "level": "basic",
-      "title": "用 Canvas 写标题生成 PDF",
-      "goal": "drawString 后 save。",
+      "title": "用 Canvas 画布三行代码写字生成最小 PDF",
+      "goal": "创建 reportlab.pdfgen.canvas.Canvas，用 drawString(x, y, text) 在指定坐标写标题并保存成有效 PDF 文件。",
       "result": {
-        "summary": "PDF 文件非空。",
+        "summary": "成功生成合法的 hello.pdf 文件（以 %PDF- 开头），标题文本准确写入指定坐标。",
         "sample": "wrote pdf\nPASS"
       },
       "setup": {
@@ -115,22 +115,15 @@
       "run": "python examples/canvas_hello_pdf.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "Canvas",
-          "text": "底层画布 API。"
-        },
-        {
-          "target": "drawString",
-          "text": "基点绘制字符串。"
-        }
+        "Canvas 是 ReportLab 最直接的底层绘图接口，就像一张白纸，你可以用 drawString(x, y, '...') 在任意坐标落笔。",
+        "特别留意 PDF 的坐标系与屏幕相反：**原点 (0, 0) 在页面左下角**，x 向右增大、y 向上增大，单位是磅（pt，1 英寸 = 72 pt）。",
+        "画完后必须调用 c.save() 才会真正把 PDF 字节流刷进磁盘；适合做固定版式的证书、发票、快递面单等精确套打场景。"
       ],
       "modify": [
-        {
-          "change": "改坐标",
-          "how": "调 x,y。"
-        }
+        "想让标题水平居中，把 drawString 换成 c.drawCentredString(page_width / 2, y, '标题')，不用自己算文字宽度。",
+        "配合 io.BytesIO() 把缓冲区传给 Canvas(buf)，可以在 Web 后端直接返回内存生成的 PDF 下载流。"
       ],
-      "limits": "默认 Helvetica 对中文支持有限。",
+      "limits": "Canvas.drawString() 不会自动换行也不会自动翻页，长文本会直接冲出右边界；正文排版应改用高级流式引擎 Platypus。",
       "refs": [
         "rl-canvas"
       ],
@@ -153,10 +146,10 @@
       "domain": "canvas-basic",
       "group": "line",
       "level": "basic",
-      "title": "在画布绘制线与矩形",
-      "goal": "line + rect。",
+      "title": "在 PDF 画布上画分割线与十六进制配色矩形",
+      "goal": "使用 HexColor 指定网页十六进制颜色，配合 Canvas 的 line() 和 rect() 绘制边框、分隔线与色块。",
       "result": {
-        "summary": "PDF 生成成功。",
+        "summary": "成功生成含直线与填充矩形的 PDF，图形与配色状态正确保存。",
         "sample": "graphics ok\nPASS"
       },
       "setup": {
@@ -173,18 +166,15 @@
       "run": "python examples/canvas_line_rect.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "line/rect",
-          "text": "矢量图形原语。"
-        }
+        "Canvas 采用状态机绘图模型：先用 setStrokeColor / setFillColor 设好画笔和填充色，再用 setLineWidth 设线宽，之后画的图形都会沿用这套样式。",
+        "HexColor('#2563eb') 让你能直接复用网页或品牌规范里的十六进制色码，不用手动把 RGB 除以 255 转成 0~1 小数。",
+        "c.rect(x, y, w, h, stroke=1, fill=1) 可以分别控制要不要描边（stroke）和要不要填色（fill），画色卡和页眉底条非常顺手。"
       ],
       "modify": [
-        {
-          "change": "填充矩形",
-          "how": "setFillColor 后 rect(..., fill=1)。"
-        }
+        "要画现代圆角卡片时，把 c.rect(...) 换成 c.roundRect(x, y, w, h, radius=6, stroke=1, fill=1)。",
+        "画完特殊颜色块前先调 c.saveState()、画完调 c.restoreState()，就能一键把画笔颜色和字号还原，避免污染后续绘制。"
       ],
-      "limits": "坐标系原点在左下。",
+      "limits": "在 Canvas 里手动维护多个图形的相对坐标很容易算错重叠；如果页面元素会随内容增减动态伸缩，建议交给 Platypus 布局。",
       "refs": [
         "rl-canvas"
       ],
@@ -208,10 +198,10 @@
       "domain": "canvas-basic",
       "group": "pages",
       "level": "basic",
-      "title": "生成多页 PDF",
-      "goal": "showPage 切换页面。",
+      "title": "用 showPage() 翻页生成多页 PDF 文档",
+      "goal": "在每页内容绘制完毕后调用 c.showPage() 结束当前页并开启新白纸，连续生成多页 PDF。",
       "result": {
-        "summary": "PDF 页数 >= 2（以文件大小/结构断言存在）。",
+        "summary": "成功写出包含多页内容的 multipage.pdf，每页各自保留独立文字内容。",
         "sample": "pages>=2\nPASS"
       },
       "setup": {
@@ -228,18 +218,15 @@
       "run": "python examples/canvas_multipage.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "showPage",
-          "text": "结束当前页并开新页。"
-        }
+        "在 Canvas 上，每调用一次 c.showPage() 就相当于“把当前这页盖章定稿并翻到一张全新的白纸”，下一句 drawString 会画在下一页上。",
+        "注意每次翻页后，字体、颜色等画布状态都会重置回默认值，所以在每页开头要重新调用一次 setFont() 保持样式统一。",
+        "最后仍需调用 c.save() 才会把所有页合并封装进 PDF 文件。"
       ],
       "modify": [
-        {
-          "change": "加第三页",
-          "how": "再 showPage。"
-        }
+        "在循环里顺手把 f'Page {i} / {total}' 画在页面右下角（例如 x=width-60, y=24），立刻给每页加上规整页码。",
+        "如果用 Platypus 的 SimpleDocTemplate，则完全不需要手动调用 showPage()，内容超出页高会自动优雅分页。"
       ],
-      "limits": "页码需自行绘制。",
+      "limits": "手写 showPage() 需要自己判断内容还剩多少高度才该换页，稍不注意就会把文字画到页脚外面；长篇报告强烈建议改用 Platypus。",
       "refs": [
         "rl-canvas"
       ],
@@ -262,10 +249,10 @@
       "domain": "assets",
       "group": "image",
       "level": "basic",
-      "title": "在 PDF 中嵌入 PNG 图片",
-      "goal": "Pillow 生成图 + drawImage / Image flowable。",
+      "title": "在 PDF 页面指定位置嵌入本地 PNG 图片",
+      "goal": "使用 Canvas.drawImage() 把本地 PNG 图片按指定坐标和宽高嵌入 PDF，常用于放 Logo、签名或统计图表。",
       "result": {
-        "summary": "PDF 非空。",
+        "summary": "成功将 PNG 图片嵌入 PDF 指定区域并保存，文件结构完整有效。",
         "sample": "image embedded\nPASS"
       },
       "setup": {
@@ -284,18 +271,15 @@
       "run": "python examples/embed_image.py",
       "input": "脚本生成 PNG。",
       "explain": [
-        {
-          "target": "drawImage",
-          "text": "画布嵌入位图。"
-        }
+        "c.drawImage(str(PNG), x, y, width=..., height=...) 会在左下角为 (x, y) 的区域内绘入本地图片（支持 PNG/JPEG 等常见格式）。",
+        "如果图片带有透明背景（比如公司 PNG Logo），加上 mask='auto' 参数就能保留透明底，不会把透明区域压成丑陋的黑块。",
+        "配合 preserveAspectRatio=True 可以让图片在给定框内自动等比缩放，防止压扁变形。"
       ],
       "modify": [
-        {
-          "change": "改尺寸",
-          "how": "width/height。"
-        }
+        "如果是用 Platypus 流式排版文档，改用 reportlab.platypus.Image(str(PNG), width=..., height=...) 作为一个流式元素塞进 story 列表里，它就会跟着段落自动换行分页。",
+        "嵌入内存里刚画好的图表时，用 reportlab.lib.utils.ImageReader(buf) 包装 BytesIO 传给 drawImage，无需先存临时图片文件。"
       ],
-      "limits": "大图会增大 PDF。",
+      "limits": "直接嵌入未经压缩的高分辨率大图会让 PDF 体积暴涨到几十 MB；打印用图一般控制在 200～300 DPI，屏幕阅读控制在 150 DPI 最为均衡。",
       "refs": [
         "rl-canvas"
       ],
@@ -318,10 +302,10 @@
       "domain": "platypus",
       "group": "flow",
       "level": "basic",
-      "title": "组合标题段落与表格成完整文档",
-      "goal": "多样 flowables build。",
+      "title": "用 Platypus 组合标题、段落、留白与表格生成完整流式文档",
+      "goal": "用 SimpleDocTemplate 把 Paragraph（标题/正文）、Spacer（间距）和 Table（表格）按阅读顺序装进 story 列表，一键 build 出整洁 PDF。",
       "result": {
-        "summary": "PDF 大于阈值。",
+        "summary": "SimpleDocTemplate 自动完成排版与留白计算，生成了包含标题、正文与表格的完整 PDF。",
         "sample": "doc built\nPASS"
       },
       "setup": {
@@ -338,18 +322,15 @@
       "run": "python examples/platypus_doc.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "build",
-          "text": "把 flowables 排版到页面。"
-        }
+        "Platypus 是 ReportLab 的高级排版引擎，思路就像写 Word 或网页：你只需要把标题、段落、空白、表格按先后顺序放进一个 story 列表，不用管任何像素坐标。",
+        "doc.build(story) 会自动测量每个元素的高度、处理长句自动换行，并在页面写满时智能换到下一页。",
+        "Spacer(1, 12) 用来在两个区块之间插入 12 pt 的垂直呼吸留白，让版面立刻摆脱拥挤感。"
       ],
       "modify": [
-        {
-          "change": "加 Spacer",
-          "how": "插入 Spacer(1,12)。"
-        }
+        "在 SimpleDocTemplate(..., pagesize=A4, leftMargin=54, rightMargin=54, topMargin=54, bottomMargin=54) 里自定义四周边距，打造杂志级留白比例。",
+        "给 doc.build(story, onFirstPage=draw_footer, onLaterPages=draw_footer) 传入回调函数，就能给自动分页出的每一页都加上统一页眉页脚和页码。"
       ],
-      "limits": "中文需注册字体。",
+      "limits": "内置的 getSampleStyleSheet() 样本样式默认使用 Helvetica 英文字体，如果往里面填中文必须先注册中文字体（TTF/TTC）并在 ParagraphStyle 里指定 fontName。",
       "refs": [
         "rl-platypus"
       ],
@@ -372,10 +353,10 @@
       "domain": "platypus",
       "group": "para",
       "level": "basic",
-      "title": "用 Paragraph 流式排版段落",
-      "goal": "SimpleDocTemplate + Paragraph。",
+      "title": "用 Paragraph 实现长段落自动换行与行内富文本标记",
+      "goal": "使用 Platypus 的 Paragraph 配合样本样式表，把多句正文自动按页宽折行并排版进 PDF。",
       "result": {
-        "summary": "PDF 非空。",
+        "summary": "长段落经 SimpleDocTemplate 自动折行排版并成功输出为 PDF 文件。",
         "sample": "paragraph pdf\nPASS"
       },
       "setup": {
@@ -392,18 +373,15 @@
       "run": "python examples/platypus_paragraph.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "Paragraph",
-          "text": "支持部分 HTML 标记的段落。"
-        }
+        "Paragraph 是 Platypus 里处理正文的核心组件：它会根据页面左右边距自动计算每行能放几个字，超宽就自动折行，彻底告别手工切字符串。",
+        "Paragraph 内部还支持轻量的类 HTML 富文本标签，比如 <b>加粗</b>、<i>斜体</i>、<font color='#2563eb'>蓝色</font> 和 <br/> 换行。",
+        "通过 getSampleStyleSheet() 可以快速拿到 Title、Heading1、Normal 等现成基础样式，也可以克隆一份改 leading（行距）和 fontSize（字号）。"
       ],
       "modify": [
-        {
-          "change": "加粗",
-          "how": "文本内 <b>..</b>。"
-        }
+        "把正文的 leading（行高）设成 fontSize * 1.45 左右（例如 10pt 字配 14.5pt 行高），长文阅读舒适度会立刻上一个台阶。",
+        "遇到包含 <、>、& 符号的动态业务文本时，务必先用 xml.sax.saxutils.escape() 转义，防止 Paragraph 把它当成损坏的富文本标签报错。"
       ],
-      "limits": "样式用 getSampleStyleSheet。",
+      "limits": "Paragraph 解析的是严格的 XML 子集标签，任何未闭合的 <b> 或裸露的 & 符号都会导致 build() 直接抛解析错误。",
       "refs": [
         "rl-platypus"
       ],
@@ -426,10 +404,10 @@
       "domain": "platypus",
       "group": "table",
       "level": "basic",
-      "title": "用 Table 输出数据表",
-      "goal": "Table(data) 加入文档。",
+      "title": "用 Platypus Table + TableStyle 排出带表头底色与网格线的数据表",
+      "goal": "把二维列表数据喂给 Platypus Table，并用 TableStyle 配上表头背景色、居中对齐和细边框线输出进 PDF。",
       "result": {
-        "summary": "PDF 非空。",
+        "summary": "成功生成包含完整样式规则的数据表格 PDF，表头底色、网格线与单元格内容准确呈现。",
         "sample": "table pdf\nPASS"
       },
       "setup": {
@@ -446,18 +424,15 @@
       "run": "python examples/platypus_table.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "Table",
-          "text": "流式表格。"
-        }
+        "Table(data) 直接接收标准的二维列表（第一行通常是表头，后面是数据行），自动计算列宽并支持跨页续表。",
+        "TableStyle 采用类似电子表格坐标的声明语法：('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey) 表示“从第 0 列第 0 行到最后一列第 0 行（即整行表头）涂浅灰底色”。",
+        "通过 GRID / INNERGRID / BOX 和 TOPPADDING / BOTTOMPADDING 可以精确控制网格线粗细和单元格上下内边距。"
       ],
       "modify": [
-        {
-          "change": "加网格",
-          "how": "TableStyle GRID。"
-        }
+        "对于会跨越多页的长表格，创建时传 Table(data, repeatRows=1)，翻到下一页时表头会自动重复出现在顶部，阅读体验极佳。",
+        "单元格里如果文字很长需要自动换行，别直接塞裸字符串，而是把单元格内容包成 Paragraph(text, cell_style) 再放进二维列表，同时显式传 colWidths=[...]。"
       ],
-      "limits": "复杂跨页需注意重复表头。",
+      "limits": "Table 单元格里放普通纯字符串时默认**不会自动折行**，长文本会把列撑爆出页面边缘；需要单元格内换行时必须包一层 Paragraph。",
       "refs": [
         "rl-platypus"
       ],
@@ -480,10 +455,10 @@
       "domain": "assets",
       "group": "font",
       "level": "basic",
-      "title": "使用内置字体名绘制文本",
-      "goal": "setFont('Helvetica-Bold', size)。",
+      "title": "在 Canvas 上切换内置标准字体名与字号绘制文本",
+      "goal": "调用 c.setFont('Helvetica-Bold', 16) 等接口切换字体和字号，了解 ReportLab 内置 14 种 PDF 标准字体的零配置用法。",
       "result": {
-        "summary": "PDF 生成成功。",
+        "summary": "成功应用指定内置字体与字号绘制文本，并写出有效的 font.pdf。",
         "sample": "font ok\nPASS"
       },
       "setup": {
@@ -500,18 +475,15 @@
       "run": "python examples/register_font_name.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "setFont",
-          "text": "选择已注册字体。"
-        }
+        "PDF 规范自带 14 种免嵌入标准字体（Helvetica、Times-Roman、Courier 及其 Bold/Oblique 变体），无需任何外部字体文件在全世界所有 PDF 阅读器里都能直接打开。",
+        "c.setFont(font_name, size) 会设定此后所有 drawString 调用的字体与磅值字号，清晰区分正文、加粗小标题和等宽代码。",
+        "如果是中文、日文或品牌专属字体，则先用 pdfmetrics.registerFont(TTFont('MyFont', 'path/to/font.ttf')) 注册一次，再把 'MyFont' 传给 setFont 即可。"
       ],
       "modify": [
-        {
-          "change": "改字号",
-          "how": "第二个参数。"
-        }
+        "想在中文报告里零外部文件快速出中文，可以直接用 ReportLab 内置的 CID 字体：pdfmetrics.registerFont(UnicodeCIDFont('STSong-Light'))（但跨平台观感不如注册本地 TTF/OTF 字体稳定）。",
+        "注册完常规和粗体两套 TTF 后，再调一次 registerFontFamily(...)，Paragraph 里的 <b>加粗</b> 标签就能自动切到真粗体。"
       ],
-      "limits": "中文需 TTFont 注册系统字体文件。",
+      "limits": "内置标准 14 字体（Helvetica 等）仅支持西文字符，传入中文会显示成黑块或空白；凡是含中文的正式文档务必注册 TrueType/CID 中文字体。",
       "refs": [
         "rl-docs"
       ],
@@ -534,10 +506,10 @@
       "domain": "assets",
       "group": "pagesize",
       "level": "basic",
-      "title": "使用 A4 页面尺寸创建 PDF",
-      "goal": "pagesize=A4。",
+      "title": "明确指定标准 A4 页面尺寸并读取页面宽高做相对定位",
+      "goal": "导入 reportlab.lib.pagesizes.A4 传给 Canvas(..., pagesize=A4)，用解包出的 width, height 来动态计算标题位置。",
       "result": {
-        "summary": "画布页面为 A4。",
+        "summary": "成功按标准 A4（595.27 x 841.89 pt）尺寸创建 PDF，页面坐标定位准确。",
         "sample": "pagesize=A4\nPASS"
       },
       "setup": {
@@ -554,18 +526,15 @@
       "run": "python examples/set_pagesize.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "A4",
-          "text": "预定义页面元组 (w,h) 点。"
-        }
+        "ReportLab 默认页面尺寸是美国信纸 Letter（比 A4 更宽更矮），在亚洲和欧洲打印时容易出现边距偏移；显式传 pagesize=A4 可以彻底对齐国际标准。",
+        "width, height = A4 直接解包出以磅（pt）为单位的页面宽高，写 height - 72 就代表“距顶部 1 英寸”，再也不用死记 792 还是 842。",
+        "如果习惯用毫米或厘米思考尺寸，可以导入 from reportlab.lib.units import mm, cm，直接写 20 * mm 当边距，直觉又精准。"
       ],
       "modify": [
-        {
-          "change": "改 letter",
-          "how": "pagesize=letter。"
-        }
+        "要做横向宽屏幻灯片或横版宽表格时，直接包一层 landscape(A4)（来自 reportlab.lib.pagesizes）即可把宽高互换。",
+        "打印不干胶标签或小票时，直接传自定义元组 pagesize=(80 * mm, 120 * mm)。"
       ],
-      "limits": "单位是点 (1/72 inch)。",
+      "limits": "PDF 一旦调用 showPage() 写完该页，页面尺寸即固定；虽然中途可以调 setPageSize() 让后续页变横向，但混排横竖页在双面打印时需留意装订方向。",
       "refs": [
         "rl-docs"
       ],

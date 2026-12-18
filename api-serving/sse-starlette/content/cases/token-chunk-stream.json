@@ -3,10 +3,10 @@
   "domain": "basic",
   "group": "tokens",
   "level": "basic",
-  "title": "按 token 推送具名事件",
-  "goal": "event=token 推送字元，最后 event=done。",
+  "title": "大模型打字机实战：用 event=token 逐字推送，最后发 event=done 收尾",
+  "goal": "给 AI 聊天接口做流式输出时，前端不仅要收一个个文字碎片，还得明确知道“什么时候全部说完了”好把停止按钮变回发送按钮。用 `event='token'` 逐字推送正文，结束后发一条 `event='done'` 收尾信号，前后端协议清清楚楚。",
   "result": {
-    "summary": "响应含 event: token 与 done。",
+    "summary": "按顺序推送 `['流', '式', '输', '出']` 四个 `event: token` 帧并追加 `event: done` 结束帧，响应体完整命中所有字段。",
     "sample": "event: done"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "event=",
-      "text": "浏览器 EventSource 可按事件名分流。"
+      "target": "ServerSentEvent(data=tok, event='token')",
+      "text": "显式指定 `event='token'` 后，前端可以用 `es.addEventListener('token', ...)` 专门把每个字拼到对话框末尾。"
+    },
+    {
+      "target": "流末尾显式发一条 event='done' 结束信号",
+      "text": "如果没有结束信号，浏览器 `EventSource` 在服务端正常关闭连接后可能会误以为“断网了”而自动重新发起请求！收到 `done` 后前端主动 `es.close()` 最稳妥。"
+    },
+    {
+      "target": "无缝对接 OpenAI / Anthropic 的 stream=True",
+      "text": "把示例里的 `TOKENS` 列表换成 `async for chunk in openai_stream:` 就能直接上线真实 AI 对话接口。"
     }
   ],
   "modify": [
     {
-      "change": "LLM",
-      "how": "把 TOKENS 换成真实流式 API"
+      "change": "按 OpenAI 官方 SSE 惯例，用 `[DONE]` 哨兵文本收尾",
+      "how": "循环结束后 `yield ServerSentEvent(data='[DONE]')`，方便直接复用现成的 OpenAI 前端 SDK 解析器。"
+    },
+    {
+      "change": "加上 `id=str(idx)` 序号，方便前端断线重连时从断点续传",
+      "how": "写成 `yield ServerSentEvent(data=tok, event='token', id=str(i))`，浏览器重连时会自动在请求头带上 `Last-Event-ID`。"
     }
   ],
-  "limits": "仅演示协议层。",
+  "limits": "本案例仅演示协议层的逐帧推送；真实部署在 Nginx 后面时，务必在响应头或 Nginx 配置里关闭缓冲（`X-Accel-Buffering: no`），否则 Nginx 会把所有字攒完一次性吐出来，打字机效果全无。",
   "refs": [
     "sse-starlette"
   ],

@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "vae",
   "level": "intermediate",
-  "title": "AutoencoderKL 结构",
-  "goal": "小配置构造 VAE。",
+  "title": "用迷你配置亲手搭一个 AutoencoderKL（VAE），理解“潜空间压缩”原理",
+  "goal": "为什么 Stable Diffusion 能在普通消费级显卡上画高清图？秘诀就在于 `AutoencoderKL`（变分自编码器，简称 VAE）：它先把占内存巨大的高清 RGB 图片压缩成极小的“潜空间（Latent）”特征图让 UNet 去画，画完再由 VAE 解码还原成高清像素！",
   "result": {
-    "summary": "可建或 SKIP。",
+    "summary": "使用极小通道配置（`block_out_channels=[32]`、`latent_channels=4`）在本地纯 CPU 秒级构造出 `AutoencoderKL` 实例。",
     "sample": "latent_channels"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "AutoencoderKL",
-      "text": "潜空间编解码。"
+      "target": "in_channels=3 / out_channels=3 与 latent_channels=4",
+      "text": "外部输入输出都是普通 3 通道 RGB 彩图，内部压缩后的潜空间则是 4 通道紧凑特征图（典型宽高各缩小 8 倍，像素量直接缩小 64 倍！）。"
+    },
+    {
+      "target": "用极小尺寸配置（32 通道）秒级本地建网",
+      "text": "不用加载几百 MB 的预训练 VAE，用小配置在纯 CPU 上几十毫秒就能把真实网络骨架跑起来，方便学习结构或写单元测试。"
+    },
+    {
+      "target": "encode() 压进潜空间，decode() 还原回清晰图片",
+      "text": "在真实图生图或微调训练中，先调 `vae.encode(img)` 把图片压成 latent，去噪后再 `vae.decode(latent)` 恢复成肉眼可见的图片。"
     }
   ],
   "modify": [
     {
-      "change": "scaling_factor",
-      "how": "配置"
+      "change": "喂一张假随机图像张量跑一次真实的前向编解码",
+      "how": "构造 `x = torch.randn(1, 3, 64, 64)`，调用 `out = vae(x).sample`，打印 `out.shape` 验证输出依然是 `(1, 3, 64, 64)`。"
+    },
+    {
+      "change": "在高清大图推理显存不足时开启 VAE 切片解码",
+      "how": "在真实管线上调用 `vae.enable_tiling()` 或 `vae.enable_slicing()`，把大图切块解码避免爆显存。"
     }
   ],
-  "limits": "无预训练。",
+  "limits": "本案例构造的是随机初始化的迷你结构模型，不含预训练权重，不能把真实图片清晰重建出来，仅用于理解网络架构与 API 用法。",
   "refs": [
     "diffusers"
   ],

@@ -3,10 +3,10 @@
   "domain": "rag",
   "group": "advanced",
   "level": "standard",
-  "title": "用 create_agent 把 BM25 检索暴露为 tool，由模型决定是否检索",
-  "goal": "知识库问答走 retrieve tool 再 grounded 作答；闲聊不触发检索。演示 Agentic RAG 相对 2-Step RAG 的「按需检索」。",
+  "title": "按需检索（Agentic RAG）：把知识库搜索做成工具，闲聊不查、问业务才查",
+  "goal": "传统固定两步 RAG（不管用户问什么都先搜一遍知识库）有两个毛病：用户说句“你好”也白搜一遍浪费时间，而且搜一次没搜全也不会换词再搜。把 BM25 检索包装成 `@tool` 交给 `create_agent`，就能让模型自己判断什么时候该去查资料、什么时候直接聊天。",
   "result": {
-    "summary": "分别打印知识问题与闲聊的 retrieve_called 标志及最终回答。",
+    "summary": "面对知识库业务问题时 `retrieve_called=True` 并基于文档作答；面对纯闲聊时 `retrieve_called=False` 直接回复，不白跑检索。",
     "sample": "=== knowledge ===\nretrieve_called: True\nanswer: ...30 days...\n=== chitchat ===\nretrieve_called: False\nanswer: ..."
   },
   "setup": {
@@ -37,29 +37,29 @@
   "input": "知识问：How many days do I have to return an unused item？闲聊：Hi, how are you today？语料为 fixtures 政策 Markdown。",
   "explain": [
     {
-      "target": "@tool retrieve (content_and_artifact)",
-      "text": "用本地 _bm25_local.bm25_search 召回，返回序列化文本 + Document artifact；不依赖 langchain-community BM25Retriever。"
+      "target": "把检索函数包成 @tool 交给 Agent 自主调度",
+      "text": "把“检索知识库”变成和查天气一样的普通工具，并在工具说明里写清“查售后/产品文档时调用，普通打招呼不要调”。"
     },
     {
-      "target": "create_agent",
-      "text": "system prompt 规定政策问题必须 retrieve、闲聊禁止检索；脚本根据消息历史打印 retrieve_called。"
+      "target": "对比固定 2-Step RAG vs Agentic RAG",
+      "text": "固定两步每次必查、延迟稳定且省一次决策；Agentic RAG 更聪明（能跳过闲聊、甚至改写关键词多查几次），但多了一轮工具决策延迟。"
     },
     {
-      "target": "MarkdownHeaderTextSplitter",
-      "text": "按 # 标题切块并写入稳定 chunk id，便于观察命中段落。"
+      "target": "检查消息里的 ToolMessage 确认是否真的触发检索",
+      "text": "通过检查返回消息列表中是否出现检索工具调用，可以客观验证“该查的查了、不该查的没查”。"
     }
   ],
   "modify": [
     {
-      "change": "换成向量检索",
-      "how": "把 retrieve 内 BM25 换成 InMemoryVectorStore.similarity_search，并配置本地 embedding。"
+      "change": "把 BM25 关键词检索换成向量语义检索（支持中文提问）",
+      "how": "在 `@tool` 内部把 `bm25_search(...)` 替换成 `vector_store.similarity_search(query, k=3)`。"
     },
     {
-      "change": "换知识库",
-      "how": "替换 fixtures/agentic-rag-retrieve-tool/policy.md 或加载多文件目录。"
+      "change": "允许模型在第一次没搜到时换个关键词再搜一次",
+      "how": "在 `system_prompt` 里补充“若首轮检索结果不含答案，可换同义词再调一次检索工具，最多两次”。"
     }
   ],
-  "limits": "BM25 默认空白分词，中文关键词召回弱；本例语料与问题为英文。Agentic 路径延迟高于固定 2-Step。本地 9B 工具调用偶发漏检时需重跑或收紧 prompt。",
+  "limits": "本例用的简易 BM25 默认按空格分词，适合英文和精确代码/编号，对连续中文长句召回较弱；另外 9B 级本地小模型偶尔会出现该查没查的情况，需收紧提示词约束。",
   "refs": [
     "retrieval-optimization",
     "create-agent",

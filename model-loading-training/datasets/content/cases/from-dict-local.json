@@ -3,10 +3,10 @@
   "domain": "load",
   "group": "dict",
   "level": "basic",
-  "title": "Dataset.from_dict：纯本地构造数据集",
-  "goal": "从字典创建 Dataset 并检查长度与列。",
+  "title": "用 Python 字典直接创建本地 Dataset",
+  "goal": "在内存中把按列组织的 Python 字典传给 Dataset.from_dict，快速构造一份包含文本列和标签列的 3 行数据集并核对行列信息。",
   "result": {
-    "summary": "3 行 2 列。",
+    "summary": "成功构造 3 行 2 列（text、label）的 Dataset，长度与列名断言全部通过。",
     "sample": "n=3 cols=['text','label']\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/from_dict_local.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "from_dict",
-      "text": "最快的本地构造方式，无需下载。"
-    }
+    "Dataset.from_dict({'text': ['a', 'b', 'c'], 'label': [0, 1, 0]}) 采用列式输入：每个键是一列列名，对应的值是等长列表，底层会自动转成 Apache Arrow 列存格式。",
+    "通过 len(ds) 检查样本总数、通过 ds.column_names 检查列顺序，确认数据结构符合下游训练代码的预期。",
+    "脚本顶部内置了 _ensure_lzma_shim() 兼容垫片：部分精简版 pyenv Python 编译时缺少 _lzma 扩展，垫片可防止导入 datasets 库时直接崩溃。"
   ],
   "modify": [
-    {
-      "change": "加列",
-      "how": "字典多一个 key。"
-    }
+    "如果手里已经是逐行字典列表 [{'text': 'a', 'label': 0}, ...]，可改用 Dataset.from_list(rows) 直接构造，无需手动转置成列字典。",
+    "把已有 pandas DataFrame 传给 Dataset.from_pandas(df, preserve_index=False)，无缝衔接传统表格清洗流程。"
   ],
-  "limits": "大表可改 from_pandas。",
+  "limits": "from_dict 需要先把数据全部放进内存，适合小中型样本或快速测试；几十 GB 以上的超大数据应改用流式读取（streaming=True）或分片 Arrow/Parquet 文件。",
   "refs": [
     "ds"
   ],

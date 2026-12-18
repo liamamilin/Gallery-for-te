@@ -3,10 +3,10 @@
   "domain": "callbacks",
   "group": "basic",
   "level": "basic",
-  "title": "callback：Input→Output 同步",
-  "goal": "注册同步回调并用纯函数断言文案。",
+  "title": "注册基础回调：输入框一改，页面文字实时同步更新",
+  "goal": "用 @app.callback 把 dcc.Input 的 value 绑定到 Div 的 children，把纯业务函数拆出来做单元测试并验证回调已注册。",
   "result": {
-    "summary": "同步：世界。",
+    "summary": "纯逻辑函数输出 '同步：世界'，回调映射表非空且首页返回 HTTP 200。",
     "sample": "同步：世界\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/callback_input_output.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "@app.callback",
-      "text": "Input 变化触发 Output 更新。"
-    }
+    "@app.callback(Output('dst', 'children'), Input('src', 'value')) 声明了一条响应式数据流：只要用户输入文字改变了 src 的 value，Dash 就会自动调用回调并把返回值写进 dst 的显示内容里。",
+    "把核心转换逻辑抽成独立纯函数 sync_text(value)，让单元测试可以直接断言 sync_text('世界') == '同步：世界'，无需每次都启浏览器。",
+    "再检查 len(app.callback_map) >= 1 确认回调已正确注册到应用上。"
   ],
   "modify": [
-    {
-      "change": "debounce",
-      "how": "加 dcc.Store。"
-    }
+    "给 dcc.Input 加上 debounce=True，等用户敲完按回车或移出焦点再发请求，避免每打一个字母都触发后端计算。",
+    "如果用户想在没有有效输入时跳过更新，在回调里 raise dash.exceptions.PreventUpdate。"
   ],
-  "limits": "未用 Selenium 点按。",
+  "limits": "未通过 Selenium/Playwright 在真实浏览器里模拟键盘打字，仅验证了纯函数逻辑、回调注册表和首页服务可用。",
   "refs": [
     "dash-docs",
     "dash-cb"

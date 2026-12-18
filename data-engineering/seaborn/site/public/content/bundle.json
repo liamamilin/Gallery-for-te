@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "seaborn Gallery",
-  "description": "seaborn：关系/类别/分布图、相关热力、pairplot、主题与分面。",
+  "description": "Seaborn：基于 Matplotlib 的统计可视化。",
   "taxonomy": [
     {
       "id": "rel",
-      "name": "关系图",
-      "description": "散点与线图。",
+      "name": "两变量关系图（散点与趋势线）",
+      "description": "用 scatterplot 按分组自动配色画散点，用 lineplot 对同横坐标重复观测自动求均值画趋势线。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "scatter",
-          "散点"
+          "分组着色散点图"
         ],
         [
           "line",
-          "线"
+          "聚合均值折线图"
         ]
       ]
     },
     {
       "id": "cat",
-      "name": "类别图",
-      "description": "箱线与条形。",
+      "name": "分类对比图（箱线与均值柱状）",
+      "description": "用 boxplot 一眼看清不同组的中位数、四分位和波动幅度，用 barplot 快速对比各组平均值。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "box",
-          "箱线"
+          "分组箱线分布图"
         ],
         [
           "bar",
-          "条形"
+          "分组均值条形图"
         ]
       ]
     },
     {
       "id": "dist",
-      "name": "分布与矩阵",
-      "description": "直方、热力、配对。",
+      "name": "单变量分布与多变量关系矩阵",
+      "description": "用 histplot 叠加核密度曲线看分布形态，用 heatmap 标出相关系数矩阵，用 pairplot 一次扫清多列两两关系。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "hist",
-          "分布"
+          "直方图叠加密度曲线"
         ],
         [
           "matrix",
-          "矩阵"
+          "相关热力与配对矩阵"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "主题与分面。",
+      "name": "全局美化主题与多面网格",
+      "description": "用 set_theme 统一样式风格，再用 FacetGrid 按类别把图表自动拆成多列对比。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "theme",
-          "主题"
+          "主题与分面网格"
         ],
         [
           "facet",
-          "分面"
+          "分面扩展"
         ]
       ]
     }
@@ -90,10 +90,10 @@
       "domain": "cat",
       "group": "bar",
       "level": "basic",
-      "title": "barplot 显示组均值",
-      "goal": "按组画均值条形。",
+      "title": "用 barplot 按分组画均值条形对比图",
+      "goal": "把包含 A、B 两组多条观测的 DataFrame 交给 sns.barplot，自动计算各组均值并画出柱状对比图。",
       "result": {
-        "summary": "PNG。",
+        "summary": "自动算出 A 组均值 2.0、B 组均值 3.0 并导出条形图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -112,18 +112,15 @@
       "run": "python examples/barplot_mean.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "barplot",
-          "text": "默认聚合均值。"
-        }
+        "Seaborn 的 barplot 不是单纯画原始数字，而是默认先按 x 分组做均值聚合（estimator='mean'）再画柱子，省去了先 groupby().mean() 的步骤。",
+        "示例显式传 errorbar=None 去掉柱顶误差竖线，让基础柱状图更简洁；默认开启时会自动用自助法（bootstrap）画出均值置信区间。",
+        "拿到返回的 Axes 对象后可直接调用 Matplotlib 方法继续加标题、数字标签并保存。"
       ],
       "modify": [
-        {
-          "change": "estimator",
-          "how": "estimator='median'。"
-        }
+        "加上 estimator='median' 改成对比各组中位数，或设 errorbar='se' 显示标准误误差条。",
+        "在画完后用 ax.bar_label(ax.containers[0], fmt='%.1f') 在每根柱子顶端自动标出精确数值。"
       ],
-      "limits": "误差条默认可能开启。",
+      "limits": "默认开启的误差条在样本量极大时 bootstrap 计算会略耗时；此外柱状图只展示单一汇总指标（均值），容易隐藏组内剧烈偏态分布。",
       "refs": [
         "sns"
       ],
@@ -144,10 +141,10 @@
       "domain": "cat",
       "group": "box",
       "level": "basic",
-      "title": "boxplot 比较组成绩分布",
-      "goal": "两组分数箱线图。",
+      "title": "用 boxplot 画分组箱线图对比两组成绩分布",
+      "goal": "对比 A、B 两组各 5 条成绩记录，用箱线图直观展示中位数、上下四分位和极值范围并保存为 PNG。",
       "result": {
-        "summary": "PNG。",
+        "summary": "成功导出 A/B 两组并排箱线图 PNG，一眼看出两组分数高低与离散度差异。",
         "sample": "PASS"
       },
       "setup": {
@@ -166,18 +163,15 @@
       "run": "python examples/boxplot_cat.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "boxplot",
-          "text": "五数概括+离群点。"
-        }
+        "相比只看柱状图平均值，箱线图（Box Plot）能同时展示中位数（箱内横线）、中间 50% 数据的分布区间（箱体上下沿）以及离群异常点，不会被极端高分/低分带偏。",
+        "sns.boxplot(data=df, x='g', y='score') 一行即可把各组箱体按 x 类别并排摆开。",
+        "通过 ax.figure.savefig(p) 落盘验证后及时 plt.close('all') 清理。"
       ],
       "modify": [
-        {
-          "change": "hue",
-          "how": "再按 gender。"
-        }
+        "在箱线图后面紧接着叠画一层 sns.stripplot(data=df, x='g', y='score', color='black', alpha=0.5)，把真实原始散点叠加在箱体上，小样本时信息量翻倍。",
+        "如果分布可能存在双峰（箱线图看不出双峰），改用 sns.violinplot 小提琴图。"
       ],
-      "limits": "样本量小时箱线不稳定。",
+      "limits": "当每组样本量很小（如本例每组仅 5 条）时，四分位数和须线位置受单个样本变动影响极大，容易产生误导，小样本建议叠加原始散点。",
       "refs": [
         "sns"
       ],
@@ -198,10 +192,10 @@
       "domain": "dist",
       "group": "matrix",
       "level": "standard",
-      "title": "heatmap 画相关矩阵",
-      "goal": "三列相关热力图。",
+      "title": "用 heatmap 画带数字标注的相关系数热力图",
+      "goal": "计算三列随机变量的皮尔逊相关系数矩阵 df.corr()，用 sns.heatmap(..., annot=True) 绘成彩色格子并直接标出数值。",
       "result": {
-        "summary": "PNG。",
+        "summary": "成功导出 3×3 相关系数热力图 PNG，每个格子清晰印有相关系数数字。",
         "sample": "PASS"
       },
       "setup": {
@@ -220,18 +214,15 @@
       "run": "python examples/heatmap_corr.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "heatmap",
-          "text": "矩阵着色。"
-        }
+        "df.corr() 自动算出数值列两两之间的皮尔逊相关系数（范围 -1 到 +1，对角线恒为 1）。",
+        "sns.heatmap(df.corr(), annot=True) 用颜色深浅编码相关性强弱，同时通过 annot=True 把精确数字印在每个格子中央，不用对着右侧色标肉眼估算。",
+        "这是机器学习特征工程阶段排查共线性冗余特征的标准起手图。"
       ],
       "modify": [
-        {
-          "change": "annot",
-          "how": "annot=True。"
-        }
+        "加上 cmap='coolwarm', vmin=-1, vmax=1, center=0, fmt='.2f'，让正相关偏红、负相关偏蓝、0 相关偏白，并且只保留两位小数。",
+        "配合 mask=np.triu(np.ones_like(corr, dtype=bool)) 遮住重复的上三角，让大相关矩阵更清爽。"
       ],
-      "limits": "相关≠因果。",
+      "limits": "皮尔逊相关系数只能衡量线性相关且不等于因果关系；当特征列超过 25 列时，格子上的 annot 数字会挤成一团看不清，需放大画布或关闭数字标注。",
       "refs": [
         "sns"
       ],
@@ -252,10 +243,10 @@
       "domain": "dist",
       "group": "hist",
       "level": "basic",
-      "title": "histplot 叠加 KDE",
-      "goal": "直方图+密度曲线。",
+      "title": "用 histplot 画直方图并叠加平滑核密度曲线（KDE）",
+      "goal": "对 100 个标准正态分布随机样本绘制频率直方图，同时叠加核密度估计曲线（kde=True）观察整体钟形分布。",
       "result": {
-        "summary": "PNG。",
+        "summary": "成功导出直方图与平滑密度曲线叠加图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -274,18 +265,15 @@
       "run": "python examples/histplot_kde.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "histplot",
-          "text": "kde=True 叠加核密度。"
-        }
+        "sns.histplot(data, kde=True) 把连续数据按区间分箱画成柱状直方图，同时在上面叠加一条光滑的核密度估计（KDE）曲线，帮助快速判断数据是单峰正态、偏态还是双峰。",
+        "相比旧版已废弃的 distplot，histplot 是 Seaborn 现代统一接口，支持自动挑箱数、按分组堆叠以及直接控制统计口径（计数/概率/密度）。",
+        "保存图片后关闭画布并清理临时文件。"
       ],
       "modify": [
-        {
-          "change": "bins",
-          "how": "bins=20。"
-        }
+        "传入 bins=20 或 binwidth=0.5 手动微调分箱精细度，传入 stat='probability' 把纵轴从个数改成占比。",
+        "对比两组分布时传 hue='group', element='step' 或 multiple='layer'，避免两组柱子互相完全挡住。"
       ],
-      "limits": "小样本 KDE 过平滑。",
+      "limits": "样本量很小时（如少于 30 个），KDE 曲线容易过度平滑或受带宽选择影响出现虚假波峰，甚至把原本非负的数据平滑到 0 以下。",
       "refs": [
         "sns"
       ],
@@ -306,10 +294,10 @@
       "domain": "rel",
       "group": "line",
       "level": "standard",
-      "title": "lineplot 聚合均值曲线",
-      "goal": "重复观测画均值线。",
+      "title": "用 lineplot 对重复观测自动求均值画趋势线",
+      "goal": "对同一 x 上有多条 y 观测值的表格调用 sns.lineplot(..., errorbar=None)，自动聚合出均值曲线并保存图片。",
       "result": {
-        "summary": "PNG。",
+        "summary": "成功聚合重复观测并输出干净的均值趋势折线图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -328,18 +316,15 @@
       "run": "python examples/lineplot_ci.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "lineplot",
-          "text": "同 x 聚合并可选误差带。"
-        }
+        "与普通 Matplotlib 直接把点连成折返锯齿线不同，sns.lineplot 会自动按相同的 x 值分组求平均，把多轮实验的重复观测聚合成一条清晰的均值曲线。",
+        "显式传入 errorbar=None 关闭阴影误差带，使极简趋势图更清爽；如果想展示波动区间，可以改为 errorbar='sd'（标准差）或 'ci'（置信区间）。",
+        "导出后关闭画布并清理临时文件，确认文件成功生成。"
       ],
       "modify": [
-        {
-          "change": "errorbar",
-          "how": "errorbar=None。"
-        }
+        "把 errorbar=None 改成 errorbar=('ci', 95)（Seaborn 0.12+ 语法），在均值曲线两侧画出半透明 95% 置信区间阴影带。",
+        "加上 hue='model', markers=True, dashes=False，把多组实验的训练收敛曲线画在同一张图里对比。"
       ],
-      "limits": "默认 errorbar 行为随版本。",
+      "limits": "Seaborn 0.12 起用统一的 errorbar 参数取代了旧版 ci 参数；跨版本迁移旧代码时注意避免传已弃用的 ci=None。",
       "refs": [
         "sns"
       ],
@@ -360,10 +345,10 @@
       "domain": "dist",
       "group": "matrix",
       "level": "advanced",
-      "title": "pairplot 两变量矩阵",
-      "goal": "对两列画 pairplot。",
+      "title": "用 pairplot 一行扫清多变量两两散点与边缘分布",
+      "goal": "把包含 x、y 两列的 DataFrame 交给 sns.pairplot，自动生成 2×2 矩阵图（对角线为分布直方图、非对角线为两两散点图）。",
       "result": {
-        "summary": "PNG。",
+        "summary": "成功生成并导出 2×2 变量配对矩阵图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -382,18 +367,15 @@
       "run": "python examples/pairplot_vars.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "pairplot",
-          "text": "变量两两关系网格。"
-        }
+        "sns.pairplot(df) 是探索性数据分析（EDA）的一键体检神器：把表格所有数值列两两配对画散点图，对角线自动画各列自身的分布直方图。",
+        "注意 pairplot 返回的是 Figure 级的 PairGrid 对象 g（不是单个 Axes），因此保存时直接调用 g.savefig(p) 即可。",
+        "几秒钟就能同时看清所有特征的分布形态和两两关系，省去手写嵌套子图循环。"
       ],
       "modify": [
-        {
-          "change": "hue",
-          "how": "加入类别列。"
-        }
+        "传入 hue='label', corner=True：按目标类别上色，并用 corner=True 只画下三角去掉对称重复的子图，清爽且快一倍。",
+        "传入 kind='reg' 在每个散点格里顺便画上线性拟合回归线。"
       ],
-      "limits": "变量多时很慢。",
+      "limits": "pairplot 的子图数量是列数的平方（10 列就要画 100 张子图），列数过多或样本数上万时会非常慢且图太小看不清，应先用 vars=['col1', 'col2', ...] 挑出关键列。",
       "refs": [
         "sns"
       ],
@@ -414,10 +396,10 @@
       "domain": "rel",
       "group": "scatter",
       "level": "basic",
-      "title": "scatterplot 按 hue 着色",
-      "goal": "两类点着色散点并保存。",
+      "title": "用 scatterplot 按分类列（hue）自动配色画散点图",
+      "goal": "把包含 x、y 和分类列 cat 的 DataFrame 交给 sns.scatterplot(..., hue='cat')，自动按组上色并带图例导出为 PNG。",
       "result": {
-        "summary": "PNG。",
+        "summary": "无头模式成功渲染并导出分组散点图 PNG 后清理临时文件。",
         "sample": "PASS"
       },
       "setup": {
@@ -436,18 +418,15 @@
       "run": "python examples/scatterplot_hue.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "scatterplot",
-          "text": "hue 映射类别颜色。"
-        }
+        "开头先设 matplotlib.use('Agg') 切换到无界面渲染后端，确保在终端或服务器上直接 savefig 不报错。",
+        "sns.scatterplot(data=df, x='x', y='y', hue='cat') 直接吃整张 pandas DataFrame，只需指定列名就会自动分配区分度高的调色板、绘制图例并标好坐标轴名。",
+        "画完后调用 plt.close('all') 及时释放图形内存，防止批量循环出图时内存泄露。"
       ],
       "modify": [
-        {
-          "change": "style",
-          "how": "style='cat'。"
-        }
+        "加上 style='cat' 和 size='value'，同时用颜色、点形（圆点/叉号）和点大小表达更多维度，对色弱读者也更友好。",
+        "当样本数上万导致点全糊成一团时，加上 alpha=0.25 调低透明度或改用 sns.kdeplot / hexbin。"
       ],
-      "limits": "点过多需抽样。",
+      "limits": "当数据点超过几万个时，普通散点图会出现严重重叠遮挡且渲染变慢，需要先抽样或改用二维密度等高线图。",
       "refs": [
         "sns"
       ],
@@ -468,10 +447,10 @@
       "domain": "common",
       "group": "theme",
       "level": "standard",
-      "title": "set_theme + FacetGrid 分面",
-      "goal": "按类别分面散点。",
+      "title": "用 set_theme 统一样式并用 FacetGrid 按类别拆成分面图",
+      "goal": "先用 sns.set_theme(style='ticks') 设定干净的刻度线出版风格，再用 FacetGrid 按列 g 拆出两个子图并映射散点图。",
       "result": {
-        "summary": "PNG。",
+        "summary": "成功导出按 g=a 和 g=b 并排展示的 ticks 风格分面散点图 PNG。",
         "sample": "PASS"
       },
       "setup": {
@@ -490,18 +469,15 @@
       "run": "python examples/set_theme_facet.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "FacetGrid",
-          "text": "按列分面绘图。"
-        }
+        "sns.set_theme(style='ticks') 一行全局切换 Seaborn/Matplotlib 的默认外观（白底加干净外刻度线），适合学术论文和正式数据报告。",
+        "g = sns.FacetGrid(df, col='g') 先按分类列搭好并排子图骨架，再通过 g.map_dataframe(sns.scatterplot, x='x', y='y') 把同一绘图函数自动分发到每个子面板中。",
+        "这种方式让你能把任意自定义或第三方绘图函数轻松套进分面网格里。"
       ],
       "modify": [
-        {
-          "change": "主题",
-          "how": "style='whitegrid'。"
-        }
+        "在常规场景下，也可以直接用更简洁的高层入口 sns.relplot(data=df, x='x', y='y', col='g', kind='scatter') 一步完成同样效果。",
+        "给 FacetGrid 加上 col_wrap=3, height=3.2, aspect=1.2 控制每行最多放 3 个子图以及单图长宽比。"
       ],
-      "limits": "分面过多图不可读。",
+      "limits": "如果分面列包含几十个类别且未设 col_wrap，生成的横幅图会极窄根本无法阅读；通常建议把分面类别控制在个位数以内。",
       "refs": [
         "sns"
       ],

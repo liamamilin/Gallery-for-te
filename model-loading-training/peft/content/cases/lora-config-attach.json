@@ -3,10 +3,10 @@
   "domain": "lora",
   "group": "attach",
   "level": "basic",
-  "title": "LoRA：给小 Bert 附着适配器",
-  "goal": "LoraConfig + get_peft_model，前向成功。",
+  "title": "给微型 BERT 挂上 LoRA 低秩适配器并跑通前向",
+  "goal": "定义 LoraConfig（秩 r=2、缩放系数 lora_alpha=4），用 get_peft_model 把适配器挂到离线小 BERT 的 query 和 value 层上，验证前向推理正常。",
   "result": {
-    "summary": "输出 shape 正确。",
+    "summary": "挂载 LoRA 后成功前向推理，输出隐藏状态最后一维保持 32。",
     "sample": "ok forward\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/lora_config_attach.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_peft_model",
-      "text": "按配置注入低秩适配器。"
-    }
+    "先用 BertConfig 离线建出两层微型基座模型，再用 LoraConfig(r=2, lora_alpha=4, target_modules=['query', 'value'], bias='none') 配置低秩旁路：LoRA 冻结原权重，只在指定线性层旁边并联一对很瘦的低秩矩阵 A 和 B。",
+    "调用 get_peft_model(base, peft_cfg) 自动完成原参数冻结和旁路注入，返回的 PeftModel 保持与原模型完全一致的前向接口。",
+    "输入随机词编号验证 out.last_hidden_state.shape[-1] == 32，说明挂载适配器不改变输出维度，可直接接入下游任务头。"
   ],
   "modify": [
-    {
-      "change": "改 r",
-      "how": "LoraConfig(r=4, lora_alpha=8)。"
-    }
+    "把 r=2, lora_alpha=4 调整为实际微调常用配置（如 r=16, lora_alpha=32, lora_dropout=0.05），增大适配器表达能力。",
+    "如果是序列分类或因果语言模型微调，在 LoraConfig 中显式加上 task_type=TaskType.CAUSAL_LM 或 TaskType.SEQ_CLS。"
   ],
-  "limits": "target_modules 需匹配结构。",
+  "limits": "target_modules 的名字必须与基座模型里的子模块名匹配（BERT 是 query/value，Llama/Qwen 通常是 q_proj/v_proj/k_proj/o_proj），填错会报错找不到模块。",
   "refs": [
     "peft"
   ],

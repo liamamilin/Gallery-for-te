@@ -3,10 +3,10 @@
   "domain": "agg",
   "group": "join",
   "level": "standard",
-  "title": "merge 左连接订单与商品维表",
-  "goal": "订单 left merge 商品表。",
+  "title": "像 Excel 的 VLOOKUP 一样，把订单表和商品信息表按编号拼在一起",
+  "goal": "业务数据通常分散在多张表里：订单表只有商品编号 `sku`，商品分类和名称藏在另一张商品资料表里。本案例用左连接（`left merge`）按 `sku` 把商品分类补到每一笔订单上，同时保留匹配不上的订单以便排查缺失资料。",
   "result": {
-    "summary": "未匹配 category 为 NaN。",
+    "summary": "所有订单行全部保留，已建档商品成功补上 category 分类，而商品表里没有的 C 自动标为 NaN（未匹配），一眼就能发现漏录商品。",
     "sample": "C -> NaN\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "how='left'",
-      "text": "保留左表全部键。"
+      "target": "pd.merge(orders, products, on='sku', how='left')",
+      "text": "以左边的订单表为主表，按两张表共有的 `sku` 列去右边商品表里找对应资料拼过来，等价于 Excel 的 VLOOKUP 或 SQL 的 LEFT JOIN。"
+    },
+    {
+      "target": "how='left' 的保护作用",
+      "text": "即使某笔订单的商品编号在右表里找不到，这笔订单也不会被悄悄丢掉，而是把缺失列填成 `NaN`，避免总销售额莫名其妙变少。"
+    },
+    {
+      "target": "用 NaN 反向发现脏数据",
+      "text": "拼完后查一下 `merged['category'].isna()`，就能立刻列出所有没建档的商品编号。"
     }
   ],
   "modify": [
     {
-      "change": "inner",
-      "how": "how='inner'。"
+      "change": "只保留两张表都匹配成功的记录",
+      "how": "把 `how='left'` 改成 `how='inner'`（内连接），未匹配上的行会被过滤掉。"
+    },
+    {
+      "change": "两张表的编号列名不一样（如 sku 和 item_code）",
+      "how": "把 `on='sku'` 换成 `left_on='sku', right_on='item_code'`。"
     }
   ],
-  "limits": "重复键会膨胀。",
+  "limits": "如果右表（商品维表）里同一个 `sku` 意外出现了两条重复记录，左连接会把对应订单复制成两行导致金额翻倍；拼接前建议加 `validate='many_to_one'` 让 pandas 自动防呆。",
   "refs": [
     "pd-user"
   ],

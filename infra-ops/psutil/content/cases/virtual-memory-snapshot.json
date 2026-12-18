@@ -3,10 +3,10 @@
   "domain": "mem",
   "group": "virt",
   "level": "basic",
-  "title": "virtual_memory 快照",
-  "goal": "打印 total/available/percent。",
+  "title": "用 virtual_memory() 看清系统总内存、真正可用内存（available）与占用率",
+  "goal": "调用 psutil.virtual_memory() 获取物理内存快照，理解为什么判断机器还剩多少内存该看 available 而不是 free。",
   "result": {
-    "summary": "字段齐全。",
+    "summary": "成功采集系统总内存、可用内存（available）及占用百分比快照。",
     "sample": "percent=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/virtual_memory_snapshot.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "virtual_memory",
-      "text": "命名元组。"
-    }
+    "很多新手看到 Linux/macOS 的 free 内存只剩几百 MB 就吓坏了——其实操作系统会把空闲内存拿来当磁盘文件缓存加速读写，程序一旦需要内存系统会瞬间把缓存腾出来。",
+    "psutil.virtual_memory().available 才是真正准确的数字：它统计了“不触发硬盘 Swap 交换的前提下，新程序立刻就能分走多少内存”。",
+    "percent 则直接给出综合占用率（(total - available) / total * 100），非常适合拿来做内存告警红线。"
   ],
   "modify": [
-    {
-      "change": "swap",
-      "how": "psutil.swap_memory()"
-    }
+    "在加载大模型权重或超大 pandas DataFrame 前，先检查 if psutil.virtual_memory().available < need_bytes: 提示改用分块流式处理或量化加载。",
+    "如果想一并看交换分区（Swap）是不是已经被吃满导致机器变卡，再补调一次 psutil.swap_memory()。"
   ],
-  "limits": "容器内 total 可能受限。",
+  "limits": "在受 cgroup 内存限额约束的 Docker 容器里，psutil.virtual_memory() 默认读到的是宿主机的整机内存，而非当前容器的 2GB 限额（容器限额需读 /sys/fs/cgroup）。",
   "refs": [
     "psutil-docs"
   ],

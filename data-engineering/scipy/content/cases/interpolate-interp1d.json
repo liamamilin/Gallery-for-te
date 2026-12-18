@@ -3,10 +3,10 @@
   "domain": "signal",
   "group": "interp",
   "level": "basic",
-  "title": "interp1d 线性插值中点",
-  "goal": "在网格中点插值得到中间值。",
+  "title": "用 interp1d 根据离散采样点线性插值估算中间值",
+  "goal": "根据三个已知节点 (0,0)、(1,1)、(2,2) 构造一维线性插值函数，求取中点 x=1.5 处的估算值并验证等于 1.5。",
   "result": {
-    "summary": "中点≈1.5。",
+    "summary": "插值函数在 x=1.5 处精准返回 1.5。",
     "sample": "1.5\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/interpolate_interp1d.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "interp1d",
-      "text": "一维插值可调用对象。"
-    }
+    "现实采集的传感器曲线或查表数据往往只在离散时刻有记录，interp1d(x, y, kind='linear') 把这些点连成可调用的连续函数 f，随时查询任意中间横坐标的数值。",
+    "kind='linear' 在相邻两点间做直线线性插值，计算极快且绝不会像高阶多项式那样在节点间剧烈过冲振荡。",
+    "把返回值转成 float 并断言 abs(v - 1.5) < 1e-9。"
   ],
   "modify": [
-    {
-      "change": "cubic",
-      "how": "kind='cubic' 需更多点。"
-    }
+    "新项目推荐改用 SciPy 更现代的接口：线性插值直接用 np.interp(1.5, x, y)，平滑样条插值用 scipy.interpolate.make_interp_spline(x, y, k=3) 或 PchipInterpolator（保单调不震荡）。",
+    "如果查询点可能略微超出已知 [0, 2] 区间，给 interp1d 加上 fill_value='extrapolate' 允许外推（否则默认越界报错）。"
   ],
-  "limits": "新代码可优先 make_interp_spline。",
+  "limits": "SciPy 官方已将 interp1d 标记为历史遗留接口（推荐新代码使用 np.interp 或 make_interp_spline）；此外默认不允许区间外插值，越界会抛 ValueError。",
   "refs": [
     "sp-docs"
   ],

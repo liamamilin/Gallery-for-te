@@ -3,10 +3,10 @@
   "domain": "batch",
   "group": "loop",
   "level": "basic",
-  "title": "批量非 LLM 评分比较",
-  "goal": "两对文本打分并比较高低。",
+  "title": "批量给多组问答跑非 LLM 评分，横向比较相似句与无关句的区分度",
+  "goal": "单个分数孤零零看不出好坏，真正写评测时总要把一批正例和反例放在一起批量跑分，确认指标确实能把“靠谱回答”和“乱答”拉开明显差距。",
   "result": {
-    "summary": "相似句分数更高。",
+    "summary": "对两对中文样本批量运行 `NonLLMStringSimilarity`，断言相近句（巴黎首都）的分数明显高于无关句（`'xyz'`）。",
     "sample": "scores[0]>scores[1]"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "score 循环",
-      "text": "无 LLM 时可本地 CI。"
+      "target": "复用同一个 scorer 实例批量循环打分",
+      "text": "只需初始化一次 `NonLLMStringSimilarity()`，就可以在循环里高速给成百上千条样本打分，零重复初始化开销。"
+    },
+    {
+      "target": "用正反例对照检验指标区分度",
+      "text": "「巴黎是法国首都」vs「巴黎是法国的首都」拿到高分，「完全不同的句子」vs「xyz」拿到极低分，证明打分管线和排序方向完全正确。"
+    },
+    {
+      "target": "轻松接入 CI 回归对比",
+      "text": "把每次改 Prompt 后的整批平均分存下来，新版本平均分若大幅下跌就能在上线前及时叫停。"
     }
   ],
   "modify": [
     {
-      "change": "写 CSV",
-      "how": "把 scores 落盘"
+      "change": "把每条样本的打分结果汇总成 Pandas 表格并按低分排序抓 Bad Case",
+      "how": "把 `(resp, ref, score)` 收集进 `pd.DataFrame` 后执行 `df.sort_values('score').head(10)`，最差的 10 条立现眼前。"
+    },
+    {
+      "change": "同时跑 `ExactMatch`、`StringPresence` 和 `NonLLMStringSimilarity` 三个指标",
+      "how": "在一个字典里放三个 scorer，循环每条样本同时记下三列分数，一表看清字面精确度与包含度。"
     }
   ],
-  "limits": "LLM 指标需另配密钥。",
+  "limits": "非 LLM 指标批量跑分虽然极快且免费，但仅反映字面接近度；要评估 RAG 是否存在幻觉或上下文召回遗漏，仍需配置密钥启用 LLM 指标。",
   "refs": [
     "ragas-traditional"
   ],

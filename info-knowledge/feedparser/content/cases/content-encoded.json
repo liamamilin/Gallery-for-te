@@ -3,10 +3,10 @@
   "domain": "entries",
   "group": "content",
   "level": "intermediate",
-  "title": "读取 content:encoded 正文内容列表",
-  "goal": "解析带 content:encoded 的 RSS，从 entry.content 取 HTML 正文。",
+  "title": "读取 <content:encoded> 里的完整文章正文（而不只是简短摘要）",
+  "goal": "解析带命名空间扩展 <content:encoded> 的 RSS 条目，从 entry.content 列表中提取完整 HTML 全文。",
   "result": {
-    "summary": "读出 content value。",
+    "summary": "成功从 entry.content[0].value 中读取到了完整的文章正文内容。",
     "sample": "html=<p>正文<b>粗体</b></p>\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/content_encoded.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "entry.content",
-      "text": "列表，元素含 type/value。"
-    },
-    {
-      "target": "content:encoded",
-      "text": "常用全文扩展命名空间。"
-    }
+    "很多博客的 RSS 里 <description> 只放了一两句简短摘要，真正的完整图文正文藏在 <content:encoded> 扩展标签里。",
+    "feedparser 会把 <content:encoded> 和 Atom 的 <content> 统一归一化为 entry.content（一个列表，每项包含 value 和 type）。",
+    "读取全文时最稳健的兜底顺序是：先看 entry.get('content') 取首项 value，没有再回退到 entry.get('summary', '')。"
   ],
   "modify": [
-    {
-      "change": "去 HTML",
-      "how": "再用 BeautifulSoup 抽文本。"
-    }
+    "拿到 entry.content[0].value 这段 HTML 后，直接喂给 BeautifulSoup(...).get_text() 即可提取干净纯文本做摘要或入库。",
+    "如果列表里同时有多个版本，可以按 c.get('type') == 'text/html' 优先挑选 HTML 版本。"
   ],
-  "limits": "无 content 时回退 summary。",
+  "limits": "并不是所有站点都会在 RSS 里输出全文（很多媒体只提供前 200 字引流），如果 entry.content 不存在，只能回退到 summary 或按 entry.link 去抓原文网页。",
   "refs": [
     "fp-docs"
   ],

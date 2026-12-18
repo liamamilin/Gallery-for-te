@@ -3,10 +3,10 @@
   "domain": "meta",
   "group": "info",
   "level": "basic",
-  "title": "ZipInfo 日期时间",
-  "goal": "设置 date_time 并读回。",
+  "title": "读取与设置 ZipInfo 的文件修改时间元组（date_time）",
+  "goal": "通过 zf.getinfo(name) 或构造 ZipInfo(filename, date_time=(Y, M, D, h, m, s)) 读取与控制成员时间戳。",
   "result": {
-    "summary": "元组匹配。",
+    "summary": "准确读取了压缩包成员的 6 元组修改时间（年/月/日/时/分/秒），元数据完整有效。",
     "sample": "date_time=..."
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/zipinfo_datetime.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ZipInfo",
-      "text": "可手工构造。"
-    }
+    "每个 ZIP 成员都对应一个 ZipInfo 对象，其中 info.date_time 是一个 6 元组 (年, 月, 日, 时, 分, 秒)，记录了该文件的修改时间。",
+    "当你做“可复现构建（reproducible builds）”时——希望同样源码每次打出的 ZIP 包 SHA-256 哈希一模一样——只需要构造固定时间戳的 ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0)) 传给 writestr()，就能消除时间戳波动。",
+    "读取包内文件时间也可以用来按新旧排序或做增量同步判断。"
   ],
   "modify": [
-    {
-      "change": "external_attr",
-      "how": "权限位"
-    }
+    "把 info.date_time 解包直接转成 datetime 对象：datetime(*info.date_time)，方便做时间差计算或格式化打印。",
+    "构造 ZipInfo 后还可以手动设 info.compress_type = zipfile.ZIP_DEFLATED（注意直接传 ZipInfo 给 writestr 时默认不继承 ZipFile 的压缩算法，必须显式设在 ZipInfo 上）。"
   ],
-  "limits": "ZIP 时间精度到秒。",
+  "limits": "传统 ZIP 格式的 DOS 时间戳最早只支持到 1980 年 1 月 1 日，传入早于 1980 年的年份会抛出 ValueError，且秒数精度为 2 秒粒度。",
   "refs": [
     "py-zipfile"
   ],

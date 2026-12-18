@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "toolnode",
   "level": "standard",
-  "title": "用 ToolNode 执行天气工具并完成一轮工具循环",
-  "goal": "决策节点发出 AIMessage.tool_calls，ToolNode 调用 get_weather，再回到决策给出最终中文答复。",
+  "title": "用内置 ToolNode 跑通“决策 → 调天气工具 → 拿结果回答”的经典 Agent 循环",
+  "goal": "几乎所有能干活的 AI Agent 核心都是一个循环：模型决定要调什么工具 → 执行工具拿到真实数据 → 把结果塞回对话让模型整理出最终答复。本案例用 LangGraph 官方预置的 `ToolNode` 跑通这套标准回路（决策节点用确定性规则模拟，无需 API Key 即可本地跑通）。",
   "result": {
-    "summary": "最终消息含「天气结果：北京…」；并打印 tool 行。",
+    "summary": "决策节点发起查北京天气的工具调用，`ToolNode` 执行 `get_weather` 返回晴 15°C，最终回到决策节点输出完整中文答复。",
     "sample": "天气结果：晴，15°C\\ntool:get_weather=晴，15°C"
   },
   "setup": {
@@ -25,29 +25,29 @@
   "input": "HumanMessage：「帮我查一下北京的天气」。",
   "explain": [
     {
-      "target": "ToolNode(tools)",
-      "text": "prebuilt.ToolNode 根据 AIMessage.tool_calls 调用同名 @tool，写回 ToolMessage。"
+      "target": "ToolNode([get_weather]) 省去手写工具分发器",
+      "text": "以前需要自己写 `if/else` 解析 `tool_calls`、找对应函数、捕获报错再包成 `ToolMessage`；现在把工具列表丢给 `ToolNode`，它全自动帮你干完。"
     },
     {
-      "target": "decide 规则节点",
-      "text": "本例用规则「假模型」生成 tool_calls，诚实演示 ToolNode 循环，非真实 LLM。"
+      "target": "Annotated[list, add_messages] 对话历史累加",
+      "text": "用 `add_messages` 合并器管理消息列表，确保用户提问、模型发起的 `AIMessage(tool_calls=...)`、工具返回的 `ToolMessage` 按先后顺序完整串联。"
     },
     {
-      "target": "条件边",
-      "text": "有 tool_calls → tools；否则 END。tools 执行完再边回 decide。"
+      "target": "工具执行完必须指回决策节点",
+      "text": "图里有一条回边 `tools → agent`：工具查完数据后交回决策节点，决策节点看到工具结果已经齐了，就不再发 `tool_calls`，直接走 `END` 给出最终回答。"
     }
   ],
   "modify": [
     {
-      "change": "换成真实聊天模型",
-      "how": "用 ChatOpenAI(base_url=Ollama) bind_tools(tools) 替换 decide；见 LOCAL_MODEL.md。"
+      "change": "把模拟决策节点换成真实大模型（如 Ollama 或 OpenAI）",
+      "how": "用 `llm.bind_tools([get_weather])` 替换模拟决策逻辑，其余 `ToolNode` 和条件边连线完全不用改。"
     },
     {
-      "change": "增加第二个工具",
-      "how": "再定义 @tool，加入 tools 列表；决策逻辑或模型自行选择。"
+      "change": "再多挂一个工具（比如查汇率或计算器）",
+      "how": "用 `@tool` 再定义一个函数，一起放进 `ToolNode([get_weather, calc])` 列表中即可。"
     }
   ],
-  "limits": "决策节点为确定性 Mock，不冒充模型端到端；天气为查表。若改接 Ollama，需模型支持 tool calling。",
+  "limits": "本案例中的决策节点是确定性规则模拟、天气数据是内置字典，旨在零成本演示 `ToolNode` 循环架构；切换真实本地模型时需确保该模型支持原生 Tool Calling。",
   "refs": [
     "langgraph",
     "prebuilt-toolnode",

@@ -3,10 +3,10 @@
   "domain": "adapt",
   "group": "merge",
   "level": "basic",
-  "title": "merge_and_unload：把 LoRA 合并回基座",
-  "goal": "合并后得到普通 BertModel 并可前向。",
+  "title": "用 merge_and_unload 把 LoRA 永久合并回基座模型",
+  "goal": "把训练好的 LoRA 旁路权重按数学等价公式直接加回原线性层权重，并卸载 PEFT 外壳，得到零额外推理延迟的普通 BertModel。",
   "result": {
-    "summary": "合并成功。",
+    "summary": "打印 merged，合并后的纯原版模型前向推理正常，不再依赖 PEFT 运行时开销。",
     "sample": "merged\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/merge_and_unload.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "merge_and_unload",
-      "text": "部署时常合并以去掉运行时适配器开销。"
-    }
+    "训练完 LoRA 后，推理时每经过一层都要额外算一次低秩旁路再相加；调用 merged = model.merge_and_unload() 会直接把 W + (alpha/r) * B @ A 算好覆写进原权重 W。",
+    "同时剥离所有 PEFT 包装层，返回一个干干净净的原生 BertModel，推理速度与原始模型完全一致，也能直接交给 vLLM、llama.cpp 或 ONNX 导出。",
+    "合并后立即跑一次前向并验证输出维度为 32，确认模型完好可用。"
   ],
   "modify": [
-    {
-      "change": "unmerge",
-      "how": "部分版本支持；合并前先保存适配器。"
-    }
+    "合并完成后直接调用 merged.save_pretrained('./merged-model') 并同步保存分词器，产出可直接上线部署的一体化完整模型。",
+    "如果合并后还想保留拆分和切换多个适配器的灵活性，可改用 model.merge_adapter() / model.unmerge_adapter() 而不是彻底 unload。"
   ],
-  "limits": "合并后难以再分离。",
+  "limits": "merge_and_unload 是原地不可逆操作（会修改基座权重且移除适配器结构），合并后无法再分离回原基座；另外若基座是 4bit/8bit 量化加载的，不建议直接合并（精度损失大），应加载 fp16/bf16 基座再合并。",
   "refs": [
     "peft"
   ],

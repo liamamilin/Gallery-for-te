@@ -4,82 +4,82 @@
   "taxonomy": [
     {
       "id": "routes",
-      "name": "定义路由与参数",
-      "description": "声明 GET/路径/查询参数，让客户端按 URL 传值。",
+      "name": "开设访问地址与传参",
+      "description": "给程序挂上可访问的网址入口，并从网址里读取编号或筛选条件。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "hello",
-          "入门路由"
+          "最简网页接口"
         ],
         [
           "params",
-          "路径与查询参数"
+          "从网址读取参数"
         ]
       ]
     },
     {
       "id": "payload",
-      "name": "接收与校验请求体",
-      "description": "用 Pydantic 模型或上传文件拿到结构化输入。",
+      "name": "接收提交的数据与文件",
+      "description": "接收前端发来的结构化表单/JSON 数据，或用户上传的文件，并自动检查格式对不对。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "body",
-          "JSON 请求体"
+          "接收结构化数据"
         ],
         [
           "files",
-          "文件上传"
+          "接收上传文件"
         ]
       ]
     },
     {
       "id": "wiring",
-      "name": "依赖注入与生命周期",
-      "description": "共享鉴权/资源，并在启动与关闭时初始化或清理。",
+      "name": "复用登录检查与启停准备",
+      "description": "把多个接口都要用的身份验证抽成公共模块，并在服务启动/关闭时自动开关资源。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "depends",
-          "Depends 依赖"
+          "复用公共检查（依赖注入）"
         ],
         [
           "lifespan",
-          "lifespan 钩子"
+          "服务启动与关闭钩子"
         ]
       ]
     },
     {
       "id": "responses",
-      "name": "流式与文档响应",
-      "description": "返回流式/SSE 内容，或读取自动生成的 OpenAPI。",
+      "name": "边生成边推送与接口文档",
+      "description": "像聊天打字机一样逐条推送结果，或读取框架自动生成的接口说明书。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "stream",
-          "流式与 SSE"
+          "实时流式推送（SSE）"
         ],
         [
           "openapi",
-          "OpenAPI Schema"
+          "自动接口说明书（OpenAPI）"
         ]
       ]
     },
     {
       "id": "testing",
-      "name": "用 TestClient 验收接口",
-      "description": "不启真实端口，在进程内断言路由行为。",
+      "name": "不启动服务器直接测试接口",
+      "description": "不用真的打开端口，在本地脚本里直接模拟发请求、自动验收接口行为。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "client",
-          "TestClient"
+          "内置测试客户端"
         ]
       ]
     }
@@ -147,10 +147,10 @@
       "domain": "wiring",
       "group": "depends",
       "level": "standard",
-      "title": "用 Depends 注入共享 Token 校验",
-      "goal": "抽取 require_token，让 /me 与 /admin 共用 Header 鉴权。",
+      "title": "把身份令牌检查抽成公共模块，让多个接口自动复用",
+      "goal": "如果十几个接口都需要“先检查请求头里的通行令牌（Token）对不对”，每个函数里复制粘贴一遍既麻烦又容易漏。本案例用 FastAPI 的依赖注入（Depends），写一次检查函数，就能自动保护 `/me` 和 `/admin` 多个接口。",
       "result": {
-        "summary": "缺 token 401；正确 X-Token 可访问两个路由。",
+        "summary": "没带令牌时被自动拦截并返回 401（未授权）；带上正确的 X-Token 请求头后，两个受保护接口都能正常返回 200 及当前用户信息。",
         "sample": "无 token : 401 {'detail': 'invalid token'}\n有 token : 200 {'user': 'ada', 'token_prefix': 'secret'}\nadmin   : 200 {'role': 'admin', 'ok': 'true'}"
       },
       "setup": {
@@ -169,20 +169,28 @@
       "explain": [
         {
           "target": "Depends(require_token)",
-          "text": "请求前执行依赖，结果注入路径函数。"
+          "text": "相当于在接口门口安排一位“共用安检员”：每次请求进来先跑 require_token，通过了才把验证结果交给接口函数，不通过直接拦下。"
         },
         {
-          "target": "Annotated[..., Depends]",
-          "text": "可复用的依赖类型别名写法。"
+          "target": "Annotated[..., Depends(...)]",
+          "text": "把“字段类型 + 依赖检查”打包成一个可复用的类型别名（如 CurrentUser），以后任何新接口只要写上这个类型参数就自动拥有鉴权。"
+        },
+        {
+          "target": "HTTPException(401)",
+          "text": "在依赖函数里抛出 401 异常会立刻中断请求并回复“未授权”，后面的业务代码一行都不会执行。"
         }
       ],
       "modify": [
         {
-          "change": "改成 Bearer",
-          "how": "解析 Authorization 头而非 X-Token。"
+          "change": "改成标准的 Bearer Token 写法",
+          "how": "把读取的请求头从 `X-Token` 改成 `Authorization`，检查是否以 `Bearer ` 开头再截出真实令牌。"
+        },
+        {
+          "change": "复用到数据库连接或限流检查",
+          "how": "用同样的 Depends 模式写一个 `get_db()` 或 `check_rate_limit()`，挂到需要的路由参数上即可。"
         }
       ],
-      "limits": "示例为演示用明文 token，生产应接真实 IdP。",
+      "limits": "示例为了零依赖演示用了明文硬编码令牌；真实上线请改用 JWT 签名校验、OAuth2 或公司统一身份认证服务，并走 HTTPS。",
       "refs": [
         "dependencies",
         "testing",
@@ -211,10 +219,10 @@
       "domain": "routes",
       "group": "hello",
       "level": "basic",
-      "title": "定义最小 GET 返回 JSON 问候",
-      "goal": "用 FastAPI 声明 / 与 /health，并用 TestClient 拿到 JSON。",
+      "title": "搭一个最简单的网页接口：访问地址就返回欢迎语与服务状态",
+      "goal": "当你想把 Python 程序变成别人（网页、App 或脚本）能直接访问的小服务时，第一步就是给它挂上“访问地址”。本案例用 FastAPI 建了首页 `/` 和健康检查 `/health` 两个接口，并用内置测试器直接验证它们能返回结构化数据（JSON，前后端通用的键值对格式）。",
       "result": {
-        "summary": "两个 GET 均 200，返回 message / status 字段。",
+        "summary": "两个地址都返回状态码 200（表示请求成功），分别拿到包含欢迎语 message 和运行状态 status 的结构化数据。",
         "sample": "GET /      : 200 {'message': 'hello, fastapi'}\nGET /health: 200 {'status': 'ok'}"
       },
       "setup": {
@@ -233,28 +241,28 @@
       "explain": [
         {
           "target": "FastAPI()",
-          "text": "创建应用实例，路由挂在该对象上。"
+          "text": "创建一个后端服务总管（应用实例），后面所有对外开放的网址入口都要登记在它名下。"
         },
         {
-          "target": "@app.get",
-          "text": "注册 HTTP GET；返回 dict 时自动成 JSON。"
+          "target": "@app.get(...)",
+          "text": "把一个普通 Python 函数绑到某个网址的“读取请求（GET）”上；函数直接返回 Python 字典，框架会自动把它转成前后端通用的 JSON 格式。"
         },
         {
-          "target": "TestClient",
-          "text": "进程内调用 ASGI，不必占端口。"
+          "target": "TestClient(app)",
+          "text": "一个内置的“迷你测试浏览器”——不用真的启动服务器占端口，在当前脚本里就能直接模拟访问并核对返回结果。"
         }
       ],
       "modify": [
         {
-          "change": "改问候文案",
-          "how": "修改 root() 返回的 message。"
+          "change": "改成你的服务欢迎语",
+          "how": "修改 root() 返回的 message 字段，比如写上你的项目名与用途说明。"
         },
         {
-          "change": "加 /version",
-          "how": "再写一个 @app.get('/version')。"
+          "change": "新增一个版本查询接口",
+          "how": "照着再写一个 @app.get('/version') 返回 {'version': '1.0.0'}，方便上线后确认跑的是哪个版本。"
         }
       ],
-      "limits": "TestClient 不覆盖真实网络栈与多进程部署差异。",
+      "limits": "TestClient 只在当前 Python 进程内模拟请求，适合本地自测；真正对外提供服务时，需要用 uvicorn 启动监听端口。",
       "refs": [
         "tutorial-first-steps",
         "testing",
@@ -283,10 +291,10 @@
       "domain": "wiring",
       "group": "lifespan",
       "level": "standard",
-      "title": "用 lifespan 在启动时初始化应用状态",
-      "goal": "startup 写入 app.state.db，请求累加 hits，退出 with 时 shutdown。",
+      "title": "在服务启动时自动初始化资源，关闭时安全清理",
+      "goal": "数据库连接池、加载很慢的 AI 模型或共享缓存，不应该在每次用户发请求时重复创建，而要在服务启动时准备好、关闭时优雅释放。本案例用 lifespan 生命周期钩子，在启动时初始化状态并跨请求计数，退出时自动清理。",
       "result": {
-        "summary": "两次请求 hits 递增；退出上下文打印 shutdown。",
+        "summary": "启动阶段打印 db ready，两次请求共享同一份状态使 hits 从 1 递增到 2，退出服务上下文时自动执行关闭清理。",
         "sample": "startup: db ready\n第1次: {'ready': True, 'hits': 1}\n第2次: {'ready': True, 'hits': 2}\nshutdown: db closed, hits= 2"
       },
       "setup": {
@@ -304,21 +312,29 @@
       "input": "无外部输入；必须用 with TestClient 才会跑 lifespan。",
       "explain": [
         {
-          "target": "lifespan",
-          "text": "asynccontextmanager：yield 前 startup，后 shutdown。"
+          "target": "@asynccontextmanager + lifespan",
+          "text": "一个带 `yield` 的异步上下文函数：`yield` 之前的代码在服务刚启动时跑一次，`yield` 之后的代码在服务准备关闭时跑一次。"
         },
         {
           "target": "app.state",
-          "text": "跨请求共享的可变命名空间。"
+          "text": "挂在应用实例上的“公共储物柜”，启动阶段放进去的连接池或模型对象，所有接口都能随时取出复用。"
+        },
+        {
+          "target": "with TestClient(app)",
+          "text": "测试时必须用 `with` 语句包裹 TestClient，进入 `with` 才会触发启动阶段，离开 `with` 才会触发关闭清理。"
         }
       ],
       "modify": [
         {
-          "change": "接真实 DB",
-          "how": "startup 建连接池，shutdown 关闭。"
+          "change": "换成真实数据库连接池或模型加载",
+          "how": "在 `yield` 前初始化连接池/加载权重并存到 `app.state.pool`，在 `yield` 后调用关闭或释放显存方法。"
+        },
+        {
+          "change": "记录服务启动时间",
+          "how": "启动时写入 `app.state.started_at = time.time()`，在 `/health` 接口里就能算出服务已连续运行多久。"
         }
       ],
-      "limits": "TestClient 不带 with 时默认不触发 lifespan（较新版本行为以文档为准）。",
+      "limits": "如果使用多进程部署（例如 uvicorn 开启多个 worker），每个进程都会各自执行一次 lifespan，内存里的 `app.state` 不会跨进程共享，需要共享计数请改用 Redis。",
       "refs": [
         "lifespan",
         "testing"
@@ -346,10 +362,10 @@
       "domain": "responses",
       "group": "openapi",
       "level": "standard",
-      "title": "读取自动生成的 OpenAPI JSON Schema",
-      "goal": "通过 /openapi.json 与 app.openapi() 查看路径与摘要。",
+      "title": "自动生成并读取接口说明书（OpenAPI），免去手写文档",
+      "goal": "前后端协作时，手写接口文档很容易和代码脱节。FastAPI 会根据你的路由和类型注解自动生成一份机器可读的标准接口说明书（OpenAPI JSON），本案例演示如何从网址和代码内部两种方式拿到这份说明书。",
       "result": {
-        "summary": "schema 含 /echo，summary/tag 与代码一致。",
+        "summary": "成功拿到 OpenAPI 3.1 格式的接口描述，里面自动包含了应用标题、版本、`/echo` 路径以及你在代码里写的中文摘要和分组标签。",
         "sample": "openapi: 3.1...\ntitle  : OpenAPI Demo 0.1.0\npaths  : ['/echo']\nsummary: 回显文本\ntag    : ['demo']\napp.openapi paths: ['/echo']"
       },
       "setup": {
@@ -368,20 +384,28 @@
       "explain": [
         {
           "target": "/openapi.json",
-          "text": "FastAPI 默认暴露的 OpenAPI 文档数据。"
+          "text": "FastAPI 默认开放的说明书数据入口；内置的 `/docs`（Swagger 交互网页）就是读取这个 JSON 渲染出来的。"
         },
         {
           "target": "app.openapi()",
-          "text": "进程内直接取同一份 schema。"
+          "text": "在 Python 代码内部直接获取同一份说明书字典，不用发 HTTP 请求，适合在构建脚本里导出给前端生成 TypeScript 类型或 SDK。"
+        },
+        {
+          "target": "summary 与 tags 参数",
+          "text": "写在 `@app.get(..., summary='...', tags=[...])` 里的文字会自动同步到接口说明书中，让文档和代码始终保持一致。"
         }
       ],
       "modify": [
         {
-          "change": "改文档标题",
-          "how": "FastAPI(title=..., version=...)。"
+          "change": "自定义文档标题和版本号",
+          "how": "初始化时传 `FastAPI(title='订单服务 API', version='1.2.0')`，说明书头部会立刻更新。"
+        },
+        {
+          "change": "把接口文档导出成静态文件给合作方",
+          "how": "用 `json.dumps(app.openapi(), ensure_ascii=False, indent=2)` 写入 `openapi.json` 即可离线分享。"
         }
       ],
-      "limits": "自定义 OpenAPI 扩展需覆盖 openapi() 方法。",
+      "limits": "如果不想在公网暴露接口文档，可以在生产环境传 `openapi_url=None` 关闭 `/openapi.json` 和 `/docs`。",
       "refs": [
         "openapi",
         "testing",
@@ -409,10 +433,10 @@
       "domain": "routes",
       "group": "params",
       "level": "basic",
-      "title": "用路径参数与查询参数读取 item",
-      "goal": "声明 /items/{item_id}，并用 Query 约束 q/limit。",
+      "title": "从网址里读取商品编号和筛选条件，并自动拦住非法输入",
+      "goal": "实际业务里，用户常通过网址传参，比如查“42 号商品”并附带“关键词”和“最多返回几条”。本案例演示如何同时接收路径参数（嵌入网址里的编号）和查询参数（问号后面的条件），并让框架自动检查数值范围，省去手写一堆 if 判断。",
       "result": {
-        "summary": "合法请求返回解析后的参数；limit=0 触发 422。",
+        "summary": "合法请求返回状态码 200 及自动转好类型的参数；当 limit=0 超出允许范围（1–100）时，框架自动返回 422（参数校验失败）并指出具体错在哪。",
         "sample": "合法请求: 200 {'item_id': 42, 'q': 'notebook', 'limit': 3}\nlimit=0 : 422 greater_than_equal"
       },
       "setup": {
@@ -430,21 +454,29 @@
       "input": "脚本内置两次 TestClient 请求。",
       "explain": [
         {
-          "target": "item_id: int",
-          "text": "路径段自动转类型，失败则 422。"
+          "target": "/items/{item_id} 与 item_id: int",
+          "text": "花括号里的内容会作为变量传给函数；标上 `: int` 后，FastAPI 会自动把网址里的字符串 '42' 转成整数 42，如果对方传了非数字会自动报错。"
         },
         {
           "target": "Query(ge=1, le=100)",
-          "text": "查询参数附加数值边界。"
+          "text": "给问号后面的查询参数（如 `?limit=3`）加上边界规则：`ge=1` 表示大于等于 1，`le=100` 表示小于等于 100，超界直接拦截。"
+        },
+        {
+          "target": "自动 422 校验错误",
+          "text": "不用自己写 try/except，只要参数类型或范围不对，FastAPI 会统一返回 422 状态码和清晰的错误位置，方便前端排查。"
         }
       ],
       "modify": [
         {
-          "change": "必填 q",
-          "how": "去掉 default=None，改为 q: str = Query(...)。"
+          "change": "把搜索词 q 改成必填项",
+          "how": "去掉 `q: str | None = None` 的默认值，改为 `q: str = Query(..., min_length=1)`，没传就会被拦截。"
+        },
+        {
+          "change": "改成按分页读取列表",
+          "how": "把参数换成 `page: int = Query(1, ge=1)` 和 `page_size: int = Query(20, le=100)`，直接套用到列表接口。"
         }
       ],
-      "limits": "复杂依赖校验请用 Depends / 自定义校验器。",
+      "limits": "Query 适合单个字段的简单范围/长度校验；如果涉及“结束时间必须晚于开始时间”这类跨字段规则，应改用 Pydantic 模型或自定义校验函数。",
       "refs": [
         "path-params",
         "query-params",
@@ -473,10 +505,10 @@
       "domain": "payload",
       "group": "body",
       "level": "basic",
-      "title": "用 Pydantic 模型接收 POST JSON 请求体",
-      "goal": "定义 ItemIn，POST /items 自动校验并返回带 id 的 ItemOut。",
+      "title": "接收前端提交的新增表单数据，自动校验价格并过滤返回字段",
+      "goal": "当用户在网页或 App 里点击“提交/创建”按钮时，前端会把一整份数据打包成 JSON 发给后端（POST 请求）。本案例用 Pydantic 定义商品数据结构，自动拦住负数价格等脏数据，并只把允许公开的字段返回给调用方。",
       "result": {
-        "summary": "合法 body 返回 201；负数 price 返回 422。",
+        "summary": "合法商品数据返回状态码 201（创建成功）并附带新分配的 id；当价格为负数时自动返回 422，精准定位到 body 里的 price 字段出错。",
         "sample": "创建成功: 201 {'name': 'mug', 'price': 12.5, 'tags': ['kitchen'], 'id': 1001}\n价格非法: 422 ['body', 'price']"
       },
       "setup": {
@@ -495,21 +527,29 @@
       "input": "脚本内 JSON body。",
       "explain": [
         {
-          "target": "item: ItemIn",
-          "text": "参数类型为 BaseModel 时，从 JSON body 解析。"
+          "target": "item: ItemIn（Pydantic 模型）",
+          "text": "只要把函数参数标注为 Pydantic 的 BaseModel 子类，FastAPI 就会自动读取请求体里的 JSON，按你定义的字段类型和约束逐项检查。"
         },
         {
-          "target": "response_model",
-          "text": "过滤/文档化响应字段。"
+          "target": "status_code=201",
+          "text": "HTTP 约定“新建一条资源成功”返回 201（Created）而非普通 200，让前端一眼区分是查询成功还是创建成功。"
+        },
+        {
+          "target": "response_model=ItemOut",
+          "text": "相当于给返回值加了一道“出口安检门”：只输出 ItemOut 里声明的字段，既能生成清晰文档，也能防止不小心把内部敏感字段漏给前端。"
         }
       ],
       "modify": [
         {
-          "change": "加库存字段",
-          "how": "在 ItemIn 增加 stock: int = Field(ge=0)。"
+          "change": "给商品增加库存字段",
+          "how": "在 ItemIn 中新增 `stock: int = Field(default=0, ge=0)`，负数库存会自动被拦截。"
+        },
+        {
+          "change": "隐藏内部字段不返回给前端",
+          "how": "在入参模型里保留敏感字段，但在 response_model（ItemOut）里删掉它，返回时会自动过滤。"
         }
       ],
-      "limits": "大文件请用 UploadFile，不要塞进 BaseModel。",
+      "limits": "JSON 请求体适合传文字、数字、列表等结构化数据；如果是几 MB 以上的图片、PDF 或音视频，请改用 UploadFile 文件上传接口。",
       "refs": [
         "body",
         "testing",
@@ -538,10 +578,10 @@
       "domain": "responses",
       "group": "stream",
       "level": "standard",
-      "title": "用 StreamingResponse 推送 SSE 事件流",
-      "goal": "返回 text/event-stream，客户端按块读取 event/data。",
+      "title": "像大模型打字机一样，把结果逐条实时推送给前端（SSE）",
+      "goal": "当后端任务耗时较长（比如 AI 逐字生成回答、长任务实时汇报进度）时，等全部算完再返回会让用户干等。本案例用流式响应（SSE，服务器单向推送事件的标准格式），把每一步进度拆成独立事件边生成边发出去。",
       "result": {
-        "summary": "收到 3 个 tick 与 1 个 done 事件。",
+        "summary": "接口返回状态码 200 与 text/event-stream 类型，客户端按顺序逐条收到 3 条 tick 进度事件和 1 条 done 结束事件。",
         "sample": "status: 200\nmedia : text/event-stream\n--- SSE body ---\nevent: tick\ndata: {\"seq\": 0, \"text\": \"tick-0\"}\nevent: tick"
       },
       "setup": {
@@ -559,21 +599,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "StreamingResponse",
-          "text": "把迭代器内容流式写出。"
+          "target": "StreamingResponse(generator())",
+          "text": "接收一个不断 `yield` 产出的生成器函数：每产出一段文本就立刻通过网络发出去，不用等整个函数跑完。"
         },
         {
-          "target": "text/event-stream",
-          "text": "SSE 约定的 MIME；每事件以空行分隔。"
+          "target": "media_type='text/event-stream'",
+          "text": "告诉浏览器和客户端“这是一条持续推送的 SSE 事件流”，前端可以用原生的 EventSource 或 fetch 流式读取。"
+        },
+        {
+          "target": "event: / data: + 空行格式",
+          "text": "SSE 协议规定每条消息由 event（事件名）和 data（内容）组成，并以两个换行 `\\n\\n` 作为一条消息的结束边界。"
         }
       ],
       "modify": [
         {
-          "change": "加 retry 字段",
-          "how": "在 yield 中增加 'retry: 3000\\n'。"
+          "change": "告诉前端断线后隔几秒自动重连",
+          "how": "在第一条 yield 的消息里加上 `retry: 3000\\n`（单位毫秒），浏览器断线 3 秒后会自动重连。"
+        },
+        {
+          "change": "接入大模型流式输出",
+          "how": "把示例里的循环换成遍历 OpenAI / Ollama 的 stream 增量块，每收到一个 token 就 yield 一条 `data:` 事件。"
         }
       ],
-      "limits": "生产可考虑 sse-starlette；此案例演示原生写法。",
+      "limits": "本案例展示零额外依赖的原生写法；如果生产环境需要自动处理客户端断开检测和心跳保活，可配合 `sse-starlette` 使用，并在反向代理（如 Nginx）关闭响应缓冲。",
       "refs": [
         "streaming",
         "testing"
@@ -600,10 +648,10 @@
       "domain": "testing",
       "group": "client",
       "level": "standard",
-      "title": "把 TestClient 断言写成可运行验收脚本",
-      "goal": "不启 pytest，用 assert 验证 bump 计数与 409 冲突。",
+      "title": "写一份自动化验收脚本：一键检查接口正常流程与冲突报错",
+      "goal": "每次改完后端代码，靠手动打开浏览器点一遍既慢又容易漏测边界情况。本案例不依赖外部测试框架，直接用 TestClient 配合 Python 自带的 `assert` 断言，一键验证正常计数和“达到上限触发 409 冲突”两条路径。",
       "result": {
-        "summary": "全部断言通过，最终 count=4。",
+        "summary": "所有断言全部通过，计数按预期累加到上限 5，并且超限时正确拦截返回 409（资源状态冲突）。",
         "sample": "assertions: all passed\nfinal     : {'count': 5, 'required': 5}"
       },
       "setup": {
@@ -621,21 +669,29 @@
       "input": "无外部输入。",
       "explain": [
         {
-          "target": "TestClient",
-          "text": "同步调用异步路由，适合脚本/CI 冒烟。"
+          "target": "TestClient(app)",
+          "text": "把整个 FastAPI 服务装进测试客户端里，用同步代码就能连续发多个请求，非常适合放在 CI 流水线里做上线前冒烟检查。"
         },
         {
-          "target": "assert status_code",
-          "text": "把接口契约写成可执行检查。"
+          "target": "assert resp.status_code == ...",
+          "text": "把“接口应该返回什么状态码、什么字段”写成可执行检查，一旦以后改坏了代码，脚本会立刻报错提醒。"
+        },
+        {
+          "target": "同时测成功与失败路径（200 与 409）",
+          "text": "好的验收不止测“正常能跑通”，还要故意触发边界（比如超额提交），确认错误码和提示语符合预期。"
         }
       ],
       "modify": [
         {
-          "change": "迁到 pytest",
-          "how": "把断言放进 test_*.py，client 用 fixture。"
+          "change": "升级成正式的 pytest 测试套件",
+          "how": "把这段断言移到 `tests/test_api.py` 里，用 `@pytest.fixture` 提供干净的 TestClient，即可用 `pytest` 批量跑几十个用例。"
+        },
+        {
+          "change": "测试接口的异常输入",
+          "how": "加一条传入非法字段的请求，断言 `resp.status_code == 422`，确保校验规则没被意外删掉。"
         }
       ],
-      "limits": "全局 STORE 仅为演示；并行测试应隔离状态。",
+      "limits": "示例中直接用了内存里的全局字典存状态，仅用于单脚本演示；写多用例并行测试时，每个用例前应重置状态或使用独立临时数据库，避免互相污染。",
       "refs": [
         "testing",
         "tutorial-first-steps"
@@ -663,10 +719,10 @@
       "domain": "payload",
       "group": "files",
       "level": "standard",
-      "title": "用 UploadFile 接收 multipart 文件",
-      "goal": "POST /upload 读取文件名、类型与字节内容。",
+      "title": "做一个文件上传接口：读取上传文件的名字、类型和内容预览",
+      "goal": "想让用户把文档、图片或 CSV 传给你的 Python 程序处理，就需要专门的文件上传接口（multipart 表单，而不是普通 JSON）。本案例展示如何接收上传文件，安全读取它的文件名、MIME 类型、字节大小和文本预览。",
       "result": {
-        "summary": "返回 filename/size/preview。",
+        "summary": "上传 note.txt 后返回状态码 200，正确拿到文件名、text/plain 类型、18 字节大小以及前几行内容预览。",
         "sample": "上传结果: 200 {'filename': 'note.txt', 'content_type': 'text/plain', 'size': 18, 'preview': 'hello upload\\nline2'}"
       },
       "setup": {
@@ -685,20 +741,28 @@
       "explain": [
         {
           "target": "UploadFile",
-          "text": "对 SpooledTemporaryFile 的异步封装。"
+          "text": "FastAPI 用来接住上传文件的对象：小文件放内存，大文件会自动暂存到临时磁盘文件，不会一下子把服务器内存撑爆。"
         },
         {
           "target": "File(...)",
-          "text": "标记该参数来自 multipart 文件字段。"
+          "text": "明确告诉框架“这个参数来自表单上传的文件字段”，三个点 `...` 表示该文件是必传项。"
+        },
+        {
+          "target": "await file.read()",
+          "text": "异步读取文件的原始字节内容；文本文件再按 UTF-8 解码成字符串，就能做预览或后续解析。"
         }
       ],
       "modify": [
         {
-          "change": "限制大小",
-          "how": "读完后若 len(data)>N 则 raise HTTPException(413)。"
+          "change": "限制上传文件最大体积",
+          "how": "读取字节后判断 `if len(data) > 5 * 1024 * 1024: raise HTTPException(413, '文件超过 5MB')`。"
+        },
+        {
+          "change": "只允许上传特定格式（如 PDF/CSV）",
+          "how": "检查 `file.content_type` 或文件后缀，不符合就返回 400 错误提示用户。"
         }
       ],
-      "limits": "极大文件应流式落盘，勿一次性 read() 进内存。",
+      "limits": "遇到几百 MB 的超大文件时，不要一次性 `await file.read()` 全读进内存，而应分块循环读取并边读边写入磁盘或对象存储。",
       "refs": [
         "request-files",
         "testing"

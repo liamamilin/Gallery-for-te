@@ -3,10 +3,10 @@
   "domain": "char",
   "group": "character",
   "level": "basic",
-  "title": "CharacterTextSplitter 按分隔符切开",
-  "goal": "指定 separator='\\n\\n'，按段落边界切分并限制块大小。",
+  "title": "用 CharacterTextSplitter 按固定分隔符（如空行）切开长文",
+  "goal": "配置 separator='\\n\\n' 和 chunk_size，按段落空行把文本拆成多块，适合结构已经很规整的纯文本。",
   "result": {
-    "summary": "按空行分成多块。",
+    "summary": "文本在双换行段落边界处被干净拆分成多个片段，没有把完整句子拦腰截断。",
     "sample": "chunks=['第一段内容足够长用于演示。\n\n第二段内容同样足够长用于演示。']\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/character_separator_split.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "CharacterTextSplitter",
-      "text": "先按 separator 拆，再合并到 chunk_size。"
-    }
+    "CharacterTextSplitter 是最直接的切分器：它只认你指定的单一 separator（默认 '\\n\\n'），先按分隔符拆开，再尽可能把相邻小段合并到接近 chunk_size。",
+    "chunk_overlap 指定相邻两块之间重叠保留的字符数，避免关键上下文刚好落在切口边缘导致检索漏掉。",
+    "如果你处理的文本本身就是按固定分隔符（如日志条、问答对 ---）整齐隔开的，它比复杂切分器更可控、行为完全可预测。"
   ],
   "modify": [
-    {
-      "change": "separator='。'",
-      "how": "按中文句号切。"
-    }
+    "处理中文客服问答库（每条用 === 隔开）时，直接设 separator='==='、chunk_overlap=0，就能保证一条问答绝不串到另一条里。",
+    "如果单段本身超长且没有你指定的分隔符，CharacterTextSplitter 无法继续细分，此时应升级为 RecursiveCharacterTextSplitter。"
   ],
-  "limits": "分隔符不在文本中时可能退化为硬切。",
+  "limits": "只会按单一分隔符切割；遇到一整段 5000 字且中间没有任何双换行的文本时，它只能原样吐出一个远超 chunk_size 的超大块并打印警告。",
   "refs": [
     "lts-docs"
   ],

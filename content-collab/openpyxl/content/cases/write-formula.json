@@ -3,10 +3,10 @@
   "domain": "formula-chart",
   "group": "formula",
   "level": "basic",
-  "title": "写入 SUM 公式",
-  "goal": "C1 写 =A1+B1，data_only=False 读回公式。",
+  "title": "往单元格里写入会动态重算的原生 Excel 公式（如 =A1+B1）",
+  "goal": "如果只把 Python 算好的死数字填进报表，别人拿到 Excel 改了一个数，合计数不会跟着变。直接把以 `=` 开头的公式字符串写进单元格，别人打开表格修改任意源数据时，结果都会自动联动重算。",
   "result": {
-    "summary": "公式字符串保留。",
+    "summary": "在 `A1`、`B1` 写入 3 和 5，在 `C1` 写入公式 `=A1+B1`，重新打开确认公式字符串完整保留。",
     "sample": "C1==A1+B1\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入。",
   "explain": [
     {
-      "target": "cell.value='=...'",
-      "text": "写入公式文本。"
+      "target": "ws['C1'] = '=A1+B1'（以等号开头即公式）",
+      "text": "只要字符串以 `=` 开头，`openpyxl` 就会把它识别为原生 Excel 公式存进去，支持 `SUM`、`AVERAGE`、`IF`、`VLOOKUP` 等所有标准英文函数名。"
+    },
+    {
+      "target": "默认读回的是公式文本本身",
+      "text": "`load_workbook(OUT)` 默认 `data_only=False`，所以读回 `C1.value` 拿到的是 `'=A1+B1'`，适合二次编辑表格时保留公式不被死数字覆盖。"
+    },
+    {
+      "target": "关键提醒：openpyxl 不会替你算出公式结果",
+      "text": "`openpyxl` 只负责写文件，内部没有 Excel 计算引擎；用它刚写完公式保存后，如果立刻用 `data_only=True` 去读 `C1`，拿到的是 `None`，必须由 Excel 或 LibreOffice 打开并保存一次才会生成缓存计算值。"
     }
   ],
   "modify": [
     {
-      "change": "用 SUM",
-      "how": "='=SUM(A1:A3)'。"
+      "change": "对一整列（比如 A2 到 A100）自动求和",
+      "how": "写入 `ws['A101'] = '=SUM(A2:A100)'`（注意函数名必须用英文大写，不要写中文函数名）。"
+    },
+    {
+      "change": "在服务器或脚本里把公式真正算出结果并缓存进文件",
+      "how": "调用命令行 LibreOffice 无头转换（如 `soffice --headless --convert-to xlsx`）触发重算，再读取缓存值。"
     }
   ],
-  "limits": "计算结果需 Excel/LibreOffice 打开后才有；openpyxl 默认不计算。",
+  "limits": "`openpyxl` 不内置公式计算引擎，无法直接校验公式语法错误，也不会生成缓存结果；另外新版 Excel 动态数组函数（如 `XLOOKUP`、`FILTER`）在写入时有时需要加 `_xlfn.` 前缀才能兼容。",
   "refs": [
     "ox-docs"
   ],

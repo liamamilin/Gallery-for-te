@@ -3,10 +3,10 @@
   "domain": "query",
   "group": "index",
   "level": "intermediate",
-  "title": "用 entries_dict 按 key 索引条目",
-  "goal": "通过 Library.entries_dict 按引用键 O(1) 查找。",
+  "title": "用 library.entries_dict 按引用键（citation key）O(1) 秒查论文",
+  "goal": "利用解析后自动建立的 entries_dict 映射表，直接按引用键名（如 'k9'）瞬间定位对应论文条目。",
   "result": {
-    "summary": "按键取到 title。",
+    "summary": "通过 lib.entries_dict['k9'] 精准命中文献并读出了标题与年份。",
     "sample": "title=Indexed\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/entries_dict_lookup.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "entries_dict",
-      "text": "key → Entry 映射。"
-    }
+    "写 LaTeX 论文时正文里满是 \\cite{k9} 这样的引用键；如果每次查论文元数据都去循环遍历 lib.entries 列表，几千篇文献会很慢。",
+    "lib.entries_dict 是 bibtexparser 现成建好的 {cite_key: Entry} 字典索引，按引用键查询直接是 O(1) 常数时间。",
+    "非常适合用来检查正文里所有 \\cite{...} 引用键是不是都在 .bib 文件里真实存在、有没有拼写错误。"
   ],
   "modify": [
-    {
-      "change": "检查缺失",
-      "how": "key in lib.entries_dict。"
-    }
+    "结合正则表达式从 .tex 文件抽出全部被引用过的 key 集合，再去 lib.entries_dict 里挑出子集写成一个精简版 cited_only.bib 提交给期刊。",
+    "查询前用 key in lib.entries_dict 判断，快速列出所有“正文引用了但 .bib 里缺失”的断链列表。"
   ],
-  "limits": "重复 key 时后者可能覆盖，需在入库前检测。",
+  "limits": "如果原始 .bib 文件里不小心存在两个完全相同的引用键（重复 key），entries_dict 只能保留其中一个，去重检查需要遍历 lib.entries 并结合 lib.failed_blocks 查看警告。",
   "refs": [
     "bib-docs"
   ],

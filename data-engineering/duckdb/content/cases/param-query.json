@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "params",
   "level": "basic",
-  "title": "参数化查询避免拼接",
-  "goal": "用 ? 占位符按 sku 查询。",
+  "title": "用 ? 占位符写参数化 SQL，安全传入查询条件杜绝 SQL 注入",
+  "goal": "把用户输入直接用 f-string 拼进 SQL（例如 `f\"WHERE sku = '{user_input}'\"`）不仅遇到单引号就会报错，还存在严重的 SQL 注入安全漏洞。本案例用 `?` 占位符把值和 SQL 语句分开传递，既安全又整洁。",
   "result": {
-    "summary": "命中 A。",
+    "summary": "通过 `?` 绑定参数成功按 `sku` 精准命中商品 `A`。",
     "sample": "(1,'A')\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "?",
-      "text": "绑定参数防注入。"
+      "target": "WHERE sku = ? 占位符",
+      "text": "SQL 里只留问号坑位，具体查询值作为第二个列表参数传给 `execute(sql, ['A'])`，数据库会自动安全转义。"
+    },
+    {
+      "target": "彻底阻断 SQL 注入",
+      "text": "即便外部传入 `' OR '1'='1` 这种恶意字符串，数据库也只会把它当普通文字去比对，绝不会当成 SQL 指令执行。"
+    },
+    {
+      "target": "自动处理引号与类型",
+      "text": "不用自己操心字符串要不要加单引号、日期怎么格式化，参数绑定全部替你搞定。"
     }
   ],
   "modify": [
     {
-      "change": "命名",
-      "how": "用 $sku 视版本支持。"
+      "change": "改成按名字绑定多个参数防填错顺序",
+      "how": "改用命名占位符 `WHERE sku = $sku AND qty >= $min_qty`，第二个参数传字典 `{'sku': 'A', 'min_qty': 2}`。"
+    },
+    {
+      "change": "传入多个参数做区间筛选",
+      "how": "写 `WHERE price BETWEEN ? AND ?`，参数传 `[10, 50]`。"
     }
   ],
-  "limits": "占位风格因 API 略有差异。",
+  "limits": "占位符只能用来传“数据值”（如条件值、插入值），不能用来动态替换表名或列名；动态表名/列名必须先经过白名单校验。",
   "refs": [
     "dd-py"
   ],

@@ -3,10 +3,10 @@
   "domain": "config",
   "group": "fence",
   "level": "basic",
-  "title": "渲染围栏代码块并保留语言信息",
-  "goal": "```python 代码 → <pre><code>。",
+  "title": "渲染围栏代码块（```python）并保留编程语言类名",
+  "goal": "把带语言标识的三反引号代码块渲染为 <pre><code class='language-python'>，方便前端高亮库直接接管。",
   "result": {
-    "summary": "HTML 含 code 与语言 class。",
+    "summary": "围栏代码块成功渲染为 <pre><code> 结构，且准确保留了 language-python 类名与代码内容。",
     "sample": "fence ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/fence_code_block.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "fence",
-      "text": "围栏代码规则。"
-    }
+    "三个反引号加语言名（如 ```python）叫围栏代码块（fenced code block）；markdown-it-py 默认完整支持并会对里面的尖括号自动做 HTML 转义。",
+    "渲染输出的 <code class='language-python'> 正好符合 Prism.js、Highlight.js 等前端代码高亮库的标准约定，放进网页就能直接亮色。",
+    "如果需要在服务器端静态高亮（不依赖前端 JS），可以在实例化 MarkdownIt(options_update={'highlight': my_fn}) 里接入 Pygments。"
   ],
   "modify": [
-    {
-      "change": "换语言",
-      "how": "改 info 字符串。"
-    }
+    "给 highlight 回调接入 Pygments 的 highlight()，导出静态 HTML 或 PDF 时也能拥有专业配色代码框。",
+    "如果在 Token 层检查 t.type == 'fence'，可以通过 t.info 拿到语言名（'python'）、通过 t.content 拿到纯代码文本，方便做文档代码自动测试。"
   ],
-  "limits": "高亮需自行接 highlighter。",
+  "limits": "默认渲染只输出带 language-xxx 类的语义 HTML，本身不含 CSS 配色样式，最终视觉高亮需搭配前端样式表或服务端 Pygments。",
   "refs": [
     "md-docs"
   ],

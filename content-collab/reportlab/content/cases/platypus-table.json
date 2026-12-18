@@ -3,10 +3,10 @@
   "domain": "platypus",
   "group": "table",
   "level": "basic",
-  "title": "用 Table 输出数据表",
-  "goal": "Table(data) 加入文档。",
+  "title": "用 Platypus Table + TableStyle 排出带表头底色与网格线的数据表",
+  "goal": "把二维列表数据喂给 Platypus Table，并用 TableStyle 配上表头背景色、居中对齐和细边框线输出进 PDF。",
   "result": {
-    "summary": "PDF 非空。",
+    "summary": "成功生成包含完整样式规则的数据表格 PDF，表头底色、网格线与单元格内容准确呈现。",
     "sample": "table pdf\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/platypus_table.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "Table",
-      "text": "流式表格。"
-    }
+    "Table(data) 直接接收标准的二维列表（第一行通常是表头，后面是数据行），自动计算列宽并支持跨页续表。",
+    "TableStyle 采用类似电子表格坐标的声明语法：('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey) 表示“从第 0 列第 0 行到最后一列第 0 行（即整行表头）涂浅灰底色”。",
+    "通过 GRID / INNERGRID / BOX 和 TOPPADDING / BOTTOMPADDING 可以精确控制网格线粗细和单元格上下内边距。"
   ],
   "modify": [
-    {
-      "change": "加网格",
-      "how": "TableStyle GRID。"
-    }
+    "对于会跨越多页的长表格，创建时传 Table(data, repeatRows=1)，翻到下一页时表头会自动重复出现在顶部，阅读体验极佳。",
+    "单元格里如果文字很长需要自动换行，别直接塞裸字符串，而是把单元格内容包成 Paragraph(text, cell_style) 再放进二维列表，同时显式传 colWidths=[...]。"
   ],
-  "limits": "复杂跨页需注意重复表头。",
+  "limits": "Table 单元格里放普通纯字符串时默认**不会自动折行**，长文本会把列撑爆出页面边缘；需要单元格内换行时必须包一层 Paragraph。",
   "refs": [
     "rl-platypus"
   ],

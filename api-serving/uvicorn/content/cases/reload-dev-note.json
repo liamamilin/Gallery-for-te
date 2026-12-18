@@ -3,10 +3,10 @@
   "domain": "process",
   "group": "reload",
   "level": "basic",
-  "title": "理解 reload 热重载仅用于开发监督进程",
-  "goal": "打印 Config.reload 字段并说明勿在 Server.run 依赖它。",
+  "title": "避坑：热重载（reload=True）只适合本地开发 CLI，生产绝对别开！",
+  "goal": "开发改完一行代码保存、服务自动重启非常爽，但不少人顺手把 `reload=True` 写进了 `Server.run()` 里发现根本不生效，或者不小心带到生产环境拖垮性能。本案例讲清 `reload` 与 `reload_dirs` 的正确边界。",
   "result": {
-    "summary": "展示 reload/reload_dirs 与推荐 CLI。",
+    "summary": "展示 `Config` 的 `reload` / `reload_dirs` 配置字段，说明 `Server.run()` 不含文件监听监督器并给出推荐开发 CLI 命令。",
     "sample": "WARNING:  Current configuration will not reload as not all conditions are met, please refer to documentation.\nreload      : True\nreload_dirs : []\n说明: Config(reload=True) 主要给 CLI/uvicorn.run 的监督进程使用。\n直接 Server(config).run() 时不要依赖 reload（不会监视文件）。\n开发推荐: uvicorn module:app --reload --port 8000"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "不真正监视文件。",
   "explain": [
     {
-      "target": "reload",
-      "text": "由监督进程监视文件并重启 worker。"
+      "target": "与 workers 一样，reload 靠外层监督进程工作",
+      "text": "`Server.run()` 只跑服务本身，不会盯文件改动；热重载必须通过 CLI（`uvicorn app:app --reload`）或 `uvicorn.run('app:app', reload=True)` 启用 `ChangeReload` 监督器。"
+    },
+    {
+      "target": "为什么生产环境严禁开启 reload？",
+      "text": "热重载会额外起一个文件监控父进程持续扫描目录变化，既多占内存和 CPU，又无法与 `--workers` 多进程共存，还可能因为写临时日志触发意外重启！"
+    },
+    {
+      "target": "用 reload_dirs 缩小监控范围，防止无限重启循环",
+      "text": "如果项目里有个 `data/` 或 `logs/` 文件夹会不断写入文件，指定 `--reload-dir src` 只盯源码目录，就不会每次跑接口自己把自己重启了。"
     }
   ],
   "modify": [
     {
-      "change": "限制目录",
-      "how": "reload_dirs=['src']。"
+      "change": "本地开发时只监听 `src/` 目录的 `.py` 改动",
+      "how": "终端运行 `uvicorn src.main:app --reload --reload-dir src`。"
+    },
+    {
+      "change": "排除某些特定目录或文件后缀不触发重载",
+      "how": "加上 `--reload-exclude '*.log' --reload-exclude 'fixtures/*'`。"
     }
   ],
-  "limits": "生产禁用 reload；本案例不拉起监督进程。",
+  "limits": "生产部署务必彻底禁用 `reload`；本案例仅检查 `Config` 字段与规范说明，不实际拉起热重载监督子进程。",
   "refs": [
     "settings",
     "deployment"

@@ -3,10 +3,10 @@
   "domain": "basics",
   "group": "roundtrip",
   "level": "basic",
-  "title": "load/dump：读写配置文件",
-  "goal": "json.dump 写 fixtures/config.json，再 json.load 读回。",
+  "title": "把配置字典直接存成 .json 文件，再完整读回内存",
+  "goal": "项目里的模型参数、用户偏好或状态快照最适合存成一个独立的 `.json` 文件。注意区分 `json.dump`（直接操作文件对象）和 `json.dumps`（转成字符串），本案例演示标准的 UTF-8 文件读写往返。",
   "result": {
-    "summary": "字典相等。",
+    "summary": "把配置字典美化写入 `fixtures/config.json`，重新读回后与原始字典完全相等。",
     "sample": "{'model': 'local', 'temp': 0.0}\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "json.dump/load",
-      "text": "面向文件对象；注意编码用 UTF-8。"
+      "target": "json.dump(data, f, ...) vs json.dumps(data)",
+      "text": "名字少一个 `s` 的 `dump` / `load` 直接对接文件句柄 `f`，适合读写磁盘上的单个 JSON 文件；带 `s`（string）的 `dumps` / `loads` 则用于内存字符串转换。"
+    },
+    {
+      "target": "ensure_ascii=False, indent=2",
+      "text": "保存人类要打开查看或手动编辑的配置文件时，加上这两个参数既能保留中文不变成 `\\uXXXX`，又能有清晰的 2 空格缩进排版。"
+    },
+    {
+      "target": "with path.open(..., encoding='utf-8') as f",
+      "text": "用 `with` 上下文管理器确保写完立刻刷盘并关闭文件，防止数据停留在缓冲区没真正写进去。"
     }
   ],
   "modify": [
     {
-      "change": "原子写",
-      "how": "先写临时文件再 replace。"
+      "change": "防止写入中途断电把原配置文件写坏（原子写入）",
+      "how": "先写到同目录的 `config.json.tmp`，写完关闭后再用 `tmp_path.replace(path)` 一次性替换原文件。"
+    },
+    {
+      "change": "配置文件不存在时自动使用默认配置",
+      "how": "读取前先判断 `if not path.exists(): return DEFAULT_CONFIG`。"
     }
   ],
-  "limits": "超大文件优先 JSONL 流式，而非一次 load。",
+  "limits": "`json.load()` 会把整个文件一次性解析进内存，适合配置文件或中小型数据；如果文件是上百万条记录的数据集，请改用 JSONL 逐行流式读写。",
   "refs": [
     "py-json"
   ],

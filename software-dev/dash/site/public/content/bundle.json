@@ -5,60 +5,60 @@
   "taxonomy": [
     {
       "id": "layout",
-      "name": "布局与样式",
-      "description": "html/dcc 布局与外部样式。",
+      "name": "搭建页面组件树与挂载外部样式",
+      "description": "用 html 和 dcc 组件拼装交互仪表板页面结构，并挂载外部 CSS 样式表美化外观。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "structure",
-          "结构"
+          "组装 html + dcc 布局"
         ],
         [
           "style",
-          "样式"
+          "挂载外部 CSS 样式"
         ]
       ]
     },
     {
       "id": "callbacks",
-      "name": "回调",
-      "description": "Input/Output/State、多输出与模式匹配。",
+      "name": "编写响应式回调（Input / State / 多输出 / 动态匹配）",
+      "description": "掌握输入即触发（Input）、点击按钮才读值（State）、单次回调更新多个区域，以及用 ALL 模式汇总动态控件列表。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础"
+          "基础 Input→Output"
         ],
         [
           "state",
-          "State"
+          "用 State 配合按钮提交"
         ],
         [
           "multi",
-          "多输出"
+          "一次回调更新多输出"
         ],
         [
           "pattern",
-          "模式匹配"
+          "ALL 动态模式匹配"
         ]
       ]
     },
     {
       "id": "viz",
-      "name": "表格与图",
-      "description": "DataTable 与 Graph。",
+      "name": "展示交互式数据表与 Plotly 图表",
+      "description": "在仪表板中嵌入原生可排序的 DataTable 和交互式 dcc.Graph Plotly 折线图。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "table",
-          "表格"
+          "可排序 DataTable"
         ],
         [
           "graph",
-          "图"
+          "嵌入 Plotly 折线图"
         ]
       ]
     }
@@ -84,10 +84,10 @@
       "domain": "callbacks",
       "group": "basic",
       "level": "basic",
-      "title": "callback：Input→Output 同步",
-      "goal": "注册同步回调并用纯函数断言文案。",
+      "title": "注册基础回调：输入框一改，页面文字实时同步更新",
+      "goal": "用 @app.callback 把 dcc.Input 的 value 绑定到 Div 的 children，把纯业务函数拆出来做单元测试并验证回调已注册。",
       "result": {
-        "summary": "同步：世界。",
+        "summary": "纯逻辑函数输出 '同步：世界'，回调映射表非空且首页返回 HTTP 200。",
         "sample": "同步：世界\nPASS"
       },
       "setup": {
@@ -104,18 +104,15 @@
       "run": "python examples/callback_input_output.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "@app.callback",
-          "text": "Input 变化触发 Output 更新。"
-        }
+        "@app.callback(Output('dst', 'children'), Input('src', 'value')) 声明了一条响应式数据流：只要用户输入文字改变了 src 的 value，Dash 就会自动调用回调并把返回值写进 dst 的显示内容里。",
+        "把核心转换逻辑抽成独立纯函数 sync_text(value)，让单元测试可以直接断言 sync_text('世界') == '同步：世界'，无需每次都启浏览器。",
+        "再检查 len(app.callback_map) >= 1 确认回调已正确注册到应用上。"
       ],
       "modify": [
-        {
-          "change": "debounce",
-          "how": "加 dcc.Store。"
-        }
+        "给 dcc.Input 加上 debounce=True，等用户敲完按回车或移出焦点再发请求，避免每打一个字母都触发后端计算。",
+        "如果用户想在没有有效输入时跳过更新，在回调里 raise dash.exceptions.PreventUpdate。"
       ],
-      "limits": "未用 Selenium 点按。",
+      "limits": "未通过 Selenium/Playwright 在真实浏览器里模拟键盘打字，仅验证了纯函数逻辑、回调注册表和首页服务可用。",
       "refs": [
         "dash-docs",
         "dash-cb"
@@ -139,10 +136,10 @@
       "domain": "callbacks",
       "group": "state",
       "level": "basic",
-      "title": "State：按钮读取输入",
-      "goal": "Input(n_clicks)+State(text) 组合输出。",
+      "title": "用 State 配合按钮：等点提交再读输入框，不随打字频繁触发",
+      "goal": "将按钮点击次数作为 Input、输入框内容作为 State，并开启 prevent_initial_call=True，实现“输完点提交才触发”的表单交互。",
       "result": {
-        "summary": "clicks=2; text=ok。",
+        "summary": "纯函数校验输出 'clicks=2; text=ok'，回调成功注册到应用。",
         "sample": "clicks=2; text=ok\nPASS"
       },
       "setup": {
@@ -159,18 +156,15 @@
       "run": "python examples/callback_with_state.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "State",
-          "text": "参与回调但不触发回调。"
-        }
+        "在 Dash 里，Input 既“传值”又“触发回调”，而 State 只“传当前值”不触发回调——这正是表单提交按钮的核心区别。",
+        "把 Input('btn', 'n_clicks') 和 State('text', 'value') 搭配起来，用户在输入框打字时不会触发任何后端计算，只有点击“提交”按钮那一刻才会把当前草稿连同点击次数一起送进回调。",
+        "prevent_initial_call=True 阻止页面刚打开还没点按钮时就自动执行一次回调，避免首屏出现多余报错或空提交。"
       ],
       "modify": [
-        {
-          "change": "多 State",
-          "how": "再读一个 Dropdown。"
-        }
+        "在回调里判断 if not n_clicks: raise PreventUpdate 做双重保险，防止组件动态挂载时意外触发。",
+        "在 State 里同时读取 3～4 个筛选条件（城市、日期范围、阈值），全部交给同一个“查询”按钮统一触发重算。"
       ],
-      "limits": "prevent_initial_call 影响首屏。",
+      "limits": "prevent_initial_call=True 意味着首屏加载时输出区保持初始空白状态，若首屏需要默认数据应在 layout 里给初始值或去掉该参数。",
       "refs": [
         "dash-docs",
         "dash-cb"
@@ -194,10 +188,10 @@
       "domain": "viz",
       "group": "table",
       "level": "basic",
-      "title": "DataTable：可排序表",
-      "goal": "渲染两行销售表，sort_action=native。",
+      "title": "用 dash_table.DataTable 展示支持前端排序的数据表",
+      "goal": "把两行城市销量字典列表交给 DataTable 并开启 sort_action='native'，用 test_client 验证页面成功渲染。",
       "result": {
-        "summary": "2 行数据。",
+        "summary": "成功构造含 2 行销售数据的可排序表格组件，首页返回 HTTP 200。",
         "sample": "[{...}]\nPASS"
       },
       "setup": {
@@ -214,18 +208,15 @@
       "run": "python examples/dash_table_basic.py",
       "input": "脚本内 DATA。",
       "explain": [
-        {
-          "target": "dash_table.DataTable",
-          "text": "声明列与 data。"
-        }
+        "dash_table.DataTable 接收最直观的字典列表 data=[{'城市': '北京', '销量': 120}, ...] 和列定义 columns=[{'name': c, 'id': c}, ...]。",
+        "加上 sort_action='native' 后，浏览器端会自动在每一列表头加上升序/降序小箭头，零回调代码就能实现交互排序。",
+        "同样通过 app.server.test_client().get('/') 验证应用结构无语法和属性错误。"
       ],
       "modify": [
-        {
-          "change": "过滤",
-          "how": "filter_action='native'。"
-        }
+        "加上 filter_action='native', page_size=20, export_format='csv'，三行配置直接解锁前端列筛选、分页和一键导出 CSV。",
+        "如果有 pandas DataFrame，直接传 data=df.to_dict('records'), columns=[{'name': c, 'id': c} for c in df.columns] 即可无缝接入。"
       ],
-      "limits": "未测前端排序点击。",
+      "limits": "本例未在浏览器里点击表头实测排序动画；对于几十万行超大表格，native 前端排序会卡死浏览器，需改为 sort_action='custom' 走后端分页排序。",
       "refs": [
         "dash-docs"
       ],
@@ -248,10 +239,10 @@
       "domain": "layout",
       "group": "style",
       "level": "basic",
-      "title": "external_stylesheets：挂 CSS",
-      "goal": "配置外部 CSS CDN 并确认写入 app.config。",
+      "title": "通过 external_stylesheets 给 Dash 应用一键挂上外部 CSS",
+      "goal": "在创建 Dash 实例时传入外部 CSS 链接列表（water.css），验证配置写入 app.config 且首页返回 HTTP 200。",
       "result": {
-        "summary": "CSS URL 在配置中。",
+        "summary": "CSS 链接已写入 app.config.external_stylesheets，首页请求返回 200。",
         "sample": "[...]\nPASS"
       },
       "setup": {
@@ -268,18 +259,15 @@
       "run": "python examples/external_stylesheet.py",
       "input": "无（不下载 CSS）。",
       "explain": [
-        {
-          "target": "external_stylesheets",
-          "text": "启动时注入 <link>。"
-        }
+        "默认 Dash 页面几乎没有任何美化样式；只需在 Dash(__name__, external_stylesheets=[CSS]) 传入一行无类样式表（如 Water.css 或 Bootstrap CDN），页面排版和按钮立刻变得精致现代。",
+        "断言目标 URL 存在于 app.config.external_stylesheets 中，确保首页 HTML 头部会自动插入对应的 <link rel='stylesheet'> 标签。",
+        "除了外部 CDN，你也可以在项目同级放一个 assets/ 文件夹，Dash 会自动加载里面所有的本地 .css 和 .js 文件。"
       ],
       "modify": [
-        {
-          "change": "本地 CSS",
-          "how": "assets/ 目录放 css。"
-        }
+        "内网离线环境无法访问公网 CDN 时，把 CSS 下载到项目根目录的 assets/custom.css 中，去掉 external_stylesheets 参数即可自动生效。",
+        "同时传入多个样式表列表，先加载基础框架（如 Bootstrap），再加载自己的微调样式覆盖默认主题。"
       ],
-      "limits": "未验证浏览器实际样式。",
+      "limits": "脚本只校验了配置项写入和后端 200 响应，并未在真实浏览器中拉取 CDN 验证最终视觉渲染效果。",
       "refs": [
         "dash-docs"
       ],
@@ -302,10 +290,10 @@
       "domain": "viz",
       "group": "graph",
       "level": "basic",
-      "title": "dcc.Graph：Plotly 折线",
-      "goal": "构造 Scatter figure 挂到 Graph。",
+      "title": "用 dcc.Graph 把 Plotly 折线图嵌入 Dash 仪表板",
+      "goal": "构造一条带数据点标记的 Plotly 折线图 Figure 并挂到 dcc.Graph(id='g', figure=...)，验证图元数量与首页 200 响应。",
       "result": {
-        "summary": "1 trace。",
+        "summary": "生成含 1 条折线 trace（3 个点）的 Plotly Figure，成功嵌入 Dash 页面。",
         "sample": "traces 1 points [3, 5, 4]\nPASS"
       },
       "setup": {
@@ -323,18 +311,15 @@
       "run": "python examples/graph_figure.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "dcc.Graph",
-          "text": "嵌入 Plotly figure。"
-        }
+        "Dash 和 Plotly 出自同一团队，把任意 Plotly Figure（无论是 go.Figure 还是 px.line/px.scatter 产出的）直接传给 dcc.Graph(figure=fig) 就能无缝获得完整的缩放、悬停和框选交互。",
+        "把构图逻辑封装在 make_figure() 函数里，便于单独断言 len(fig.data) == 1 和数据点内容，也便于后面接入回调按筛选条件动态重绘。",
+        "通过 update_layout(margin=...) 收紧四周留白，让图表放进仪表板卡片里更紧凑。"
       ],
       "modify": [
-        {
-          "change": "柱状",
-          "how": "改 go.Bar。"
-        }
+        "写一个回调输出到 Output('g', 'figure')，当下拉框切换指标时动态调用 make_figure(metric) 重绘图表。",
+        "监听 Input('g', 'clickData') 或 Input('g', 'selectedData')，实现“点击图表上的某个点，下方表格联动展示该点明细”的钻取分析。"
       ],
-      "limits": "未打开浏览器看图。",
+      "limits": "本例未打开浏览器目视检查图表渲染效果，仅通过 Python 断言校验了 Figure 数据结构与 Dash 首页 200 响应。",
       "refs": [
         "dash-docs"
       ],
@@ -358,10 +343,10 @@
       "domain": "layout",
       "group": "structure",
       "level": "basic",
-      "title": "layout：html + dcc 组件树",
-      "goal": "组装 H1/Input/Dropdown 并用 Flask test_client GET /。",
+      "title": "用 html 与 dcc 组件树搭建仪表板页面并用 test_client 验活",
+      "goal": "组合标题 H1、输入框 dcc.Input、下拉框 dcc.Dropdown 和输出区 Div 构建 Dash 页面，再通过底层 Flask test_client 请求首页确认返回 200。",
       "result": {
-        "summary": "HTTP 200。",
+        "summary": "页面组件树构造完成，GET / 返回 HTTP 200 正常响应。",
         "sample": "status 200\nPASS"
       },
       "setup": {
@@ -378,18 +363,15 @@
       "run": "python examples/layout_html_dcc.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "app.layout",
-          "text": "声明式组件树。"
-        }
+        "Dash 应用把页面描述成一棵纯 Python 树：dash.html 对应标准 HTML 标签（Div、H1、Button），dash.dcc（Dash Core Components）提供交互控件（Input、Dropdown、Slider、Graph）。",
+        "每个需要参与回调联动的组件都起一个全局唯一的 id（如 'q'、'city'、'out'），后面回调就靠这些 id 把输入和输出连起来。",
+        "Dash 底层跑在 Flask 上，测试时直接用 app.server.test_client().get('/') 就能不启动真实端口、秒级验证首页路由和布局渲染不报错。"
       ],
       "modify": [
-        {
-          "change": "Tabs",
-          "how": "加入 dcc.Tabs。"
-        }
+        "在本地交互预览时，在文件末尾加上 app.run(debug=True) 即可启动带热重载和可视化回调依赖图的开发服务器。",
+        "配合 dash-bootstrap-components（dbc.Container / dbc.Row / dbc.Col）快速做出响应式多列网格仪表板。"
       ],
-      "limits": "未测前端交互。",
+      "limits": "Flask test_client 只能验证后端成功返回了首页 HTML 壳子和配置，不会执行浏览器里的 React 前端渲染和真实点击交互。",
       "refs": [
         "dash-docs"
       ],
@@ -412,10 +394,10 @@
       "domain": "callbacks",
       "group": "multi",
       "level": "basic",
-      "title": "多输出：标题与正文",
-      "goal": "一次回调返回两个 Output。",
+      "title": "单次回调同时更新多个页面区域（标题 + 正文）",
+      "goal": "给同一个 @app.callback 绑定两个 Output（title 和 body），切换下拉城市时一次返回二元组同步刷新两处内容。",
       "result": {
-        "summary": "城市：上海 + 详情。",
+        "summary": "纯函数准确返回 ('城市：上海', '上海 的详情面板')，双输出回调注册成功。",
         "sample": "城市：上海 ...\nPASS"
       },
       "setup": {
@@ -432,18 +414,15 @@
       "run": "python examples/multi_output_callback.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "多 Output",
-          "text": "回调返回 tuple 对齐多个 Output。"
-        }
+        "当下拉框切换城市需要同时更新标题栏、KPI 卡片、图表和文字说明时，把多个 Output 写进同一个回调里，可以避免重复查数据库、一次算完统一返回。",
+        "装饰器声明了两个 Output('title', 'children') 和 Output('body', 'children')，因此回调函数必须返回严格对应顺序的二元组 (title_text, body_text)。",
+        "将业务逻辑抽成 split_label(city) 后，直接用普通 Python 断言就能验证两个返回值全部正确。"
       ],
       "modify": [
-        {
-          "change": "第三输出",
-          "how": "再加 badge。"
-        }
+        "如果多个输出中某一个这次不想更新，在返回元组对应位置填入 dash.no_update 即可保持该区域原样不动。",
+        "使用 Dash 2.x 的字典输出（Output 放进字典）或解包列表，让 5 个以上输出的可读性更强、不易搞混顺序。"
       ],
-      "limits": "输出顺序必须匹配。",
+      "limits": "返回值的个数和先后顺序必须与装饰器里声明的 Output 顺序严丝合缝，多一个少一个都会在前端触发回调报错。",
       "refs": [
         "dash-docs",
         "dash-cb"
@@ -467,10 +446,10 @@
       "domain": "callbacks",
       "group": "pattern",
       "level": "basic",
-      "title": "ALL：动态 Input 拼接",
-      "goal": "用 ALL 模式匹配多个 item Input。",
+      "title": "用 ALL 模式匹配动态汇总不定数量的同类输入框",
+      "goal": "给多个输入框使用字典型 ID {'type': 'item', 'index': i}，并用 Input({'type': 'item', 'index': ALL}, 'value') 一次性收集全部值拼成字符串。",
       "result": {
-        "summary": "A | B。",
+        "summary": "成功注册 ALL 模式匹配回调，能够把多个动态输入框的值用 ' | ' 拼接展示。",
         "sample": "A | B\nPASS"
       },
       "setup": {
@@ -487,18 +466,15 @@
       "run": "python examples/pattern_matching_callback.py",
       "input": "无。",
       "explain": [
-        {
-          "target": "ALL",
-          "text": "模式匹配一批动态 id。"
-        }
+        "传统静态 ID 要求提前写死有几个输入框；当你允许用户点击“加一项”动态增删表单行时，必须用到 Dash 的模式匹配回调（Pattern-Matching Callbacks）。",
+        "把每个动态控件的 id 写成字典 {'type': 'item', 'index': 0/1/...}，在回调里用 ALL 通配符声明 Input({'type': 'item', 'index': ALL}, 'value')，Dash 会自动把页面上所有 type='item' 的当前值打包成一个列表传给 join_values(values)。",
+        "这种机制让动态筛选器、待办清单和可增删对比卡片都能用极少代码优雅实现。"
       ],
       "modify": [
-        {
-          "change": "MATCH",
-          "how": "按 index 更新单项。"
-        }
+        "如果只想让第 i 行的删除按钮只更新第 i 行自己（而不是汇总所有行），把通配符从 ALL 换成 MATCH。",
+        "给“加一项”按钮再补一个回调，往 items 容器的 children 列表追加新的 dcc.Input(id={'type': 'item', 'index': n_clicks}, value='')，即可体验完整动态增删。"
       ],
-      "limits": "未动态增删 DOM 实测。",
+      "limits": "示例未在真实浏览器中模拟动态增删 DOM 节点，仅验证了模式匹配回调定义与服务启动；注意不要把 dict ID 里的键名拼错，否则匹配不到任何输入。",
       "refs": [
         "dash-docs"
       ],

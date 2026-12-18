@@ -3,10 +3,10 @@
   "domain": "encode",
   "group": "offset",
   "level": "basic",
-  "title": "offsets：token 对齐到原文字符区间",
-  "goal": "读取 Encoding.offsets，验证覆盖原文。",
+  "title": "用 offsets 把每个切词精准对齐回原文字符位置",
+  "goal": "编码句子后读取 Encoding.offsets 列表，核对每个 token 对应的 (起始字符下标, 结束字符下标) 都严密落在原文长度范围内。",
   "result": {
-    "summary": "offsets 非空且落在文本长度内。",
+    "summary": "offsets 非空，且每个 token 的起止下标都满足 0 <= start <= end <= 原文长度。",
     "sample": "offsets ok\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/offset_mapping.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "offsets",
-      "text": "NER/抽取任务对齐字距。"
-    }
+    "调用 enc = tok.encode(text) 后访问 enc.offsets：它返回一组 (start, end) 元组，精确记录每个切出来的子词在原始字符串 text 中的字符切片位置。",
+    "遍历每个 (start, end) 断言 0 <= start <= end <= len(text)：只要按 text[start:end] 切片，就能原样抓出原文对应的片段，这在命名实体识别（NER）和抽取式问答高亮答案时至关重要。",
+    "相比把 token 拼回字符串再去做模糊查找，offsets 不受大小写归一化或子词切分的影响，能 100% 准确定位原文。"
   ],
   "modify": [
-    {
-      "change": "word_ids",
-      "how": "encoding.word_ids 映射到词。"
-    }
+    "在循环里打印 (tok_str, text[s:e])，直观看到每个子词与原文切片的逐一对应关系。",
+    "把示例应用到抽取式问答后处理：拿到模型预测的起止 token 索引后，直接用 enc.offsets[start_tok][0] 和 enc.offsets[end_tok][1] 从原文截取答案。"
   ],
-  "limits": "预分词器影响 offset 粒度。",
+  "limits": "offsets 的对齐粒度取决于预分词器和归一化器（例如某些替换字符长度的归一化会改变映射细节）；特殊符号（如 [CLS]、[SEP]、[PAD]）对应的 offset 通常是 (0, 0)，切原文前需过滤掉。",
   "refs": [
     "tok"
   ],

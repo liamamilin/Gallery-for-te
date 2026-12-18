@@ -3,10 +3,10 @@
   "domain": "tokens",
   "group": "headings",
   "level": "basic",
-  "title": "从 token 提取二级标题文本",
-  "goal": "找 heading_open level=2 后取 inline。",
+  "title": "遍历 Token 流精准抽取文档里的所有二级标题（##）",
+  "goal": "用 MarkdownIt().parse() 得到词法 Token 列表，按标签类型筛选出所有 h2 标题文本，自动生成文章目录大纲。",
   "result": {
-    "summary": "得到标题列表。",
+    "summary": "忽略一级标题与正文，准确提取出了全部二级标题文本 ['小节A', '小节B']。",
     "sample": "headings=['小节A','小节B']\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/extract_headings.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "heading_open",
-      "text": "标题开标签 token，tag 为 h2 等。"
-    }
+    "直接用正则表达式 ^## 去匹配 Markdown 标题很容易翻车——代码块里的 Python 注释 # 也会被误判成标题。",
+    "markdown-it-py 的 parse() 会把整篇文档解析成精确的 Token 序列：一个二级标题对应 heading_open(tag='h2') -> inline(content='小节A') -> heading_close。",
+    "只需遍历 Token 列表，遇到 type == 'heading_open' 且 tag == 'h2' 时取紧邻下一个 Token 的 content，就能零误判地抽取出干净目录。"
   ],
   "modify": [
-    {
-      "change": "只取 h1",
-      "how": "过滤 tag=='h1'。"
-    }
+    "把条件改成 t.tag in ('h2', 'h3') 并同时记录层级 int(t.tag[1])，就能直接生成带缩进的多级文章目录（TOC）。",
+    "读取 t.map 属性还能拿到该标题在原始 Markdown 文件中的起止行号，方便做跳转定位或按章节切分文档。"
   ],
-  "limits": "依赖 token 相邻结构。",
+  "limits": "如果标题内部包含行内代码或加粗（如 ## 使用 `foo` 函数），下一个 inline Token 的 content 会保留原始反引号，需要拼接其 children 的纯文本才能去掉语法符号。",
   "refs": [
     "md-api"
   ],

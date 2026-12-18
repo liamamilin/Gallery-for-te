@@ -3,10 +3,10 @@
   "domain": "env",
   "group": "client",
   "level": "basic",
-  "title": "from_env 客户端对象结构",
-  "goal": "创建 client 并列出常用属性名（不强制 ping）。",
+  "title": "检查 DockerClient 暴露的四大资源管理集合（容器/镜像/网络/卷）",
+  "goal": "查看 DockerClient 对象上的 containers、images、networks、volumes 属性结构，在无守护进程环境下也能安全离线探查。",
   "result": {
-    "summary": "有 images/containers 属性。",
+    "summary": "准确核验了 DockerClient 的四大核心资源集合属性，无守护进程时采用显式 version 离线构造不伪造连通。",
     "sample": "attrs=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/from_env_client_shape.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "from_env",
-      "text": "读 DOCKER_HOST 等。"
-    }
+    "docker.from_env() 会自动读取本机 DOCKER_HOST、DOCKER_TLS_VERIFY 等环境变量建立客户端，这和命令行 docker cli 的行为完全一致。",
+    "客户端把 Docker 里的所有实体整理成了 4 个整齐的集合：client.containers（容器）、client.images（镜像）、client.networks（网络）和 client.volumes（数据卷）。",
+    "示例在没开 Docker 守护进程时通过显式传 version 参数构造离线客户端对象，只检查接口结构、绝不假装 ping 成功。"
   ],
   "modify": [
-    {
-      "change": "环境变量",
-      "how": "DOCKER_HOST"
-    }
+    "通过 client.images.list() 查看本地缓存的全部镜像，用 client.images.prune() 定期清理悬空（dangling）无用镜像释放磁盘。",
+    "给容器挂载持久化目录时，先通过 client.volumes.create(name='app_data') 建好命名卷再传给 containers.run()。"
   ],
-  "limits": "创建对象不代表 daemon 通。",
+  "limits": "在无守护进程环境下构造出的客户端对象只能做接口属性检查，一旦调用真实 API（如 list 或 run）仍会抛出 DockerException。",
   "refs": [
     "docker-py"
   ],

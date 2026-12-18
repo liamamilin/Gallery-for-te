@@ -3,10 +3,10 @@
   "domain": "transform",
   "group": "select",
   "level": "basic",
-  "title": "shuffle + select：打乱后取子集",
-  "goal": "shuffle 后 select 前 3 条。",
+  "title": "先固定种子打乱顺序，再抽取前 N 条子集",
+  "goal": "对 10 条有序样本设置固定随机种子打乱顺序，然后用 select 截取前 3 条作为小样本调试集。",
   "result": {
-    "summary": "子集长度 3。",
+    "summary": "成功得到打乱后的 3 条子集，且因固定 seed=1 每次运行抽出的样本完全一致。",
     "sample": "n=3\\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/select_shuffle.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "shuffle/select",
-      "text": "快速采样与预览。"
-    }
+    "先调用 .shuffle(seed=1)：seed 固定了随机数序列，保证今天跑和明天跑得到的打乱顺序一模一样，便于实验复现和排查问题。",
+    "紧接着链式调用 .select(range(3))：按位置索引精准切出前 3 条，不会真正复制底层全量数据，而是通过轻量索引表做视图切片。",
+    "这种 shuffle + select 组合非常适合在正式全量微调前，先抽几百条样本快速验证训练脚本能不能跑通。"
   ],
   "modify": [
-    {
-      "change": "shard",
-      "how": "ds.shard(num_shards=4, index=0)。"
-    }
+    "把 select(range(3)) 换成 select([0, 2, 4, 6]) 按指定下标挑选特定样本，或用 select(range(len(ds) - 100, len(ds))) 截取末尾 100 条。",
+    "若数据按类别排过序，先 shuffle 再切分可避免前 N 条全是同一类别导致模型学偏。"
   ],
-  "limits": "shuffle 索引映射有内存开销。",
+  "limits": "shuffle 会在内存中维护一张重排索引映射表，并对硬盘随机读造成一定开销；处理超大规模流式数据时应改用带缓冲区的 IterableDataset.shuffle(buffer_size=...)。",
   "refs": [
     "ds"
   ],

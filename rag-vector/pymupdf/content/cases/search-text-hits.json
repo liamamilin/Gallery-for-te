@@ -3,10 +3,10 @@
   "domain": "open-extract",
   "group": "search",
   "level": "basic",
-  "title": "在页面中搜索关键字矩形",
-  "goal": "page.search_for 返回命中 Rect 列表。",
+  "title": "在 PDF 页面里搜索关键词并拿到精确位置坐标（可用于自动高亮或打码）",
+  "goal": "不仅想知道某页有没有出现某个关键词（如 `VECTOR_SEARCH_TOKEN` 或合同里的身份证号），还想知道它精确印在页面的哪个矩形区域？`page.search_for(...)` 会直接返回所有命中的坐标框（`Rect`），拿到坐标就能一键画黄色高亮或盖黑框打码！",
   "result": {
-    "summary": "脚本退出码 0 并打印 PASS。",
+    "summary": "在首页精准搜出关键词 `VECTOR_SEARCH_TOKEN` 的命中次数及每个命中的 `(x0, y0, x1, y1)` 矩形坐标。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "本地 PDF fixture",
   "explain": [
     {
-      "target": "search_for",
-      "text": "page.search_for 返回命中 Rect 列表。"
+      "target": "hits = page.search_for('VECTOR_SEARCH_TOKEN')",
+      "text": "返回一个 `fitz.Rect` 矩形对象列表，每个 `Rect(x0, y0, x1, y1)` 标明了该关键词在页面上的左上角和右下角精确坐标（单位 pt）。"
+    },
+    {
+      "target": "拿到坐标就能直接自动高亮或脱敏打码",
+      "text": "高亮只需 `page.add_highlight_annot(r)`；敏感信息永久涂黑打码只需 `page.add_redact_annot(r)` 再调 `page.apply_redactions()`！"
+    },
+    {
+      "target": "自动忽略大小写与跨行连词处理",
+      "text": "`search_for` 默认对英文字母大小写不敏感，并能自动处理行尾换行断开的词组。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的 PDF",
-      "how": "把 ensure_sample_pdf() 换成你的路径。"
+      "change": "把搜到的所有关键词自动涂上黄色高亮并另存新 PDF",
+      "how": "循环 `for r in hits: page.add_highlight_annot(r)`，然后 `doc.save('highlighted.pdf')`。"
+    },
+    {
+      "change": "对搜到的敏感词彻底永久涂黑脱敏（底层文字一并删掉）",
+      "how": "循环 `for r in hits: page.add_redact_annot(r, fill=(0, 0, 0))`，最后调 `page.apply_redactions()` 再保存。"
     }
   ],
-  "limits": "复杂表单/数字签名未覆盖。",
+  "limits": "`search_for` 同样依赖 PDF 自带的文字层，纯扫描图片 PDF 搜不到任何命中；此外部分特殊自定义字体的中文 PDF 若编码映射损坏，也可能出现搜不到关键字的情况。",
   "refs": [
     "pymupdf-anno"
   ],

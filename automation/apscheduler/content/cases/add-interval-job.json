@@ -3,10 +3,10 @@
   "domain": "trigger",
   "group": "interval",
   "level": "basic",
-  "title": "interval 周期任务",
-  "goal": "每 0.2s 触发两次以上。",
+  "title": "用 interval 触发器每隔固定时间循环跑周期任务",
+  "goal": "配置 interval 触发器按固定秒数周期执行回调，验证任务按节拍反复触发。",
   "result": {
-    "summary": "计数>=2。",
+    "summary": "周期任务按设定间隔多次触发执行，随后安全停止调度器。",
     "sample": "n>=2"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/add_interval_job.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "interval",
-      "text": "seconds=。"
-    }
+    "interval 触发器最适合“每隔 N 秒/分钟/小时巡检一次”的场景，如拉取新邮件、刷新缓存令牌、采集服务健康指标。",
+    "相比手写循环加 sleep，APScheduler 自动把每次执行放进线程池、处理异常不让整个调度循环挂掉，还能限制同一任务并发重入。",
+    "可以同时传 start_date 和 end_date 限定周期任务的生效起止窗口。"
   ],
   "modify": [
-    {
-      "change": "max_instances",
-      "how": "限制并发"
-    }
+    "如果某次任务跑得比间隔还慢，加上 max_instances=1 和 coalesce=True，就能防止多个实例堆叠雪崩并把积压的多次触发合并成一次。",
+    "把 seconds=0.05 换成 minutes=5 或 hours=1，并加上 jitter=10（随机抖动 10 秒）避免几十台机器在同一秒扎堆打爆接口。"
   ],
-  "limits": "精度非实时。",
+  "limits": "APScheduler 适合秒级到天级的业务定时任务，不适合毫秒级高频实时控制（线程调度本身有毫秒级抖动）。",
   "refs": [
     "aps-triggers"
   ],

@@ -3,10 +3,10 @@
   "domain": "tx",
   "group": "txn",
   "level": "basic",
-  "title": "事务 rollback：失败时撤销未提交写入",
-  "goal": "插入后 rollback，确认表仍为空；再 commit 永久写入。",
+  "title": "用事务 rollback 撤销未提交写入：半路出错能一键恢复原状",
+  "goal": "像“A 账户扣钱 + B 账户加钱”这种关联操作，绝不能只成功一半。数据库“事务”会把多步写入暂存在草稿区：中途发现不对劲就调 `rollback()` 一键作废，全部确认无误再调 `commit()` 正式生效。",
   "result": {
-    "summary": "rollback 后无行；commit 后有行。",
+    "summary": "第一次插入后执行 `rollback()`，表行数归零（`after_rollback=0`）；第二次插入并 `commit()` 后才永久生效（`after_commit=1`）。",
     "sample": "after_rollback=0 after_commit=1\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "rollback/commit",
-      "text": "显式控制事务边界。"
+      "target": "未 commit 前的写入都在“草稿事务”里",
+      "text": "SQLite 默认会在你执行第一条写入语句时自动开启事务，在 `commit()` 之前这些改动并没有真正落盘定案。"
+    },
+    {
+      "target": "con.rollback() 一键回退",
+      "text": "把当前未提交事务里的所有插入、更新、删除全部撤销，让数据库回到上次提交后的干净状态。"
+    },
+    {
+      "target": "con.commit() 正式确认生效",
+      "text": "把当前事务里的改动永久写入数据库；提交之后其他连接就能看到最新数据，也无法再通过 `rollback()` 撤销。"
     }
   ],
   "modify": [
     {
-      "change": "isolation_level",
-      "how": "connect(..., isolation_level=None) 自动提交模式。"
+      "change": "把多步关联写入包在 try/except 里自动兜底",
+      "how": "在 `try` 末尾写 `con.commit()`，在 `except Exception:` 里写 `con.rollback(); raise`（或者直接用更简洁的 `with con:`）。"
+    },
+    {
+      "change": "需要更严格的并发锁控制时显式声明事务起点",
+      "how": "先执行 `con.execute('BEGIN IMMEDIATE')` 提前锁住写权限，减少多线程同时写入时的锁冲突。"
     }
   ],
-  "limits": "DDL 在部分场景会隐式提交。",
+  "limits": "在 Python 旧版 `sqlite3` 默认设置下，执行建表/改表等结构语句（DDL）前可能会隐式提交之前未提交的事务；高并发多进程同时高频写入同一 `.db` 文件时容易遇到 `database is locked`，可开启 WAL 模式（`PRAGMA journal_mode=WAL`）缓解。",
   "refs": [
     "py-sqlite"
   ],

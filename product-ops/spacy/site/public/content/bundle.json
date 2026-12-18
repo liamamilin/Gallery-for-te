@@ -1,82 +1,82 @@
 {
   "generated": true,
   "title": "spaCy Gallery",
-  "description": "",
+  "description": "spaCy：工业级 NLP，分词、实体与术语抽取（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "env",
-      "name": "环境探测",
-      "description": "import 与模型可用性。",
+      "name": "环境与预训练模型可用性探测",
+      "description": "离线检查 spaCy 安装版本，以及本机是否已下载 en_core_web_sm 等预训练语言模型（缺失时诚实跳过并给出下载命令）。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "probe",
-          "探测"
+          "版本与模型探测"
         ]
       ]
     },
     {
       "id": "doc",
-      "name": "Doc / Token",
-      "description": "blank 模型下的文档结构。",
+      "name": "无需下载模型：空白管线分词与词元属性",
+      "description": "用 spacy.blank('en') 秒建零依赖空白语言管线，把文本切成 Doc/Token 并读取下标、标点和空白等基础属性。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "blank",
-          "blank Language"
+          "空白语言管线分词"
         ],
         [
           "token",
-          "Token 属性"
+          "检查 Token 基础属性"
         ]
       ]
     },
     {
       "id": "rules",
-      "name": "规则匹配",
-      "description": "Matcher / EntityRuler 结构。",
+      "name": "纯规则短语匹配与自定义实体抽取",
+      "description": "不靠统计模型，直接用 Matcher 写词法规则匹配固定模式，或用 EntityRuler 把业务专有名词精准标为实体。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "matcher",
-          "Matcher"
+          "Matcher 规则匹配"
         ],
         [
           "ruler",
-          "EntityRuler"
+          "EntityRuler 自定义实体"
         ]
       ]
     },
     {
       "id": "pipe",
-      "name": "流水线",
-      "description": "组件注册与 pipe 名称。",
+      "name": "查看流水线组件与注册自定义插件",
+      "description": "用 pipe_names 和 analyze_pipes 体检管线结构，并用 @Language.component 编写挂载在 Doc 上的自定义业务处理插件。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "components",
-          "组件"
+          "检查流水线结构"
         ],
         [
           "custom",
-          "自定义"
+          "注册自定义组件"
         ]
       ]
     },
     {
       "id": "viz",
-      "name": "可视化",
-      "description": "displaCy HTML。",
+      "name": "用 displaCy 生成可视化 HTML",
+      "description": "调用内置 displaCy 渲染器把 Doc 转成可嵌入网页的依存树或实体高亮 HTML 片段。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "html",
-          "HTML"
+          "导出可视化 HTML"
         ]
       ]
     }
@@ -109,10 +109,10 @@
       "domain": "doc",
       "group": "blank",
       "level": "basic",
-      "title": "blank('en') 工厂创建空 Language",
-      "goal": "不下载模型创建 nlp 并造 Doc。",
+      "title": "不下载模型，用 spacy.blank('en') 创建空白管线并分词",
+      "goal": "使用零外部模型依赖的 spacy.blank('en') 实例化英文基础管线，将句子切成 Token 列表并查看默认组件清单。",
       "result": {
-        "summary": "blank 管道可本地跑。",
+        "summary": "成功把 'Hello spaCy gallery' 切成 3 个以上词元，且 nlp.pipe_names 为空列表（纯规则分词）。",
         "sample": "doc.text=..."
       },
       "setup": {
@@ -129,18 +129,15 @@
       "run": "python examples/blank_language_factory.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "spacy.blank",
-          "text": "无统计模型的 Language。"
-        }
+        "spacy.blank('en') 只加载该语言的内置分词规则和词表，不需要下载任何预训练权重，启动速度极快且 100% 离线可用。",
+        "调用 doc = nlp('Hello spaCy gallery') 生成 spaCy 核心容器 Doc 对象，遍历 doc 即可逐个拿到切分好的词元文本。",
+        "打印 nlp.pipe_names 会看到它是空列表 []：说明此时只有最底层的 Tokenizer 在工作，适合作为纯规则匹配或自定义管线的干净底座。"
       ],
       "modify": [
-        {
-          "change": "语言",
-          "how": "blank('zh') 需相应配置"
-        }
+        "换成 spacy.blank('zh')（需安装 jieba 或配置 pkuseg）体验中文空白管线，或用 spacy.blank('xx') 处理多语言混合文本。",
+        "在空白管线上接着调用 nlp.add_pipe('sentencizer')，即可不靠大模型也能按标点做英文/多语言分句（doc.sents）。"
       ],
-      "limits": "无 NER/tagger 权重。",
+      "limits": "blank 管线不含任何统计模型权重，因此无法提供词性标注（pos_）、命名实体（ents）或依存句法树。",
       "refs": [
         "spacy-lang"
       ],
@@ -162,10 +159,10 @@
       "domain": "pipe",
       "group": "custom",
       "level": "intermediate",
-      "title": "注册并调用自定义 pipe 组件",
-      "goal": "@Language.component 给 Doc 设扩展。",
+      "title": "用 @Language.component 注册自定义插件并给 Doc 挂扩展属性",
+      "goal": "给 Doc 注册一个自定义扩展字段 doc._.flag，编写并用装饰器注册 'set_flag' 组件，接入管线后验证处理文档时自动把标记设为 True。",
       "result": {
-        "summary": "自定义组件可本地跑。",
+        "summary": "打印 flag=True，证明自定义插件已无缝融入 nlp(...) 流水线执行过程。",
         "sample": "doc._.flag=True"
       },
       "setup": {
@@ -182,18 +179,15 @@
       "run": "python examples/custom_component_register.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Language.component",
-          "text": "注册工厂名。"
-        }
+        "Doc.set_extension('flag', default=False, force=True) 是 spaCy 推荐的自定义数据挂载方式：所有自定义属性都统一放在 doc._ 命名空间下，避免与官方内置属性冲突。",
+        "用 @Language.component('set_flag') 装饰普通函数（接收 doc、处理后返回 doc），即可把它注册成可复用的命名管线组件。",
+        "调用 nlp.add_pipe('set_flag') 挂载后，以后每次执行 nlp(text) 都会自动跑这段业务逻辑，把清洗、打标、敏感词检测等步骤 cleanly 串进同一条流水线。"
       ],
       "modify": [
-        {
-          "change": "扩展",
-          "how": "改 Doc.set_extension"
-        }
+        "给 Token 或 Span 注册扩展属性（如 Token.set_extension('is_currency_code', default=False)），在自定义组件里做细粒度的词级业务标注。",
+        "需要给组件传外部配置参数（如词典路径或阈值）时，改用 @Language.factory('my_comp') 工厂装饰器。"
       ],
-      "limits": "示例仅内存，不持久化。",
+      "limits": "本例中的自定义组件只存在于当前内存进程；如果调用 nlp.to_disk() 保存管线并换到新进程加载，必须先导入定义该 @Language.component 的模块，否则 spaCy 找不到工厂函数会报错。",
       "refs": [
         "spacy-docs"
       ],
@@ -215,10 +209,10 @@
       "domain": "viz",
       "group": "html",
       "level": "basic",
-      "title": "displaCy 渲染依赖树 HTML（无弧也可）",
-      "goal": "对 blank Doc 调 render(style=dep) 得 HTML 片段。",
+      "title": "用 displaCy 把 Doc 渲染成可嵌入网页的依存树 HTML",
+      "goal": "对空白管线生成的 Doc 调用 displacy.render(doc, style='dep', jupyter=False)，拿到可直接保存或嵌进网页的 SVG/HTML 字符串。",
       "result": {
-        "summary": "返回 HTML 字符串。",
+        "summary": "成功返回非空 HTML/SVG 字符串片段，即便没有句法解析弧也能生成完整的展示骨架。",
         "sample": "<div..."
       },
       "setup": {
@@ -235,18 +229,15 @@
       "run": "python examples/displacy_html_blank.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "displacy.render",
-          "text": "jupyter=False 返回 str。"
-        }
+        "displacy.render(doc, style='dep', jupyter=False) 是 spaCy 自带的可视化引擎：传 jupyter=False 让它直接返回 HTML 字符串而不是尝试在 Notebook 里渲染，适合后端服务和静态网页生成。",
+        "即便在没有安装统计句法解析器的 blank 管线下，displaCy 依然会按词元序列画出干净的 SVG 骨架（只是上方没有依存关系连弧）。",
+        "断言返回类型为 str 且长度大于 10，确认拿到了可直接落盘为 .html 文件的网页片段。"
       ],
       "modify": [
-        {
-          "change": "style",
-          "how": "ent 需有 ents"
-        }
+        "配合 EntityRuler 或预训练模型，把 style='dep' 改成 style='ent'，生成带彩色底纹标签的命名实体高亮 HTML。",
+        "加上 page=True 参数生成带完整 <html><body> 标签的独立网页，写入文件后直接用浏览器打开查看。"
       ],
-      "limits": "无解析器时依赖弧为空仍可出骨架。",
+      "limits": "在 blank 管线下没有依存句法解析器（parser），渲染出来的 dep 图不包含词间箭头弧；要看到完整语法树需先加载带 parser 的预训练语言模型。",
       "refs": [
         "spacy-displacy"
       ],
@@ -268,10 +259,10 @@
       "domain": "rules",
       "group": "ruler",
       "level": "intermediate",
-      "title": "EntityRuler 注入自定义实体",
-      "goal": "把 Gallery 标为 PRODUCT。",
+      "title": "用 EntityRuler 注入业务专有名词并标成自定义实体",
+      "goal": "向空白管线挂载内置的 entity_ruler 组件，把 'Gallery' 注册为 PRODUCT 类型实体，运行解析后从 doc.ents 中读出结果。",
       "result": {
-        "summary": "ents 含 PRODUCT。",
+        "summary": "成功在 'Operation Gallery rocks' 中抽取出实体 ('Gallery', 'PRODUCT')。",
         "sample": "Gallery PRODUCT"
       },
       "setup": {
@@ -288,18 +279,15 @@
       "run": "python examples/entity_ruler_patterns.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "EntityRuler",
-          "text": "pipe 组件，模式 label+pattern。"
-        }
+        "nlp.add_pipe('entity_ruler') 把规则实体识别器接入流水线，它可以直接往标准 doc.ents 字段里写入实体，下游代码无需区分实体是规则找的还是模型找的。",
+        "ruler.add_patterns([{'label': 'PRODUCT', 'pattern': 'Gallery'}]) 用极简的字典列表声明领域词典，特别适合识别内部项目代号、新品牌名等通用模型认不出来的词。",
+        "处理文本后遍历 doc.ents 即可拿到带起止位置和标签的实体对象，并断言存在 PRODUCT 标签。"
       ],
       "modify": [
-        {
-          "change": "label",
-          "how": "改成 ORG 等"
-        }
+        "在加载了统计模型（含 ner 组件）的管线上，用 nlp.add_pipe('entity_ruler', before='ner') 让规则优先命中业务专词，再用统计模型兜底其余通用实体。",
+        "把 pattern 从纯字符串换成词元模式列表（如 [{'LOWER': 'operation'}, {'LOWER': 'gallery'}]）并加上 'id': 'PROD-001' 绑定内部标准编号。"
       ],
-      "limits": "需先 add_pipe。",
+      "limits": "必须先通过 add_pipe 把 entity_ruler 挂进管线再运行 nlp(...)；如果同时存在多个重叠规则，EntityRuler 默认按最长匹配优先处理。",
       "refs": [
         "spacy-matcher"
       ],
@@ -321,10 +309,10 @@
       "domain": "env",
       "group": "probe",
       "level": "advanced",
-      "title": "尝试 spacy.load 预训练模型（诚实 SKIP）",
-      "goal": "若无 en_core_web_sm 则说明获取方式，不伪造成功。",
+      "title": "检查并加载预训练英文模型（缺失时诚实 SKIP）",
+      "goal": "先用 spacy.util.is_package 检查本机是否装了 en_core_web_sm，有则运行实体识别抽取机构与地名，没有则打印下载指引并跳过。",
       "result": {
-        "summary": "有模型则跑；否则 SKIP。",
+        "summary": "装有 en_core_web_sm 时输出识别到的实体列表；未安装时打印 SKIP 与安装命令提示。",
         "sample": "SKIP or OK"
       },
       "setup": {
@@ -341,18 +329,15 @@
       "run": "python examples/load_pretrained_model_note.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "spacy.load",
-          "text": "需要已下载模型包。"
-        }
+        "spaCy 的框架包和语言模型包是分开安装的，直接调 spacy.load('en_core_web_sm') 在没下载模型的机器上会直接报 OSError。",
+        "先用 spacy.util.is_package(name) 做无副作用检测：缺失时打印清晰提示 python -m spacy download en_core_web_sm 并正常返回 0，不偷偷联网下载也不伪造结果。",
+        "若本机已安装，则真正加载模型解析 'Apple is looking at buying a U.K. startup.' 并提取 doc.ents 中的实体文本与类别标签。"
       ],
       "modify": [
-        {
-          "change": "模型",
-          "how": "spacy download en_core_web_sm"
-        }
+        "把 name 换成中文模型 'zh_core_web_sm'（安装命令 python -m spacy download zh_core_web_sm），测试中文分词与人名/机构名识别。",
+        "如果只需要命名实体识别而不需要依存句法分析，加载时传 spacy.load(name, disable=['parser', 'lemmatizer']) 可显著提速。"
       ],
-      "limits": "本案例不自动下载大模型。",
+      "limits": "本示例刻意不自动联网下载模型；若需要统计词性、词形还原和开箱即用的 NER 能力，必须先手动下载对应语言模型包。",
       "refs": [
         "spacy-docs"
       ],
@@ -374,10 +359,10 @@
       "domain": "rules",
       "group": "matcher",
       "level": "intermediate",
-      "title": "Matcher 规则匹配 Hello",
-      "goal": "用 ORTH 模式匹配并打印 span。",
+      "title": "用 Matcher 写词法规则精准匹配目标短语",
+      "goal": "在空白英文管线上创建规则匹配器 Matcher，注册精确匹配 'Hello' 的 ORTH 规则并提取命中的文档片段（Span）。",
       "result": {
-        "summary": "规则匹配可本地跑。",
+        "summary": "在 'Hello world' 中命中 1 处匹配，打印出片段文本 'Hello' 和规则名 'HELLO'。",
         "sample": "match Hello"
       },
       "setup": {
@@ -394,18 +379,15 @@
       "run": "python examples/matcher_api_structure.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Matcher.add",
-          "text": "模式是字典列表。"
-        }
+        "Matcher(nlp.vocab) 类似于“针对词元结构的正则表达式”：它不是按字符硬匹配，而是按 Token 属性列表逐词匹配，每个字典代表一个词的条件。",
+        "matcher.add('HELLO', [[{'ORTH': 'Hello'}]]) 注册了一条名为 'HELLO' 的规则，要求词元原文严格等于 'Hello'。",
+        "执行 matcher(doc) 返回 (rule_id, start, end) 元组列表：用 doc[s:e] 就能切出对应的 Span 对象，用 nlp.vocab.strings[mid] 把数字 ID 还原成可读规则名。"
       ],
       "modify": [
-        {
-          "change": "模式",
-          "how": "加 LOWER 等属性"
-        }
+        "把 {'ORTH': 'Hello'} 改成 {'LOWER': 'hello'} 实现忽略大小写匹配，或写成 [{'LOWER': 'hello'}, {'IS_PUNCT': True, 'OP': '?'}, {'LOWER': 'world'}] 匹配中间带可选标点的短语。",
+        "当只需匹配成百上千个固定词条（如产品名库）时，改用速度更快的 PhraseMatcher。"
       ],
-      "limits": "仅规则，无统计 NER。",
+      "limits": "Matcher 纯靠手工编写的词法规则运行，召回率完全取决于规则覆盖面，不具备统计模型对未见过表达的泛化识别能力。",
       "refs": [
         "spacy-matcher"
       ],
@@ -427,10 +409,10 @@
       "domain": "pipe",
       "group": "components",
       "level": "basic",
-      "title": "检查 pipe_names 与 analyze_pipes",
-      "goal": "打印组件列表与 analyze 摘要。",
+      "title": "用 pipe_names 和 analyze_pipes 体检当前流水线结构",
+      "goal": "查看空白管线的组件名称列表，并调用 analyze_pipes(pretty=False) 获取结构化的管线依赖与属性分析摘要。",
       "result": {
-        "summary": "结构可检查。",
+        "summary": "打印空列表 pipe_names=[] 以及 analyze_pipes 返回的分析字典键，确认管线体检接口可用。",
         "sample": "pipe_names=[]"
       },
       "setup": {
@@ -447,18 +429,15 @@
       "run": "python examples/pipeline_component_names.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "analyze_pipes",
-          "text": "返回问题/建议结构。"
-        }
+        "nlp.pipe_names 按执行顺序列出当前管线里的全部处理步骤（如 ['tok2vec', 'tagger', 'parser', 'ner']）；空白管线默认没有任何额外组件，因此返回空列表。",
+        "nlp.analyze_pipes(pretty=False) 会自动检查每个组件需要哪些前置属性、会产出哪些下游属性，以及是否存在组件顺序颠倒或缺失依赖的隐患。",
+        "在复杂项目里叠加了五六个内置和自定义组件后，跑一次 analyze_pipes 能一眼看清整条处理链。"
       ],
       "modify": [
-        {
-          "change": "组件",
-          "how": "add_pipe 后再看"
-        }
+        "把 pretty=False 改成 pretty=True，在终端直接打印出排版整齐的 ASCII 管线依赖表格。",
+        "先 add_pipe 加上 'sentencizer' 或自定义组件，再对比前后 pipe_names 和 analyze_pipes 的输出变化。"
       ],
-      "limits": "blank 默认无组件。",
+      "limits": "blank 管线本身没有任何组件，analyze_pipes 的排错价值主要体现在加载了完整预训练模型或串联了多个自定义组件之后。",
       "refs": [
         "spacy-docs"
       ],
@@ -480,10 +459,10 @@
       "domain": "env",
       "group": "probe",
       "level": "basic",
-      "title": "探测本机能否 import spaCy",
-      "goal": "打印版本或失败原因。",
+      "title": "探测本机能否导入 spaCy 并查看版本",
+      "goal": "尝试导入 spacy 并打印版本号，若未安装或二进制依赖异常则捕获并输出清晰原因，不伪装模型已就绪。",
       "result": {
-        "summary": "不假装模型已加载。",
+        "summary": "成功打印 spaCy 版本号（或缺失时诚实输出 SKIP 及报错详情）。",
         "sample": "spacy=..."
       },
       "setup": {
@@ -500,18 +479,15 @@
       "run": "python examples/spacy_import_probe.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "import spacy",
-          "text": "先确认包可导入。"
-        }
+        "把 import spacy 放进 try/except，第一时间确认当前 Python 环境里是否装好了 spaCy 及其 Cython/thinc 底层依赖。",
+        "打印 spacy.__version__：spaCy v2 与 v3 的组件注册和配置 API 差异很大，先看版本号能避免照着旧教程踩坑。",
+        "即使导入成功，也只代表框架本身可用，并不意味着已经下载了英文或中文统计语言模型。"
       ],
       "modify": [
-        {
-          "change": "版本",
-          "how": "pip show spacy"
-        }
+        "调用 spacy.info() 或在终端运行 python -m spacy info，一次性列出已安装的全部语言模型包名和平台信息。",
+        "把探测结果作为项目启动检查，缺失时自动引导运行 pip install spacy。"
       ],
-      "limits": "不含语言模型。",
+      "limits": "仅验证框架包本身可导入，不包含任何预训练词性标注或命名实体识别权重。",
       "refs": [
         "spacy-docs"
       ],
@@ -533,10 +509,10 @@
       "domain": "doc",
       "group": "token",
       "level": "basic",
-      "title": "检查 blank Doc 的 Token 基础属性",
-      "goal": "打印 i/text/is_space/is_punct。",
+      "title": "检查空白 Doc 里每个 Token 的下标、标点与空白属性",
+      "goal": "对带逗号和感叹号的句子分词后，逐个打印每个 Token 的位置下标 i、原文本 text、是否标点 is_punct 和是否空白 is_space。",
       "result": {
-        "summary": "结构字段可读。",
+        "summary": "准确区分出单词与逗号、感叹号标点，输出每个 Token 的结构化基础属性。",
         "sample": "i=0 text=Hello"
       },
       "setup": {
@@ -553,18 +529,15 @@
       "run": "python examples/token_attrs_blank_doc.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Token",
-          "text": "blank 仍有切词与标志位。"
-        }
+        "spaCy 的规则分词器会自动把紧贴单词的逗号和感叹号拆成独立 Token（'Hello'、','、'spaCy'、'!'），方便后续精准过滤标点。",
+        "每个 Token 都是轻量视图对象，直接提供 t.i（在文档中的词序号）、t.is_punct（是否标点）、t.is_space（是否空白符）等开箱即用的词法特征。",
+        "这些纯词法属性不依赖神经网络模型，在 blank 管线下也能零成本读取。"
       ],
       "modify": [
-        {
-          "change": "文本",
-          "how": "换输入字符串"
-        }
+        "用列表推导 [t.text.lower() for t in doc if not t.is_punct and not t.is_space and not t.is_stop] 一行完成去标点、去空白、去停用词的文本清洗。",
+        "同时打印 t.idx（字符起始偏移）和 t.like_num / t.like_email，快速识别文本里的数字或邮箱格式。"
       ],
-      "limits": "lemma_/pos_ 无模型时为空。",
+      "limits": "在 blank 管线下，需要统计模型才能算出的属性（如 t.lemma_ 词形还原、t.pos_ 词性、t.dep_ 依存关系）均为空字符串。",
       "refs": [
         "spacy-lang"
       ],

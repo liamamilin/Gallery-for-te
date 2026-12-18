@@ -3,19 +3,64 @@
   "domain": "network-context",
   "group": "cookie",
   "level": "basic",
-  "title": "Cookie：写入上下文并读回",
-  "goal": "add_cookies 后对本地源 cookies() 含 session。",
-  "result": {"summary": "session=abc123。", "sample": "cookies={'session': 'abc123'}\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": []},
-  "packages": ["playwright"],
+  "title": "提前注入 Cookie 模拟已登录状态，并读回核对会话值",
+  "goal": "自动化脚本如果每次都要从头输账号、过验证码登录会非常慢。本案例演示如何在打开网页前直接往浏览器上下文（`BrowserContext`）写入 `session` Cookie，并读回确认已生效。",
+  "result": {
+    "summary": "成功写入并在同源页面读回 `session=abc123` 的 Cookie 记录。",
+    "sample": "cookies={'session': 'abc123'}\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/context_cookies.py",
   "input": "脚本内启动本地 HTTPServer。",
-  "explain": [{"target": "context.add_cookies", "text": "需 url 或 domain+path；在 goto 前注入。"}],
-  "modify": [{"change": "清除", "how": "context.clear_cookies()。"}],
-  "limits": "与页面 document.cookie 可见性受 HttpOnly 等影响。",
-  "refs": ["pw-python"],
-  "tags": ["cookies", "context"],
+  "explain": [
+    {
+      "target": "BrowserContext 独立会话沙盒",
+      "text": "每个 Context 就像一个独立的无痕浏览器窗口，彼此 Cookie 和本地存储完全隔离，非常适合并行跑多账号任务。"
+    },
+    {
+      "target": "context.add_cookies([...])",
+      "text": "在 `page.goto()` 访问页面之前预先注入 Cookie（需指明归属的 `url` 或 `domain + path`），一打开网页就能带上登录态。"
+    },
+    {
+      "target": "context.cookies()",
+      "text": "从浏览器内核直接读出当前上下文保存的所有 Cookie（包括页面 JS 看不到的 `HttpOnly` Cookie），方便校验或导出复用。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "一键清空当前上下文所有登录态",
+      "how": "调用 `context.clear_cookies()`，即可在不重启浏览器的情况下回到未登录状态。"
+    },
+    {
+      "change": "把登录态保存成文件供下次直接免登",
+      "how": "登录后调用 `context.storage_state(path='auth.json')`，下次新建上下文传 `storage_state='auth.json'`。"
+    }
+  ],
+  "limits": "注入的 Cookie 必须与目标页面域名/协议匹配；标记了 `HttpOnly` 的 Cookie 只能通过 `context.cookies()` 读取，页面内 `document.cookie` 看不到。",
+  "refs": [
+    "pw-python"
+  ],
+  "tags": [
+    "cookies",
+    "context"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["route-mock"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "route-mock"
+  ]
 }

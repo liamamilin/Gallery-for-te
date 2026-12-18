@@ -3,10 +3,10 @@
   "domain": "ux-test",
   "group": "prompt",
   "level": "intermediate",
-  "title": "Option prompt 交互输入",
-  "goal": "用 input 模拟 prompt。",
+  "title": "用 Option(prompt=True) 做交互提问并在测试里自动喂输入",
+  "goal": "当用户没在命令行里直接传某个选项时，自动在终端发问请用户输入，并用 CliRunner 的 input 参数自动化测试。",
   "result": {
-    "summary": "命令行为符合预期。",
+    "summary": "未传选项时触发了交互提示，通过 input 注入模拟回答后命令顺利完成并输出预期内容。",
     "sample": "hi Neo\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/typer_prompt_default.py",
   "input": "CliRunner 注入 argv。",
   "explain": [
-    {
-      "target": "Option(..., prompt=...)",
-      "text": "缺省时向用户提问；测试可注入 input。"
-    }
+    "给参数加上 typer.Option(..., prompt=True) 后，如果用户直接传了 --name Alice 就直接用；如果没传，程序会自动停下来提示用户输入。",
+    "这种“命令行传参优先、缺失时交互补问”的设计，同时照顾了人工操作友好性和自动化脚本无交互运行。",
+    "测试时在 CliRunner().invoke(..., input='...\\n') 里喂入模拟敲击的内容（带换行符），就能完整覆盖交互分支。"
   ],
   "modify": [
-    {
-      "change": "改选项名",
-      "how": "调整 Option 的长/短选项。"
-    }
+    "把 prompt 设为中文提示语（如 prompt='请输入项目名称'），比默认的英文参数名对非技术用户友好得多。",
+    "收集密码或密钥时加上 hide_input=True 和 confirmation_prompt=True，输入时不回显并要求二次确认。"
   ],
-  "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+  "limits": "在无交互的定时任务或 CI 环境里，如果忘记传参触发了 prompt，进程会因为读不到标准输入而报错退出，自动化调用时应显式传全参数。",
   "refs": [
     "typer-docs"
   ],

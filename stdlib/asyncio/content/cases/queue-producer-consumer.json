@@ -3,10 +3,10 @@
   "domain": "pipeline",
   "group": "queue",
   "level": "standard",
-  "title": "Queue 流水线：prompt 生产 → 推理消费",
-  "goal": "生产者把 prompt 放入 asyncio.Queue，消费者取出并产出 ans:*，用 None 哨兵结束。",
+  "title": "用 asyncio.Queue 搭建“生产者-消费者”异步流水线",
+  "goal": "当任务不断产生（比如爬虫发现新网页、用户不断发来待处理的 Prompt），而后台推理或入库的速度有限时，直接全部 `gather` 会撑爆内存。用 `asyncio.Queue` 在中间放一个传送带：上游往里放，下游按自己节奏取，彼此互不卡壳。",
   "result": {
-    "summary": "产出 ans:a/b/c。",
+    "summary": "生产者把 `a/b/c` 依次放进队列，消费者逐条取出加工成 `ans:a`、`ans:b`、`ans:c`，收到哨兵 `None` 后优雅停机。",
     "sample": "生产: a\n消费: ans:a\n...\nPASS"
   },
   "setup": {
@@ -22,21 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "asyncio.Queue",
-      "text": "协程安全队列；maxsize 可反压生产者。"
+      "target": "await q.put(item) 与 await q.get()",
+      "text": "队列就像一条异步传送带：队列空时消费者会自动挂起等待不空转；如果给队列设了上限（`maxsize`），队列满时生产者也会自动减速等待，实现天然的“背压”保护。"
     },
     {
-      "target": "task_done",
-      "text": "与 join() 配对；本例用哨兵结束，仍示范 task_done。"
+      "target": "None 哨兵（结束暗号）",
+      "text": "消费者是个 `while True:` 循环，不知道什么时候才算全部发完；生产者发完所有真实数据后放一个约定的 `None` 进去，消费者一拿到就知道可以下班了。"
+    },
+    {
+      "target": "finally 里的 q.task_done()（若配合 q.join()）",
+      "text": "每处理完一条消息在 `finally` 里报一次完成，确保即使某条处理报错也不会让外部等队列清空的 `q.join()` 永远死等。"
     }
   ],
   "modify": [
     {
-      "change": "多消费者",
-      "how": "启动多个 consumer，用多个 None 或计数哨兵。"
+      "change": "开 3 个消费者同时并行干活提速",
+      "how": "用 `gather` 启动 3 个 `consumer`，但别忘了生产者结束时也要往队列里放 3 个 `None` 哨兵（每个消费者领一个下班）。"
+    },
+    {
+      "change": "防止上游生产太快撑爆内存",
+      "how": "初始化时写成 `asyncio.Queue(maxsize=100)`，队列攒满 100 条时生产者会自动等下游消化。"
     }
   ],
-  "limits": "跨进程请用 multiprocessing.Queue；本案例仅单事件循环。",
+  "limits": "`asyncio.Queue` 只能在同一个事件循环、同一个进程内部使用；如果跨线程请用 `queue.Queue`，如果跨进程请用 `multiprocessing.Queue` 或 Redis 队列。",
   "refs": [
     "py-asyncio-queue"
   ],

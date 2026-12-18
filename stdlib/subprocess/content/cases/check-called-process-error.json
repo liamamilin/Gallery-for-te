@@ -3,10 +3,10 @@
   "domain": "run-capture",
   "group": "check",
   "level": "basic",
-  "title": "CalledProcessError：非零退出带 stderr",
-  "goal": "子进程 exit 3 且写 stderr，check=True 抛错并保留输出。",
+  "title": "开启 check=True，命令失败时自动抛错并读出 stderr 原因",
+  "goal": "调用外部命令时传 check=True，一旦对方返回非零退出码就立刻抛出 CalledProcessError，从中读出退出码与错误输出。",
   "result": {
-    "summary": "returncode 3，stderr 含 boom。",
+    "summary": "故意运行返回退出码 2 的子命令，准确捕获 CalledProcessError 并读出了其中的 stderr 报错文本。",
     "sample": "returncode: 3\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/check_called_process_error.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "CalledProcessError",
-      "text": "含 returncode/cmd/stdout/stderr。"
-    }
+    "默认情况下 subprocess.run() 就算外部命令执行失败（退出码非 0）也不会报错，很容易让脚本带着残缺结果继续往下跑。",
+    "加上 check=True 后，只要 returncode != 0 就会自动抛出 subprocess.CalledProcessError，强制你在 except 里处理失败。",
+    "同时配上 capture_output=True 和 text=True，异常对象 err.returncode 和 err.stderr 里就自带了完整的失败现场，排障一目了然。"
   ],
   "modify": [
-    {
-      "change": "不抛错",
-      "how": "check=False，自行读 returncode。"
-    }
+    "在自动化流水线里，捕获 CalledProcessError 后把 err.cmd、err.returncode 和 err.stderr[:500] 写进告警日志。",
+    "如果你希望像 git diff 那样把退出码 1 当作正常业务分支而不是异常，则保留 check=False 并手动判断 proc.returncode。"
   ],
-  "limits": "仅看 returncode 不够时，把 stderr 一并记入 Agent trace。",
+  "limits": "如果命令输出量极大（几百 MB）又同时开 capture_output=True，整份输出都会先缓存在内存里，可能撑爆内存；大输出场景应重定向到文件。",
   "refs": [
     "py-subprocess"
   ],

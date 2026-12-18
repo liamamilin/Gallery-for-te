@@ -3,10 +3,10 @@
   "domain": "futures-api",
   "group": "wait",
   "level": "standard",
-  "title": "wait(FIRST_COMPLETED)：取最快结果",
-  "goal": "三路 worker 抢第一，取消其余（尽力）。",
+  "title": "用 wait(FIRST_COMPLETED) 抢最快结果并取消其余任务",
+  "goal": "同时向多个候选源发起请求，只要最快的那个返回结果就立刻采纳，并尝试取消还没跑完的其他任务。",
   "result": {
-    "summary": "得到一个 worker-* 胜者。",
+    "summary": "wait 在最快任务完成瞬间即刻返回，主线程取到最快结果并对未完成任务调用了 cancel()。",
     "sample": "先完成: worker-0\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/wait_first_completed.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "wait",
-      "text": "return_when=FIRST_COMPLETED|FIRST_EXCEPTION|ALL_COMPLETED。"
-    }
+    "wait(futures, return_when=FIRST_COMPLETED) 会把任务分成 done（已完成）和 not_done（未完成）两个集合，只要有任意一个完成就立刻解除阻塞。",
+    "这种“竞速（hedged request）”模式常用于多镜像源下载或同时问多个冗余节点，能显著拉低长尾延迟。",
+    "对 not_done 集合逐个调用 f.cancel() 可以取消仍在队列里排队、尚未开跑的冗余任务，节省资源。"
   ],
   "modify": [
-    {
-      "change": "等全部",
-      "how": "默认 ALL_COMPLETED。"
-    }
+    "把 return_when 改成 FIRST_EXCEPTION，就能实现“全员正常就等全部完，但只要有一个报错就立刻中断告警”的快速失败策略。",
+    "给 wait(..., timeout=1.0) 加上全局超时，哪怕所有候选节点都慢也能在 1 秒后兜底返回。"
   ],
-  "limits": "已开始执行的线程任务 cancel() 往往无效，只能丢弃结果。",
+  "limits": "f.cancel() 只能取消尚未开始执行的任务；已经跑进工作线程里的任务无法强行打断，退出 with 块时默认仍会等它们收尾。",
   "refs": [
     "py-cf"
   ],

@@ -3,10 +3,10 @@
   "domain": "err",
   "group": "redirect",
   "level": "basic",
-  "title": "redirect_stdout：捕获 print 输出到 StringIO",
-  "goal": "with redirect_stdout(buf) 收集 print 文本。",
+  "title": "用 redirect_stdout 把 print 输出临时截获到内存字符串",
+  "goal": "不修改原有函数里写死的 print() 语句，通过 redirect_stdout(io.StringIO()) 把输出安静收到内存变量里。",
   "result": {
-    "summary": "缓冲区含打印内容。",
+    "summary": "with 块内的 print 内容未打到终端，而是完整写入 StringIO 缓冲区并成功读出。",
     "sample": "hello\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/redirect_stdout.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "redirect_stdout",
-      "text": "临时替换 sys.stdout。"
-    }
+    "很多老代码或命令行库把结果直接 print 到屏幕而不是 return 出来；redirect_stdout 会在进入 with 时临时把 sys.stdout 替换成你给的缓冲区。",
+    "离开 with 块后（哪怕中间抛了异常），sys.stdout 会自动恢复原状，后续正常打印丝毫不受影响。",
+    "用 buf.getvalue() 就能取出刚刚被截获的全部字符串，用来做单元测试断言或把控制台输出转发进网页/日志。"
   ],
   "modify": [
-    {
-      "change": "redirect_stderr",
-      "how": "同理捕获错误输出。"
-    }
+    "如果要同时拦截错误输出（sys.stderr），可以再并列套一个 contextlib.redirect_stderr(err_buf)。",
+    "想把一段喧闹的第三方库输出彻底静音时，把 io.StringIO() 换成 open(os.devnull, 'w') 即可。"
   ],
-  "limits": "对底层 fd 写入的 C 扩展可能无效。",
+  "limits": "redirect_stdout 修改的是进程全局的 sys.stdout，不是线程安全的（多线程并发使用会互相串台），且无法截获 C 扩展直接写底层文件描述符 1 的输出。",
   "refs": [
     "py-ctx"
   ],

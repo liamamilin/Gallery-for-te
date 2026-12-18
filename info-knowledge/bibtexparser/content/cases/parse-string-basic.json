@@ -3,10 +3,10 @@
   "domain": "parse",
   "group": "string",
   "level": "basic",
-  "title": "parse_string 解析 BibTeX 条目",
-  "goal": "把 @article 字符串解析为 Library，读取 key 与字段。",
+  "title": "用 parse_string() 把一段 BibTeX 文本解析成结构化条目",
+  "goal": "将包含作者、标题、年份的 BibTeX 字符串喂给 parse_string()，取出首条文献的 key、type 和各字段值。",
   "result": {
-    "summary": "解析出 key1/title。",
+    "summary": "准确解析出引用键 key1、类型 article 以及作者、标题、年份全部字段。",
     "sample": "key=key1 title=Hello\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/parse_string_basic.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "parse_string",
-      "text": "bibtexparser 2.x 入口，返回 Library。"
-    },
-    {
-      "target": "entry.key / entry.fields",
-      "text": "引用键与字段集合。"
-    }
+    "parse_string(bib_text) 适合处理从剪贴板、网页 API 或数据库字段里拿到的 BibTeX 片段，无需先落地成临时文件。",
+    "解析出的每条 Entry 都有 .key（引用键）、.entry_type（类型）以及 .fields_dict（字段字典），字段值会自动剥掉外层大括号 { } 或双引号。",
+    "拿到结构化字段后，无论是渲染成网页引用卡片还是转存进 SQLite/JSON 都只剩几行代码。"
   ],
   "modify": [
-    {
-      "change": "读 author",
-      "how": "entry['author']。"
-    }
+    "想顺手保留大括号保护大小写的标题（如 {Python}）时，可以在写回或渲染时检查原始字段值，或配置不剥离内部花括号。",
+    "解析完后用 [e.key for e in lib.entries] 快速拿到这批 BibTeX 的全部引用键清单。"
   ],
-  "limits": "v1 API（bibtexparser.loads）与 v2 不兼容。",
+  "limits": "遇到严重缺少闭合花括号的损坏 BibTeX 片段时，该条会被放进 lib.failed_blocks 而不是 lib.entries，程序里别忘了检查 failed_blocks。",
   "refs": [
     "bib-docs"
   ],

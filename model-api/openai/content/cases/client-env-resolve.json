@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "client",
   "level": "basic",
-  "title": "按环境变量或本机 Ollama 解析 OpenAI 客户端",
-  "goal": "根据 OPENAI_API_KEY/BASE/MODEL 优先接官方或网关；无 Key 时探测本机 Ollama /v1；再否则 Mock。",
+  "title": "自动识别运行环境：在云端 API、本机 Ollama 和离线模拟间切换",
+  "goal": "写 AI 脚本时，开发测试阶段常想免费跑本机模型或离线模拟，上线后再切回付费云端 API。本案例封装了一个客户端自动探测逻辑：优先读取你的 API Key，没配就自动连本机 Ollama，都没有则降级为离线模拟（Mock）。",
   "result": {
-    "summary": "打印 mode、base_url、model。",
+    "summary": "打印当前自动选中的运行模式（mode）、实际请求地址（base_url）和默认模型名称。",
     "sample": "mode=local\nbase_url=http://127.0.0.1:11434/v1/\nmodel=qwen3.5:2b"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "无；读取环境变量与本机 11434。",
   "explain": [
     {
-      "target": "make_client",
-      "text": "优先级：FORCE_MOCK → API_KEY(+BASE) → Ollama /v1 → MockTransport。"
+      "target": "四级自动降级顺序",
+      "text": "按“强制模拟 → 配置了官方 Key/自定义网关 → 本机 Ollama /v1 接口 → 离线模拟通道”的顺序依次尝试，做到零配置也能跑通脚本。"
     },
     {
-      "target": "OPENAI_MODEL",
-      "text": "未设置时本地默认 qwen3.5:2b，官方默认 gpt-4o-mini。"
+      "target": "OPENAI_MODEL 默认值",
+      "text": "当环境变量未指定模型名时，连本机自动用轻量模型（如 qwen3.5:2b），连官方云默认用高性价比的 gpt-4o-mini。"
+    },
+    {
+      "target": "MockTransport 离线通道",
+      "text": "在没网没密钥的情况下拦截底层 HTTP 请求并返回固定假响应，专门用来验证代码调用格式对不对。"
     }
   ],
   "modify": [
     {
-      "change": "强制 Mock",
-      "how": "export OPENAI_FORCE_MOCK=1"
+      "change": "强制进入离线模拟模式做单元测试",
+      "how": "在终端先执行 `export OPENAI_FORCE_MOCK=1`，无论本机有没有密钥都会走本地模拟。"
+    },
+    {
+      "change": "接入国内或其他第三方 OpenAI 兼容平台",
+      "how": "同时设置 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`（指向服务商提供的 `/v1` 接口地址），脚本会自动走自定义网关。"
     }
   ],
-  "limits": "Mock 只验证 SDK 形状，不代表真实模型质量。",
+  "limits": "离线模拟模式只用于验证 SDK 调用方式和代码流程，不能反映真实大模型的回答质量或推理能力。",
   "refs": [
     "python-sdk",
     "ollama-openai"

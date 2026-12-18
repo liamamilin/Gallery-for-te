@@ -1,77 +1,77 @@
 {
   "generated": true,
   "title": "build Gallery",
-  "description": "PyPA build：从 pyproject.toml 构建 sdist/wheel（CLI 与 ProjectBuilder）。",
+  "description": "build：构建 wheel 与源码分发包。",
   "taxonomy": [
     {
       "id": "cli",
-      "name": "命令行构建",
-      "description": "python -m build 产出 sdist / wheel。",
+      "name": "用命令行一键打包 sdist 与 wheel",
+      "description": "使用 PEP 517 标准工具 python -m build 单独构建源码包（.tar.gz）、二进制轮子包（.whl）或一次同时产出两者。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "sdist",
-          "源码包"
+          "仅构建源码包 sdist"
         ],
         [
           "wheel",
-          "轮子"
+          "仅构建轮子包 wheel"
         ],
         [
           "both",
-          "同时产出"
+          "一次同时产出两类包"
         ]
       ]
     },
     {
       "id": "api",
-      "name": "Python API",
-      "description": "ProjectBuilder 与 get_requires。",
+      "name": "通过 Python API 编程式构建与查依赖",
+      "description": "在自动化脚本里直接调用 build.ProjectBuilder 构建分发包，并提前读取 pyproject.toml 的构建期依赖列表。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "builder",
-          "构建器"
+          "ProjectBuilder 编程构建"
         ],
         [
           "requires",
-          "依赖查询"
+          "查询构建期依赖"
         ]
       ]
     },
     {
       "id": "isolation",
-      "name": "隔离模式",
-      "description": "默认隔离 vs --no-isolation。",
+      "name": "隔离构建 vs 复用当前环境（--no-isolation）",
+      "description": "理解默认临时隔离虚拟环境与 --no-isolation 离线快速构建的区别和适用场景。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "isolated",
-          "隔离"
+          "隔离模式"
         ],
         [
           "inplace",
-          "非隔离"
+          "非隔离复用当前环境"
         ]
       ]
     },
     {
       "id": "inspect",
-      "name": "产物检查",
-      "description": "校验 dist 文件名与元数据。",
+      "name": "核验打包产物文件名与 METADATA",
+      "description": "检查 dist 目录生成的包名版本号规范，并用标准库 zipfile 解读 .whl 内部 METADATA 字段。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "artifacts",
-          "产物"
+          "校验产物文件名规范"
         ],
         [
           "meta",
-          "元数据"
+          "读取 wheel METADATA"
         ]
       ]
     }
@@ -102,10 +102,10 @@
       "domain": "cli",
       "group": "both",
       "level": "basic",
-      "title": "CLI：同时构建 sdist 与 wheel",
-      "goal": "默认 python -m build，断言两类产物都在。",
+      "title": "用默认 python -m build 一次同时构建 sdist 和 wheel",
+      "goal": "不带过滤开关直接运行 python -m build --outdir ...，验证一次命令同时产出 .tar.gz 和 .whl 两类发布产物。",
       "result": {
-        "summary": "一次命令产出 sdist+wheel。",
+        "summary": "单次构建同时生成 .tar.gz 源码包与 .whl 轮子包，满足 PyPI 发布标准。",
         "sample": "both ok\nPASS"
       },
       "setup": {
@@ -127,18 +127,15 @@
       "run": "python examples/cli_build_both.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "python -m build",
-          "text": "默认同时构建 sdist 与 wheel。"
-        }
+        "不指定 --sdist 或 --wheel 时，python -m build 会自动执行两步：先从源码目录构建 sdist，再把刚打出来的 sdist 解压出来构建 wheel——这样能顺便验证“源码包里没有漏掉任何打包必需文件”。",
+        "发布到 PyPI 时，同时上传 sdist 和 wheel 是官方最佳实践（wheel 给绝大多数用户秒装，sdist 兜底小众架构）。",
+        "脚本分别断言 *.tar.gz 和 *.whl 均已生成。"
       ],
       "modify": [
-        {
-          "change": "跳过清理",
-          "how": "查阅当前 CLI 的 --no-isolation 等开关。"
-        }
+        "构建完成后运行 twine check dist/* 校验 README 渲染与元数据合规，再用 twine upload dist/* 发布到 PyPI 或私有制品库。",
+        "如果不想让 wheel 从 sdist 二次构建，可显式同时传 --sdist --wheel 直接从源码树并行各打一份。"
       ],
-      "limits": "产物写入 -o 指定目录；重复运行应可覆盖/并存。",
+      "limits": "重复对同一 --outdir 运行构建会覆盖或并存旧版本产物，正式发布前务必先清空 dist/ 目录以免误传旧包。",
       "refs": [
         "build-docs"
       ],
@@ -163,10 +160,10 @@
       "domain": "cli",
       "group": "sdist",
       "level": "basic",
-      "title": "CLI：仅构建 sdist",
-      "goal": "对 tiny_pkg 执行 python -m build --sdist，断言 .tar.gz 存在。",
+      "title": "用 python -m build --sdist 仅打包源码分发包（.tar.gz）",
+      "goal": "对示例项目目录运行 python -m build --sdist --outdir ...，断言输出目录生成标准 .tar.gz 源码包。",
       "result": {
-        "summary": "dist 下出现源码分发包。",
+        "summary": "命令退出码为 0，输出目录成功生成 tiny_pkg 的 .tar.gz 源码包。",
         "sample": "sdist ok\nPASS"
       },
       "setup": {
@@ -188,18 +185,15 @@
       "run": "python examples/cli_build_sdist.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "--sdist",
-          "text": "只构建源码分发包。"
-        }
+        "现代 Python 打包已弃用老旧的 python setup.py sdist，统一改用符合 PEP 517 标准的 python -m build 前端，自动读取 pyproject.toml 并调用里面声明的构建后端（如 setuptools、hatchling、flit）。",
+        "传 --sdist 只构建源码分发包（Source Distribution，即 .tar.gz），内含源码和元数据，适合归档源码或支持各平台本地编译。",
+        "通过 --outdir 指定输出到临时目录，并用 out.glob('*.tar.gz') 断言产物存在。"
       ],
       "modify": [
-        {
-          "change": "输出目录",
-          "how": "加 -o /tmp/outdist。"
-        }
+        "在完全离线或内网 CI 中，加上 --no-isolation 复用当前已安装好的 setuptools，避免临时拉网建虚拟环境。",
+        "用 tar -tzf dist/*.tar.gz 检查源码包里有没有漏打配置文件，或不小心把 .env、测试大文件打进去。"
       ],
-      "limits": "需要可用的 build-system.requires（本例为 setuptools）。",
+      "limits": "默认隔离模式需要联网（或本地缓存）为临时构建环境安装 pyproject.toml 里声明的 build-system.requires 后端依赖。",
       "refs": [
         "build-docs"
       ],
@@ -216,7 +210,7 @@
         "cli-build-wheel",
         "cli-build-both"
       ],
-      "code": "\"\"\"CLI：python -m build --sdist。\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"build\", \"--sdist\", \"--outdir\", str(out), str(src)],\n        capture_output=True,\n        text=True,\n    )\n    if proc.returncode != 0:\n        print(proc.stdout)\n        print(proc.stderr)\n        raise SystemExit(proc.returncode)\n    sdists = list(out.glob(\"*.tar.gz\"))\n    print(\"sdist\", sdists[0].name if sdists else \"MISSING\")\n    assert sdists, \"expected sdist\"\n    print(\"sdist ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "code": "\"\"\"CLI：python -m build --sdist。\"\"\"\nfrom __future__ import annotations\n\nimport subprocess\nimport sys\nfrom _util import outdir_under, prepare_srcdir\n\n\ndef main() -> None:\n    src = prepare_srcdir()\n    out = outdir_under(src)\n    proc = subprocess.run(\n        [sys.executable, \"-m\", \"build\", \"--sdist\", \"--outdir\", str(out), str(src)],\n        capture_output=True,\n        text=True,\n    )\n    if proc.returncode != 0:\n        print(proc.stdout)\n        print(proc.stderr)\n        raise SystemExit(proc.returncode)\n    sdists = list(out.glob(\"*.tar.gz\"))\n    print(\"sdist\", sdists[0].name if sdists else \"MISSING\")\n    assert sdists, \"expected sdist\"\n    print(\"sdist ok\")\n    print(\"PASS\")\n\n\nif __name__ == \"__main__\":\n    main()\n",
       "verification_status": "local"
     },
     {
@@ -224,10 +218,10 @@
       "domain": "cli",
       "group": "wheel",
       "level": "basic",
-      "title": "CLI：仅构建 wheel",
-      "goal": "执行 python -m build --wheel，断言 .whl 存在。",
+      "title": "用 python -m build --wheel 仅构建即装即用的 Wheel 包（.whl）",
+      "goal": "运行 python -m build --wheel 把示例包打成 .whl 格式并验证产物存在。",
       "result": {
-        "summary": "dist 下出现 wheel。",
+        "summary": "成功在目标目录产出 .whl 轮子包，pip install 时无需再现场编译。",
         "sample": "wheel ok\nPASS"
       },
       "setup": {
@@ -249,18 +243,15 @@
       "run": "python examples/cli_build_wheel.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "--wheel",
-          "text": "只构建二进制轮子（此处为纯 Python）。"
-        }
+        "Wheel（.whl）是 Python 官方推荐的预构建分发格式（本质上是带标准元数据目录的 ZIP 压缩包），用户 pip install 时直接解压即用，速度极快。",
+        "加上 --wheel 跳过 sdist 步骤，直接从源码目录构建 .whl，在本地快速验证打包或反复调试发布脚本时更省时间。",
+        "脚本检查子进程返回码并断言 out.glob('*.whl') 非空。"
       ],
       "modify": [
-        {
-          "change": "配置设置",
-          "how": "--config-setting=... 传给后端。"
-        }
+        "打好 wheel 后，在干净虚拟环境里运行 pip install dist/*.whl 并尝试 import 你的包，做最可靠的“安装冒烟验证”。",
+        "若包含 C/C++ 扩展模块，可在 CI 里配合 cibuildwheel 自动为 Linux/macOS/Windows 批量产出各平台 wheel。"
       ],
-      "limits": "隔离构建会临时装 backend；离线环境需 --no-isolation。",
+      "limits": "默认开启隔离构建，会临时新建虚拟环境安装构建后端；断网环境下请改用 --no-isolation。",
       "refs": [
         "build-docs"
       ],
@@ -285,10 +276,10 @@
       "domain": "api",
       "group": "requires",
       "level": "basic",
-      "title": "build_system_requires / get_requires：查询构建依赖",
-      "goal": "读取 ProjectBuilder.build_system_requires（含 setuptools）并打印 get_requires_for_build。",
+      "title": "用 ProjectBuilder 提前查询项目的静态与动态构建依赖",
+      "goal": "读取 builder.build_system_requires 以及 wheel/sdist 的动态依赖列表 get_requires_for_build，确认包含 setuptools。",
       "result": {
-        "summary": "build_system_requires 含 setuptools；动态 requires 可为空。",
+        "summary": "成功读出 build_system_requires 包含 setuptools，且动态构建依赖查询返回合法列表。",
         "sample": "requires ok\nPASS"
       },
       "setup": {
@@ -310,22 +301,15 @@
       "run": "python examples/get_requires_for_build.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "build_system_requires",
-          "text": "来自 pyproject [build-system].requires，创建 builder 即需满足。"
-        },
-        {
-          "target": "get_requires_for_build",
-          "text": "询问后端构建某一产物前的额外动态依赖（本 fixture 常为空）。"
-        }
+        "PEP 517 把构建依赖分成两层：写在 pyproject.toml [build-system].requires 里的静态基础依赖（通过 builder.build_system_requires 读取），以及由构建后端按需额外要求的动态依赖（通过 builder.get_requires_for_build('wheel'/'sdist') 查询）。",
+        "在离线构建机或安全审计流水线中，先查出这些依赖清单就能提前预装或核对白名单，避免真正打包时临时失败。",
+        "脚本验证静态依赖里确实包含 setuptools，且两个动态查询接口均正常返回列表。"
       ],
       "modify": [
-        {
-          "change": "对比",
-          "how": "分别查 wheel 与 sdist 的 get_requires_for_build。"
-        }
+        "把静态依赖和动态依赖合并去重，生成一份 build-requirements.txt 交给内网镜像同步工具提前缓存。",
+        "对使用 Cython 或 Rust（maturin）的复杂项目运行这段脚本，直观看到不同构建后端声明的构建工具链差异。"
       ],
-      "limits": "返回的是需求字符串集合，不是已安装保证；动态 requires 可能为空。",
+      "limits": "返回的只是 PEP 508 依赖需求字符串集合（如 'setuptools>=61'），并不代表这些包已经在当前机器上安装好了；简单纯 Python 包的动态 requires 通常为空列表。",
       "refs": [
         "build-api"
       ],
@@ -349,10 +333,10 @@
       "domain": "inspect",
       "group": "artifacts",
       "level": "basic",
-      "title": "检查 dist：文件名符合 tiny-pkg 版本",
-      "goal": "构建后断言 sdist/wheel 文件名包含 name 与 version。",
+      "title": "核验 dist 目录下产物的包名与版本号命名规范",
+      "goal": "执行默认打包后遍历输出目录文件名，断言同时包含带版本号 '0.1.0' 的 .tar.gz 和 .whl 文件以及包名关键字 'tiny'。",
       "result": {
-        "summary": "产物命名符合预期。",
+        "summary": "成功列出 dist 产物并验证包名与版本号 0.1.0 均符合分发命名约定。",
         "sample": "artifacts ok\nPASS"
       },
       "setup": {
@@ -374,18 +358,15 @@
       "run": "python examples/inspect_dist_artifacts.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "dist/",
-          "text": "默认输出目录，含 sdist 与 wheel。"
-        }
+        "Python 分发包的文件名遵循严格的规范化格式（如 tiny_pkg-0.1.0.tar.gz 和 tiny_pkg-0.1.0-py3-none-any.whl），包管理器（pip/uv）靠文件名就能判断版本与平台兼容性。",
+        "打包后用自动化断言检查版本号 '0.1.0'、包名前缀和两类扩展名都齐全，可以防止忘记改版本号或误打成空包。",
+        "这是一种非常轻量的发版前门禁检查（Release Gate）。"
       ],
       "modify": [
-        {
-          "change": "解析 METADATA",
-          "how": "用 zipfile 读 .whl 内 METADATA。"
-        }
+        "结合 packaging.utils.parse_wheel_filename(name) 严格解析 wheel 文件名里的名称、版本、Python 标签、ABI 标签和平台标签。",
+        "在 Git Tag 触发的 CI 里断言产物里的版本号与 Git Tag（去掉 v 前缀）完全一致，杜绝版本错发。"
       ],
-      "limits": "规范化名字可能把下划线变成连字符（tiny_pkg → tiny_pkg/tiny-pkg 视配置）。",
+      "limits": "不同打包后端和规范化规则会把包名里的连字符与下划线统一转成下划线（PEP 625/627），做字符串匹配时应注意忽略大小写和 -/_ 差异。",
       "refs": [
         "build-docs",
         "pyproject"
@@ -411,10 +392,10 @@
       "domain": "isolation",
       "group": "inplace",
       "level": "intermediate",
-      "title": "--no-isolation：使用当前环境构建",
-      "goal": "在已安装 setuptools/wheel 的环境用 --no-isolation 构建。",
+      "title": "用 --no-isolation 复用当前环境极速离线构建 Wheel",
+      "goal": "在已预装 setuptools 的当前环境中运行 python -m build --wheel --no-isolation，跳过虚拟环境创建直接产出 .whl。",
       "result": {
-        "summary": "非隔离构建成功。",
+        "summary": "非隔离模式下快速生成 .whl 轮子包，无需联网拉取构建后端。",
         "sample": "no-isolation ok\nPASS"
       },
       "setup": {
@@ -436,18 +417,15 @@
       "run": "python examples/no_isolation_wheel.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "--no-isolation",
-          "text": "不创建临时 env，直接用当前解释器环境。"
-        }
+        "默认情况下 python -m build 每次都会新建一个干净临时虚拟环境并用 pip 下载安装构建后端，在内网、断网或反复本地调试时既慢又容易因网络超时失败。",
+        "加上 --no-isolation（简写 -n）后，直接复用当前激活的 Python 环境里的 setuptools/wheel 进行打包，秒级完成且 100% 离线可用。",
+        "断言目标目录生成了 .whl 产物确认构建通过。"
       ],
       "modify": [
-        {
-          "change": "对比隔离",
-          "how": "去掉该旗标，观察临时依赖安装。"
-        }
+        "在本地开发迭代时用 python -m build -w -n 秒打测试包；而在最终发版 CI 里去掉 -n 恢复默认隔离模式，确保不依赖本机残留包。",
+        "搭配 --skip-dependency-check（-x）可在特殊内网版本环境下跳过构建依赖版本检查（需自行保证兼容）。"
       ],
-      "limits": "当前环境缺少 backend 时会失败；CI 常用隔离保证可复现。",
+      "limits": "如果当前环境缺少 pyproject.toml 声明的构建后端，--no-isolation 会直接失败；此外它可能隐藏“忘在 pyproject.toml 里声明构建依赖”的隐患，正式发版前仍应跑一次隔离构建。",
       "refs": [
         "build-docs"
       ],
@@ -470,10 +448,10 @@
       "domain": "api",
       "group": "builder",
       "level": "intermediate",
-      "title": "ProjectBuilder：API 构建 sdist",
-      "goal": "ProjectBuilder.build('sdist') 产出 tar.gz。",
+      "title": "用 ProjectBuilder Python API 编程式构建源码包（sdist）",
+      "goal": "实例化 ProjectBuilder(srcdir) 并调用 builder.build('sdist', outdir)，验证产出 .tar.gz 源码分发包。",
       "result": {
-        "summary": "API 产出 sdist。",
+        "summary": "API 成功在输出目录生成 .tar.gz 源码包并打印文件名。",
         "sample": "api sdist ok\nPASS"
       },
       "setup": {
@@ -495,18 +473,15 @@
       "run": "python examples/project_builder_sdist.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "build('sdist')",
-          "text": "请求后端构建源码包。"
-        }
+        "与构建 wheel 一致，只需把第一个参数换成 'sdist'，ProjectBuilder 就会调用后端的 build_sdist 钩子打包源码。",
+        "整个过程无需拼接 shell 命令或解析终端标准输出，异常会直接以 Python 异常形式抛出，错误处理更可控。",
+        "断言输出目录存在 *.tar.gz 产物确认构建成功。"
       ],
       "modify": [
-        {
-          "change": "元数据目录",
-          "how": "检查 builder.metadata_path。"
-        }
+        "在 monorepo 里遍历多个子包目录，依次用 ProjectBuilder(subpkg).build('sdist', shared_dist) 统一收集所有内部组件源码包。",
+        "拿到生成的 .tar.gz 路径后，用标准库 tarfile.open 读取成员清单做自动化发版合规审计。"
       ],
-      "limits": "srcdir 必须含合法 pyproject.toml。",
+      "limits": "源目录必须包含合法的 pyproject.toml（声明 [build-system]）或兼容的传统配置文件，否则 ProjectBuilder 初始化或构建阶段会报错。",
       "refs": [
         "build-api"
       ],
@@ -530,10 +505,10 @@
       "domain": "api",
       "group": "builder",
       "level": "intermediate",
-      "title": "ProjectBuilder：API 构建 wheel",
-      "goal": "用 build.ProjectBuilder 在指定 outdir 构建 wheel。",
+      "title": "用 ProjectBuilder Python API 编程式构建 Wheel",
+      "goal": "不启子进程命令行，直接在 Python 代码中实例化 build.ProjectBuilder 并调用 builder.build('wheel', outdir) 产出 .whl。",
       "result": {
-        "summary": "API 路径产出 .whl。",
+        "summary": "通过 Python API 直接在目标目录生成 .whl 文件并核对后缀。",
         "sample": "api wheel ok\nPASS"
       },
       "setup": {
@@ -555,18 +530,15 @@
       "run": "python examples/project_builder_wheel.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ProjectBuilder",
-          "text": "程序化调用 PEP 517 后端。"
-        }
+        "build 不仅是一个命令行工具，也提供了干净的编程接口 ProjectBuilder(srcdir)，方便你把打包流程集成进自研发布平台、monorepo 构建脚本或测试套件。",
+        "调用 builder.build('wheel', str(out)) 会直接通过 PEP 517 钩子调用构建后端，并返回产物路径或文件名。",
+        "代码兼容处理了返回值可能是绝对路径或相对文件名的情况，最终断言目标 .whl 存在。"
       ],
       "modify": [
-        {
-          "change": "build_sdist",
-          "how": "调用 builder.build('sdist', ...) 。"
-        }
+        "传入 config_settings={'--build-option': ...} 向底层构建后端透传定制参数（如开启调试符号或指定编译器标志）。",
+        "如果需要像 CLI 一样在隔离虚拟环境里用 API 构建，可配合 build.env.DefaultIsolatedEnv() 上下文管理器使用。"
       ],
-      "limits": "从名为 build 的目录外运行；examples 脚本用绝对路径导入 site-packages 的 build。",
+      "limits": "直接使用 ProjectBuilder.build() 默认在当前 Python 环境里调用后端（非隔离），需确保当前环境已装好 pyproject.toml 所需的构建后端；同时注意工作目录不要正好叫 build 以免遮蔽标准包导入。",
       "refs": [
         "build-api"
       ],
@@ -591,10 +563,10 @@
       "domain": "inspect",
       "group": "meta",
       "level": "intermediate",
-      "title": "读取 wheel METADATA：Name/Version",
-      "goal": "构建 wheel 后用 zipfile 读取 METADATA 字段。",
+      "title": "用 zipfile 直接读取 .whl 内部的 METADATA 核对 Name 和 Version",
+      "goal": "打好 .whl 包后用标准库 zipfile 打开它，找到 .dist-info/METADATA 文件并用 email.parser 解析出 Name 和 Version 字段。",
       "result": {
-        "summary": "METADATA 含 Name 与 Version。",
+        "summary": "成功读出 wheel 内部 METADATA 的包名与版本号，验证元数据写入正确。",
         "sample": "meta ok\nPASS"
       },
       "setup": {
@@ -616,18 +588,15 @@
       "run": "python examples/read_wheel_metadata.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "METADATA",
-          "text": "wheel 内的包元数据文件。"
-        }
+        "每个 .whl 本质上就是一个标准 ZIP 压缩包，里面必定有一个 <包名>-<版本>.dist-info/METADATA 文件，采用类似电子邮件头的 RFC 822 键值格式记录包名、版本、作者、依赖和 README。",
+        "用 zipfile.ZipFile(whl) 定位并读出 METADATA 文本，再交给标准库 email.parser.Parser().parsestr(raw) 解析成字典式消息对象，一行就能读出 msg.get('Name') 和 msg.get('Version')。",
+        "完全不需要安装这个 wheel，就能在 CI 里精准审计它的声明依赖（Requires-Dist）和 Python 版本门槛（Requires-Python）。"
       ],
       "modify": [
-        {
-          "change": "Requires-Python",
-          "how": "断言字段存在。"
-        }
+        "用 msg.get_all('Requires-Dist') 取出该 wheel 声明的全部运行时依赖，检查是否漏写或误把开发依赖（pytest）打进了正式依赖。",
+        "同样用 zf.namelist() 检查包内是否意外包含了不该分发的 __pycache__、测试夹具或本地密钥文件。"
       ],
-      "limits": "不同 backend 对字段细节可能略有差异。",
+      "limits": "不同构建后端（setuptools/hatch/poetry）生成的 METADATA 字段顺序和可选头细节略有差异，解析时应始终按标准头字段名读取而不是按行号截取。",
       "refs": [
         "build-docs"
       ],

@@ -3,10 +3,10 @@
   "domain": "dataflow",
   "group": "upload",
   "level": "basic",
-  "title": "file_uploader：模拟上传 CSV",
-  "goal": "AppTest 注入 CSV 字节并读成 DataFrame。",
+  "title": "给数据应用加一个 CSV 上传框，并用 AppTest 离线测通上传解析流程",
+  "goal": "很多内部小工具的核心流程就是“同事拖进一张 Excel/CSV 报表 → 页面自动清洗出图”。本案例演示用 `st.file_uploader` 接收上传的 CSV 并直接读成 pandas 表格，同时展示如何用 `AppTest` 自动化模拟文件上传。",
   "result": {
-    "summary": "上传成功。",
+    "summary": "模拟注入 CSV 字节后上传组件成功解析为 DataFrame 并通过断言。",
     "sample": "upload ok\nPASS"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "AppTest set_value 注入 demo.csv。",
   "explain": [
     {
-      "target": "file_uploader.set_value",
-      "text": "测试时模拟上传文件。"
+      "target": "st.file_uploader(..., type=['csv'])",
+      "text": "在页面画出一个支持拖拽和点击选文件的上传框，通过 `type` 限制只允许选指定后缀的文件。"
+    },
+    {
+      "target": "返回类文件对象（UploadedFile）",
+      "text": "用户还没选文件时返回 `None`（务必先做 `if uploaded is not None:` 判断）；选完后可直接传给 `pd.read_csv(uploaded)` 读取。"
+    },
+    {
+      "target": "AppTest 模拟上传测试",
+      "text": "不用手动打开浏览器点选文件，测试脚本里用代码注入字节就能自动化验收整个上传解析逻辑。"
     }
   ],
   "modify": [
     {
-      "change": "xlsx",
-      "how": "改 type 并用 openpyxl。"
+      "change": "改成支持上传 Excel（.xlsx）表格",
+      "how": "把 `type=['csv']` 改成 `type=['xlsx']`，读取时改用 `pd.read_excel(uploaded)`（需安装 `openpyxl`）。"
+    },
+    {
+      "change": "允许一次拖入多份报表批量合并",
+      "how": "加上 `accept_multiple_files=True`，返回值会变成文件列表，循环读取后 `pd.concat` 合并。"
     }
   ],
-  "limits": "真实浏览器需手动选文件。",
+  "limits": "真实浏览器使用需用户手动拖拽选择文件，且默认单文件上传上限为 200 MB（可通过 `server.maxUploadSize` 配置调整）。",
   "refs": [
     "st-docs",
     "st-apptest"

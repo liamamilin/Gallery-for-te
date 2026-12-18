@@ -3,10 +3,10 @@
   "domain": "similarity-search",
   "group": "search",
   "level": "basic",
-  "title": "在小语料上做语义 top-k 检索",
-  "goal": "util.semantic_search",
+  "title": "不装任何向量数据库，用 util.semantic_search 几行代码实现小语料 Top-K 语义搜索",
+  "goal": "如果你的知识库只有几百到几千条文本（比如个人笔记、FAQ 列表、商品标题），其实根本不用急着折腾独立向量数据库！`sentence-transformers` 自带的 `util.semantic_search` 就能在内存里毫秒级完成精确 Top-K 语义检索。",
   "result": {
-    "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+    "summary": "在包含烘焙、训狗和向量数据库的 5 条语料中做语义搜索，精准把最相关的 Top-K 句子排在前面并打印相似度得分。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无（需可下载 Hugging Face 模型）",
   "explain": [
     {
-      "target": "semantic_search",
-      "text": "util.semantic_search"
+      "target": "util.semantic_search(q_emb, corpus_emb, top_k=2)",
+      "text": "底层用高效的矩阵乘法一次性算出查询和全库所有文档的余弦相似度，并返回排名前 `top_k` 的 `[{'corpus_id': 下标, 'score': 分数}, ...]`。"
+    },
+    {
+      "target": "几千条数据以内，内存精确搜索又快又准",
+      "text": "不用配索引参数、没有近似搜索的精度损失，5000 条 384 维向量只占不到 8 MB 内存，搜一次只要几毫秒。"
+    },
+    {
+      "target": "超过几万条再平滑升级到向量数据库",
+      "text": "把同样的编码向量改存进 ChromaDB / Qdrant / Milvus 即可，前期用 `util.semantic_search` 做原型和离线评测效率最高。"
     }
   ],
   "modify": [
     {
-      "change": "换更小/更大模型",
-      "how": "改脚本顶部 MODEL 常量。"
+      "change": "一次同时搜索多个问题（批量检索）",
+      "how": "把 `queries = ['q1', 'q2']` 列表传给 `encode`，`util.semantic_search` 返回的列表里第 0 项对应 `q1` 的命中、第 1 项对应 `q2` 的命中。"
+    },
+    {
+      "change": "结合 `normalize_embeddings=True` 进一步提速",
+      "text": "编码语料和查询时都加上 `normalize_embeddings=True`，并传 `score_function=util.dot_score`。"
     }
   ],
-  "limits": "依赖网络下载模型；本库统一 device=cpu。",
+  "limits": "`util.semantic_search` 做的是全量暴力遍历且常驻内存，不支持按元数据（如日期、权限）过滤；数据量超过数万条或需要过滤与持久化时，应换用 Qdrant / Chroma / Milvus。",
   "refs": [
     "st-usage"
   ],

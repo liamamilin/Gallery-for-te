@@ -3,10 +3,10 @@
   "domain": "task",
   "group": "decor",
   "level": "basic",
-  "title": "@app.task 装饰器结构",
-  "goal": "定义任务看 name/run。",
+  "title": "用 @app.task 装饰器把普通函数注册成 Celery 分布式任务",
+  "goal": "用 @app.task 装饰普通加法函数 add(x, y)，检查它自动获得的任务全名（.name）以及 .delay / .apply_async 异步派发方法。",
   "result": {
-    "summary": "任务对象字段。",
+    "summary": "函数被成功注册到 app.tasks 注册表，并挂载了 delay() 与 apply_async() 派发接口。",
     "sample": "name=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/task_decorator_signature.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "@app.task",
-      "text": "注册任务。"
-    }
+    "只要在普通 Python 函数头上贴一个 @app.task，它就会立刻升级成一个 Celery Task 对象并登记进 app.tasks 全局表。",
+    "最常用的两种异步触发方式：add.delay(2, 3) 是最简快捷方式；而 add.apply_async((2, 3), countdown=10, queue='high') 支持设延迟执行、指定优先级队列和过期时间。",
+    "还可以用 @app.task(name='math.add') 显式固定任务名，防止以后重构移动文件路径后，队列里还没消费完的旧消息找不到对应函数。"
   ],
   "modify": [
-    {
-      "change": "bind=True",
-      "how": "self 参数"
-    }
+    "在大型项目里推荐显式传 name='domain.action' 和 ignore_result=True（不需要拿返回值的通知类任务），能大幅减轻 Result Backend 的存储压力。",
+    "如果一个任务会被多处复用到不同的 Celery App，改用 @shared_task 装饰器避免硬绑定到某个具体 app 实例。"
   ],
-  "limits": "未 delay 到 broker。",
+  "limits": "所有传给 .delay() / .apply_async() 的参数和返回值都必须能被 JSON 序列化，且任务设计应尽量满足幂等性（同一条消息万一被重跑两次也不会扣两次款）。",
   "refs": [
     "celery-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "loop",
   "level": "basic",
-  "title": "for / loop：带索引的列表渲染",
-  "goal": "用 for 与 loop.index 输出编号行。",
+  "title": "用 {% for %} 和 loop.index 渲染带自动序号的列表",
+  "goal": "遍历列表 ['alpha', 'beta']，利用内置循环变量 loop.index 输出从 1 开始编号的多行文本。",
   "result": {
-    "summary": "循环输出带序号的条目。",
+    "summary": "准确输出两行 ['1:alpha', '2:beta']。",
     "sample": "1:alpha\n2:beta\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/loop_for.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "loop.index",
-      "text": "1-based 循环计数。"
-    }
+    "在 {% for x in items %} 循环体内，Jinja2 会自动注入一个功能丰富的 loop 对象：loop.index 是从 1 开始的自然序号（loop.index0 从 0 开始），不用在 Python 里手动 enumerate。",
+    "同时还提供 loop.first、loop.last、loop.length 等实用属性，方便给最后一项去掉分隔逗号或高亮第一项。",
+    "断言按行拆分后严格等于 ['1:alpha', '2:beta']。"
   ],
   "modify": [
-    {
-      "change": "倒序",
-      "how": "用 loop.revindex 或 items|reverse。"
-    }
+    "在 {% for x in items %} ... {% else %}暂无数据{% endfor %} 里加上 {% else %} 分支，当列表为空时自动显示友好空状态提示。",
+    "在循环标签里加上横杠 {% for x in items -%} 控制消除模板换行带来的多余空白行。"
   ],
-  "limits": "模板内不宜写重逻辑；复杂过滤应在 Python 侧完成。",
+  "limits": "不要在模板循环里塞进复杂嵌套计算或数据库查询，排序、去重和分组应优先在 Python 视图层准备好再传给模板。",
   "refs": [
     "jinja2-templates"
   ],

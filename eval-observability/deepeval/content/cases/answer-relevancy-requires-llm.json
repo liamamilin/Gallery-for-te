@@ -3,10 +3,10 @@
   "domain": "metrics",
   "group": "relevancy",
   "level": "basic",
-  "title": "AnswerRelevancy 需 LLM（外部）",
-  "goal": "无 Key 诚实跳过。",
+  "title": "用 AnswerRelevancyMetric 检查大模型有没有“答非所问”（需 API Key）",
+  "goal": "大模型有时候虽然说的话全是对的，但压根没回答用户问的点（答非所问或扯一堆废话）。`AnswerRelevancyMetric` 会自动把模型回答拆成若干陈述句，逐句判断与用户提问的相关比例；无密钥时同样诚实跳过。",
   "result": {
-    "summary": "EXTERNAL 说明。",
+    "summary": "无 `OPENAI_API_KEY` 时输出 `SKIP/EXTERNAL` 说明并正常结束；配置密钥后实跑 `AnswerRelevancyMetric(threshold=0.5)` 校验巴黎问答相关性。",
     "sample": "SKIP/EXTERNAL"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "AnswerRelevancyMetric",
-      "text": "相关性指标。"
+      "target": "AnswerRelevancyMetric 的打分逻辑",
+      "text": "它不需要你提前写标准答案 `expected_output`——只看 `input` 和 `actual_output`，算出“回答里紧扣问题的句子数 ÷ 总句子数”，直接揪出废话和跑题。"
+    },
+    {
+      "target": "与 RAG 忠实度指标形成黄金搭档",
+      "text": "上线 RAG 客服时，通常用 `AnswerRelevancyMetric` 查“有没有答到点子上”，再配 `FaithfulnessMetric` 查“有没有瞎编资料里没写的内容”。"
+    },
+    {
+      "target": "诚实的外部依赖门控",
+      "text": "检测到环境没有 `OPENAI_API_KEY` 时立刻跳过外部请求并打印配置提示，确保离线环境运行脚本零报错。"
     }
   ],
   "modify": [
     {
-      "change": "阈值",
-      "how": "threshold=0.7"
+      "change": "让裁判给出更详细的扣分原因，方便优化 Prompt",
+      "how": "构造时保持默认 `include_reason=True`，跑完后打印 `m.score` 和 `m.reason` 查看具体哪句话被判定为跑题。"
+    },
+    {
+      "change": "只把极度跑题的回答标为失败，放宽门槛减少误杀",
+      "how": "把 `threshold=0.5` 调整到 `0.6`～`0.7`，或在严格客服问答场景调高到 `0.8`。"
     }
   ],
-  "limits": "需网络与配额。",
+  "limits": "依赖外部 LLM API 与网络连接，会消耗一定额度；对于简短的寒暄或开放式头脑风暴问答，相关性公式可能会偏严格。",
   "refs": [
     "deepeval-metrics"
   ],

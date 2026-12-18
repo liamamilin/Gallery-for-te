@@ -3,10 +3,10 @@
   "domain": "tracking",
   "group": "run",
   "level": "basic",
-  "title": "set_tags 并正常结束 Run",
-  "goal": "给 run 打 stage/owner 标签后退出 with 块。",
+  "title": "给实验 Run 打业务标签（stage/owner）并优雅结束，方便团队筛选",
+  "goal": "团队多人共用一个实验看板时，满屏的 Run 根本分不清哪条是自己跑的、哪条只是开发调试、哪条准备上线。用 `mlflow.set_tags({'stage': 'dev', 'owner': 'gallery'})` 给 Run 贴上自由标签，筛选和归档瞬间清爽。",
   "result": {
-    "summary": "tags.stage=dev。",
+    "summary": "为 `tags` Run 写入 `stage='dev'` 和 `owner='gallery'` 标签并正常退出 `with` 块，通过 `MlflowClient` 读回断言 `tags['stage'] == 'dev'`。",
     "sample": "tags={'stage':'dev',...}"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "mlflow.set_tags",
-      "text": "标签便于 UI 过滤。"
+      "target": "tags（标签）vs params（参数）的用法分工",
+      "text": "`params` 专放影响实验结果的算法配置（且写入后不可改）；`tags` 放管理类元数据（如负责人、阶段、Git 分支、备注），实验结束后也随时可以修改补充。"
+    },
+    {
+      "target": "退出 with 块自动完成 end_run()",
+      "text": "离开 `with mlflow.start_run():` 时会自动调用 `mlflow.end_run()` 写下结束时间戳并关闭当前活跃 Run。"
+    },
+    {
+      "target": "MlflowClient().get_run(rid).data.tags 读取标签",
+      "text": "通过 `MlflowClient` 可以在 Run 已经结束后随时查询（甚至事后用 `client.set_tag` 把 `stage` 从 `dev` 改成 `prod`）。"
     }
   ],
   "modify": [
     {
-      "change": "动态标签",
-      "how": "按 git sha 写入"
+      "change": "自动把当前 Git Commit 号打成标签，保证任何实验都能 100% 回到当时的代码",
+      "how": "用 `subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD']).decode().strip()` 获取提交号，写入 `mlflow.set_tag('git_sha', sha)`。"
+    },
+    {
+      "change": "用标签精准筛出自己负责的开发实验",
+      "how": "在 `search_runs` 里传 `filter_string=\"tags.owner = 'gallery' AND tags.stage = 'dev'\"`。"
     }
   ],
-  "limits": "系统标签以 mlflow. 开头勿覆盖。",
+  "limits": "以 `mlflow.` 开头的标签键（如 `mlflow.runName`、`mlflow.source.name`）属于 MLflow 系统保留标签，切勿随意覆盖，以免破坏 UI 展示。",
   "refs": [
     "mlflow-tracking"
   ],

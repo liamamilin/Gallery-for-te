@@ -3,10 +3,10 @@
   "domain": "read",
   "group": "window",
   "level": "standard",
-  "title": "Window 窗口读取子块",
-  "goal": "读取左上 2×2 窗口。",
+  "title": "用 Window 只读取大影像左上角 2×2 局部切片",
+  "goal": "通过 rasterio.windows.Window(0, 0, 2, 2) 精准限定读取范围，只把左上角 4 个像素加载进内存并核对形状。",
   "result": {
-    "summary": "shape (2,2)。",
+    "summary": "成功读出形状为 (2, 2) 的局部子块，未触发整张影像的全量读取。",
     "sample": "(2, 2)"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/windowed_read.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Window",
-      "text": "行列偏移与大小。"
-    }
+    "Window(col_off=0, row_off=0, width=2, height=2) 指定从第 0 列第 0 行开始，截取宽 2、高 2 的矩形像素窗口。",
+    "ds.read(1, window=Window(0, 0, 2, 2)) 会直接让 GDAL 跳过无关字节，只解码目标区域，处理云端 COG（Cloud Optimized GeoTIFF）甚至只下载所需的几个 HTTP 字节区间。",
+    "验证 block.shape == (2, 2)，非常适合把巨幅遥感图切成 512×512 小瓦片送进深度学习模型推理。"
   ],
   "modify": [
-    {
-      "change": "boundless",
-      "how": "boundless=True。"
-    }
+    "遍历 for ji, window in ds.block_windows(1): 按影像内部原生瓦片分块顺序流式处理全图，IO 效率最高。",
+    "如果窗口可能越出影像边界，传入 boundless=True, fill_value=0 自动用 0 补齐越界边缘，保证输出切片尺寸恒定。"
   ],
-  "limits": "窗口越界需处理。",
+  "limits": "默认 boundless=False 时窗口越界会被截断导致返回尺寸小于预期；写出局部窗口时还需用 ds.window_transform(window) 重新计算子块对应的仿射变换。",
   "refs": [
     "rio"
   ],

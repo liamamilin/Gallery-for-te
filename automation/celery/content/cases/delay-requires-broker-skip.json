@@ -3,23 +3,46 @@
   "domain": "broker",
   "group": "send",
   "level": "advanced",
-  "title": "broker 探测（无则 SKIP）",
-  "goal": "TCP 探测 Redis/RabbitMQ；不可达 exit 0，不伪造 delay 成功。",
-  "result": {"summary": "诚实 SKIP 或仅探测。", "sample": "SKIP"},
+  "title": "在无真实 Broker 环境下诚实探测并跳过派发，绝不假装 Worker 成功",
+  "goal": "检测环境是否连得上真实 Redis/RabbitMQ Broker：连不上时诚实输出 SKIP，不靠开 eager 模式自欺欺人。",
+  "result": {
+    "summary": "准确探测了 Broker 可用状态并在缺失外部队列服务时诚实跳过真实派发。",
+    "sample": "SKIP"
+  },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install -r requirements.txt"],
-    "env": ["CELERY_BROKER_URL"],
-    "files": ["examples/_gallery_runtime.py"]
+    "install": [
+      "pip install -r requirements.txt"
+    ],
+    "env": [
+      "CELERY_BROKER_URL"
+    ],
+    "files": [
+      "examples/_gallery_runtime.py"
+    ]
   },
-  "packages": ["celery"],
+  "packages": [
+    "celery"
+  ],
   "run": "python examples/delay_requires_broker_skip.py",
   "input": "",
-  "explain": [{"target": "broker probe", "text": "缺 broker 时 exit 0 SKIP，不用 eager 伪装。"}],
-  "modify": [{"change": "broker", "how": "启动 Redis 并设置 CELERY_BROKER_URL"}],
-  "limits": "不做假 worker/broker 成功。",
-  "refs": ["celery-docs"],
-  "tags": ["broker", "skip"],
+  "explain": [
+    "真实调用 task.delay(1, 2) 是把任务 JSON 推给远端 Redis/RabbitMQ，再由另一个独立进程里的 Celery Worker 领走执行。",
+    "在没有启动 Redis/RabbitMQ 的本地离线环境里，如果强行调用 .delay() 会报连接拒绝错；而如果偷偷开了 eager 模式又会把序列化错误、Worker 路由和网络延迟全掩盖掉。",
+    "这个示例示范了工程级测试纪律：先探测 Broker 是否在线，不在线就明确标 SKIP，只在有真实基础设施时才断言端到端异步派发。"
+  ],
+  "modify": [
+    "本地开发想跑完整端到端测试时，用 docker run -d -p 6379:6379 redis:7 一秒起个本地 Redis，再另开终端跑 celery -A your_app worker -l info。",
+    "在 CI 流水线里用 GitHub Actions services 挂一个 Redis 容器，即可自动把这批集成测试从 SKIP 变成真跑。"
+  ],
+  "limits": "依赖外部运行中的消息中间件服务，纯单机无容器环境无法完成跨进程 Worker 的完整集成验证。",
+  "refs": [
+    "celery-docs"
+  ],
+  "tags": [
+    "broker",
+    "skip"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "unverified",

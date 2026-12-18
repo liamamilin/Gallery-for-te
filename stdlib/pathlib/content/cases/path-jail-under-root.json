@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "jail",
   "level": "standard",
-  "title": "路径牢笼：阻止 .. 逃逸",
-  "goal": "safe_join resolve 后检查仍在 root 下，拦截 ../secrets.txt。",
+  "title": "给文件访问加“路径牢笼”：拦截 ../ 越权读取敏感文件",
+  "goal": "只要你的脚本或 Web 服务允许外部传入文件名（比如用户上传或模型工具调用传来的路径），攻击者就可能传入 `../secrets.txt` 试图跳出指定目录去读系统隐私文件。本案例用 `resolve()` 还原真实路径后检查归属，把越权路径牢牢挡在外面。",
   "result": {
-    "summary": "合法路径通过，逃逸被 ValueError。",
+    "summary": "正常路径 `docs/a.txt` 顺利放行，越权路径 `../secrets.txt` 被拦截并抛出 `ValueError`。",
     "sample": "blocked path escapes root...\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "resolve + parents",
-      "text": "经典防目录穿越；Agent 读用户路径必备。"
+      "target": "先对 root 和 target 同时调用 .resolve()",
+      "text": "`resolve()` 会把路径里的 `..`、`.` 和多余斜杠全部折叠计算成最终的真实绝对路径，让藏在字符串里的 `../` 无所遁形。"
+    },
+    {
+      "target": "root not in target.parents and target != root",
+      "text": "直接检查真实目标路径的所有上级目录里是否包含 `root`（或刚好等于 `root`）。这比用字符串 `startswith` 安全得多，能避免 `/data_secret` 误匹配 `/data` 的经典漏洞。"
+    },
+    {
+      "target": "越权直接抛 ValueError",
+      "text": "发现路径逃出根目录立刻中断并报错，绝不继续执行后面的读写操作。"
     }
   ],
   "modify": [
     {
-      "change": "允许根本身",
-      "how": "已包含 target == root。"
+      "change": "Python 3.9+ 用更简洁的内置方法判断",
+      "how": "可以把判断条件换成 `if not target.is_relative_to(root): raise ValueError(...)`，语义更直观。"
+    },
+    {
+      "change": "把 `safe_join` 封装成 FastAPI 或 Agent 工具的公共校验函数",
+      "how": "在所有读写文件的工具入口统一调用 `safe_join(ALLOWED_DIR, user_input)`，确保不会漏网。"
     }
   ],
-  "limits": "仍需注意符号链接指向外部的情况（可再校验）。",
+  "limits": "`resolve()` 会跟随软链接（symlink），如果目录内部被人放了一个指向外部敏感目录的软链接，`resolve()` 会把它解析成外部路径并被本逻辑拦截；但在极端并发下仍可能存在检查与打开文件之间的时间差（TOCTOU）。",
   "refs": [
     "py-pathlib"
   ],

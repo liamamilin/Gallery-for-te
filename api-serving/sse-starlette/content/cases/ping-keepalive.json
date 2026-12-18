@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "ping",
   "level": "basic",
-  "title": "开启 ping 保活",
-  "goal": "EventSourceResponse(ping=...) 维持连接。",
+  "title": "开启 ping 心跳保活：防止 AI 思考太久，长连接被网关/浏览器悄悄掐断",
+  "goal": "推理模型（如 R1/o1）或者复杂 RAG 检索动不动要思考 30 秒才吐第一个字——在这期间如果连接上一字节数据都不发，Nginx、云负载均衡或浏览器往往会在 30～60 秒直接把空闲连接掐断！给 `EventSourceResponse` 配上 `ping=` 参数，就能定时自动发空注释心跳保命。",
   "result": {
-    "summary": "流可读且含业务 payload。",
+    "summary": "配置 `EventSourceResponse(..., ping=...)` 维持长连接并成功读回完整业务载荷。",
     "sample": "payload 出现"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "ping",
-      "text": "定期注释帧，避免代理超时。"
+      "target": "EventSourceResponse(gen(), ping=15)",
+      "text": "每隔指定秒数（生产常用 15～20 秒），如果业务生成器还没吐新数据，`sse-starlette` 会自动向客户端发一条 SSE 注释帧（以冒号 `:` 开头）刷新连接活跃计时器。"
+    },
+    {
+      "target": "心跳帧对前端业务代码完全透明",
+      "text": "按 SSE 规范，以冒号开头的行属于注释（Comment），浏览器 `EventSource` 收到后会自动忽略，绝不会污染你的聊天文字。"
+    },
+    {
+      "target": "帮你顺便尽早感知死连接",
+      "text": "发送心跳帧时如果发现底层 TCP 已经断开，服务端也能更早察觉并回收协程资源。"
     }
   ],
   "modify": [
     {
-      "change": "间隔",
-      "how": "ping=15"
+      "change": "自定义心跳注释内容（方便抓包排查）",
+      "how": "在 `EventSourceResponse` 中传入 `ping_message_factory=lambda: ServerSentEvent(comment='keepalive')`。"
+    },
+    {
+      "change": "线上推荐把 `ping` 设在 15 秒左右",
+      "how": "大多数云负载均衡（ALB/Nginx）默认空闲超时为 60 秒，`ping=15` 既稳稳保活又几乎不占带宽。"
     }
   ],
-  "limits": "不同版本 ping 帧格式可能不同。",
+  "limits": "不同版本 `sse-starlette` 发出的默认 ping 注释帧文本格式略有差异，前端或测试代码切勿对 ping 注释字面量做硬编码断言。",
   "refs": [
     "sse-starlette"
   ],

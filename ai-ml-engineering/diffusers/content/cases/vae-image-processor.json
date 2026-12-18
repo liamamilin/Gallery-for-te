@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "vae",
   "level": "basic",
-  "title": "VaeImageProcessor",
-  "goal": "预处理假图像张量流程探测。",
+  "title": "用 VaeImageProcessor 搞懂图片喂进模型前与出图后的标准缩放/归一化流程",
+  "goal": "为什么把普通 0～255 的 PIL 图片直接丢给 VAE 会报错，或者解码出来的张量看着发灰发暗？因为模型内部要求像素归一化到 `[-1, 1]` 且尺寸必须是 `vae_scale_factor`（通常为 8）的整数倍。`VaeImageProcessor` 把这套繁琐的预处理与后处理全封装好了。",
   "result": {
-    "summary": "类可用。",
+    "summary": "成功实例化 `VaeImageProcessor(vae_scale_factor=8)` 并打印处理器配置，验证预处理工具可用。",
     "sample": "VaeImageProcessor"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "VaeImageProcessor",
-      "text": "图像预/后处理。"
+      "target": "vae_scale_factor=8（为什么出图尺寸总要求是 8 的倍数？）",
+      "text": "标准 SD 的 VAE 有 3 次 2 倍下采样（$2^3 = 8$），所以输入图像的宽高必须是 8 的整数倍，`VaeImageProcessor` 会自动帮你对齐裁剪或缩放。"
+    },
+    {
+      "target": "preprocess() 把 PIL/NumPy 图片转成 [-1, 1] 张量",
+      "text": "自动完成通道重排（HWC → NCHW）、像素从 `[0, 255]` 映射到 `[-1, 1]`，直接喂给 `vae.encode()` 零报错。"
+    },
+    {
+      "target": "postprocess() 把模型输出变回可直接保存的 PIL 图片",
+      "text": "反归一化回 `[0, 255]` 的 `uint8` 并转成 `PIL.Image`，直接调 `.save('out.png')` 就能看图。"
     }
   ],
   "modify": [
     {
-      "change": "do_resize",
-      "how": "True"
+      "change": "把一张随机生成的假张量用 `postprocess` 转成 PIL 图片列表",
+      "how": "调用 `imgs = proc.postprocess(torch.randn(1, 3, 64, 64), output_type='pil')`，`imgs[0]` 就是标准 PIL 图像对象。"
+    },
+    {
+      "change": "需要对接 OpenCV/NumPy 流水线时直接输出 NumPy 数组",
+      "how": "把 `output_type='pil'` 改成 `output_type='np'` 即可拿到 `(B, H, W, 3)` 浮点数组。"
     }
   ],
-  "limits": "不加载管线。",
+  "limits": "本案例仅演示独立实例化 `VaeImageProcessor`，未加载完整扩散管线。",
   "refs": [
     "diffusers"
   ],

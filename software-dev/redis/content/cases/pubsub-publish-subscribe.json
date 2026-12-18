@@ -3,10 +3,10 @@
   "domain": "messaging",
   "group": "pubsub",
   "level": "basic",
-  "title": "Pub/Sub：订阅频道并发布消息",
-  "goal": "subscribe 后 publish，读到一条消息。",
+  "title": "用 Pub/Sub 在后台线程订阅频道并实时接收广播消息",
+  "goal": "在后台守护线程订阅 'gallery:demo:bus' 频道监听消息，主线程向该频道发布消息，验证订阅端实时收到负载。",
   "result": {
-    "summary": "收到 payload hello-bus。",
+    "summary": "订阅线程成功收到发布的广播消息 payload 后关闭连接并退出。",
     "sample": "msg hello-bus\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/pubsub_publish_subscribe.py",
   "input": "需 Redis。",
   "explain": [
-    {
-      "target": "pubsub.subscribe",
-      "text": "订阅频道；listen 迭代消息。"
-    }
+    "Redis Pub/Sub 提供极轻量的实时广播能力：订阅者通过 client.pubsub(ignore_subscribe_messages=True) 并 ps.subscribe(channel) 挂起监听（ignore_subscribe_messages=True 会过滤掉初始订阅成功的系统回执，只看真实业务消息）。",
+    "因为 ps.listen() 是阻塞循环，示例专门开了个后台守护线程跑订阅者，主线程稍等 0.2 秒后用另一个连接 publish 发消息。",
+    "非常适合多节点之间的缓存失效广播、配置热刷新通知和实时聊天室推送。"
   ],
   "modify": [
-    {
-      "change": "模式订阅",
-      "how": "psubscribe('gallery:*')。"
-    }
+    "使用 ps.psubscribe('gallery:demo:*') 按通配符同时订阅一整类频道。",
+    "如果不想让订阅线程死等卡住，改用非阻塞轮询 ps.get_message(timeout=1.0) 配合退出标志位实现优雅停机。"
   ],
-  "limits": "阻塞 listen；需服务。形式验证。",
+  "limits": "Redis Pub/Sub 是“发后即忘（Fire-and-Forget）”模式，不持久化任何历史消息——如果发布时订阅者正好掉线重连，这条消息就永久丢了；需要消息持久化和离线补消费请改用 Redis Streams。",
   "refs": [
     "redis-pubsub"
   ],

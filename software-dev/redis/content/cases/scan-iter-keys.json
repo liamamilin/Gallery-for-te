@@ -3,10 +3,10 @@
   "domain": "batch",
   "group": "scan",
   "level": "basic",
-  "title": "SCAN：scan_iter 遍历匹配键",
-  "goal": "写入若干前缀键，用 scan_iter 收集匹配结果。",
+  "title": "用 scan_iter 安全渐进式遍历匹配前缀的键（绝不用 KEYS *）",
+  "goal": "写入 3 个带统一前缀的演示键，用 r.scan_iter(match='gallery:demo:scan:*') 迭代收集所有匹配键并核对完整。",
   "result": {
-    "summary": "扫到 3 个 gallery:demo:scan:* 键。",
+    "summary": "安全扫出全部 3 个匹配前缀的键并统一清理。",
     "sample": "n=3\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/scan_iter_keys.py",
   "input": "需 Redis。",
   "explain": [
-    {
-      "target": "scan_iter",
-      "text": "基于 SCAN 的游标迭代，避免 KEYS * 阻塞。"
-    }
+    "线上 Redis 最著名的事故之一就是在几百万键的库里执行 KEYS *——它是单线程全表阻塞命令，会瞬间把整个线上服务卡死几秒钟。",
+    "r.scan_iter(match=f'{prefix}*') 底层采用基于游标（cursor）的分批渐进式 SCAN，每次只扫描一小批，把 CPU 让给其他正常请求，是生产环境遍历键的唯一推荐做法。",
+    "收集结果排序后断言与写入的 3 个键完全一致，再一次性 r.delete(*keys) 清理。"
   ],
   "modify": [
-    {
-      "change": "count",
-      "how": "scan_iter(..., count=100) 提示每批数量。"
-    }
+    "传入 count=500 提示每次往返多扫一些桶位，减少遍历大库时的网络来回次数。",
+    "在集群或大库里批量清理匹配前缀的键时，边迭代 scan_iter 边每攒 200 个键用 pipeline 调用 unlink（异步非阻塞删除）释放内存。"
   ],
-  "limits": "需 Redis；形式验证。可选 fakeredis 仅作本地替代说明。",
+  "limits": "依赖运行中的 Redis 服务；SCAN 迭代期间如果其他客户端正在增删键，可能出现个别键重复返回或遗漏（因此结果常放进 set 去重），且不保证返回顺序。",
   "refs": [
     "redis-commands",
     "redis-py"

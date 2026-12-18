@@ -3,49 +3,73 @@
   "domain": "flows",
   "group": "basic",
   "level": "standard",
-  "title": "用 Flow 状态把城市名传给趣闻 Crew",
-  "goal": "@start 选定城市写入 state，@listen 启动 Crew 写趣闻并回写 state。",
+  "title": "用 CrewAI Flow（@start → @listen）串起“确定性代码步骤 + AI 小队”",
+  "goal": "真实应用不可能全靠 AI 自由发挥：往往前半段是确定的 Python 逻辑（比如从数据库选出一个城市写进状态），后半段才交给 AI 小队去写城市趣闻。CrewAI 的 `Flow` 就像事件驱动的骨架，用 `@start()` 和 `@listen()` 把普通代码和 `Crew` 丝滑粘合起来。",
   "result": {
-    "summary": "打印 Flow 最终输出与 state 中的 city/fact。",
+    "summary": "`@start` 选定“杭州”并写入 `self.state`，`@listen` 自动触发内嵌 Crew 写出杭州趣闻并回写状态，最终打印完整状态字典。",
     "sample": "FINAL: 杭州西湖边的断桥在冬雪里特别有名。\nSTATE_CITY: 杭州"
   },
   "setup": {
     "python": ">=3.12",
-    "install": ["pip install crewai"],
+    "install": [
+      "pip install crewai"
+    ],
     "env": [
       "OPENAI_API_BASE=http://127.0.0.1:11434/v1",
       "OPENAI_API_KEY=ollama",
       "OPENAI_MODEL=qwen3.5:9b-mlx"
     ],
-    "files": ["examples/_gallery_llm.py"]
+    "files": [
+      "examples/_gallery_llm.py"
+    ]
   },
-  "packages": ["crewai"],
+  "packages": [
+    "crewai"
+  ],
   "run": "python examples/simple_flow_state.py",
   "input": "固定城市：杭州",
   "explain": [
     {
-      "target": "@start / @listen",
-      "text": "标记入口与监听边；listen 方法接收上游返回值。"
+      "target": "@start() 与 @listen(pick_city)（事件链）",
+      "text": "标了 `@start()` 的方法最先自动跑；标了 `@listen(pick_city)` 的方法会在 `pick_city` 跑完瞬间自动接棒，而且直接收到上一步的返回值。"
     },
     {
-      "target": "self.state",
-      "text": "Flow 持久状态字典，自动带 id，可存 city/fact。"
+      "target": "self.state 共享状态容器",
+      "text": "整个 Flow 的所有步骤都能读写 `self.state`（比如把 `city` 和生成的 `fact` 都存进去），跑完后直接检查 `flow.state` 就能拿到全部结构化结果。"
+    },
+    {
+      "target": "代码管确定性、Crew 管创造性",
+      "text": "把查库、权限判断、条件分岔放进普通 Python Flow 方法里稳如磐石，只在真正需要语言生成的那一步才调用 `Crew.kickoff()`。"
     }
   ],
   "modify": [
     {
-      "change": "多城市路由",
-      "how": "增加 @router 或条件 listen，按城市分支不同 Crew。"
+      "change": "把 `self.state` 升级成带类型校验的 Pydantic 状态模型",
+      "how": "定义 `class CityState(BaseModel): city: str = ''; fact: str = ''`，类声明写成 `class CityFactFlow(Flow[CityState]):`。"
+    },
+    {
+      "change": "根据不同城市走不同处理分支",
+      "how": "结合 `@router(...)` 装饰器返回分支名，再用 `@listen('分支名')` 分别处理。"
     }
   ],
-  "limits": "官方入门示例常用 litellm.completion；本案例改为内嵌 Crew，避免额外 litellm 依赖。",
-  "refs": ["flows", "crews"],
-  "tags": ["Flow", "state", "listen"],
+  "limits": "Flow 本身是面向编排的状态机框架，如果只是单个简单线性问答直接用 `Crew` 更轻；多步复杂分支、异步并发时再引入 `Flow` 价值最大。",
+  "refs": [
+    "flows",
+    "crews"
+  ],
+  "tags": [
+    "Flow",
+    "state",
+    "listen"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 实跑：STATE_CITY=杭州，输出断桥残雪趣闻",
     "evidence": "research/build-a/VERIFY.md#simple-flow-state"
   },
-  "related": ["first-sequential-crew", "crew-kickoff-output"]
+  "related": [
+    "first-sequential-crew",
+    "crew-kickoff-output"
+  ]
 }

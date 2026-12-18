@@ -1,61 +1,61 @@
 {
   "generated": true,
   "title": "sqlalchemy Gallery",
-  "description": "SQLAlchemy 2.0：SQLite 上的 Engine、ORM CRUD、Core Table 与事务回滚。",
+  "description": "SQLAlchemy：Python SQL 工具包与 ORM。",
   "taxonomy": [
     {
       "id": "engine",
-      "name": "引擎与连接",
-      "description": "SQLite 引擎与连接上下文。",
+      "name": "连接数据库与执行原生检查",
+      "description": "创建数据库引擎入口并执行最简连通性探测，作为一切数据库操作的起点。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "connect",
-          "连接"
+          "创建引擎与连通性"
         ]
       ]
     },
     {
       "id": "orm",
-      "name": "ORM 模型",
-      "description": "声明模型、增删改查。",
+      "name": "用 Python 类操作数据库（ORM 增删改查）",
+      "description": "把数据库表映射成普通 Python 类，不用手写繁琐 SQL 也能安全建表、增删改查和联查订单。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "crud",
-          "CRUD"
+          "建表、增改删与主键读取"
         ],
         [
           "query",
-          "查询"
+          "条件筛选与一对多联查"
         ]
       ]
     },
     {
       "id": "core",
-      "name": "SQL Core",
-      "description": "Table 与 insert/select。",
+      "name": "不写类的轻量 SQL 表达式（Core）",
+      "description": "直接用 `Table`、`insert`、`select` 拼装类型安全的 SQL，适合偏报表或批处理脚本。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "table",
-          "Table"
+          "Core 表达式读写"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "事务回滚。",
+      "name": "事务回滚与数据一致性",
+      "description": "操作中途出错时一键撤销所有未提交修改，防止留下半截脏数据。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "tx",
-          "事务"
+          "事务与回滚"
         ]
       ]
     }
@@ -80,10 +80,10 @@
       "domain": "core",
       "group": "table",
       "level": "basic",
-      "title": "Core：Table insert 后 select",
-      "goal": "不写 ORM，用 Table/insert/select。",
+      "title": "不定义 ORM 类也能安全写库：用 SQLAlchemy Core 插入并查询商品",
+      "goal": "如果你只是写数据导入脚本或批处理任务，不想把每张表都包装成一套重型 ORM 类，SQLAlchemy 的 Core 层提供了“用 Python 表达 SQL”的轻量写法，既省去手拼字符串的风险，又比 ORM 内存开销更小。",
       "result": {
-        "summary": "查到 sku=A。",
+        "summary": "通过 Core 的 `Table`/`insert`/`select` 成功写入并查回 `sku='A'` 记录。",
         "sample": "A\nPASS"
       },
       "setup": {
@@ -101,17 +101,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "insert",
-          "text": "Core SQL 表达式写入。"
+          "target": "Table + MetaData",
+          "text": "用纯结构声明数据库表的列名和类型，不绑定任何 Python 业务对象类，非常适合批量 ETL 脚本。"
+        },
+        {
+          "target": "insert(tbl).values(...) 与 select(tbl)",
+          "text": "用链式 Python 函数生成标准 SQL，自动做参数绑定防 SQL 注入，还能跨 SQLite/Postgres/MySQL 无缝切换方言。"
+        },
+        {
+          "target": "with engine.begin() as conn",
+          "text": "自动开启事务并在代码块正常结束时提交，中途抛异常则自动回滚，干净省心。"
         }
       ],
       "modify": [
         {
-          "change": "批量",
-          "how": "insert().values([{...},{...}])。"
+          "change": "一次批量插入多条商品记录大幅提速",
+          "how": "传入字典列表：`conn.execute(insert(tbl), [{'sku': 'A'}, {'sku': 'B'}])`。"
+        },
+        {
+          "change": "加上条件过滤只查指定商品",
+          "how": "写成 `select(tbl).where(tbl.c.sku == 'A')`（Core 通过 `.c.列名` 访问列）。"
         }
       ],
-      "limits": "无 ORM 身份映射。",
+      "limits": "Core 层直接返回轻量行对象（`Row`），没有 ORM 的对象身份映射、脏检查和自动关联导航功能。",
       "refs": [
         "sa-docs"
       ],
@@ -133,10 +145,10 @@
       "domain": "engine",
       "group": "connect",
       "level": "basic",
-      "title": "创建 SQLite 引擎并执行 SELECT 1",
-      "goal": "create_engine 后 connection.execute 取标量。",
+      "title": "创建 SQLite 数据库引擎并跑通 `SELECT 1` 连通性探测",
+      "goal": "无论后面用不用 ORM，使用 SQLAlchemy 的第一步都是通过 `create_engine` 建好“数据库总开关（Engine）”。本案例连上本地内存 SQLite，执行一句 `SELECT 1` 验证通道畅通并取回标量结果。",
       "result": {
-        "summary": "返回 1。",
+        "summary": "成功建立连接并执行 `SELECT 1`，取回整数标量 `1`。",
         "sample": "1\nPASS"
       },
       "setup": {
@@ -154,17 +166,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "create_engine",
-          "text": "连接池与方言入口。"
+          "target": "create_engine('sqlite:///:memory:')",
+          "text": "创建数据库引擎入口，内部统一管理连接池和数据库方言；换数据库时通常只需改这一行连接串。"
+        },
+        {
+          "target": "text('SELECT 1')",
+          "text": "SQLAlchemy 2.0 要求所有手写原生 SQL 字符串都必须用 `text()` 包裹，明确区分安全表达式与原生文本。"
+        },
+        {
+          "target": "conn.execute(...).scalar_one()",
+          "text": "当查询只返回一行一列（如计数、版本号、`SELECT 1`）时，用 `.scalar_one()` 直接拿到单个值，不用再去拆元组。"
         }
       ],
       "modify": [
         {
-          "change": "文件库",
-          "how": "sqlite:///demo.db。"
+          "change": "把临时内存库改成持久保存到本地文件的数据库",
+          "how": "把连接串改成 `'sqlite:///demo.db'`（相对路径 3 个斜杠，绝对路径 4 个斜杠）。"
+        },
+        {
+          "change": "打印所有底层执行的 SQL 方便新手调试",
+          "how": "初始化时加上 `create_engine(..., echo=True)`，每条实际跑的 SQL 都会打印到终端。"
         }
       ],
-      "limits": "生产勿用 :memory: 跨连接。",
+      "limits": "内存库 `sqlite:///:memory:` 的数据只活在当前连接里，程序关闭即清空，且多线程/多连接下默认不共享；真实项目请用文件库或独立数据库服务。",
       "refs": [
         "sa-docs"
       ],
@@ -185,10 +209,10 @@
       "domain": "orm",
       "group": "crud",
       "level": "basic",
-      "title": "ORM：建表并插入用户",
-      "goal": "DeclarativeBase 模型 create_all 后 add/commit。",
+      "title": "用 Python 类定义用户表，自动建表并插入第一条记录（ORM 入门）",
+      "goal": "ORM（对象关系映射）的核心好处是让你把数据库表当成普通 Python 类来写代码。本案例用 SQLAlchemy 2.0 新式 `DeclarativeBase` 声明 `User` 模型，一行命令自动建表，再通过 `Session` 把用户对象存进数据库。",
       "result": {
-        "summary": "插入 1 行。",
+        "summary": "自动创建用户表并成功插入 1 条用户记录落库。",
         "sample": "id=1 name=Ada\nPASS"
       },
       "setup": {
@@ -206,17 +230,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "Session.add",
-          "text": "把实例放入会话，commit 落库。"
+          "target": "DeclarativeBase + Mapped[str]",
+          "text": "SQLAlchemy 2.0 现代写法：直接用标准 Python 类型注解声明字段类型，编辑器和静态检查工具都能给出精准提示。"
+        },
+        {
+          "target": "Base.metadata.create_all(engine)",
+          "text": "把所有继承了 `Base` 的模型自动翻译成 `CREATE TABLE IF NOT EXISTS` 语句执行，省去手写建表 SQL。"
+        },
+        {
+          "target": "Session.add(...) + session.commit()",
+          "text": "`add` 只是把对象登记到待保存清单，真正调用 `commit()` 时才会打包发给数据库落盘。"
         }
       ],
       "modify": [
         {
-          "change": "批量",
-          "how": "add_all([...])。"
+          "change": "一次性插入多个用户对象",
+          "how": "改用 `session.add_all([User(name='Ada'), User(name='Bob')])` 后统一 `session.commit()`。"
+        },
+        {
+          "change": "给字段加上唯一约束或默认值",
+          "how": "写成 `email: Mapped[str] = mapped_column(unique=True)` 或 `active: Mapped[bool] = mapped_column(default=True)`。"
         }
       ],
-      "limits": "忘记 commit 不会持久化。",
+      "limits": "如果只调用了 `session.add()` 而忘了 `session.commit()`，退出 `with Session(engine)` 时变更会被自动丢弃；此外生产环境表结构变更应使用 Alembic 迁移工具而非 `create_all`。",
       "refs": [
         "sa-orm"
       ],
@@ -238,10 +274,10 @@
       "domain": "orm",
       "group": "query",
       "level": "basic",
-      "title": "Session.get 按主键取实体",
-      "goal": "插入后 get(User, 1) 返回同名用户。",
+      "title": "按主键 ID 秒查单条记录：用 Session.get 直接拿回用户对象",
+      "goal": "知道某条记录的主键编号（比如“查 1 号用户”）时，不需要写完整的 `select(...).where(User.id == 1)`。本案例用 `session.get(User, 1)` 一行直取实体对象，且能自动命中会话缓存。",
       "result": {
-        "summary": "取到 Ada。",
+        "summary": "成功按主键 `1` 查出并验证用户名为 `Ada`。",
         "sample": "Ada\nPASS"
       },
       "setup": {
@@ -259,17 +295,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "Session.get",
-          "text": "主键加载，命中身份映射。"
+          "target": "session.get(User, 1)",
+          "text": "SQLAlchemy 2.0 推荐的主键直查方法（取代旧版 `session.query(User).get(1)`），语义直白且简洁。"
+        },
+        {
+          "target": "自动命中身份映射（Identity Map）",
+          "text": "如果 1 号用户刚刚已经在同一个 `Session` 里加载过，`session.get` 会直接从内存返回同一对象，连 SQL 都不必重复发。"
+        },
+        {
+          "target": "查不到安全返回 None",
+          "text": "主键不存在时不会直接抛异常崩溃，而是返回 `None`，写 `if user is None:` 处理起来非常顺手。"
         }
       ],
       "modify": [
         {
-          "change": "缺失",
-          "how": "get 不存在返回 None。"
+          "change": "处理查无此人的情况（如接口返回 404）",
+          "how": "判断 `user = session.get(User, uid); if user is None: raise KeyError('用户不存在')`。"
+        },
+        {
+          "change": "查询由两列组成的复合主键",
+          "how": "把第二个参数改成元组：`session.get(OrderItem, (order_id, line_no))`。"
         }
       ],
-      "limits": "复合主键传元组。",
+      "limits": "`session.get` 只能按主键查找；如果要按邮箱、手机号等非主键字段查单条，应使用 `session.scalar(select(User).where(User.email == ...))`。",
       "refs": [
         "sa-orm"
       ],
@@ -290,10 +338,10 @@
       "domain": "orm",
       "group": "query",
       "level": "standard",
-      "title": "用户与订单 relationship 联查",
-      "goal": "通过 relationship 取用户订单金额列表。",
+      "title": "建立“用户 → 多笔订单”一对多关联，直接通过属性读取名下订单",
+      "goal": "业务系统里表和表之间总有关系（一个用户下过多笔订单）。本案例用 `ForeignKey` 和 `relationship` 把 `User` 和 `Order` 串起来，查到用户后直接访问 `user.orders` 就能拿到她名下全部订单金额。",
       "result": {
-        "summary": "Ada 有两笔订单。",
+        "summary": "通过关联属性成功取出 `Ada` 名下的全部 2 笔订单金额列表。",
         "sample": "[10,20]\nPASS"
       },
       "setup": {
@@ -311,17 +359,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "relationship",
-          "text": "映射一对多导航属性。"
+          "target": "ForeignKey('users.id')",
+          "text": "在订单表里登记外键指向用户表主键，从数据库层面保证每笔订单都有合法归属用户。"
+        },
+        {
+          "target": "relationship(back_populates=...)",
+          "text": "在 Python 对象层面架起双向桥梁：既能从 `user.orders` 拿全部订单，也能从 `order.user` 反查下单人。"
+        },
+        {
+          "target": "级联保存省去手填外键 ID",
+          "text": "往 `user.orders.append(Order(...))` 追加对象后直接 `commit()`，SQLAlchemy 会自动先插用户、拿到新 ID 再填进订单外键。"
         }
       ],
       "modify": [
         {
-          "change": "显式 join",
-          "how": "select(Order).join(User)。"
+          "change": "用显式 SQL JOIN 筛选特定金额的订单",
+          "how": "写成 `select(Order).join(User).where(User.name == 'Ada', Order.amount > 10)`。"
+        },
+        {
+          "change": "批量查 100 个用户及其订单时避免 N+1 慢查询",
+          "how": "查询时加上预加载选项：`select(User).options(selectinload(User.orders))`，把 101 条 SQL 压成 2 条。"
         }
       ],
-      "limits": "N+1 查询需 joinedload。",
+      "limits": "默认懒加载模式下，必须在 `Session` 尚未关闭前访问 `user.orders`，否则会报 `DetachedInstanceError`；批量遍历子列表时务必配合 `selectinload`/`joinedload` 防止 N+1 性能陷阱。",
       "refs": [
         "sa-orm"
       ],
@@ -343,10 +403,10 @@
       "domain": "orm",
       "group": "query",
       "level": "basic",
-      "title": "select + where 过滤活跃用户",
-      "goal": "查出 active=True 的用户名列表。",
+      "title": "用 SQLAlchemy 2.0 的 select + where 按条件筛选活跃用户",
+      "goal": "从数据库里按条件挑出一批记录是最日常的查询需求。本案例展示 SQLAlchemy 2.0 现代查询风格：用 `select(User).where(...)` 写出清晰易懂的过滤条件，并取出所有活跃用户名。",
       "result": {
-        "summary": "仅 Ada。",
+        "summary": "精准筛出 `active=True` 的活跃用户列表，结果仅包含 `Ada`。",
         "sample": "['Ada']\nPASS"
       },
       "setup": {
@@ -364,17 +424,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "select",
-          "text": "2.0 风格查询构造。"
+          "target": "select(User).where(User.active.is_(True))",
+          "text": "SQLAlchemy 2.0 统一采用贴近原生 SQL 的 `select().where()` 写法，替代了旧版复杂的 `session.query()`。"
+        },
+        {
+          "target": "session.scalars(...).all()",
+          "text": "`scalars()` 会自动帮你把每行结果的单元素元组拆包，直接返回干净的 `User` 对象列表。"
+        },
+        {
+          "target": "强类型列属性防拼错",
+          "text": "条件里直接写 `User.active` 类属性，如果手滑把列名拼错，运行前编辑器就能标红提醒。"
         }
       ],
       "modify": [
         {
-          "change": "排序",
-          "how": "order_by(User.name)。"
+          "change": "给查出来的结果排序并限制最多返回 10 条",
+          "how": "链式追加 `.order_by(User.name.asc()).limit(10)`。"
+        },
+        {
+          "change": "组合多个筛选条件（且 / 或）",
+          "how": "多个“且”条件直接用逗号分隔 `.where(cond1, cond2)`；“或”条件用 `or_(cond1, cond2)`。"
         }
       ],
-      "limits": "懒加载需会话未关闭。",
+      "limits": "如果会话关闭后还要继续访问模型上未预先加载的关联属性，会触发懒加载报错；返回给外部前建议转成 Pydantic 模型或提前加载所需关系。",
       "refs": [
         "sa-orm"
       ],
@@ -396,10 +468,10 @@
       "domain": "orm",
       "group": "crud",
       "level": "standard",
-      "title": "更新用户名并删除停用账号",
-      "goal": "修改 name 后删除 active=False。",
+      "title": "修改已存在用户的名字，并安全删除已停用账号",
+      "goal": "除了新增和查询，日常业务还离不开“改资料”和“删记录”。本案例演示 ORM 最直观的改删方式：直接给已加载的对象属性赋新值即可触发更新，调用 `session.delete()` 即可删除指定停用账号。",
       "result": {
-        "summary": "剩 1 行 Ada2。",
+        "summary": "成功把用户名更新为 `Ada2` 并删除 `active=False` 的停用账号，表内最终保留 1 行记录。",
         "sample": "Ada2\nPASS"
       },
       "setup": {
@@ -417,17 +489,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "Session.delete",
-          "text": "标记删除，commit 生效。"
+          "target": "直接改属性自动跟踪（脏检查）",
+          "text": "在活跃的 `Session` 里修改 `user.name = 'Ada2'`，SQLAlchemy 会自动记下“这个字段变脏了”，`commit()` 时自动生成精准的 `UPDATE` 语句。"
+        },
+        {
+          "target": "session.delete(obj)",
+          "text": "把某个实体对象标记为待删除；同样要等到 `session.commit()` 才会真正执行 `DELETE` 落库。"
+        },
+        {
+          "target": "同一事务里改删同成同败",
+          "text": "把更新和删除放进同一次 `commit()`，能保证两步要么一起成功，要么一起撤回。"
         }
       ],
       "modify": [
         {
-          "change": "bulk update",
-          "how": "update(User).where(...).values(...)。"
+          "change": "无需先查出来，直接按条件批量更新几万行",
+          "how": "用 Core 风格批量语句：`session.execute(update(User).where(User.active == False).values(name='已注销'))`。"
+        },
+        {
+          "change": "用“软删除”替代物理删行防止误删找不回",
+          "how": "不调 `session.delete()`，而是把状态列改成 `user.deleted_at = datetime.utcnow()`。"
         }
       ],
-      "limits": "级联删除取决于 relationship。",
+      "limits": "删除一个还挂着订单的主表用户时，是否连带删除名下订单取决于 `relationship` 的 `cascade` 与数据库外键约束，未配置级联可能触发外键冲突报错。",
       "refs": [
         "sa-orm"
       ],
@@ -449,10 +533,10 @@
       "domain": "common",
       "group": "tx",
       "level": "standard",
-      "title": "事务失败后 rollback 不落库",
-      "goal": "begin 后插入再 rollback，表仍为空。",
+      "title": "事务中途出错时一键回滚（rollback），绝不留下半截脏数据",
+      "goal": "转账扣了 A 的钱、还没来得及给 B 加钱程序就崩了，或者批量写入中途发现校验失败——这时候就需要数据库“事务（Transaction）”把刚才做了一半的操作全部撤销回原点。本案例演示插入后主动 `rollback`，确认表内依然干干净净。",
       "result": {
-        "summary": "回滚后 count=0。",
+        "summary": "开启事务写入后执行 `rollback()`，复查表内行数为 `0`，未提交变更被彻底撤销。",
         "sample": "0\nPASS"
       },
       "setup": {
@@ -470,17 +554,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "rollback",
-          "text": "撤销未提交变更。"
+          "target": "事务的原子性（All or Nothing）",
+          "text": "把多条读写打包成一个不可分割的整体：全部成功才 `commit()` 生效，只要有一步失败就 `rollback()` 回到起点。"
+        },
+        {
+          "target": "session.rollback() / conn.rollback()",
+          "text": "立即撤销当前事务里所有尚未提交的插入、更新和删除操作，像从未发生过一样。"
+        },
+        {
+          "target": "推荐 with engine.begin() 自动托管",
+          "text": "用上下文管理器包裹事务时，代码正常跑完自动提交、抛异常自动回滚，比手动写 `try/except` 更不易漏。"
         }
       ],
       "modify": [
         {
-          "change": "savepoint",
-          "how": "begin_nested。"
+          "change": "在长事务里设一个“局部存档点”（Savepoint）",
+          "how": "用 `with session.begin_nested():` 开启子事务，里面出错只回滚这一小步，不影响外层已经成功的操作。"
+        },
+        {
+          "change": "模拟真实业务异常自动触发回滚",
+          "how": "在 `with engine.begin() as conn:` 里插入一行后故意 `raise RuntimeError('boom')`，捕完异常再查库确认行数为 0。"
         }
       ],
-      "limits": "DDL 在部分方言自动提交。",
+      "limits": "部分数据库（如 MySQL）遇到 `CREATE TABLE`/`ALTER TABLE` 等建表改表（DDL）语句时会隐式强制提交，无法通过普通 `rollback` 撤销。",
       "refs": [
         "sa-docs"
       ],

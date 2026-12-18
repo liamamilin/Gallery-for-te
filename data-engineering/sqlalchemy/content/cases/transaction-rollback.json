@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "tx",
   "level": "standard",
-  "title": "事务失败后 rollback 不落库",
-  "goal": "begin 后插入再 rollback，表仍为空。",
+  "title": "事务中途出错时一键回滚（rollback），绝不留下半截脏数据",
+  "goal": "转账扣了 A 的钱、还没来得及给 B 加钱程序就崩了，或者批量写入中途发现校验失败——这时候就需要数据库“事务（Transaction）”把刚才做了一半的操作全部撤销回原点。本案例演示插入后主动 `rollback`，确认表内依然干干净净。",
   "result": {
-    "summary": "回滚后 count=0。",
+    "summary": "开启事务写入后执行 `rollback()`，复查表内行数为 `0`，未提交变更被彻底撤销。",
     "sample": "0\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "rollback",
-      "text": "撤销未提交变更。"
+      "target": "事务的原子性（All or Nothing）",
+      "text": "把多条读写打包成一个不可分割的整体：全部成功才 `commit()` 生效，只要有一步失败就 `rollback()` 回到起点。"
+    },
+    {
+      "target": "session.rollback() / conn.rollback()",
+      "text": "立即撤销当前事务里所有尚未提交的插入、更新和删除操作，像从未发生过一样。"
+    },
+    {
+      "target": "推荐 with engine.begin() 自动托管",
+      "text": "用上下文管理器包裹事务时，代码正常跑完自动提交、抛异常自动回滚，比手动写 `try/except` 更不易漏。"
     }
   ],
   "modify": [
     {
-      "change": "savepoint",
-      "how": "begin_nested。"
+      "change": "在长事务里设一个“局部存档点”（Savepoint）",
+      "how": "用 `with session.begin_nested():` 开启子事务，里面出错只回滚这一小步，不影响外层已经成功的操作。"
+    },
+    {
+      "change": "模拟真实业务异常自动触发回滚",
+      "how": "在 `with engine.begin() as conn:` 里插入一行后故意 `raise RuntimeError('boom')`，捕完异常再查库确认行数为 0。"
     }
   ],
-  "limits": "DDL 在部分方言自动提交。",
+  "limits": "部分数据库（如 MySQL）遇到 `CREATE TABLE`/`ALTER TABLE` 等建表改表（DDL）语句时会隐式强制提交，无法通过普通 `rollback` 撤销。",
   "refs": [
     "sa-docs"
   ],

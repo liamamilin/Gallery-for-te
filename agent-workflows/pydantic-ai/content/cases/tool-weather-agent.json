@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "single",
   "level": "basic",
-  "title": "用 @agent.tool 查城市天气并汇报",
-  "goal": "把固定天气字典包装成工具，让模型决定调用 get_weather 后再用中文回答。",
+  "title": "用 @agent.tool 把查天气函数变成 AI 工具，让模型自主决定何时调用",
+  "goal": "大模型自己不知道今天深圳下不下雨。只要给普通的 Python 查表/接口函数加上 `@agent.tool`，模型看到用户问天气时，就会自动停下来调你的函数拿到真实天气，再用自然流畅的中文汇报给用户。",
   "result": {
-    "summary": "终端打印包含深圳天气信息的中文句子（或 TestModel 工具摘要）。",
+    "summary": "模型调用 `get_weather` 查出深圳小雨 24°C 的数据，并整理成一句自然中文汇报。",
     "sample": "深圳今天小雨，24°C，南风 2 级。"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "固定：「深圳今天天气怎么样？」；演示库含北京/上海/深圳。",
   "explain": [
     {
-      "target": "@agent.tool",
-      "text": "函数签名与 docstring 成为工具 schema；首参 RunContext 注入运行上下文。"
+      "target": "@agent.tool 自动生成工具说明书",
+      "text": "PydanticAI 会自动解析函数的参数名、类型（`city: str`）和 docstring，打包成工具描述发给模型，你不用手写冗长的 JSON Schema。"
     },
     {
-      "target": "get_weather",
-      "text": "纯本地字典查询，不访问外网；便于复现。"
+      "target": "函数首参 ctx: RunContext[None]",
+      "text": "`@agent.tool` 装饰的函数固定把 `ctx` 放在第一位（哪怕暂时不用依赖也写 `RunContext[None]`）；如果确定完全不需要上下文，也可以换用 `@agent.tool_plain` 省掉 `ctx` 参数。"
+    },
+    {
+      "target": "把查不到的城市兜底写清楚",
+      "text": "当用户问了字典里没有的城市时，工具返回一个明确提示字符串，模型就能如实告诉用户“暂不支持该城市”，而不是胡编温度。"
     }
   ],
   "modify": [
     {
-      "change": "换成真实天气 API",
-      "how": "在 get_weather 内发 HTTP 请求，并在 limits 注明密钥与限流。"
+      "change": "省掉用不到的 `ctx` 参数让工具函数更简洁",
+      "how": "把装饰器 `@agent.tool` 改成 `@agent.tool_plain`，直接写 `def get_weather(city: str) -> str:`。"
     },
     {
-      "change": "增加城市",
-      "how": "扩展 WEATHER 字典键值。"
+      "change": "把固定字典换成真实第三方天气 API",
+      "how": "把函数改成 `async def get_weather(...)` 并在里面用 `httpx.AsyncClient` 请求真实天气接口。"
     }
   ],
-  "limits": "演示数据固定；小模型可能漏调工具。TestModel 会调用工具但输出为摘要 JSON，不保证自然语言。",
+  "limits": "本案例使用内置固定字典演示工具机制；如果换成参数很小的本地模型，偶尔会出现不调工具直接瞎猜天气的情况，可以通过强化 `instructions` 或换更强模型解决。",
   "refs": [
     "tools",
     "agents",

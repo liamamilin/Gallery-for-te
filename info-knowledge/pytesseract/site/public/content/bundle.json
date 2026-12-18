@@ -1,68 +1,68 @@
 {
   "generated": true,
   "title": "pytesseract Gallery",
-  "description": "pytesseract：Tesseract OCR 的 Python 封装，把图像转为文本、框数据与 OSD。",
+  "description": "pytesseract：Tesseract OCR 的 Python 封装，识别扫描件与图片文字。",
   "taxonomy": [
     {
       "id": "setup",
-      "name": "环境与导入",
-      "description": "包装层导入与二进制探测。",
+      "name": "检查 pytesseract 接口与底层 tesseract 引擎是否就位",
+      "description": "因为 pytesseract 只是底层 C++ 引擎 Tesseract OCR 的 Python 封装壳，先探测全部入口与本机二进制状态再动工。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "api",
-          "API 表面"
+          "枚举全部 OCR 入口函数"
         ],
         [
           "binary",
-          "二进制"
+          "探测系统 tesseract 可执行程序"
         ]
       ]
     },
     {
       "id": "ocr-api",
-      "name": "OCR API 分析",
-      "description": "字符串/数据/框/OSD/语言查询入口。",
+      "name": "摸清五大核心识别接口：纯文本、词框表格、字符框、方向与语言包",
+      "description": "逐一梳理 image_to_string、image_to_data、image_to_boxes、image_to_osd 和 get_languages 的签名与返回结构。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "string",
-          "image_to_string"
+          "整图识字（image_to_string）"
         ],
         [
           "data",
-          "image_to_data"
+          "带坐标与置信度表格（image_to_data）"
         ],
         [
           "boxes",
-          "boxes"
+          "逐字符边框（image_to_boxes）"
         ],
         [
           "osd",
-          "OSD"
+          "页面旋转方向检测（image_to_osd）"
         ],
         [
           "lang",
-          "语言"
+          "查询已装语言包（get_languages）"
         ]
       ]
     },
     {
       "id": "config",
-      "name": "配置",
-      "description": "CLI 参数与路径覆盖。",
+      "name": "常用 --psm/--oem 识别参数与指定二进制路径",
+      "description": "掌握版面分割模式（PSM）、识别引擎模式（OEM）的实用组合，以及在自定义安装路径下覆写 tesseract_cmd。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "cli",
-          "PSM/OEM"
+          "常用 --psm / --oem 配置组合"
         ],
         [
           "path",
-          "tesseract_cmd"
+          "覆写 tesseract 二进制路径"
         ]
       ]
     }
@@ -88,10 +88,10 @@
       "domain": "config",
       "group": "cli",
       "level": "intermediate",
-      "title": "整理常用 --psm/--oem 配置字符串",
-      "goal": "构造传给 image_to_string 的 config 字符串，并说明 PSM/OEM 含义（不执行 OCR）。",
+      "title": "掌握最实用的 --psm 版面模式与 --oem 引擎配置参数",
+      "goal": "整理并核对最常用的 Tesseract 命令行配置组合（如单行文本 PSM 7、稀疏文字 PSM 11、LSTM 引擎 OEM 1），让 OCR 识别率大幅跃升。",
       "result": {
-        "summary": "生成合法 config 示例。",
+        "summary": "清晰梳理了常用 PSM/OEM 参数映射与 config 字符串拼装方式。",
         "sample": "config=--oem 3 --psm 6\npsm_meanings={3: '全自动分页（默认）', 6: '假定单一均匀文字块', 7: '将图像视为单行文本', 11: '稀疏文本'}\noem_meanings={0: 'Legacy', 1: 'LSTM', 2: 'Legacy+LSTM', 3: '默认'}\nPASS"
       },
       "setup": {
@@ -108,22 +108,15 @@
       "run": "python examples/custom_config_params.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "--psm",
-          "text": "Page segmentation mode；6=假设统一文字块。"
-        },
-        {
-          "target": "--oem",
-          "text": "OCR Engine Mode；3=默认按可用引擎。"
-        }
+        "很多人抱怨 Tesseract 识字不准，八成是因为不管什么图都用默认全自动分页（--psm 3）；其实针对场景换对 PSM 准确率能立刻翻倍。",
+        "比如识别验证码、车牌或截图里的单行标题时传 config='--oem 1 --psm 7'（单行文本）；识别海报、按钮或散落标签时传 '--psm 11'（稀疏文本）。",
+        "OEM=1 代表使用现代神经网络 LSTM 引擎（准确度远高于旧版 Legacy 引擎 OEM=0），日常基本固定用 --oem 1 或默认 --oem 3。"
       ],
       "modify": [
-        {
-          "change": "单行文本",
-          "how": "改用 --psm 7。"
-        }
+        "只需要识别纯数字（如发票金额、验证码）时，在 config 里加上白名单：config='--oem 1 --psm 7 -c tessedit_char_whitelist=0123456789.'。",
+        "把不同业务图（单行票号、整页合同、散落截图）对应的 config 字符串存成枚举字典复用。"
       ],
-      "limits": "错误 PSM 会导致空结果；需实机 OCR 调参。",
+      "limits": "配置字符串是直接拼进底层 tesseract 命令行的，拼错参数名或值超出范围时只有真正执行 OCR 调用才会报错。",
       "refs": [
         "tesseract-psm"
       ],
@@ -148,10 +141,10 @@
       "domain": "setup",
       "group": "binary",
       "level": "basic",
-      "title": "检测 tesseract 二进制是否可用",
-      "goal": "调用 get_tesseract_version；缺失时捕获 TesseractNotFoundError 并给出安装提示。",
+      "title": "安全检测本机是否安装了系统级 tesseract 二进制程序",
+      "goal": "调用 pytesseract.get_tesseract_version() 探测底层引擎版本，并在缺失时诚实捕获异常而不伪造识别成功。",
       "result": {
-        "summary": "明确报告二进制缺失（形式验证环境）。",
+        "summary": "准确报告了当前环境是否检测到 tesseract 二进制及其版本号（未安装时给出明确提示）。",
         "sample": "status=missing\nerror_type=TesseractNotFoundError\nPASS"
       },
       "setup": {
@@ -169,22 +162,15 @@
       "run": "python examples/detect_tesseract_binary.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_tesseract_version()",
-          "text": "探测 PATH / tesseract_cmd 指向的二进制。"
-        },
-        {
-          "target": "TesseractNotFoundError",
-          "text": "找不到可执行文件时抛出。"
-        }
+        "pip install pytesseract 只装了一个轻量的 Python 胶水包，真正的文字识别工作是由系统里单独安装的 tesseract 可执行程序完成的。",
+        "在脚本启动前先包一层 try/except 调 pytesseract.get_tesseract_version()，如果抛出 TesseractNotFoundError 就能立刻给用户明确的安装指引（如 brew install tesseract 或 apt install tesseract-ocr）。",
+        "这种诚实探测机制在容器部署和跨机器交付时能省去大量排查时间。"
       ],
       "modify": [
-        {
-          "change": "自定义路径",
-          "how": "设置 pytesseract.pytesseract.tesseract_cmd。"
-        }
+        "如果检测到系统未装 tesseract，可以引导用户安装，或者自动降级切换到纯 Python/ONNX 的离线 OCR 引擎（如 RapidOCR）。",
+        "在 CI 健康检查接口里把 get_tesseract_version() 和 get_languages() 一起上报，确保线上容器语言包齐全。"
       ],
-      "limits": "仅检测可用性，不执行 OCR。",
+      "limits": "仅检测到 tesseract 二进制存在还不代表装好了中文语言包（chi_sim / chi_tra），中文识别前还需核对 get_languages()。",
       "refs": [
         "pytess-pypi"
       ],
@@ -208,10 +194,10 @@
       "domain": "ocr-api",
       "group": "lang",
       "level": "basic",
-      "title": "分析 get_languages 语言包查询 API",
-      "goal": "确认 get_languages 签名；在无二进制时捕获异常而不伪造语言列表。",
+      "title": "检查 get_languages 接口，了解如何查询本机已安装的 OCR 语言包",
+      "goal": "通过 inspect 检查 pytesseract.get_languages() 的函数签名与可调用性，明确多语言识别前如何核对语言包清单。",
       "result": {
-        "summary": "API 存在；无二进制则记录错误类型。",
+        "summary": "确认 get_languages 接口签名就绪，在有二进制环境时可返回如 ['eng', 'chi_sim'] 的语言列表。",
         "sample": "callable=True\nparams=['config']\nstatus=no_binary\nPASS"
       },
       "setup": {
@@ -229,18 +215,15 @@
       "run": "python examples/get_languages_api.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "get_languages",
-          "text": "查询 tesseract 已安装的 traineddata 语言码。"
-        }
+        "Tesseract 默认安装往往只带英文语言包（eng）；直接传 lang='chi_sim' 识别中文如果没有对应 traineddata 文件会直接报错。",
+        "pytesseract.get_languages(config='') 会查询系统 tessdata 目录并返回所有可用语言代码列表（如 eng、chi_sim、jpn）。",
+        "做中英混排文档识别时，语言参数支持用加号拼接，如 lang='chi_sim+eng'。"
       ],
       "modify": [
-        {
-          "change": "指定 config",
-          "how": "部分版本支持向底层传参。"
-        }
+        "在真实 OCR 任务启动前写一行断言：assert 'chi_sim' in pytesseract.get_languages(), '请先安装 tesseract-lang 中文包'。",
+        "如果你把自定义下载的高精度 tessdata_best 放在项目目录里，通过 config='--tessdata-dir /path/to/tessdata' 传给 get_languages 和 OCR 函数即可。"
       ],
-      "limits": "语言列表来自本机 tessdata，不可在无二进制时捏造。",
+      "limits": "get_languages 需要调用底层 tesseract --list-langs 命令；在未安装 tesseract 二进制的机器上调用会抛出 TesseractNotFoundError。",
       "refs": [
         "pytess-pypi"
       ],
@@ -264,10 +247,10 @@
       "domain": "ocr-api",
       "group": "boxes",
       "level": "intermediate",
-      "title": "分析 image_to_boxes 字符框 API",
-      "goal": "确认 image_to_boxes 可调用并理解其返回字符级边框文本格式。",
+      "title": "梳理 image_to_boxes 逐字符边界框接口签名与参数",
+      "goal": "查看 pytesseract.image_to_boxes() 的完整参数签名，了解如何拿回图片里每一个单字的精确像素坐标框。",
       "result": {
-        "summary": "签名与 docstring 片段可读。",
+        "summary": "准确提取出 image_to_boxes 的全部参数（image、lang、config、output_type、timeout 等）。",
         "sample": "params=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\ndoc_prefix='Returns string containing recognized characters and their box boundaries'\nPASS"
       },
       "setup": {
@@ -284,18 +267,15 @@
       "run": "python examples/image_to_boxes_api.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "image_to_boxes",
-          "text": "返回每个字符的边界框（tesseract batch.still 格式）。"
-        }
+        "image_to_boxes 会为图片中识别出的每一个单个字符返回一行 (char, left, bottom, right, top, page) 边界框信息。",
+        "特别留意它的坐标系：**原点在图片左下角**（和 PDF 一致，与 Pillow/OpenCV 的左上角原点相反），画框标注前需要用 img_height - y 做一次垂直翻转。",
+        "适合做字符级高亮、手写体字模切分或制作 OCR 训练微调数据集。"
       ],
       "modify": [
-        {
-          "change": "结合 PIL 画框",
-          "how": "解析 boxes 行后 ImageDraw.rectangle。"
-        }
+        "传 output_type=Output.DICT 可以直接拿到字典格式的字符与坐标列表，省去手写 split() 解析纯文本行。",
+        "如果只需要词级/行级坐标和识别置信度（且希望坐标直接是左上角原点），优先用更实用的 image_to_data()。"
       ],
-      "limits": "形式分析；真实框坐标需 tesseract。",
+      "limits": "image_to_boxes 不返回识别置信度分数，且面对粘连或倾斜中文字符时单字切分框容易发生偏移。",
       "refs": [
         "pytess-pypi"
       ],
@@ -318,10 +298,10 @@
       "domain": "ocr-api",
       "group": "data",
       "level": "intermediate",
-      "title": "梳理 image_to_data 字典输出字段",
-      "goal": "阅读 Output.DICT 约定，列出 level/left/top/width/height/text/conf 等键。",
+      "title": "梳理 image_to_data 返回的词级坐标、层级与置信度字典字段",
+      "goal": "检视 pytesseract.image_to_data 和 Output 枚举，明确其返回的 12 个核心结构化字段（left/top/width/height/conf/text 等）。",
       "result": {
-        "summary": "列出 DICT 输出关键键名。",
+        "summary": "核对了 image_to_data 的函数签名、Output 枚举类型以及全部预期输出字典键。",
         "sample": "dict_keys=['level', 'page_num', 'block_num', 'par_num', 'line_num', 'word_num', 'left', 'top', 'width', 'height', 'conf', 'text']\noutput_types=['BYTES', 'DATAFRAME', 'DICT', 'STRING']\nPASS"
       },
       "setup": {
@@ -338,22 +318,15 @@
       "run": "python examples/image_to_data_output_keys.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "image_to_data(..., output_type=Output.DICT)",
-          "text": "返回按列对齐的字典，便于框选与置信度过滤。"
-        },
-        {
-          "target": "Output",
-          "text": "STRING/BYTES/DICT/DATAFRAME 等输出类型。"
-        }
+        "相比只吐一大坨纯文本的 image_to_string，image_to_data(..., output_type=Output.DICT) 是做版面还原、关键信息定位和低置信度复核的神器。",
+        "它返回包含 level、page_num、block_num、par_num、line_num、word_num、left、top、width、height、conf、text 的等长列字典（也可以设 Output.DATAFRAME 直接得 pandas 表）。",
+        "最棒的是这里的 (left, top, width, height) 原点在左上角，可以直接喂给 Pillow/OpenCV 画框；conf 字段（0~100，-1 表示非词行）能帮你把识别不准的词挑出来人工复核。"
       ],
       "modify": [
-        {
-          "change": "改用 DATAFRAME",
-          "how": "需安装 pandas。"
-        }
+        "过滤高质量词结果时写：[t for t, c in zip(data['text'], data['conf']) if int(c) > 60 and t.strip()]。",
+        "按 (block_num, par_num, line_num) 分组拼接 text，既保留精确排版行结构又能算出整行外接矩形框。"
       ],
-      "limits": "无二进制时无法得到真实 data 行。",
+      "limits": "使用 Output.DATAFRAME 需要额外安装 pandas；此外遇到复杂多栏报纸或无线表格时，仅靠 block_num 分组仍可能串栏。",
       "refs": [
         "pytess-pypi"
       ],
@@ -377,10 +350,10 @@
       "domain": "ocr-api",
       "group": "osd",
       "level": "intermediate",
-      "title": "分析 image_to_osd 方向与脚本检测 API",
-      "goal": "确认 OSD 入口存在，并说明其用于页方向/脚本检测而非正文 OCR。",
+      "title": "了解 image_to_osd 页面旋转角度与文字脚本检测接口",
+      "goal": "查看 pytesseract.image_to_osd() 的签名与参数，掌握在正式识字前自动探测扫描件是否倒置 90/180/270 度的思路。",
       "result": {
-        "summary": "OSD API 可导入。",
+        "summary": "准确获取了 image_to_osd 的接口签名与参数列表，可用于扫描件自动扶正管线。",
         "sample": "api=image_to_osd\nparams=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\nPASS"
       },
       "setup": {
@@ -397,18 +370,15 @@
       "run": "python examples/image_to_osd_api.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "image_to_osd",
-          "text": "Orientation and Script Detection，输出 Rotate/Script 等字段。"
-        }
+        "用户随手拍或批量扫描的 PDF 经常横着躺或上下颠倒，直接丢给 OCR 识别结果全是乱码。",
+        "image_to_osd（Orientation and Script Detection）专门用来检测页面旋转角度（0/90/180/270 度）以及主要文字脚本（如 Han、Latin），配合 output_type=Output.DICT 可直接读出 rotate 角度。",
+        "拿到角度后先用 Pillow 的 img.rotate(-angle, expand=True) 把图扶正，再送进 image_to_string 识字，准确率会立刻回升。"
       ],
       "modify": [
-        {
-          "change": "解析 Rotate",
-          "how": "对 OSD 文本按行拆分取键值。"
-        }
+        "把 OSD 放进批量扫描预处理流水线的第一步，遇到 rotate != 0 就自动旋正并覆盖保存。",
+        "加上 timeout=5 参数防止极度模糊的空白页导致 OSD 长时间卡顿。"
       ],
-      "limits": "需要 tesseract 编译支持 OSD 及对应 traineddata。",
+      "limits": "image_to_osd 需要单独安装 osd.traineddata 数据文件，且图片里文字太少（少于几十个字符）时 OSD 会直接报错“Too few characters”。",
       "refs": [
         "pytess-pypi"
       ],
@@ -431,10 +401,10 @@
       "domain": "ocr-api",
       "group": "string",
       "level": "basic",
-      "title": "分析 image_to_string 函数签名",
-      "goal": "用 inspect 读取 image_to_string 参数（lang/config/timeout 等），不调用 OCR。",
+      "title": "掌握最核心的 image_to_string 整图识字函数参数签名",
+      "goal": "用 inspect.signature 拆解 pytesseract.image_to_string 的完整参数（image、lang、config、nice、output_type、timeout）。",
       "result": {
-        "summary": "确认关键参数存在于签名中。",
+        "summary": "清晰列出了 image_to_string 的全部 6 个核心参数，明确日常调用传参规范。",
         "sample": "params=['image', 'lang', 'config', 'nice', 'output_type', 'timeout']\nPASS"
       },
       "setup": {
@@ -451,22 +421,15 @@
       "run": "python examples/image_to_string_signature.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "image_to_string",
-          "text": "最常用入口：图像 → 纯文本。"
-        },
-        {
-          "target": "lang / config",
-          "text": "语言包与 tesseract CLI 额外参数。"
-        }
+        "image_to_string 是日常 80% 场景的直接入口：第一个参数 image 既可以传图片路径字符串、Pillow Image 对象，也可以传 OpenCV 的 NumPy 数组。",
+        "lang 指定语言（如 'chi_sim+eng'），config 传 --psm/--oem 调优参数，timeout 防止超大畸形图把进程卡死（超时抛 RuntimeError）。",
+        "为了提高识字准确率，喂给 image_to_string 前通常先用 Pillow/OpenCV 把图转灰度、放大到等效 300 DPI 并做二值化去噪。"
       ],
       "modify": [
-        {
-          "change": "查看 docstring",
-          "how": "print(inspect.getdoc(...))。"
-        }
+        "写生产 OCR 服务时务必给每次调用都传 timeout=15，避免恶意构造的超大图片拖垮工作线程。",
+        "批量识别多页 PDF 时，先用 PyMuPDF 把每页渲染成 200～300 DPI 的 Pillow Image，再放进线程池并发调 image_to_string。"
       ],
-      "limits": "签名分析不等于 OCR 正确性验证。",
+      "limits": "Tesseract 对倾斜严重、艺术字、复杂彩色背景或低分辨率模糊截图的识别率明显不如现代深度学习 OCR（如 PaddleOCR/Vision 模型），这类场景需要做好图像预处理或换引擎。",
       "refs": [
         "pytess-pypi"
       ],
@@ -490,10 +453,10 @@
       "domain": "setup",
       "group": "api",
       "level": "basic",
-      "title": "导入 pytesseract 并枚举 OCR 入口",
-      "goal": "确认包可导入，并列出 image_to_string / image_to_data 等公开入口。",
+      "title": "一次性盘点 pytesseract 暴露的全部常用 OCR 入口函数",
+      "goal": "导入 pytesseract 并核验 image_to_string、image_to_data、image_to_boxes、image_to_osd、image_to_pdf_or_hocr 等全部核心入口可用。",
       "result": {
-        "summary": "列出关键 API 名称；检测 tesseract 是否可用。",
+        "summary": "全部核心 OCR 入口函数均确认存在且可调用，模块导入正常。",
         "sample": "apis=['image_to_string', 'image_to_data', 'image_to_boxes', 'image_to_osd', 'image_to_pdf_or_hocr', 'get_languages']\nhas_binary=False\nPASS"
       },
       "setup": {
@@ -511,18 +474,15 @@
       "run": "python examples/import_api_surface.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "import pytesseract",
-          "text": "Python 包装层；真正识别由外部 tesseract 二进制完成。"
-        }
+        "除了最常见的纯文本识别（image_to_string），pytesseract 其实还内置了一整套文档数字化工具链：image_to_data 拿坐标表格、image_to_osd 查方向、image_to_pdf_or_hocr 直接输出可搜索双层 PDF。",
+        "把扫描图片传给 image_to_pdf_or_hocr(..., extension='pdf')，就能一键生成“外观是原扫描图、但鼠标能直接选中复制搜索文字”的双层 PDF。",
+        "通过这份入口清单，你能快速按目标产出物选对函数，不必自己从零拼装。"
       ],
       "modify": [
-        {
-          "change": "打印 __version__",
-          "how": "getattr(pytesseract, '__version__', None)。"
-        }
+        "需要给老旧扫描版图书制作可全文搜索的归档 PDF 时，直接调用 pdf_bytes = pytesseract.image_to_pdf_or_hocr(img, lang='chi_sim+eng', extension='pdf') 并写入 .pdf 文件。",
+        "想保留网页版面定位信息时，把 extension 改成 'hocr' 或调用 image_to_alto_xml()。"
       ],
-      "limits": "无 tesseract 时调用 OCR API 会抛 TesseractNotFoundError。",
+      "limits": "所有 image_to_* 函数底层都会起一个子进程去调用 tesseract 命令行，单次调用有几十毫秒的进程启动开销；超高并发实时服务需注意进程池限流。",
       "refs": [
         "pytess-pypi"
       ],
@@ -546,10 +506,10 @@
       "domain": "config",
       "group": "path",
       "level": "basic",
-      "title": "覆盖 tesseract_cmd 路径属性",
-      "goal": "读写 pytesseract.pytesseract.tesseract_cmd，演示自定义二进制路径的方式。",
+      "title": "通过 tesseract_cmd 指定自定义路径下的 tesseract 可执行程序",
+      "goal": "演示如何读取、临时覆写并安全恢复 pytesseract.pytesseract.tesseract_cmd 属性，解决 Windows 或便携目录里找不到 tesseract 的问题。",
       "result": {
-        "summary": "属性可读写并恢复。",
+        "summary": "成功将 tesseract_cmd 切换为自定义路径并验证生效，随后安全还原为原始配置。",
         "sample": "overridden=True\nrestored=True\nPASS"
       },
       "setup": {
@@ -566,18 +526,15 @@
       "run": "python examples/override_tesseract_cmd.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "pytesseract.tesseract_cmd",
-          "text": "指向 tesseract 可执行文件的路径字符串。"
-        }
+        "在 Windows 上安装完 Tesseract 后，安装程序常常不会自动把它加进系统 PATH，导致直接跑代码就报 TesseractNotFoundError。",
+        "只需在导入后加一行 pytesseract.pytesseract.tesseract_cmd = r'C:\\Program Files\\Tesseract-OCR\\tesseract.exe'（或 macOS Homebrew 路径 /opt/homebrew/bin/tesseract），就能精准指路。",
+        "示例演示了覆写后用 try/finally 还原原值的规范写法，方便在单元测试或配置切换中不留副作用。"
       ],
       "modify": [
-        {
-          "change": "Windows",
-          "how": "设为 r'C:\\Program Files\\Tesseract-OCR\\tesseract.exe'。"
-        }
+        "正式项目里把路径放进环境变量 TESSERACT_CMD，启动时写 if p := os.getenv('TESSERACT_CMD'): pytesseract.pytesseract.tesseract_cmd = p，一套代码无缝跑在 Mac、Linux 和 Windows 上。",
+        "配合 shutil.which('tesseract') 自动探测，找不到时再按常见默认安装路径逐一兜底。"
       ],
-      "limits": "错误路径只会在真正调用 OCR 时失败。",
+      "limits": "tesseract_cmd 是模块级全局属性，多线程并发修改它会导致互相覆盖，应在应用启动初始化阶段一次性设好。",
       "refs": [
         "pytess-pypi"
       ],

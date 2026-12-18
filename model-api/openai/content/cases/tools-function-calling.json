@@ -3,10 +3,10 @@
   "domain": "tools",
   "group": "function",
   "level": "standard",
-  "title": "Function Calling：查询天气工具两轮补全",
-  "goal": "首轮让模型产出 get_weather tool_call，本地执行后把 tool 结果回填再二次补全。",
+  "title": "给大模型配一个“查天气函数”：模型自动决定调用并整合答案",
+  "goal": "大模型自己不知道今天的实时天气或你公司数据库里的订单。通过“函数调用（Function Calling）”，你可以把本地 Python 函数的说明书交给模型：第一轮模型决定该调哪个函数并填好参数，你的程序跑完函数把结果喂回去，第二轮模型再组织成自然语言回答用户。",
   "result": {
-    "summary": "打印 tool_calls 与最终自然语言答复。",
+    "summary": "打印第一轮模型发出的工具调用指令（tool_calls）、本地函数执行结果，以及第二轮整合后的最终自然语言答复。",
     "sample": "tool result: {city:杭州,temp_c:26}"
   },
   "setup": {
@@ -28,21 +28,29 @@
   "input": "用户问：杭州现在天气怎么样？",
   "explain": [
     {
-      "target": "tools",
-      "text": "OpenAI tools 数组，function.name/parameters JSON Schema。"
+      "target": "tools 工具说明书",
+      "text": "用 JSON Schema 格式告诉模型“你手头有个叫 `get_weather` 的工具，需要传入城市名”，模型自己决定要不要用它。"
     },
     {
-      "target": "tool role",
-      "text": "第二轮 messages 追加 role=tool + tool_call_id。"
+      "target": "两轮对话闭环",
+      "text": "第一轮模型并不直接猜答案，而是返回调用请求；你的代码在本地真正执行函数后，再把结果塞回对话历史发第二次请求。"
+    },
+    {
+      "target": "role='tool' + tool_call_id",
+      "text": "第二轮回填结果时必须带上对应的 `tool_call_id`，这样模型才知道这条结果对应刚才哪一次工具调用。"
     }
   ],
   "modify": [
     {
-      "change": "强制某工具",
-      "how": "tool_choice={\"type\":\"function\",\"function\":{\"name\":\"get_weather\"}}"
+      "change": "强制模型必须调用某个指定工具",
+      "how": "在第一轮请求加上 `tool_choice={'type': 'function', 'function': {'name': 'get_weather'}}`。"
+    },
+    {
+      "change": "把假天气函数换成真实业务查询",
+      "how": "把示例里的 `get_weather()` 换成查本地 SQLite 数据库或调真实天气 API 的代码即可落地。"
     }
   ],
-  "limits": "部分本地模型只返回纯文本不产 tool_calls；脚本会打印 PARTIAL 而非假成功。",
+  "limits": "部分体量较小的本地模型对工具调用支持不稳定，可能会直接口头编答案而不触发 `tool_calls`；脚本遇到这种情况会诚实打印 PARTIAL。",
   "refs": [
     "function-calling",
     "chat-completions"

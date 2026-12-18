@@ -3,10 +3,10 @@
   "domain": "canvas-basic",
   "group": "pages",
   "level": "basic",
-  "title": "生成多页 PDF",
-  "goal": "showPage 切换页面。",
+  "title": "用 showPage() 翻页生成多页 PDF 文档",
+  "goal": "在每页内容绘制完毕后调用 c.showPage() 结束当前页并开启新白纸，连续生成多页 PDF。",
   "result": {
-    "summary": "PDF 页数 >= 2（以文件大小/结构断言存在）。",
+    "summary": "成功写出包含多页内容的 multipage.pdf，每页各自保留独立文字内容。",
     "sample": "pages>=2\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/canvas_multipage.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "showPage",
-      "text": "结束当前页并开新页。"
-    }
+    "在 Canvas 上，每调用一次 c.showPage() 就相当于“把当前这页盖章定稿并翻到一张全新的白纸”，下一句 drawString 会画在下一页上。",
+    "注意每次翻页后，字体、颜色等画布状态都会重置回默认值，所以在每页开头要重新调用一次 setFont() 保持样式统一。",
+    "最后仍需调用 c.save() 才会把所有页合并封装进 PDF 文件。"
   ],
   "modify": [
-    {
-      "change": "加第三页",
-      "how": "再 showPage。"
-    }
+    "在循环里顺手把 f'Page {i} / {total}' 画在页面右下角（例如 x=width-60, y=24），立刻给每页加上规整页码。",
+    "如果用 Platypus 的 SimpleDocTemplate，则完全不需要手动调用 showPage()，内容超出页高会自动优雅分页。"
   ],
-  "limits": "页码需自行绘制。",
+  "limits": "手写 showPage() 需要自己判断内容还剩多少高度才该换页，稍不注意就会把文字画到页脚外面；长篇报告强烈建议改用 Platypus。",
   "refs": [
     "rl-canvas"
   ],

@@ -3,10 +3,10 @@
   "domain": "annotate",
   "group": "text",
   "level": "standard",
-  "title": "annotate 标注峰值点",
-  "goal": "在最大点加箭头注释。",
+  "title": "给折线图最高点加上带箭头的文字标注，让读者一眼看到重点",
+  "goal": "光把曲线画出来还不够，汇报图表往往需要用箭头直接指着“最高峰值”或“上线节点”写上说明。本案例找出数据最大值坐标，用 `ax.annotate` 画出指向峰值的箭头与批注并保存为 PNG。",
   "result": {
-    "summary": "含注释 PNG。",
+    "summary": "成功导出带有峰值箭头与文字说明的 PNG 图表文件。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "annotate",
-      "text": "文本+箭头指向数据点。"
+      "target": "ax.annotate(text, xy=..., xytext=...)",
+      "text": "`xy` 是箭头尖端指着的数据点坐标，`xytext` 是文字标签摆放的位置，两者错开一点文字就不会压住曲线。"
+    },
+    {
+      "target": "arrowprops 箭头样式",
+      "text": "通过字典控制箭头形状、粗细和颜色（例如 `{'arrowstyle': '->'}`），让标注清晰又不抢画面风头。"
+    },
+    {
+      "target": "面向对象写法（fig, ax）",
+      "text": "用 `fig, ax = plt.subplots()` 显式拿到画布和坐标系，比隐式的全局 `plt.xxx` 更适合精细排版与多图管理。"
     }
   ],
   "modify": [
     {
-      "change": "偏移",
-      "how": "xytext。"
+      "change": "把文字挪到箭头左上角防止超出画布",
+      "how": "调整 `xytext` 坐标，或改用相对偏移 `textcoords='offset points', xytext=(-40, 15)`。"
+    },
+    {
+      "change": "给批注文字加上浅色圆角底框",
+      "how": "传入 `bbox={'boxstyle': 'round,pad=0.3', 'facecolor': '#fff7ed', 'edgecolor': '#fb923c'}`。"
     }
   ],
-  "limits": "坐标变换需注意 xycoords。",
+  "limits": "默认坐标系下 `xytext` 写死数据值在换一批数据时容易跑出画框，动态报表建议用 `textcoords='offset points'` 按像素偏移摆放文字。",
   "refs": [
     "mpl"
   ],

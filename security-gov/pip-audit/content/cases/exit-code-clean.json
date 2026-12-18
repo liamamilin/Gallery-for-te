@@ -2,10 +2,10 @@
   "id": "exit-code-clean",
   "domain": "exit-api",
   "group": "exit",
-  "title": "清洁夹具退出码 0",
-  "goal": "空 requirements 期望 0。",
+  "title": "验证无漏洞依赖清单返回标准退出码 0（CI 放行信号）",
+  "goal": "对一份干净无漏洞的 requirements 清单运行 pip-audit，验证进程以退出码 0 正常通过。",
   "result": {
-    "summary": "exit 0。",
+    "summary": "干净依赖清单扫描完成，返回标准退出码 0（No known vulnerabilities found）。",
     "sample": "exit 0\nPASS"
   },
   "packages": [
@@ -14,18 +14,15 @@
   "run": "python examples/exit_code_clean.py",
   "input": "fixtures。",
   "explain": [
-    {
-      "target": "空文件",
-      "text": "无包可审计视为通过。"
-    }
+    "所有自动化 CI/CD 门禁（GitHub Actions、GitLab CI、Jenkins）都靠命令的退出码决定构建绿灯还是红灯：0 代表通过，非 0 代表拦下。",
+    "对空清单或全部处于安全版本的清单，pip-audit 会输出未发现漏洞并以 0 退出，确保安全检查不会误伤正常合入的代码。",
+    "在测试自己的安全扫描流水线时，同时测通“干净 -> 0”和“有洞 -> 1”两条路径才能确认门禁逻辑没写反。"
   ],
   "modify": [
-    {
-      "change": "钉安全版",
-      "how": "写入已修复版本。"
-    }
+    "把 python -m pip_audit -r requirements.lock 加为 CI 里的必选检查步骤，每次依赖升级 PR 必须绿灯通过才能合并。",
+    "配合缓存目录 --cache-dir ~/.cache/pip-audit 减少 CI 重复下载漏洞数据的耗时。"
   ],
-  "limits": "空文件≠真实安全。",
+  "limits": "退出码 0 只代表“当前公开漏洞库里没记录已知漏洞”，不代表代码绝对没有尚未公开的 0-day 漏洞或恶意投毒包。",
   "refs": [
     "pip-audit-gh",
     "pip-audit-pypi"

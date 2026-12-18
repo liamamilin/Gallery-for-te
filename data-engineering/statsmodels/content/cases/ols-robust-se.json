@@ -3,10 +3,10 @@
   "domain": "infer",
   "group": "robust",
   "level": "standard",
-  "title": "OLS 使用 HC3 稳健标准误",
-  "goal": "get_robustcov_results 后标准误改变。",
+  "title": "在异方差数据上用 HC3 稳健标准误修正 OLS 推断",
+  "goal": "对误差方差随 x 变化的异方差数据拟合 OLS 后，调用 get_robustcov_results(cov_type='HC3') 重新计算稳健标准误。",
   "result": {
-    "summary": "HC3 SE 可用。",
+    "summary": "成功产出与原参数同形状的 HC3 异方差稳健标准误，防止 p 值虚低。",
     "sample": "bse ok\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/ols_robust_se.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "HC3",
-      "text": "异方差稳健协方差。"
-    }
+    "示例构造的误差项 (0.5 + x) * 噪声 方差随 x 变化（即存在异方差）：此时 OLS 系数估计本身仍然无偏，但传统标准误会算歪，导致 t 检验和 p 值失真。",
+    "res.get_robustcov_results(cov_type='HC3') 使用经典的 White/MacKinnon-White HC3 异方差稳健协方差矩阵重算标准误与 p 值（HC3 在中小样本下表现公认最稳健）。",
+    "验证 rob.bse.shape == res.bse.shape，确认所有系数都拿到了修正后的标准误。"
   ],
   "modify": [
-    {
-      "change": "HC1",
-      "how": "cov_type='HC1'。"
-    }
+    "也可以在拟合时一步到位：sm.OLS(y, X).fit(cov_type='HC3')，省去事后转换。",
+    "如果是按班级/门店/用户分组的面板或聚类数据，改用 cov_type='cluster', cov_kwds={'groups': df['group_id']} 算聚类稳健标准误。"
   ],
-  "limits": "不修正设定偏误。",
+  "limits": "稳健标准误只修正标准误和假设检验的可靠性，并不会改变回归系数本身，也无法修复漏掉关键变量、函数形式设错或内生性带来的估计偏误。",
   "refs": [
     "sm-docs"
   ],

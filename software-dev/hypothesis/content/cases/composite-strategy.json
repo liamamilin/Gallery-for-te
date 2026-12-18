@@ -3,10 +3,10 @@
   "domain": "compose",
   "group": "build",
   "level": "intermediate",
-  "title": "@composite：构造有序区间",
-  "goal": "用 composite 生成 low<=high 的配对并断言。",
+  "title": "用 @composite 构造互相制约的复合数据（保证 low <= high）",
+  "goal": "编写自定义策略 ordered_pair，先抽取两个整数再排好大小顺序返回 (low, high)，让所有随机生成的区间天然合法。",
   "result": {
-    "summary": "复合策略生成合法区间。",
+    "summary": "40 组复合策略生成的区间全部满足 low <= high，零无效丢弃。",
     "sample": "composite ok\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/composite_strategy.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "@composite",
-      "text": "在策略内 draw 子值并组装结构。"
-    }
+    "如果直接抽两个独立整数再靠 assume(a <= b) 过滤，一半样本会被白白丢弃；更优雅的做法是用 @composite 定义自定义策略函数。",
+    "在 @composite 函数里通过 draw(...) 按需从其他基础策略抽值，并立刻用普通 Python 代码把它们拼成满足业务约束的结构（如排好序的区间 (low, high)、开始日期早于结束日期的订单）。",
+    "调用时像内置策略一样写 @given(ordered_pair())，既零浪费又支持自动缩减（Shrinking）。"
   ],
   "modify": [
-    {
-      "change": "对象",
-      "how": "返回 dataclass 实例而非 tuple。"
-    }
+    "把第一个 draw 的结果作为第二个 draw 的边界参数：low = draw(integers(-50, 50)); high = draw(integers(min_value=low, max_value=50))。",
+    "用 @composite 生成完整的业务领域对象（如 dataclass/Pydantic 订单），让所有测试共享同一套逼真的造数工厂。"
   ],
-  "limits": "composite 内避免副作用；保持可重复。",
+  "limits": "@composite 策略函数内部必须是纯函数逻辑，切勿读写全局可变状态、依赖当前系统时间或发网络请求，否则会破坏 Hypothesis 的缩减和复现机制。",
   "refs": [
     "hyp-strategies"
   ],

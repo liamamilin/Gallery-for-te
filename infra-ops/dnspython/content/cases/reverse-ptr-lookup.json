@@ -3,10 +3,10 @@
   "domain": "rev",
   "group": "ptr",
   "level": "intermediate",
-  "title": "反向 PTR 查询",
-  "goal": "对 8.8.8.8 做 PTR（可 SKIP）。",
+  "title": "用 resolve_address() 从 IP 地址反查归属主机名（PTR 反向解析）",
+  "goal": "调用 dns.resolver.resolve_address('8.8.8.8') 自动把 IP 转成 in-addr.arpa 格式并查回对应的 PTR 主机名（如 dns.google.）。",
   "result": {
-    "summary": "PTR 或 SKIP。",
+    "summary": "成功对 8.8.8.8 执行反向 PTR 解析并打印主机名（离线环境优雅跳过）。",
     "sample": "PTR=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/reverse_ptr_lookup.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "resolve_address",
-      "text": "便捷反向。"
-    }
+    "普通 DNS 是“给域名查 IP”，而反向解析（PTR）是反过来“给 IP 查它声称自己是谁”，安全审计和日志分析里常用来识别来访爬虫是不是真 Googlebot。",
+    "手动查 PTR 需要把 IP 倒序拼成 8.8.8.8.in-addr.arpa（IPv6 更麻烦），dnspython 的 resolve_address() 全自动帮你拼好并查完。",
+    "同样原生兼容 IPv4 和 IPv6 地址，一套调用全覆盖。"
   ],
   "modify": [
-    {
-      "change": "IP",
-      "how": "换地址"
-    }
+    "验证自称是搜索引擎爬虫的访客 IP 时，必须做“双向核验（FCrDNS）”：先对 IP 查 PTR 拿到域名，再对这个域名正向查 A 记录确认确实指回同一个 IP。",
+    "结合批量日志分析，对异常高频访问的前 20 个 IP 做 PTR 反查，快速分辨是云厂商机房、家庭宽带还是正规抓取机器人。"
   ],
-  "limits": "需出网且有 PTR。",
+  "limits": "很多普通云服务器或家庭宽带 IP 根本没有配置 PTR 反向记录，查不到（NXDOMAIN）是正常现象，代码必须捕获异常处理。",
   "refs": [
     "dns-resolver"
   ],

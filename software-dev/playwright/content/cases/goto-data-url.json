@@ -3,19 +3,64 @@
   "domain": "nav",
   "group": "goto",
   "level": "basic",
-  "title": "goto：打开 data: URL",
-  "goal": "导航到内联 HTML，读取 title 与 h1。",
-  "result": {"summary": "标题与正文正确。", "sample": "title='数据页' h1='Hello'\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["pip install playwright", "python -m playwright install chromium"], "env": [], "files": []},
-  "packages": ["playwright"],
+  "title": "不搭服务器也能打开网页：用内联 data URL 读取标题与正文",
+  "goal": "写最小复现用例或测试一段简单 HTML 时，专门起一个 Web 服务器太重了。本案例演示直接把一小段 HTML 拼成 `data:text/html` 网址交给 `page.goto()` 打开，并读取页面标题和一级标题文字。",
+  "result": {
+    "summary": "成功渲染内联 HTML 页面，准确读取出网页 `<title>` 和 `<h1>` 正文。",
+    "sample": "title='数据页' h1='Hello'\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "pip install playwright",
+      "python -m playwright install chromium"
+    ],
+    "env": [],
+    "files": []
+  },
+  "packages": [
+    "playwright"
+  ],
   "run": "python examples/goto_data_url.py",
   "input": "无。",
-  "explain": [{"target": "data:text/html", "text": "无需本地文件或网络即可打开页面。"}],
-  "modify": [{"change": "本地文件", "how": "page.goto(Path('x.html').as_uri())。"}],
-  "limits": "需已安装 Chromium 浏览器二进制。",
-  "refs": ["pw-python"],
-  "tags": ["goto", "data-url"],
+  "explain": [
+    {
+      "target": "page.goto('data:text/html;charset=utf-8,...')",
+      "text": "把整段 HTML 直接放进网址里让浏览器渲染，不需要联网也不需要本地 HTTP 服务，写单元测试极方便。"
+    },
+    {
+      "target": "page.title() 与 locator('h1').text_content()",
+      "text": "分别提取浏览器标签页标题和正文里的主标题文字，是最常见的页面加载成功校验。"
+    },
+    {
+      "target": "显式声明 charset=utf-8",
+      "text": "内联 HTML 包含中文时务必加上 `;charset=utf-8`，否则浏览器默认编码可能导致中文乱码。"
+    }
+  ],
+  "modify": [
+    {
+      "change": "打开本地硬盘上已有的 HTML 文件",
+      "how": "用 `page.goto(Path('demo.html').resolve().as_uri())` 转成标准 `file://` 地址打开。"
+    },
+    {
+      "change": "直接往空白页注入 HTML 字符串",
+      "how": "也可以用 `page.set_content('<h1>你好</h1>')`，比手拼 `data:` URL 更省心。"
+    }
+  ],
+  "limits": "运行前需已在本机安装 Playwright 的 Chromium 浏览器二进制（`python -m playwright install chromium`）；且 `data:` 网页没有真实域名源，部分涉及 Cookie/localStorage 的功能受限。",
+  "refs": [
+    "pw-python"
+  ],
+  "tags": [
+    "goto",
+    "data-url"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["wait-for-selector"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "wait-for-selector"
+  ]
 }

@@ -3,10 +3,10 @@
   "domain": "embed",
   "group": "device",
   "level": "basic",
-  "title": "强制在 CPU 上加载并编码",
-  "goal": "device='cpu'",
+  "title": "显式指定 device='cpu' 加载模型并编码，防止服务器无卡或显存冲突",
+  "goal": "在没有独立显卡的笔记本、Docker 容器，或者显存已经被大模型占满的机器上跑嵌入模型时，如果放任自动选设备，有时会撞上显存不足（OOM）或驱动报错。显式传 `device='cpu'` 就能稳稳在纯 CPU 上加载并编码，轻量 MiniLM 在 CPU 上跑单句也只要几毫秒。",
   "result": {
-    "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+    "summary": "确认模型参数确实加载在 `cpu` 设备上，并成功把测试文本编码成 1 维向量数组。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无（需可下载 Hugging Face 模型）",
   "explain": [
     {
-      "target": "device",
-      "text": "device='cpu'"
+      "target": "SentenceTransformer(MODEL, device='cpu')",
+      "text": "把模型权重明确锁定在 CPU 内存里，不碰 GPU 显存，非常适合和本机 Ollama / vLLM 共存（把宝贵显存全留给大语言模型）。"
+    },
+    {
+      "target": "next(model.parameters()).device 核验实际设备",
+      "text": "通过检查模型第一个权重张量所在设备，100% 确认没有悄悄跑到其他硬件上。"
+    },
+    {
+      "target": "单句输入返回 1 维向量，列表输入返回 2 维矩阵",
+      "text": "传单个字符串 `'cpu only'` 时 `v.ndim == 1`（形状 `(384,)`），传列表 `['a', 'b']` 时则是 2 维矩阵 `(2, 384)`，对接下游时注意区分维度。"
     }
   ],
   "modify": [
     {
-      "change": "换更小/更大模型",
-      "how": "改脚本顶部 MODEL 常量。"
+      "change": "根据本机硬件自动优先选 CUDA → Apple MPS → CPU",
+      "how": "不传 `device` 参数（`SentenceTransformer(MODEL)` 会自动探测），或用 `torch.cuda.is_available()` / `torch.backends.mps.is_available()` 手动选择。"
+    },
+    {
+      "change": "在多核 CPU 服务器上进一步提速推理",
+      "how": "安装 `onnxruntime` 后传 `SentenceTransformer(MODEL, backend='onnx')`，CPU 编码速度可明显提升。"
     }
   ],
-  "limits": "依赖网络下载模型；本库统一 device=cpu。",
+  "limits": "纯 CPU 处理几十条到几百条文本很快，但如果需要一次性编码上百万篇长文档，仍建议租用 GPU 加速。",
   "refs": [
     "st-docs"
   ],

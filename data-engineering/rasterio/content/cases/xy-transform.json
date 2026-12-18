@@ -3,10 +3,10 @@
   "domain": "common",
   "group": "transform",
   "level": "standard",
-  "title": "xy / index 像素与坐标互转",
-  "goal": "用 transform 把行列转到坐标再转回。",
+  "title": "用 xy 和 rowcol 在像素行列号与地理坐标间双向互转",
+  "goal": "给定左上角 (100, 200)、像元步长 10×10 的仿射变换，把第 (0, 0) 像素转成地理坐标 (x, y) 后再反算回行列号，验证完全一致。",
   "result": {
-    "summary": "往返行列一致。",
+    "summary": "正反换算后准确还原回行列号 (0, 0)，确认像素定位公式无偏差。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/xy_transform.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "xy / index",
-      "text": "仿射变换互转。"
-    }
+    "rasterio.transform.xy(transform, 0, 0, offset='ul') 计算第 0 行第 0 列像素的左上角（upper-left）对应的真实地理坐标 (100, 200)。",
+    "紧接着 rasterio.transform.rowcol(transform, x, y) 把地理坐标反查回对应的数组行号 r 和列号 c，方便你拿着 GPS 经纬度直接去 NumPy 数组里取值 data[r, c]。",
+    "断言 (r, c) == (0, 0) 验证正反映射严丝合缝。"
   ],
   "modify": [
-    {
-      "change": "中心",
-      "how": "offset='center'。"
-    }
+    "把 offset='ul' 改成默认的 offset='center'，获取每个像素格的几何中心坐标（通常用于把栅格像元转成散点）。",
+    "xy 和 rowcol 都支持直接传入行列数组或坐标数组做批量向量化转换，一次换算上万个监测点坐标。"
   ],
-  "limits": "旋转栅格更复杂。",
+  "limits": "带旋转或斜切分量的非正北遥感影像仿射矩阵更复杂，不能简单用线性加减替代；此外反算出的行列号若超出影像范围（负数或 ≥ 宽高），在索引 NumPy 数组前必须做越界检查。",
   "refs": [
     "rio"
   ],

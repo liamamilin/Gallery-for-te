@@ -3,10 +3,10 @@
   "domain": "reasoning",
   "group": "refine",
   "level": "standard",
-  "title": "用 Refine 约束首都问答为短国家名",
-  "goal": "DSPy 3.x 已移除 Assert/Suggest；用 Refine + reward_fn 最多重试 N 次直到短答案达标。",
+  "title": "用 dspy.Refine + 评分函数自动重试，逼出“简短纯净”的达标答案",
+  "goal": "让模型回答“东京是哪个国家的首都”时，它常常啰嗦写一整句“东京是日本的首都哦！”，而程序只需要干净的两个字“日本”。DSPy 3.x 用全新的 `dspy.Refine` 取代了旧版 `Assert/Suggest`：你写一个打分函数 `reward_fn`，不达标就自动带反馈重试，直到拿满分或达上限。",
   "result": {
-    "summary": "打印短答案及 reward 分数。",
+    "summary": "通过 `Refine` 约束与自动重试，输出符合字数要求的简短国家名并打印对应的评分结果。",
     "sample": "question: 东京是哪个国家的首都？\nanswer: 日本\nreward: 1.0"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "固定问：「东京是哪个国家的首都？」",
   "explain": [
     {
-      "target": "dspy.Refine",
-      "text": "按 reward_fn 与 threshold 评估；未达标则带反馈重试，最多 N 次。"
+      "target": "def short_country_reward(args, pred) -> float",
+      "text": "用纯 Python 代码客观检验模型输出（比如去掉句号后字数够短、不含多余废话就给 `1.0` 分，否则给 `0.0` 分）。"
     },
     {
-      "target": "Assert/Suggest",
-      "text": "自 2.6 起由 Refine/BestOfN 替代；本库实测 3.5.0 无 dspy.Assert。"
+      "target": "dspy.Refine(module=..., N=3, reward_fn=..., threshold=1.0)",
+      "text": "最多尝试 `N=3` 次；一旦某次得分达到 `threshold=1.0` 就立刻提前收工返回，否则把失败反馈喂给模型让它下一轮收敛改进。"
+    },
+    {
+      "target": "比单纯靠 Prompt 喊“千万别啰嗦”可靠得多",
+      "text": "把格式底线从“口头恳求”升级成“代码硬检验 + 自动重考”，特别适合字数限制、JSON 格式或正则匹配约束。"
     }
   ],
   "modify": [
     {
-      "change": "改约束",
-      "how": "重写 reward_fn，例如必须含「市」或以数字结尾。"
+      "change": "改成“一次生成 3 个候选直接挑得分最高的（不看反馈重试）”",
+      "how": "把 `dspy.Refine` 换成 `dspy.BestOfN(module=..., N=3, reward_fn=..., threshold=1.0)`。"
     },
     {
-      "change": "只要选优不要反馈",
-      "how": "改用 dspy.BestOfN，同样传 N/reward_fn/threshold。"
+      "change": "把校验规则换成检查输出必须匹配特定正则表达式（如日期 `YYYY-MM-DD`）",
+      "how": "在 `reward_fn` 里用 `re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}', pred.answer.strip())` 返回 `1.0` 或 `0.0`。"
     }
   ],
-  "limits": "最多 N 次 LM 调用；reward 设计不当会导致一直失败或过宽通过。",
+  "limits": "最坏情况下会发起 `N` 次大模型调用，耗时和费用按重试次数放大；如果 `reward_fn` 写得过于严苛，可能跑完 `N` 次仍拿不到满分，最终会返回得分最高的那一次候选。",
   "refs": [
     "refine",
     "cheatsheet"

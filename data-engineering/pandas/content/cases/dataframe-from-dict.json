@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "construct",
   "level": "basic",
-  "title": "用字典列表构造 DataFrame 并查看 dtypes",
-  "goal": "从订单字典列表构造 DataFrame，打印 shape 与 dtypes。",
+  "title": "把几条订单记录变成结构化数据表，并检查每列的数据类型",
+  "goal": "拿到接口返回的 JSON 列表或手工整理的几条记录后，第一步通常是把它们装进 pandas 的二维数据表（DataFrame，类似可编程的 Excel 工作表）。本案例把 3 条订单字典转成表格，并检查表格尺寸（行数×列数）与每列的数据类型。",
   "result": {
-    "summary": "得到 3 行订单表。",
+    "summary": "生成一张 3 行 4 列的订单表（shape=(3, 4)），并自动识别出整数、小数和文本列，确认数据已整齐对齐。",
     "sample": "shape=(3, 4)\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "pd.DataFrame",
-      "text": "按列对齐字典键。"
+      "target": "pd.DataFrame(rows)",
+      "text": "把“字典组成的列表”转换成二维表格：每个字典变成一行，字典里的键名自动对齐成表头列名。"
+    },
+    {
+      "target": "df.shape",
+      "text": "返回 `(行数, 列数)` 元组，用来快速核对数据有没有少读行或错位列。"
+    },
+    {
+      "target": "df.dtypes",
+      "text": "列出每一列被识别成什么类型（整数 int、小数 float、文本 object）；很多后续计算报错都是因为数字列混进了文字。"
     }
   ],
   "modify": [
     {
-      "change": "多一列",
-      "how": "dicts 加入 region。"
+      "change": "增加一列地区或状态信息",
+      "how": "在每条字典里加上 `'region': 'East'` 即可自动多出一列；如果某条记录缺这个键，表格会自动补成空值 NaN。"
+    },
+    {
+      "change": "只保留关心的几列并调整列顺序",
+      "how": "建表时传入 `columns=['order_id', 'sku', 'price']`，多余字段会自动忽略。"
     }
   ],
-  "limits": "混合类型可能变 object。",
+  "limits": "如果同一列里混了数字和文字（例如既有 `100` 又有 `'未知'`），整列会被退化成通用的 `object` 文本类型，做加减汇总前需要先清洗转换。",
   "refs": [
     "pd-docs"
   ],

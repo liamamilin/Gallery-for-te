@@ -3,10 +3,10 @@
   "domain": "eval",
   "group": "metric",
   "level": "basic",
-  "title": "confusion_matrix 三类混淆矩阵",
-  "goal": "计算 3×3 混淆矩阵且对角线非负。",
+  "title": "用混淆矩阵逐类体检：一眼看出模型最容易把哪两类搞混",
+  "goal": "光看“总准确率 90%”只能知道大概，却不知道模型到底是把 A 错认成 B，还是漏掉了关键类别 C。本案例算出 3×3 混淆矩阵，行是真实类别、列是模型预测类别，错在哪一目了然。",
   "result": {
-    "summary": "矩阵 shape (3,3)。",
+    "summary": "生成 3×3 混淆矩阵，对角线（预测正确数）非负且清晰展示每类的判对与误判分布。",
     "sample": "(3,3)\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "confusion_matrix",
-      "text": "行真实列预测。"
+      "target": "confusion_matrix(y_true, y_pred)",
+      "text": "一张“真实标签 × 预测标签”的对照表：主对角线上的数字越大越好（全猜对），对角线之外的数字就是具体的翻车记录。"
+    },
+    {
+      "target": "行代表真实，列代表预测",
+      "text": "例如第 1 行第 2 列的数字是 3，就表示“有 3 个本来是第 1 类的样本，被模型错判成了第 2 类”。"
+    },
+    {
+      "target": "比单一准确率更有指导价值",
+      "text": "在医疗筛查或欺诈检测里，“漏报”和“误报”的代价完全不同，必须靠混淆矩阵拆开看。"
     }
   ],
   "modify": [
     {
-      "change": "归一化",
-      "how": "normalize='true'。"
+      "change": "把绝对个数换成百分比召回率更好对比",
+      "how": "加上参数 `confusion_matrix(y_true, y_pred, normalize='true')`，每一行加起来正好等于 1.0。"
+    },
+    {
+      "change": "固定类别顺序并输出完整精确率/召回率报告",
+      "how": "显式传 `labels=[0, 1, 2]`，并配合 `classification_report(y_true, y_pred)` 一起打印。"
     }
   ],
-  "limits": "类别顺序默认排序标签。",
+  "limits": "默认按标签值从小到大排序排列行列；如果某次小样本测试里恰好缺了某个类别，矩阵尺寸会缩小，因此生产代码建议显式传 `labels=...` 固定顺序。",
   "refs": [
     "sk-docs"
   ],

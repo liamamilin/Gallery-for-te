@@ -4,74 +4,74 @@
   "taxonomy": [
     {
       "id": "basic",
-      "name": "基础 SSE",
-      "description": "EventSourceResponse 推送文本事件。",
+      "name": "基础流式推送（打字机效果核心）",
+      "description": "用 `EventSourceResponse` 把服务端内容源源不断推给浏览器：从最简单的中文问候流，到大模型逐 Token 吐字与 JSON 数据包推送。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "hello",
-          "Hello 流"
+          "最简中文问候流"
         ],
         [
           "tokens",
-          "Token 流"
+          "逐 Token 与 JSON 流"
         ]
       ]
     },
     {
       "id": "control",
-      "name": "控制与保活",
-      "description": "ping、事件 id、多 event 名。",
+      "name": "多事件分流与心跳保活（Ping）",
+      "description": "在同一条连接上用不同事件名区分“进度”和“最终结果”，并开启定时 `ping` 防止长连接被 Nginx 或代理网关悄悄掐断。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "ping",
-          "Ping"
+          "心跳保活（Ping）"
         ],
         [
           "named",
-          "具名事件"
+          "具名事件分流"
         ]
       ]
     },
     {
       "id": "lifecycle",
-      "name": "生命周期",
-      "description": "客户端断开、中途错误。",
+      "name": "流式传输中途报错处理",
+      "description": "HTTP 200 响应头已经发出去了，半路大模型报错怎么办？学会在流里推送专属 `error` 事件体面通知前端。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "error",
-          "错误事件"
+          "中途推送错误事件"
         ]
       ]
     },
     {
       "id": "client",
-      "name": "客户端消费",
-      "description": "httpx/TestClient 读 SSE。",
+      "name": "真实客户端流式消费（uvicorn + httpx）",
+      "description": "起一个真实本地服务并用 `httpx.stream` 逐行读取 SSE 帧，还原线上真实的端到端流式消费链路。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "httpx",
-          "httpx 流读"
+          "httpx 实时逐行读取"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "ServerSentEvent 编码。",
+      "name": "看懂 SSE 协议文本编码格式",
+      "description": "亲手调用 `ServerSentEvent.encode()`，一眼看透浏览器 `EventSource` 收到的底层纯文本到底长什么样。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "encode",
-          "SSE 编码"
+          "SSE 帧编码细节"
         ]
       ]
     }
@@ -103,10 +103,10 @@
       "domain": "lifecycle",
       "group": "error",
       "level": "basic",
-      "title": "中途推送 error 事件",
-      "goal": "token → error → token。",
+      "title": "流式输出半路报错怎么办？推送专属 event: error 优雅通知前端",
+      "goal": "普通接口报错可以返回 HTTP 500，但 SSE 流一旦开始吐第一个字，HTTP 200 状态码就已经发出去了，再也没法改回 500！正确做法是在生成器里捕获异常，推送一条 `event='error'` 的结构化事件再结束流，让前端弹出友好提示而不是莫名断流。",
       "result": {
-        "summary": "可见 event: error。",
+        "summary": "在流式响应中依次推送 `token` → `event: error` → `token`，验证响应流完整包含 `event: error` 帧。",
         "sample": "event: error"
       },
       "setup": {
@@ -126,17 +126,29 @@
       "input": "",
       "explain": [
         {
-          "target": "event=error",
-          "text": "协议层错误事件，不等于 HTTP 500。"
+          "target": "为什么不能让生成器直接抛未捕获异常？",
+          "text": "HTTP 200 头已发出去，半路抛异常只会导致 TCP 连接被粗暴掐断；前端根本分不清是“用户自己断网了”还是“后端大模型额度用光了”。"
+        },
+        {
+          "target": "try ... except Exception: yield ServerSentEvent(event='error', data=...)",
+          "text": "把错误码和人话原因打包成 JSON 走 `event='error'` 推下去，前端监听到后既能展示「服务繁忙，请重试」，又能避免触发无意义的自动重连。"
+        },
+        {
+          "target": "可区分“可恢复告警”与“致命终止”",
+          "text": "像案例里那样推完 `error` 后仍可选择继续推降级内容，或者直接 `return` 干净收尾。"
         }
       ],
       "modify": [
         {
-          "change": "中断",
-          "how": "error 后 return 结束生成器"
+          "change": "用标准结构化 JSON 返回错误码和是否允许重试",
+          "how": "写 `yield ServerSentEvent(event='error', data=json.dumps({'code': 'RATE_LIMIT', 'message': '请求过快，请稍后再试', 'retryable': True}, ensure_ascii=False))`。"
+        },
+        {
+          "change": "遇到不可恢复错误时，推完 `error` 帧后立刻 `return` 结束流",
+          "how": "在 `except` 块里 `yield` 完错误事件紧跟 `return`，防止后续代码继续往坏掉的状态里写数据。"
         }
       ],
-      "limits": "客户端需自行解释 error。",
+      "limits": "SSE 协议本身没有规定 `event: error` 的载荷格式（而且浏览器 `EventSource` 原生的 `onerror` 回调也会在断网时触发），客户端必须自行约定并解析自定义的业务 `error` 事件。",
       "refs": [
         "sse-starlette"
       ],
@@ -158,10 +170,10 @@
       "domain": "basic",
       "group": "hello",
       "level": "basic",
-      "title": "EventSourceResponse 推送中文问候",
-      "goal": "异步生成器 yield ServerSentEvent。",
+      "title": "10 行搭一个 SSE 流式接口，把中文问候逐条推给前端",
+      "goal": "像 ChatGPT 那种一个字一个字往外蹦的“打字机效果”，背后的标准 HTTP 协议就是 **SSE（Server-Sent Events）**。在 Starlette/FastAPI 里把一个 `async def` 异步生成器包进 `EventSourceResponse`，就能单向持续往浏览器推数据。",
       "result": {
-        "summary": "响应行含「你好」。",
+        "summary": "通过 `TestClient` 请求 SSE 路由，返回 `text/event-stream` 响应且流内容包含完整中文问候「你好」。",
         "sample": "data: 你好"
       },
       "setup": {
@@ -182,17 +194,29 @@
       "input": "",
       "explain": [
         {
-          "target": "EventSourceResponse",
-          "text": "把 async generator 变成 text/event-stream。"
+          "target": "EventSourceResponse(async_generator())",
+          "text": "它会自动把响应头设成 `Content-Type: text/event-stream`、`Cache-Control: no-cache`，并每当你 `yield` 一条事件就立刻刷出到网络。"
+        },
+        {
+          "target": "为什么 AI 对话优先选 SSE 而不是 WebSocket？",
+          "text": "大模型回答本质是“用户发一次请求，服务端单向持续吐字”：SSE 就是普通 HTTP，天然兼容鉴权头、CDN、负载均衡和浏览器断线自动重连，比 WebSocket 简单太多。"
+        },
+        {
+          "target": "yield ServerSentEvent(data=...)",
+          "text": "每 `yield` 一次就向客户端推送一帧完整消息，支持直接传中文 UTF-8 字符串。"
         }
       ],
       "modify": [
         {
-          "change": "延时",
-          "how": "调整 asyncio.sleep"
+          "change": "在 FastAPI 路由里直接返回 SSE 流",
+          "how": "FastAPI 底层就是 Starlette，直接在 `@app.get('/stream') async def stream(): return EventSourceResponse(gen())` 里用即可，零适配成本。"
+        },
+        {
+          "change": "在循环里检查用户是否已经关闭浏览器，及时停止烧大模型 Token",
+          "how": "在 `async for` 里判断 `if await request.is_disconnected(): break`，用户关掉页面立刻停掉后台生成。"
         }
       ],
-      "limits": "TestClient 会消费完整流。",
+      "limits": "单元测试用的 `TestClient` 会一次性把整条流消费完再返回字符串，看不到实时逐帧到达的时间间隔；要测真实逐行流式到达请看 `httpx-stream-consume` 案例。",
       "refs": [
         "sse-starlette"
       ],
@@ -214,10 +238,10 @@
       "domain": "client",
       "group": "httpx",
       "level": "intermediate",
-      "title": "httpx 流式消费 SSE",
-      "goal": "uvicorn 起临时服务，httpx.stream 读行。",
+      "title": "真实端到端流式消费：uvicorn 起服务 + httpx.stream() 逐行读 SSE",
+      "goal": "用 `TestClient` 测 SSE 总感觉隔了一层——真实客户端到底是怎么一边收一边解析 `data:` 行的？本案例在后台线程用 `uvicorn` 拉起真 HTTP 服务，前台用 `httpx.stream('GET', ...)` 逐行实时消费，还原最真实的生产对接链路。",
       "result": {
-        "summary": "chunks 含 data: 行。",
+        "summary": "在后台线程启动真实 SSE 服务并用 `httpx.stream` 逐行消费，成功收到并断言包含 `data:` 业务行。",
         "sample": "data: 0"
       },
       "setup": {
@@ -237,17 +261,29 @@
       "input": "",
       "explain": [
         {
-          "target": "httpx.stream",
-          "text": "按行迭代 SSE。"
+          "target": "with httpx.stream('GET', url) as resp: for line in resp.iter_lines():",
+          "text": "如果用普通的 `httpx.get(url)`，客户端会傻等整个流彻底关闭才返回；必须用 `httpx.stream()` + `iter_lines()` 才能每到一行立刻吐出来。"
+        },
+        {
+          "target": "uvicorn 后台线程 + 真实 TCP 端口验证",
+          "text": "走过完整的 HTTP 协议栈和分块传输（Chunked Transfer），验证了端到端的真实流式行为而非内存假模拟。"
+        },
+        {
+          "target": "手动解析 `data:` 行只需 3 行代码",
+          "text": "遇到 `line.startswith('data:')` 时截取 `line[5:].strip()` 就能拿到载荷，连第三方 SSE 客户端库都不用装。"
         }
       ],
       "modify": [
         {
-          "change": "端口",
-          "how": "改 uvicorn port"
+          "change": "自动申请操作系统随机空闲端口，彻底避免 8765 端口冲突",
+          "how": "先用 `socket` 绑定 `('127.0.0.1', 0)` 拿到一个 garantiert 空闲端口号再传给 `uvicorn.Config`。"
+        },
+        {
+          "change": "如果要解析带 `event:`、`id:` 和多行 `data:` 的完整 SSE 客户端",
+          "how": "搭配轻量库 `httpx-sse`（`connect_sse(client, 'GET', url)`），直接产出结构化 `ServerSentEvent` 对象。"
         }
       ],
-      "limits": "端口 8765 需空闲。",
+      "limits": "示例使用本地端口通信（若端口被本机其他进程占用需更换空闲端口）；另外消费长流时记得把 `httpx` 的读取超时适当放宽（如 `timeout=httpx.Timeout(None, connect=5.0)`）。",
       "refs": [
         "sse-starlette"
       ],
@@ -269,10 +305,10 @@
       "domain": "basic",
       "group": "tokens",
       "level": "basic",
-      "title": "data 字段承载 JSON",
-      "goal": "dumps 后作为 data 推送 delta。",
+      "title": "在 SSE 的 data 字段里塞 JSON 对象，同时传递文字片段、序号与元数据",
+      "goal": "纯字符串 `data: 你好` 很难同时携带“文字内容 + 是否思考过程 + 引用来源编号”等多维度信息。把字典用 `json.dumps(..., ensure_ascii=False)` 序列化后放进 `data`，前端每收到一帧 `JSON.parse(e.data)` 就能拿到结构化增量包。",
       "result": {
-        "summary": "响应含 JSON 字段。",
+        "summary": "将含中文和业务字段的字典序列化为 JSON 推入 SSE `data:` 行，验证响应包含完整 JSON 结构。",
         "sample": "{\"delta\": \"答\"}"
       },
       "setup": {
@@ -292,17 +328,29 @@
       "input": "",
       "explain": [
         {
-          "target": "json.dumps",
-          "text": "SSE data 是文本，JSON 需自行序列化。"
+          "target": "json.dumps(payload, ensure_ascii=False)",
+          "text": "SSE 的 `data` 字段只接受字符串；加上 `ensure_ascii=False` 让中文直接以 UTF-8 原样传输，既节省带宽，抓包调试时也一眼能看懂中文而不是一堆 `\\u4f60\\u597d`。"
+        },
+        {
+          "target": "单行 JSON 天然规避 SSE 多行换行拆包问题",
+          "text": "SSE 协议规定空行代表一帧结束，而 `json.dumps` 默认输出紧凑单行字符串（内部的换行会转义成 `\\n`），绝不会意外把一帧劈成两半。"
+        },
+        {
+          "target": "前后端扩展字段零破坏",
+          "text": "以后想在每帧里顺手多塞一个 `latency_ms` 或 `citation_id`，只往字典里加个键即可，老前端照常解析不报错。"
         }
       ],
       "modify": [
         {
-          "change": "schema",
-          "how": "对齐 OpenAI chunk 形状"
+          "change": "推送 Pydantic 模型对象作为 SSE JSON 载荷",
+          "how": "直接调用 `ServerSentEvent(data=chunk_model.model_dump_json(), event='delta')`，省去手写 `json.dumps`。"
+        },
+        {
+          "change": "用 `type` 字段在同一个默认通道里区分思考、正文、引用与统计",
+          "how": "推送 `{'type': 'thinking', 'delta': '...'}`、`{'type': 'text', 'delta': '...'}`、`{'type': 'usage', 'tokens': 120}`。"
         }
       ],
-      "limits": "中文需 ensure_ascii=False。",
+      "limits": "如果不传 `ensure_ascii=False`，中文会被转义成 `\\uXXXX` 拉长传输体积；另外不要在单帧 JSON 里塞几 MB 的大二进制 Base64，以免阻塞流式解析。",
       "refs": [
         "sse-starlette"
       ],
@@ -324,10 +372,10 @@
       "domain": "control",
       "group": "named",
       "level": "basic",
-      "title": "progress/result 具名事件",
-      "goal": "同一流上多 event 名。",
+      "title": "同一条 SSE 连接分多路频道：用 progress 和 result 具名事件分别处理",
+      "goal": "跑一个耗时的文档分析或 Agent 任务时，既想在顶部实时更新进度条（`20% → 80%`），又想在最后把完整结果渲染到正文区。给不同消息打上 `event='progress'` 和 `event='result'` 标签，前端按事件名分频道监听，逻辑清清爽爽！",
       "result": {
-        "summary": "text 含 progress 与 result。",
+        "summary": "同一条 SSE 响应流里依次推送 `event: progress` 与 `event: result`，验证响应文本同时包含两类具名事件。",
         "sample": "event: progress"
       },
       "setup": {
@@ -347,17 +395,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ServerSentEvent(event=...)",
-          "text": "事件名写在 event: 行。"
+          "target": "event: progress 与 event: result 分频道路由",
+          "text": "浏览器的 `EventSource` 支持 `es.addEventListener('progress', updateBar)` 和 `es.addEventListener('result', renderCard)`，不用把所有逻辑全堆在 `onmessage` 的 `if/else` 里。"
+        },
+        {
+          "target": "不指定 event 时默认属于 'message' 频道",
+          "text": "只有省略 `event=` 参数的消息才会触发前端的 `es.onmessage` 回调；一旦写了具名 `event`，前端必须用对应的 `addEventListener` 才能收到！"
+        },
+        {
+          "target": "特别适合多步 AI Agent 展示“正在搜索 → 正在总结 → 最终答案”",
+          "text": "每切换一个工具步骤推一条 `progress` 事件，用户全程知道 AI 没卡死。"
         }
       ],
       "modify": [
         {
-          "change": "自定义名",
-          "how": "event='tool_call'"
+          "change": "给前端增加 `tool_start` 和 `tool_end` 事件实时显示工具调用折叠卡片",
+          "how": "在 Agent 调工具前后分别 `yield ServerSentEvent(event='tool_start', data=json.dumps({'tool': name}))`。"
+        },
+        {
+          "change": "如果前端用 `fetch` 而不是 `EventSource` 消费 POST SSE 流",
+          "how": "配合 `@microsoft/fetch-event-source` 库，它同样原生支持按 `event` 字段分发处理。"
         }
       ],
-      "limits": "无 event 行时默认为 message。",
+      "limits": "新手高频踩坑：一旦服务端设置了自定义 `event='progress'`，浏览器里只监听 `es.onmessage` 是**收不到**这条消息的，必须改用 `es.addEventListener('progress', ...)`。",
       "refs": [
         "sse-starlette"
       ],
@@ -379,10 +439,10 @@
       "domain": "control",
       "group": "ping",
       "level": "basic",
-      "title": "开启 ping 保活",
-      "goal": "EventSourceResponse(ping=...) 维持连接。",
+      "title": "开启 ping 心跳保活：防止 AI 思考太久，长连接被网关/浏览器悄悄掐断",
+      "goal": "推理模型（如 R1/o1）或者复杂 RAG 检索动不动要思考 30 秒才吐第一个字——在这期间如果连接上一字节数据都不发，Nginx、云负载均衡或浏览器往往会在 30～60 秒直接把空闲连接掐断！给 `EventSourceResponse` 配上 `ping=` 参数，就能定时自动发空注释心跳保命。",
       "result": {
-        "summary": "流可读且含业务 payload。",
+        "summary": "配置 `EventSourceResponse(..., ping=...)` 维持长连接并成功读回完整业务载荷。",
         "sample": "payload 出现"
       },
       "setup": {
@@ -402,17 +462,29 @@
       "input": "",
       "explain": [
         {
-          "target": "ping",
-          "text": "定期注释帧，避免代理超时。"
+          "target": "EventSourceResponse(gen(), ping=15)",
+          "text": "每隔指定秒数（生产常用 15～20 秒），如果业务生成器还没吐新数据，`sse-starlette` 会自动向客户端发一条 SSE 注释帧（以冒号 `:` 开头）刷新连接活跃计时器。"
+        },
+        {
+          "target": "心跳帧对前端业务代码完全透明",
+          "text": "按 SSE 规范，以冒号开头的行属于注释（Comment），浏览器 `EventSource` 收到后会自动忽略，绝不会污染你的聊天文字。"
+        },
+        {
+          "target": "帮你顺便尽早感知死连接",
+          "text": "发送心跳帧时如果发现底层 TCP 已经断开，服务端也能更早察觉并回收协程资源。"
         }
       ],
       "modify": [
         {
-          "change": "间隔",
-          "how": "ping=15"
+          "change": "自定义心跳注释内容（方便抓包排查）",
+          "how": "在 `EventSourceResponse` 中传入 `ping_message_factory=lambda: ServerSentEvent(comment='keepalive')`。"
+        },
+        {
+          "change": "线上推荐把 `ping` 设在 15 秒左右",
+          "how": "大多数云负载均衡（ALB/Nginx）默认空闲超时为 60 秒，`ping=15` 既稳稳保活又几乎不占带宽。"
         }
       ],
-      "limits": "不同版本 ping 帧格式可能不同。",
+      "limits": "不同版本 `sse-starlette` 发出的默认 ping 注释帧文本格式略有差异，前端或测试代码切勿对 ping 注释字面量做硬编码断言。",
       "refs": [
         "sse-starlette"
       ],
@@ -434,10 +506,10 @@
       "domain": "common",
       "group": "encode",
       "level": "basic",
-      "title": "ServerSentEvent.encode 编码",
-      "goal": "检查 data/event/id/retry 字段。",
+      "title": "透视 SSE 协议真相：用 ServerSentEvent.encode() 看清底层纯文本帧",
+      "goal": "SSE 听起来高大上，其实协议简单到令人发指——它就是几行 `键: 值` 拼起来的纯文本，最后用两个换行结束一帧！调用 `ServerSentEvent.encode()` 把 `data`、`event`、`id`、`retry` 编码出来，一眼看懂全协议规范。",
       "result": {
-        "summary": "编码串含各字段。",
+        "summary": "对包含多行 `data='hello\\nworld'`、`event='msg'`、`id='7'`、`retry=3000` 的事件调用 `encode()`，验证正确生成多行 `data:` 与全部控制字段。",
         "sample": "id: 7"
       },
       "setup": {
@@ -455,17 +527,29 @@
       "input": "",
       "explain": [
         {
-          "target": "encode()",
-          "text": "多行 data 会拆成多行 data:。"
+          "target": "多行 data 会自动拆成多条 data: 行",
+          "text": "`'hello\\nworld'` 编码后会变成 `data: hello` 和 `data: world` 两行，客户端收到后会自动用 `\\n` 拼还原，绝不会破坏协议格式。"
+        },
+        {
+          "target": "id 与 retry 的实战含义",
+          "text": "`id: 7` 让浏览器记住最后收到的消息号以便断线续传；`retry: 3000` 告诉浏览器“万一断线，请等 3000 毫秒（3 秒）后再重连”，单位是**毫秒**！"
+        },
+        {
+          "target": "帧末尾的双换行（\\r\\n\\r\\n 或 \\n\\n）是消息边界",
+          "text": "浏览器就是靠检测到连续两个换行符，才知道这一条事件已经收齐、可以触发回调了。"
         }
       ],
       "modify": [
         {
-          "change": "多行",
-          "how": "data 含换行"
+          "change": "自定义行分隔符为标准 Unix 换行 `\\n`",
+          "how": "构造时传入 `ServerSentEvent(data='hi', sep='\\n')`，方便与某些只认 `\\n` 的简易客户端对接。"
+        },
+        {
+          "change": "手写一个极简纯文本注释心跳帧",
+          "how": "调用 `ServerSentEvent(comment='ping').encode()`，生成的就是标准的 `: ping\\r\\n\\r\\n`。"
         }
       ],
-      "limits": "retry 单位毫秒。",
+      "limits": "`retry` 字段的单位是**毫秒**而不是秒（传 `3` 会让浏览器每 3 毫秒疯狂重连一次，务必传 `3000`）；且不同版本 `encode()` 返回值可能是 `bytes` 或 `str`，使用时注意做类型兼容。",
       "refs": [
         "mdn-sse"
       ],
@@ -487,10 +571,10 @@
       "domain": "basic",
       "group": "tokens",
       "level": "basic",
-      "title": "按 token 推送具名事件",
-      "goal": "event=token 推送字元，最后 event=done。",
+      "title": "大模型打字机实战：用 event=token 逐字推送，最后发 event=done 收尾",
+      "goal": "给 AI 聊天接口做流式输出时，前端不仅要收一个个文字碎片，还得明确知道“什么时候全部说完了”好把停止按钮变回发送按钮。用 `event='token'` 逐字推送正文，结束后发一条 `event='done'` 收尾信号，前后端协议清清楚楚。",
       "result": {
-        "summary": "响应含 event: token 与 done。",
+        "summary": "按顺序推送 `['流', '式', '输', '出']` 四个 `event: token` 帧并追加 `event: done` 结束帧，响应体完整命中所有字段。",
         "sample": "event: done"
       },
       "setup": {
@@ -510,17 +594,29 @@
       "input": "",
       "explain": [
         {
-          "target": "event=",
-          "text": "浏览器 EventSource 可按事件名分流。"
+          "target": "ServerSentEvent(data=tok, event='token')",
+          "text": "显式指定 `event='token'` 后，前端可以用 `es.addEventListener('token', ...)` 专门把每个字拼到对话框末尾。"
+        },
+        {
+          "target": "流末尾显式发一条 event='done' 结束信号",
+          "text": "如果没有结束信号，浏览器 `EventSource` 在服务端正常关闭连接后可能会误以为“断网了”而自动重新发起请求！收到 `done` 后前端主动 `es.close()` 最稳妥。"
+        },
+        {
+          "target": "无缝对接 OpenAI / Anthropic 的 stream=True",
+          "text": "把示例里的 `TOKENS` 列表换成 `async for chunk in openai_stream:` 就能直接上线真实 AI 对话接口。"
         }
       ],
       "modify": [
         {
-          "change": "LLM",
-          "how": "把 TOKENS 换成真实流式 API"
+          "change": "按 OpenAI 官方 SSE 惯例，用 `[DONE]` 哨兵文本收尾",
+          "how": "循环结束后 `yield ServerSentEvent(data='[DONE]')`，方便直接复用现成的 OpenAI 前端 SDK 解析器。"
+        },
+        {
+          "change": "加上 `id=str(idx)` 序号，方便前端断线重连时从断点续传",
+          "how": "写成 `yield ServerSentEvent(data=tok, event='token', id=str(i))`，浏览器重连时会自动在请求头带上 `Last-Event-ID`。"
         }
       ],
-      "limits": "仅演示协议层。",
+      "limits": "本案例仅演示协议层的逐帧推送；真实部署在 Nginx 后面时，务必在响应头或 Nginx 配置里关闭缓冲（`X-Accel-Buffering: no`），否则 Nginx 会把所有字攒完一次性吐出来，打字机效果全无。",
       "refs": [
         "sse-starlette"
       ],

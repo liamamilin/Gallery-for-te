@@ -3,10 +3,10 @@
   "domain": "compose",
   "group": "nested",
   "level": "basic",
-  "title": "嵌套 with：多资源获取与逆序释放",
-  "goal": "嵌套两个 contextmanager，验证释放顺序。",
+  "title": "观察嵌套 with 的顺序进入与严格逆序释放规律",
+  "goal": "同时进入两个依赖顺序的上下文管理器，验证它们“外先内后进入、内先外后释放”的生命周期。",
   "result": {
-    "summary": "内层先 exit。",
+    "summary": "事件序列准确记录为 in-A -> in-B -> out-B -> out-A，证明了嵌套资源的逆序释放特性。",
     "sample": "['in-a', 'in-b', 'out-b', 'out-a']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/nested_resources.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "嵌套 with",
-      "text": "语法层组合；也可用 ExitStack。"
-    }
+    "在 Python 里写 with res('A'), res('B'): 等价于两层嵌套，先进入外层的 A，再进入内层的 B。",
+    "退出时则会严格反过来：先释放内层的 B，再释放外层的 A；就像先连数据库再开事务，结束时必须先关事务再断连接。",
+    "这种确定性的释放顺序让多层资源组合（比如“临时目录 + 目录里的文件”）天生安全，不会出现父资源先删导致子资源保存失败。"
   ],
   "modify": [
-    {
-      "change": "单行多上下文",
-      "how": "with A() as a, B() as b。"
-    }
+    "在 Python 3.10+ 中，多资源并列可以直接用带括号的多行 with (res('A') as a, res('B') as b): 写法，既清晰又不增加缩进。",
+    "如果内层资源进入时报错，外层已进入的资源依然会自动触发 __exit__ 清理，可故意在 B 里抛错验证这一保障。"
   ],
-  "limits": "过深嵌套可读性差，改 ExitStack。",
+  "limits": "静态并列 with 只适合资源个数在写代码时就已经固定的场景；数量动态变化时应改用 ExitStack。",
   "refs": [
     "py-ctx"
   ],

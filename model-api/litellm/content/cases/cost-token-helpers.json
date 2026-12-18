@@ -3,10 +3,10 @@
   "domain": "cost",
   "group": "tokens",
   "level": "standard",
-  "title": "token_counter 与 completion_cost 助手",
-  "goal": "对消息做 token_counter；尝试 completion_cost（本地模型可能无价目）。",
+  "title": "用 token_counter 提前算 Token 数量，并用 completion_cost 估算花费",
+  "goal": "调云端大模型按 Token 计费，超长文本还可能触发上下文长度报错。LiteLLM 内置了跨厂商的 `token_counter`（发请求前就能估字数开销）和 `completion_cost`（请求完直接算美元花费，本地免费模型无价目时优雅跳过）。",
   "result": {
-    "summary": "token 数；成本或诚实跳过。",
+    "summary": "打印输入消息的估算 Token 数，发起一次简短对话后尝试计算美元成本（本地 Ollama 模型诚实跳过计费）。",
     "sample": "token_counter=8"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "hello litellm…",
   "explain": [
     {
-      "target": "token_counter",
-      "text": "按模型编码估算 messages token。"
+      "target": "litellm.token_counter(model=..., messages=...)",
+      "text": "不用发真实网络请求就能把整段对话历史折算成 Token 数，适合在发送前检查“会不会超过模型上下文上限”或做预算预警。"
     },
     {
-      "target": "completion_cost",
-      "text": "依赖内置价目；自托管模型常不可用。"
+      "target": "litellm.completion_cost(completion_response=r)",
+      "text": "根据返回体里的 `usage`（输入/输出 Token 数）对照 LiteLLM 内置的各家云端价目表，直接算出这通对话花了几美分。"
+    },
+    {
+      "target": "本地模型无价目表时捕获异常优雅降级",
+      "text": "像本机 Ollama 这类免费自托管模型不在美元价目表里，直接调 `completion_cost` 会报错；用 `try/except` 接住并记为 `0` 或 `N/A` 才是稳妥写法。"
     }
   ],
   "modify": [
     {
-      "change": "官方模型成本",
-      "how": "用 gpt-4o-mini + KEY 查看非零 cost。"
+      "change": "直接算一段纯文本（而非 messages 列表）占多少 Token",
+      "how": "把 `messages=...` 换成 `text='你要估算的一段中文文本'`。"
+    },
+    {
+      "change": "给自建私有模型自定义每百万 Token 内部核算单价",
+      "how": "调用 `litellm.completion_cost(..., custom_cost_per_token=...)` 或在初始化时通过 `litellm.register_model(...)` 注册自定义价格表。"
     }
   ],
-  "limits": "Ollama 模型通常没有官方美元价目。",
+  "limits": "不同厂商的分词器细节有差异，`token_counter` 对非 OpenAI 模型有时会回退到近似分词器估算，结果会有几个百分点误差；真实扣费以厂商账单与返回体的 `response.usage` 为准。",
   "refs": [
     "litellm-cost"
   ],

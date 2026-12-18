@@ -3,10 +3,10 @@
   "domain": "doc",
   "group": "token",
   "level": "basic",
-  "title": "检查 blank Doc 的 Token 基础属性",
-  "goal": "打印 i/text/is_space/is_punct。",
+  "title": "检查空白 Doc 里每个 Token 的下标、标点与空白属性",
+  "goal": "对带逗号和感叹号的句子分词后，逐个打印每个 Token 的位置下标 i、原文本 text、是否标点 is_punct 和是否空白 is_space。",
   "result": {
-    "summary": "结构字段可读。",
+    "summary": "准确区分出单词与逗号、感叹号标点，输出每个 Token 的结构化基础属性。",
     "sample": "i=0 text=Hello"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/token_attrs_blank_doc.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Token",
-      "text": "blank 仍有切词与标志位。"
-    }
+    "spaCy 的规则分词器会自动把紧贴单词的逗号和感叹号拆成独立 Token（'Hello'、','、'spaCy'、'!'），方便后续精准过滤标点。",
+    "每个 Token 都是轻量视图对象，直接提供 t.i（在文档中的词序号）、t.is_punct（是否标点）、t.is_space（是否空白符）等开箱即用的词法特征。",
+    "这些纯词法属性不依赖神经网络模型，在 blank 管线下也能零成本读取。"
   ],
   "modify": [
-    {
-      "change": "文本",
-      "how": "换输入字符串"
-    }
+    "用列表推导 [t.text.lower() for t in doc if not t.is_punct and not t.is_space and not t.is_stop] 一行完成去标点、去空白、去停用词的文本清洗。",
+    "同时打印 t.idx（字符起始偏移）和 t.like_num / t.like_email，快速识别文本里的数字或邮箱格式。"
   ],
-  "limits": "lemma_/pos_ 无模型时为空。",
+  "limits": "在 blank 管线下，需要统计模型才能算出的属性（如 t.lemma_ 词形还原、t.pos_ 词性、t.dep_ 依存关系）均为空字符串。",
   "refs": [
     "spacy-lang"
   ],

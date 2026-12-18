@@ -3,10 +3,10 @@
   "domain": "structures",
   "group": "typeddict",
   "level": "basic",
-  "title": "TypedDict：校验工具参数键",
-  "goal": "SearchArgs TypedDict + get_type_hints 检查缺字段。",
+  "title": "用 TypedDict 描述工具参数字典结构，并在运行时校验必填键",
+  "goal": "用 TypedDict 声明搜索工具参数字典的各个键名与类型，再借助 get_type_hints() 在运行时检查传入字典是否漏传了必填键。",
   "result": {
-    "summary": "合法参数通过；缺 top_k 抛 KeyError。",
+    "summary": "完整字典通过键校验，缺键的残缺字典被 validate_search 准确识别并拦截。",
     "sample": "{'query': ..., 'top_k': 3}\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/typeddict_tool_args.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "TypedDict",
-      "text": "为字典键提供静态类型；运行时仍是 dict。"
-    }
+    "处理外部 JSON 或 Agent 工具调用入参时，数据往往天然就是普通 dict；TypedDict 让你不用把字典转成类实例，也能给每个键标上精确的类型提示。",
+    "编辑器在写 payload['query'] 时不仅会自动补全键名，写错拼写（如 payload['qurey']）还会立刻标红警告。",
+    "结合 get_type_hints(SearchArgs) 取出声明的全部字段名集合，就能在运行时顺手校验收到的 dict 有没有缺键，零第三方依赖实现轻量防线。"
   ],
   "modify": [
-    {
-      "change": "total=False",
-      "how": "部分可选键用 total=False 或 Required/NotRequired。"
-    }
+    "需要区分必填键和选填键时，在 Python 3.11+ 可以配合 Required[...] 和 NotRequired[...]（或在旧版本里拆成 total=True 与 total=False 两个继承类）。",
+    "如果除了检查键存在，还要自动校验嵌套值类型、做类型转换和生成 JSON Schema，直接升级到 Pydantic BaseModel。"
   ],
-  "limits": "TypedDict 不做深度运行时类型强制，需自写校验或用 pydantic。",
+  "limits": "TypedDict 实例在运行时依然是一个普通的 Python dict，直接写 SearchArgs(query='hi') 并不会在构造时拦截缺键或类型错误，必须配合静态检查或自定义校验函数。",
   "refs": [
     "py-typing",
     "pep-589"

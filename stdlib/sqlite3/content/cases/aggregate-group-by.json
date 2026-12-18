@@ -3,10 +3,10 @@
   "domain": "crud",
   "group": "agg",
   "level": "basic",
-  "title": "GROUP BY 聚合：按类别求和",
-  "goal": "对 sales 按 cat 做 SUM。",
+  "title": "用 GROUP BY 按类别分组汇总（如统计每个品类的总销售额）",
+  "goal": "当表里存了很多条零散流水记录，想看“每个分类一共卖了多少钱”时，不需要把全表拉进 Python 自己写循环累加，直接让 SQLite 用 `GROUP BY` 和 `SUM()` 在数据库里一步算好更快更省内存。",
   "result": {
-    "summary": "各类合计正确。",
+    "summary": "按类别聚合后返回 `[('a', 30), ('b', 5)]`，顺序稳定且金额汇总准确。",
     "sample": "[('a', 30), ('b', 5)]\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "GROUP BY",
-      "text": "分组聚合 COUNT/SUM/AVG 等。"
+      "target": "GROUP BY cat（按类别分桶）",
+      "text": "把所有 `cat` 相同的行归到同一个小组里（比如两条 `'a'` 归一组、一条 `'b'` 归一组），后续聚合函数会针对每个小组分别计算。"
+    },
+    {
+      "target": "SUM(amount)（组内求和）",
+      "text": "算出每个分组的金额总和；同理还可以换成 `COUNT(*)` 算条数、`AVG(amount)` 算均价、`MAX`/`MIN` 算极值。"
+    },
+    {
+      "target": "ORDER BY cat（固定输出顺序）",
+      "text": "SQL 默认不保证分组结果的返回顺序，末尾加上 `ORDER BY` 才能确保每次查询排位稳定。"
     }
   ],
   "modify": [
     {
-      "change": "HAVING",
-      "how": "HAVING SUM(amount) > 10。"
+      "change": "只看总销售额超过 10 元的分类",
+      "how": "在 `GROUP BY cat` 后面加上 `HAVING SUM(amount) > 10`（注意：对聚合结果过滤用 `HAVING`，不是 `WHERE`）。"
+    },
+    {
+      "change": "同时统计每个类别的订单笔数和总金额",
+      "how": "把查询改成 `SELECT cat, COUNT(*), SUM(amount) FROM sales GROUP BY cat ORDER BY cat`。"
     }
   ],
-  "limits": "SELECT 非聚合列必须出现在 GROUP BY。",
+  "limits": "在标准 SQL 习惯中，`SELECT` 后面出现的非聚合列都应当列在 `GROUP BY` 里；虽然 SQLite 语法较宽松不会立刻报错，但没写进 `GROUP BY` 的列会随机挑一行的值，容易埋坑。",
   "refs": [
     "py-sqlite"
   ],

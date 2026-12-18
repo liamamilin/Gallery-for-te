@@ -3,10 +3,10 @@
   "domain": "transform-export",
   "group": "audio",
   "level": "basic",
-  "title": "检查 AudioFileClip / with_audio API 表面",
-  "goal": "导入相关符号并文档化挂载音频的预期流程，不读真实音视频文件编码。",
+  "title": "检查 MoviePy 的音频剪辑类与挂载音轨接口是否可用",
+  "goal": "在不真正读取大音频文件或编码的前提下，检查当前 MoviePy 版本提供的 AudioFileClip、AudioClip 等音频 API 表面。",
   "result": {
-    "summary": "API 符号可导入或兼容层存在。",
+    "summary": "准确检出了当前安装版本的 MoviePy 音频类与挂轨方法，确认音频管线接口就绪。",
     "sample": "audio API surface ok\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/audio_api_surface.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "AudioFileClip",
-      "text": "从音频文件创建音轨。"
-    },
-    {
-      "target": "with_audio",
-      "text": "挂到视频剪辑（旧 set_audio）。"
-    }
+    "MoviePy 2.x 相比 1.x 做过较大 API 调整（例如 set_audio 改名为 with_audio，顶层直接导入 AudioFileClip 而不再走 moviepy.editor）。",
+    "在写跨版本脚本或 CI 环境体检时，先用 hasattr() 探查核心音频类和挂轨方法名，能在几毫秒内确认版本兼容性，避免跑完半小时渲染才报 AttributeError。",
+    "该示例完全在内存做接口自省，不触发 ffmpeg 解码或磁盘 IO，适合做启动前预检。"
   ],
   "modify": [
-    {
-      "change": "静音",
-      "how": "without_audio。"
-    }
+    "实际给视频配背景音乐时，用 AudioFileClip('bgm.mp3').subclipped(0, video.duration) 截齐时长，再调用 video.with_audio(bgm)。",
+    "需要同时保留原声和配乐时，把两段音频传给 CompositeAudioClip([video.audio, bgm]) 混音后再挂回视频。"
   ],
-  "limits": "不解码真实媒体。",
+  "limits": "仅检查 Python 接口存在性，不能替代真实音频文件的解码测试（真实读写仍依赖系统可用的 ffmpeg）。",
   "refs": [
     "mp-docs"
   ],

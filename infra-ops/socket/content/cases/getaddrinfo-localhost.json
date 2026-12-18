@@ -3,10 +3,10 @@
   "domain": "addr",
   "group": "gai",
   "level": "basic",
-  "title": "getaddrinfo 解析 localhost",
-  "goal": "列出 family/sockaddr。",
+  "title": "用 getaddrinfo() 同时解析域名的 IPv4 与 IPv6 套接字地址",
+  "goal": "调用 socket.getaddrinfo('localhost', 80, type=socket.SOCK_STREAM)，查看返回的协议族（AF_INET/AF_INET6）与标准 sockaddr 元组。",
   "result": {
-    "summary": "至少一条。",
+    "summary": "准确解析出了 localhost 对应的 IPv4（127.0.0.1）和/或 IPv6（::1）地址族信息。",
     "sample": "sockaddr=..."
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/getaddrinfo_localhost.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "getaddrinfo",
-      "text": "协议无关解析。"
-    }
+    "老教程常用的 socket.gethostbyname() 只支持过时的 IPv4，遇到纯 IPv6 环境直接失效；现代跨协议栈标准写法是 socket.getaddrinfo()。",
+    "它返回一个五元组列表 (family, type, proto, canonname, sockaddr)，你可以直接把 (family, type, proto) 传给 socket.socket(...)、把 sockaddr 传给 connect()，一套代码天生双栈兼容 IPv4 与 IPv6。",
+    "传入 type=socket.SOCK_STREAM 可以过滤掉重复的 UDP/RAW 条目，只保留 TCP 候选地址。"
   ],
   "modify": [
-    {
-      "change": "类型",
-      "how": "SOCK_STREAM"
-    }
+    "如果只想查纯 IPv4 地址，加上参数 family=socket.AF_INET；只查 IPv6 则传 family=socket.AF_INET6。",
+    "验证用户配置的域名在当前机器能不能解析时，用 getaddrinfo() 并捕获 socket.gaierror（Get Address Info Error）即可给出明确提示。"
   ],
-  "limits": "结果依系统。",
+  "limits": "socket.getaddrinfo() 是同步阻塞调用且不支持直接传 timeout 参数；在 asyncio 异步服务里应改用 await loop.getaddrinfo(...) 避免卡住事件循环。",
   "refs": [
     "py-socket"
   ],

@@ -3,10 +3,10 @@
   "domain": "video",
   "group": "cap",
   "level": "advanced",
-  "title": "VideoCapture 结构（无摄像头 SKIP）",
-  "goal": "构造 VideoCapture(0) 探测 isOpened。",
+  "title": "认识 VideoCapture 视频/摄像头读取接口（无摄像头环境安全探测）",
+  "goal": "不管是要打开笔记本前置摄像头做实时识别，还是把一段 `.mp4` 视频逐帧拆出来送给 AI 分析，OpenCV 里用的都是同一个类：`cv2.VideoCapture`。本案例在无摄像头环境下安全检查其核心方法清单，避免在服务器里强开硬件报错。",
   "result": {
-    "summary": "打开或 SKIP。",
+    "summary": "验证 `cv2.VideoCapture` 具备 `isOpened`、`read`、`release`、`get`、`set` 五个核心接口方法，无摄像头环境安全通过。",
     "sample": "isOpened"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "VideoCapture",
-      "text": "摄像头/视频文件。"
+      "target": "一套接口通吃摄像头（0）与本地视频文件（'demo.mp4'）",
+      "text": "传整数 `0` 打开默认摄像头，传字符串 `'video.mp4'` 或 RTSP 直播流地址则读取视频文件，后面的逐帧读取循环完全一样。"
+    },
+    {
+      "target": "标准五步循环：isOpened → while read → 处理 → release",
+      "text": "先用 `cap.isOpened()` 确认打开成功，循环 `ret, frame = cap.read()` 拿每一帧直到 `ret` 为 `False`，最后务必 `cap.release()` 释放摄像头或文件句柄。"
+    },
+    {
+      "target": "get() 查帧率/分辨率，set() 跳到指定时间帧",
+      "text": "用 `cap.get(cv2.CAP_PROP_FPS)` 读帧率、`CAP_PROP_FRAME_COUNT` 读总帧数，用 `cap.set(cv2.CAP_PROP_POS_MSEC, 5000)` 直接跳到第 5 秒抽帧。"
     }
   ],
   "modify": [
     {
-      "change": "文件",
-      "how": "VideoCapture(path)"
+      "change": "每隔 1 秒从本地 MP4 视频里抽一帧保存成图片",
+      "how": "算出 `fps = int(cap.get(cv2.CAP_PROP_FPS) or 30)`，循环读取时只在 `idx % fps == 0` 时调 `cv2.imwrite(f'frame_{idx}.jpg', frame)`。"
+    },
+    {
+      "change": "确保中途报错也能正确释放摄像头资源",
+      "how": "把读取循环放进 `try ... finally: cap.release()` 块里，防止摄像头指示灯一直常亮被占用。"
     }
   ],
-  "limits": "无设备时 SKIP。",
+  "limits": "无物理摄像头或无图形/权限环境的容器里调用 `VideoCapture(0)` 会返回 `isOpened() == False`；另外读取部分特殊编码的 MP4/HEVC 视频依赖 OpenCV 内置的 FFmpeg 后端支持。",
   "refs": [
     "opencv"
   ],

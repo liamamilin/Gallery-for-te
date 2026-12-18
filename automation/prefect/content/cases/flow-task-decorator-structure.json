@@ -3,10 +3,10 @@
   "domain": "flow",
   "group": "decor",
   "level": "basic",
-  "title": "@flow/@task 装饰结构",
-  "goal": "装饰后检查名称属性。",
+  "title": "用 @flow 和 @task 把普通 Python 函数变成可观测工作流",
+  "goal": "用 @task 装饰步骤函数、用 @flow 装饰主控流程，检查装饰后对象的名称与调用结构。",
   "result": {
-    "summary": "有 name。",
+    "summary": "成功构建 @flow/@task 嵌套结构，保留了普通 Python 函数的直观写法。",
     "sample": "flow.name"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/flow_task_decorator_structure.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "@flow",
-      "text": "工作流入口。"
-    }
+    "Prefect 最大的魅力就是“几乎零侵入”：你照常写普通 Python 函数（支持 if/else、for 循环、try/except），只需在主流程贴 @flow、在关键步骤贴 @task。",
+    "每个 @task 都会在运行时获得独立的状态追踪、耗时统计、日志隔离和缓存/重试能力；@flow 则像总导演一样把多个步骤串成一次完整运行记录。",
+    "相比必须手写繁琐 DAG 连线语法的传统调度器，Prefect 代码读起来和原生 Python 几乎没有差别。"
   ],
   "modify": [
-    {
-      "change": "log_prints",
-      "how": "True"
-    }
+    "给 @flow(name='daily-sales-etl', log_prints=True) 打开 log_prints=True，函数里原有的 print() 会自动被接管写进 Prefect 运行日志里。",
+    "把耗时的下载或数据库查询拆成独立 @task，并加上 cache_expiration=timedelta(hours=1) 避免同一小时内重复拉取。"
   ],
-  "limits": "不部署。",
+  "limits": "不要把极细粒度的循环（例如对 10 万条数据每条都调一次 @task）拆成 10 万个独立任务，调度追踪开销会很大；应按批次（如每批 1000 条）拆分成几十个任务。",
   "refs": [
     "prefect-flows"
   ],

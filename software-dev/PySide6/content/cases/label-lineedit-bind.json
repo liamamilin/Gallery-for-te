@@ -3,10 +3,10 @@
   "domain": "widgets",
   "group": "text",
   "level": "basic",
-  "title": "QLabel + QLineEdit：文本同步",
-  "goal": "LineEdit textChanged 时更新 Label。",
+  "title": "将单行输入框 QLineEdit 的文字变化实时同步到 QLabel",
+  "goal": "把 edit.textChanged 信号直接连到 label.setText 槽方法，写入 '你好' 后核对标签文字同步更新。",
   "result": {
-    "summary": "Label 显示输入文本。",
+    "summary": "输入框写入 '你好' 后，QLabel 内容立即同步为 '你好'。",
     "sample": "label=你好\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/label_lineedit_bind.py",
   "input": "setText 触发信号。",
   "explain": [
-    {
-      "target": "textChanged",
-      "text": "输入变化时发出；槽更新 Label。"
-    }
+    "edit.textChanged.connect(label.setText) 展示了 Qt 信号槽最优雅的直连用法：textChanged 发射的新字符串参数正好与 label.setText(str) 的入参签名匹配，连中间胶水函数都不用写。",
+    "调用 edit.setText('你好') 会立即触发 textChanged 信号，推动 QLabel 实时刷新成同样文字。",
+    "这正是桌面表单里“实时预览标题、即时搜索过滤”的标准实现模式。"
   ],
   "modify": [
-    {
-      "change": "占位符",
-      "how": "edit.setPlaceholderText('输入…')。"
-    }
+    "如果希望用户按回车或移出焦点后才触发（避免每敲一个字都查数据库），把 textChanged 换成 editingFinished 信号。",
+    "加上 edit.setPlaceholderText('请输入关键词...') 给空输入框提供灰色提示文案。"
   ],
-  "limits": "形式验证。",
+  "limits": "本例为形式验证，验证的是信号槽数据流；若界面上有耗时更新，频繁触发 textChanged 时应配合 QTimer 做防抖（debounce）。",
   "refs": [
     "qt-widgets",
     "qt-signals"

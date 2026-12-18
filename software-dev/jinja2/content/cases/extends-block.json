@@ -3,10 +3,10 @@
   "domain": "compose",
   "group": "inherit",
   "level": "intermediate",
-  "title": "extends / block：子模板覆盖标题",
-  "goal": "base.html + page.html 继承，覆盖 block title/content。",
+  "title": "用 extends 与 block 实现父子模板继承与局部覆写",
+  "goal": "通过 FileSystemLoader 渲染继承自 base.html 的子模板 page.html，验证子模板成功覆盖了父模板的标题与正文区块。",
   "result": {
-    "summary": "子模板 block 覆盖父模板占位。",
+    "summary": "渲染后的完整 HTML 同时包含子模板覆盖的 '仪表盘' 标题和 '欢迎' 正文。",
     "sample": "TITLE:仪表盘 BODY:欢迎\nPASS"
   },
   "setup": {
@@ -26,22 +26,15 @@
   "run": "python examples/extends_block.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "extends",
-      "text": "声明父模板。"
-    },
-    {
-      "target": "block",
-      "text": "可被子模板覆盖的命名区域。"
-    }
+    "网站所有页面往往共用相同的头部导航、CSS 引入和页脚骨架：把公共框架写在 base.html 并留出 {% block title %}{% endblock %}、{% block content %}{% endblock %} 槽位。",
+    "子页面 page.html 只需在第一行写 {% extends 'base.html' %}，然后只填充自己关心的几个 block 即可，彻底告别每个页面复制整套 HTML 头尾。",
+    "验证渲染结果准确包含了子模板定义的标题与欢迎语。"
   ],
   "modify": [
-    {
-      "change": "super()",
-      "how": "在子 block 中调用 {{ super() }} 保留父内容。"
-    }
+    "如果在子模板的 block 里想“保留父模板原有内容并追加新内容”（比如在公共 CSS 后面追加本页专属 CSS），在 block 内部调用 {{ super() }} 即可。",
+    "支持多层继承（base.html → admin_base.html → user_list.html），逐层细化页面布局。"
   ],
-  "limits": "子模板只能有 extends 与 block，顶层勿再写裸文本。",
+  "limits": "使用 {% extends %} 的子模板中，extends 必须是第一个标签，且所有要输出的内容都必须写在某个 {% block %} 内部，写在 block 外面的裸文本会被静默忽略。",
   "refs": [
     "jinja2-templates"
   ],

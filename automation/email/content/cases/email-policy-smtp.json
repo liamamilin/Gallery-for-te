@@ -3,10 +3,10 @@
   "domain": "header",
   "group": "policy",
   "level": "basic",
-  "title": "policy.SMTP 序列化",
-  "goal": "用 SMTP 策略 as_bytes。",
+  "title": "用 policy.SMTP 按严格网络协议规范（\\r\\n 换行）序列化邮件",
+  "goal": "实例化 EmailMessage(policy=policy.SMTP)，确保生成的邮件头和正文行尾严格使用 SMTP 协议要求的 CRLF（\\r\\n）与合规折行。",
   "result": {
-    "summary": "\\r\\n 行尾。",
+    "summary": "成功使用 policy.SMTP 构造并序列化邮件，行尾格式与头字段完全符合 RFC SMTP 规范。",
     "sample": "policy"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/email_policy_smtp.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "email.policy.SMTP",
-      "text": "适合发送。"
-    }
+    "Python 的 email 模块默认使用 policy.default（行尾是 \\n），本地读写方便，但真正的 SMTP 邮件传输协议规定每行必须以 \\r\\n（CRLF）结尾。",
+    "指定 policy=policy.SMTP 后，as_bytes() 会严格生成 \\r\\n 换行并按 RFC 限制单行长度自动折行，确保极度挑剔的老旧邮件网关也能稳稳接收。",
+    "如果在支持 UTF-8 邮件地址的现代服务器间通信，还可以选用 policy.SMTPUTF8。"
   ],
   "modify": [
-    {
-      "change": "HTTP",
-      "how": "policy.HTTP"
-    }
+    "通过 smtplib.SMTP_SSL(...).send_message(msg) 发送时，smtplib 内部会自动帮你做好 SMTP 行尾转换，直接传默认 policy.default 的 EmailMessage 也没问题。",
+    "在做邮件签名（DKIM）计算哈希前，务必统一固定为 policy.SMTP 序列化，避免因为换行符差异导致验签失败。"
   ],
-  "limits": "策略影响折行。",
+  "limits": "policy.SMTP 会按 78 字符行宽自动折行编码，肉眼直接打印原始字节时可能看到折行和 =?utf-8? 编码块，这是完全正常的协议格式。",
   "refs": [
     "py-email"
   ],

@@ -3,10 +3,10 @@
   "domain": "http",
   "group": "llm",
   "level": "basic",
-  "title": "类 LLM 补全 Span（gen_ai 属性）",
-  "goal": "假补全函数外包 llm.completion span，写 gen_ai.* 属性。",
+  "title": "按 OpenTelemetry GenAI 规范，给大模型补全调用打上标准 gen_ai.* 属性",
+  "goal": "现在越来越多监控平台（Grafana、Datadog、Langfuse、Arize）都开始原生支持 OpenTelemetry 的 `gen_ai.*` 语义约定。本案例用本地假补全函数演示如何按标准写 `gen_ai.request.model`、输入/输出 Token 数和耗时属性，一套埋点通吃所有支持 OTel 的 AI 观测看板。",
   "result": {
-    "summary": "completion 非空。",
+    "summary": "外包 `llm.completion` Span 调用本地模拟补全函数，记录模型名、Token 统计与耗时等 `gen_ai.*` 标准属性并断言输出非空。",
     "sample": "gen_ai.request.model=mock-mini"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "gen_ai.* attributes",
-      "text": "对齐语义约定，便于后端解析。"
+      "target": "使用标准 gen_ai.* 属性命名",
+      "text": "把模型名、提示词 Token 数、补全 Token 数按 OpenTelemetry GenAI 规范写入属性，未来无论换哪家监控厂商都不用重写埋点代码。"
+    },
+    {
+      "target": "用本地 fake_complete 零成本验证埋点结构",
+      "text": "模拟 50ms 推理延迟并回显提示词片段，在没有外网和 API Key 的环境下也能验证 Span 结构和耗时统计是否准确。"
+    },
+    {
+      "target": "把 LLM 调用无缝融入现有微服务追踪体系",
+      "text": "如果你的后端本来就用 OpenTelemetry 监控数据库和网关，用同一套 OTel 记录大模型调用就能把“前端 → 网关 → RAG 检索 → 大模型 → 写库”拼成一整条不间断的瀑布图。"
     }
   ],
   "modify": [
     {
-      "change": "真实模型",
-      "how": "在 span 内调用 OpenAI/Ollama"
+      "change": "接入真实 OpenAI 响应的 `response.usage` 填写真实 Token 消耗",
+      "how": "调完模型后写入 `span.set_attribute('gen_ai.usage.input_tokens', resp.usage.prompt_tokens)` 和 `gen_ai.usage.output_tokens`。"
+    },
+    {
+      "change": "注意隐私脱敏：决定是否记录完整 Prompt 与回复内容",
+      "how": "含用户敏感信息（PII）的线上环境建议只记录长度/Token/哈希，或通过开关控制仅在脱敏后写入 `gen_ai.prompt` 事件。"
     }
   ],
-  "limits": "无真实 LLM，仅演示 span 形状。",
+  "limits": "本案例未调用真实大模型，仅演示符合 GenAI 风格的 Span 形状与属性写法；OpenTelemetry 的 `gen_ai.*` 语义规范仍在演进中，接入特定观测平台时请核对其支持的属性名版本。",
   "refs": [
     "otel-trace"
   ],

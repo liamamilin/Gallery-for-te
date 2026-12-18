@@ -3,10 +3,10 @@
   "domain": "create-io",
   "group": "convert",
   "level": "basic",
-  "title": "PNG 转 JPEG 并核对模式",
-  "goal": "打开 PNG convert RGB 后存 jpg。",
+  "title": "把 PNG 图片转成体积更小的 JPEG（先转 RGB 防透明报错）",
+  "goal": "读取一张 PNG 图片，先用 .convert('RGB') 去掉透明通道，再以指定质量保存为 JPEG 并验证模式。",
   "result": {
-    "summary": "输出为 JPEG 且可打开。",
+    "summary": "成功将 PNG 转为 RGB 模式并输出 JPEG 文件，重读校验格式为 JPEG、模式为 RGB。",
     "sample": "format=JPEG\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/convert_to_jpeg.py",
   "input": "自建 PNG。",
   "explain": [
-    {
-      "target": "convert('RGB')",
-      "text": "JPEG 不支持 RGBA。"
-    }
+    "JPEG 格式天生不支持透明通道（Alpha）；如果直接把 RGBA 模式的 PNG 保存为 .jpg，Pillow 会直接抛出 OSError: cannot write mode RGBA as JPEG。",
+    "保存前调用 img.convert('RGB') 会去掉 Alpha 通道，确保顺利写入 JPEG；传 quality=85 可以在肉眼几乎无损的前提下大幅压缩文件体积。",
+    "适合把网页截图、设计稿批量转成轻量 JPEG 用于邮件发送或网页加载加速。"
   ],
   "modify": [
-    {
-      "change": "调质量",
-      "how": "save(..., quality=85)。"
-    }
+    "如果原 PNG 有真正的透明背景，直接 .convert('RGB') 会把透明区默认压成黑色；更美观的做法是先新建一张纯白底图 Image.new('RGB', img.size, (255, 255, 255)) 再用 img 作为 mask 贴上去。",
+    "加上 optimize=True 和 progressive=True 参数可以进一步减小网页 JPEG 体积并支持渐进式加载。"
   ],
-  "limits": "透明通道会丢失。",
+  "limits": "JPEG 是有损压缩格式，反复打开再保存成 JPEG 会让画质逐次劣化；且文字/线条为主的截图存 JPEG 容易出现模糊噪点，这类图更适合保留 PNG 或改用 WebP。",
   "refs": [
     "pil-handbook"
   ],

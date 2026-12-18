@@ -3,10 +3,10 @@
   "domain": "timeout-cancel",
   "group": "timeout",
   "level": "basic",
-  "title": "wait_for：工具调用超时抛 TimeoutError",
-  "goal": "对慢工具使用 wait_for(..., timeout=0.05)，捕获 TimeoutError；对照短调用成功。",
+  "title": "给慢接口设超时红线（wait_for）：到点自动中断并抛 TimeoutError",
+  "goal": "外部工具或大模型偶尔会“卡死不回包”，如果不设超时，整条业务流程就会无限挂在那里。用 `asyncio.wait_for(coro, timeout=...)` 给调用加上倒计时，超时立刻抛出 `TimeoutError` 并自动取消底层慢任务。",
   "result": {
-    "summary": "慢调用超时；短调用返回 ok。",
+    "summary": "耗时 1 秒的慢调用在 0.05 秒时触发 `TimeoutError` 被捕获，而 0.01 秒的快调用在 0.5 秒超时内正常返回 `ok`。",
     "sample": "捕获 TimeoutError（预期）\n短调用结果: ok\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "asyncio.wait_for",
-      "text": "超时会取消被等待的任务并抛 TimeoutError。"
+      "target": "asyncio.wait_for(slow_tool(), timeout=0.05)",
+      "text": "给任意异步调用套上一个秒表；如果 0.05 秒内没拿到结果，它会自动向底层任务发取消信号，并向调用方抛出 `asyncio.TimeoutError`。"
+    },
+    {
+      "target": "超时捕获后走降级兜底",
+      "text": "在 `except asyncio.TimeoutError:` 里可以切换备用模型、返回缓存结果或给用户友好的超时提示，避免页面一直转圈。"
+    },
+    {
+      "target": "快调用零额外延迟",
+      "text": "对照实验表明，只要任务在倒计时结束前完成，`wait_for` 会立刻把返回值交给你，不会多等一毫秒。"
     }
   ],
   "modify": [
     {
-      "change": "超时 2 秒",
-      "how": "timeout=2.0。"
+      "change": "Python 3.11+ 用更现代的上下文超时语法",
+      "how": "写成 `async with asyncio.timeout(0.05): await slow_tool()`，一次就能给多行连续 `await` 设总超时。"
+    },
+    {
+      "change": "超时后自动返回默认值而不是中断程序",
+      "how": "在 `except asyncio.TimeoutError:` 分支里赋值 `result = 'fallback'` 继续往下走。"
     }
   ],
-  "limits": "取消是否真正中断底层 HTTP/子进程取决于实现是否响应 CancelledError。",
+  "limits": "`wait_for` 超时会尝试取消底层协程，但如果底层调用的是不响应取消的同步阻塞代码，线程可能仍在后台继续运行；另外 Python 3.11+ 中 `asyncio.TimeoutError` 已统一为内置 `TimeoutError` 的别名。",
   "refs": [
     "py-asyncio-task"
   ],

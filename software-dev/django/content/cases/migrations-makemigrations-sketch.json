@@ -3,10 +3,10 @@
   "domain": "orm",
   "group": "migrate",
   "level": "basic",
-  "title": "迁移：Migration 操作草图与状态说明",
-  "goal": "构造 CreateModel 操作对象并打印迁移计划要点（不写磁盘项目）。",
+  "title": "看懂数据库迁移文件（Migration）里的 CreateModel 操作对象",
+  "goal": "构造一个包含 migrations.CreateModel('Tag', ...) 的 Migration 类，检查其中的字段定义清单，理解迁移文件的底层本质。",
   "result": {
-    "summary": "列出 CreateModel 字段名。",
+    "summary": "成功读取 CreateModel 操作中的字段名列表（id、name），无需写满磁盘项目目录。",
     "sample": "ops CreateModel fields=['id', 'name']\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/migrations_makemigrations_sketch.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "migrations.CreateModel",
-      "text": "makemigrations 生成的核心操作类型之一。"
-    }
+    "Django 的数据库迁移文件本质上并不是神秘黑盒，而是一个普通的 Python 类（继承 migrations.Migration），里面的 operations 列表按顺序记录了建表、加字段、删索引等声明式操作。",
+    "示例构造了创建 Tag 表的 CreateModel 操作（含主键 id 和 32 字符 name 字段），并检查其字段名列表，帮助你读懂 makemigrations 自动生成的代码。",
+    "把表结构变更写成可版本控制的 Python 迁移脚本，团队协作和回滚数据库结构都有据可查。"
   ],
   "modify": [
-    {
-      "change": "AddField",
-      "how": "追加 migrations.AddField(...)。"
-    }
+    "在 operations 里再追加一个 migrations.AddField(model_name='tag', name='slug', field=models.SlugField(default=''))，模拟第二次迭代加字段的迁移。",
+    "在真实项目中执行 python manage.py sqlmigrate app_name 0001，提前预览某条迁移到底会向数据库发送哪几句 SQL。"
   ],
-  "limits": "不调用 makemigrations CLI；形式验证。",
+  "limits": "本例只展示了 Migration 对象的代码结构，并未真正调用 makemigrations CLI 扫描硬盘或对真实数据库执行 DDL 语句。",
   "refs": [
     "django-migrations"
   ],

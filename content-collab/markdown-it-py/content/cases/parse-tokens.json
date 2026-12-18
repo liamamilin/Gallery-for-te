@@ -3,10 +3,10 @@
   "domain": "tokens",
   "group": "parse",
   "level": "basic",
-  "title": "解析 Markdown 得到 token 流",
-  "goal": "parse 返回 Token 列表并统计类型。",
+  "title": "用 parse() 把 Markdown 解析成可遍历的结构化 Token 流",
+  "goal": "查看 MarkdownIt().parse() 产出的 Token 序列结构，理解开闭标签（*_open / *_close）与行内节点（inline）的组织方式。",
   "result": {
-    "summary": "含 heading_open。",
+    "summary": "成功解析出包含 heading_open、inline、heading_close、paragraph_open 等节点的扁平 Token 流。",
     "sample": "tokens has heading_open\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/parse_tokens.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "parse",
-      "text": "得到 token 列表而非 HTML。"
-    }
+    "与直接返回 HTML 字符串的 render() 不同，parse() 暴露了中间表示层（Token 流），每个 Token 都记录了 type、tag、attrs、content 和源码行号 map。",
+    "块级元素成对出现（如 heading_open 与 heading_close），中间夹着一个 inline Token，行内格式（加粗、链接等）再拆在 inline.children 里。",
+    "拿到这层结构化数据后，你可以做文档质检（检查死链、统计字数）、转成 Word/PPT 或按语义切片喂给 RAG 知识库。"
   ],
   "modify": [
-    {
-      "change": "打印 content",
-      "how": "遍历 t.content。"
-    }
+    "需要像操作树一样遍历父子关系时，可用 markdown_it.tree.SyntaxTreeNode(tokens) 把扁平 Token 流转成直观的语法树。",
+    "遍历所有 inline Token 的 children，筛选 t.type == 'link_open' 即可一键抽取出整篇文档里的全部外部链接。"
   ],
-  "limits": "token 结构偏底层。",
+  "limits": "直接修改底层 Token 流后再交给 md.renderer.render(tokens, md.options, {}) 渲染时，必须保证 *_open 和 *_close 严格成对匹配，否则 HTML 标签会错位。",
   "refs": [
     "md-api"
   ],

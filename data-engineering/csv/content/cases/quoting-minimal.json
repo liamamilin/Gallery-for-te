@@ -3,10 +3,10 @@
   "domain": "dialect",
   "group": "quote",
   "level": "standard",
-  "title": "QUOTE_MINIMAL 处理逗号字段",
-  "goal": "字段含逗号时正确加引号往返。",
+  "title": "用 QUOTE_MINIMAL 正确处理单元格里自带逗号的内容",
+  "goal": "写入包含英文逗号的姓名 'Ada, Lin'，利用按需加双引号机制保证读回时不会被误拆成两列。",
   "result": {
-    "summary": "字段完整。",
+    "summary": "读回后 row[0] 完整保持为 'Ada, Lin'，未因内部逗号错位。",
     "sample": "PASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/quoting_minimal.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "QUOTE_MINIMAL",
-      "text": "仅必要时加引号。"
-    }
+    "如果直接用字符串 join(',') 拼 CSV，'Ada, Lin' 里的逗号会把这一行拆成 3 列导致后续全部错位。",
+    "csv.writer(f, quoting=csv.QUOTE_MINIMAL) 是最省空间的稳妥策略：只有当单元格内容里包含分隔符、引号或换行符时，才自动在两侧包上双引号。",
+    "csv.reader 读回时会自动剥离外层保护引号，精准还原原始字符串 'Ada, Lin'。"
   ],
   "modify": [
-    {
-      "change": "全部引用",
-      "how": "QUOTE_ALL。"
-    }
+    "如果下游系统要求所有字符串一律加引号，可改为 quoting=csv.QUOTE_ALL 或 csv.QUOTE_NONNUMERIC。",
+    "当字段本身包含双引号时（如 15\" 屏幕），默认会用双写引号 \"\" 转义；若对接老系统需反斜杠转义，可设 doublequote=False, escapechar='\\\\'。"
   ],
-  "limits": "嵌套引号需 escapechar。",
+  "limits": "遇到非标准手工拼接、引号未正确闭合的脏 CSV 文件时，严格按引号解析可能把多行吞成一行，需提前检查或指定 escapechar。",
   "refs": [
     "csv-doc"
   ],

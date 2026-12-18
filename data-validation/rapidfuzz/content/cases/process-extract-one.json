@@ -3,52 +3,67 @@
   "domain": "search-candidates",
   "group": "extract",
   "level": "basic",
-  "title": "extractOne：从名单里取最相似的一项",
-  "goal": "用 process.extractOne 在固定候选列表中找出最佳匹配；演示默认 WRatio、预处理与低分仍返回最高项的行为。",
+  "title": "用 process.extractOne() 从名单里一键捞出最相似的那一项",
+  "goal": "用户输了一个拼写不规范或带感叹号的名字（如 `'NEW YORK jets!!!'`），想从标准候选名单里自动纠偏匹配到正规名称？用 `process.extractOne` 一行就能返回 `(最佳匹配词, 相似度分, 下标)`。",
   "result": {
-    "summary": "『cowboys』命中 Dallas Cowboys；带 default_process 时『NEW YORK jets!!!』得 100 分命中 New York Jets；无关查询仍返回最高分项而非 None。",
+    "summary": "`'cowboys'` 命中 `'Dallas Cowboys'`；带 `default_process` 预处理时 `'NEW YORK jets!!!'` 以满分 100 命中 `'New York Jets'`；同时验证无关查询在不设门槛时仍会硬返回最高分项。",
     "sample": "== 默认 WRatio，无预处理 ==\n结果: ('Dallas Cowboys', …, 3)\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install rapidfuzz==3.14.5"],
+    "install": [
+      "pip install rapidfuzz==3.14.5"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["rapidfuzz"],
+  "packages": [
+    "rapidfuzz"
+  ],
   "run": "python examples/process_extract_one.py",
   "input": "候选名单写死；查询字符串在脚本内。",
   "explain": [
     {
-      "target": "process.extractOne",
-      "text": "返回 (choice, score, index)；choices 为 Mapping 时第三项是 key。默认 scorer=fuzz.WRatio。"
+      "target": "返回三元组 (choice, score, index)",
+      "text": "不仅告诉你匹配到了哪个候选词和得了多少分，还顺带返回它在原列表里的下标 `index`（如果是字典则返回对应的 `key`），方便直接反查整条业务记录。"
     },
     {
-      "target": "utils.default_process",
-      "text": "转小写并去掉非字母数字字符，常显著提高真实用户输入的命中率。"
+      "target": "processor=utils.default_process 抹平大小写与符号噪音",
+      "text": "把 `'NEW YORK jets!!!'` 自动规整成 `'new york jets'` 再比对，大小写混杂和多余标点再也不会拉低分数。"
     },
     {
-      "target": "无 cutoff 时的行为",
-      "text": "即使分数很低也会返回『相对最好』的一项；需要『不够像就当作没有』请用 score_cutoff（见 score-cutoff-filter）。"
+      "target": "不设门槛时“矮子里拔将军”的陷阱",
+      "text": "哪怕输入一串毫无关系的乱码，只要没传 `score_cutoff`，`extractOne` 依然会硬挑一个分数最高（比如 22 分）的项返回，而不是 `None`！"
     }
   ],
   "modify": [
     {
-      "change": "换 scorer",
-      "how": "传 scorer=fuzz.ratio 或 fuzz.partial_ratio。"
+      "change": "直接在“ID → 名称”字典里搜索，一步拿到对应的业务 ID",
+      "how": "把 `choices` 传成字典 `{'team_1': 'New York Jets', ...}`，返回的第三项就是匹配的键 `'team_1'`。"
     },
     {
-      "change": "用 dict 候选",
-      "how": "choices={'a': 'Dallas Cowboys', ...}，返回值第三项变为 key。"
+      "change": "线上必加：给匹配结果设一条最低及格线",
+      "how": "加上参数 `score_cutoff=75`，只要最高分低于 75 就干净地返回 `None`。"
     }
   ],
-  "limits": "返回值不是『是否足够像』的判定；生产路由务必加 score_cutoff。",
-  "refs": ["rapidfuzz-process", "rapidfuzz-usage"],
-  "tags": ["extractOne", "WRatio", "default_process"],
+  "limits": "`extractOne` 本身只负责找“当前名单里最像的一个”，不代表“它真的够像”；任何用于自动纠错或路由的生产代码，务必配合 `score_cutoff` 设好及格门槛。",
+  "refs": [
+    "rapidfuzz-process",
+    "rapidfuzz-usage"
+  ],
+  "tags": [
+    "extractOne",
+    "WRatio",
+    "default_process"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["process-extract-topk", "score-cutoff-filter", "route-query-to-tools"]
+  "related": [
+    "process-extract-topk",
+    "score-cutoff-filter",
+    "route-query-to-tools"
+  ]
 }

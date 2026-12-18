@@ -3,10 +3,10 @@
   "domain": "lora",
   "group": "targets",
   "level": "basic",
-  "title": "指定 target_modules：只适配 query",
-  "goal": "仅 target query，检查 peft 层命名含 lora。",
+  "title": "只针对 query 层挂载 LoRA 并核对参数命名",
+  "goal": "把 target_modules 缩小为仅包含 ['query']，遍历模型参数名确认成功注入了带 'lora_' 前缀的旁路权重。",
   "result": {
-    "summary": "存在 lora 参数名。",
+    "summary": "打印 has_lora=True，确认仅在目标注意力层上生成了 LoRA 参数。",
     "sample": "has_lora=True\\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/lora_target_modules.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "target_modules",
-      "text": "按模块名后缀匹配注入点。"
-    }
+    "通过 target_modules=['query'] 精确控制只在注意力机制的 Query 投影层插入低秩矩阵，其余层保持原样冻结。",
+    "检查 [n for n, _ in model.named_parameters()] 中是否存在 'lora_' 子串：PEFT 注入的旁路参数会规范命名为 lora_A.default.weight / lora_B.default.weight。",
+    "在适配非标准自定义模型结构前，先打印参数名确认挂在了预期层上，是避免白训一轮的好习惯。"
   ],
   "modify": [
-    {
-      "change": "加 dense",
-      "how": "target_modules=['query','value','dense']。"
-    }
+    "把 target_modules 改成 'all-linear'，让 PEFT 自动找出模型里除输出头外的所有线性层统一挂载 LoRA，省去手查层名。",
+    "用列表推导 [n for n, p in model.named_parameters() if p.requires_grad] 打印出所有被激活训练的具体层名逐一核对。"
   ],
-  "limits": "名字不匹配则无适配器。",
+  "limits": "如果 target_modules 填的模块名在基座模型里不存在，get_peft_model 会直接抛出 ValueError；不同模型家族的层命名并不统一，需先检查 model.named_modules()。",
   "refs": [
     "peft"
   ],

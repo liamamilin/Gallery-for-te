@@ -3,10 +3,10 @@
   "domain": "regress",
   "group": "ols",
   "level": "standard",
-  "title": "formula API：y ~ x1 + x2",
-  "goal": "用 patsy 公式从 DataFrame 拟合。",
+  "title": "用类 R 公式语法（y ~ x1 + x2）从 DataFrame 拟合多元回归",
+  "goal": "借助 statsmodels.formula.api（smf）直接写统计公式 'y ~ x1 + x2' 拟合 DataFrame，验证模型解释力 R² > 0.8。",
   "result": {
-    "summary": "R²>0.8。",
+    "summary": "成功拟合多元回归，决定系数 res.rsquared > 0.8，且自动包含截距项。",
     "sample": "rsquared>0.8\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/formula_ols.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "ols formula",
-      "text": "字符串公式指定模型。"
-    }
+    "smf.ols('y ~ x1 + x2', data=df).fit() 使用 Patsy 公式引擎：不仅直接按 DataFrame 列名写模型，还会自动帮你加上截距项，不用再手动调 sm.add_constant。",
+    "预测新数据时也只需传包含相同列名的 DataFrame，公式引擎会自动复现相同的特征变换。",
+    "断言 res.rsquared > 0.8 验证线性模型准确捕捉了生成数据中的双变量关系。"
   ],
   "modify": [
-    {
-      "change": "交互",
-      "how": "x1*x2。"
-    }
+    "在公式里轻松加入交互项和非线性项，例如 'y ~ x1 * x2 + np.log(x3) + C(city)'（其中 C(city) 强制把分类列转成哑变量）。",
+    "如果不想包含截距项，在公式里写 'y ~ x1 + x2 - 1' 即可。"
   ],
-  "limits": "分类变量自动哑变量。",
+  "limits": "公式 API 对字符串分类列会自动展开成独热哑变量（Dummy Variables），若某分类列有上千个不同取值会导致特征矩阵瞬间暴涨；列名含空格或连字符时需用 Q('col name') 包裹。",
   "refs": [
     "sm-docs"
   ],

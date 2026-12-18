@@ -3,10 +3,10 @@
   "domain": "task",
   "group": "call",
   "level": "basic",
-  "title": "任务本地 __call__/run",
-  "goal": "不经 worker 直接算 2+3。",
+  "title": "像普通 Python 函数一样直接本地调用任务做快速单测",
+  "goal": "直接调用 add(2, 3) 和 add.run(2, 3)，不经过任何消息队列即可在几毫秒内验证任务核心业务逻辑。",
   "result": {
-    "summary": "结果 5。",
+    "summary": "直接调用与 .run() 均返回了准确计算结果 5，无需启动 Broker 或 Worker。",
     "sample": "5"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/task_local_call.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "task.run",
-      "text": "本地执行函数体。"
-    }
+    "贴了 @app.task 的函数并没有失去“普通函数”的身份：直接写 add(2, 3) 或 add.run(2, 3) 就会在当前进程里原原本本执行函数体并直接返回结果。",
+    "这让单元测试变得极其轻量——测算法、测数据清洗、测边界异常处理时完全不用开 Redis，也不用配 eager 模式。",
+    "只有当你需要把它丢进后台异步跑时，才把 add(...) 换成 add.delay(...)。"
   ],
   "modify": [
-    {
-      "change": "参数",
-      "how": "换数字"
-    }
+    "把核心业务逻辑拆成一个干净的纯函数 compute_report(order_id)，@app.task 只做薄薄一层包装（打日志、抓异常重试），单测只测纯函数更清爽。",
+    "对于 bind=True 的任务，直接调用 task(arg) 时 Celery 会自动帮你注入 self，无需手动传 self。"
   ],
-  "limits": "不等于异步 delay。",
+  "limits": "本地直接调用不会触发 Celery 的消息序列化检查、队列路由、重试调度或超时熔断，只适合测任务内部的计算逻辑。",
   "refs": [
     "celery-docs"
   ],

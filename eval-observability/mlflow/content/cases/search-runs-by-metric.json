@@ -3,10 +3,10 @@
   "domain": "query",
   "group": "search",
   "level": "basic",
-  "title": "search_runs 按指标排序",
-  "goal": "写入多条 acc 后 DESC 排序取最优。",
+  "title": "用 search_runs() 按指标降序排列历史实验，一行捞出冠军 Run",
+  "goal": "做完 20 轮实验后，想让自动化脚本直接挑出准确率最高的那一次并把它的超参数打印出来？`mlflow.search_runs()` 直接返回一个 Pandas DataFrame，支持 SQL 风格过滤条件和 `order_by=['metrics.acc DESC']` 排序。",
   "result": {
-    "summary": "第一条 acc≥0.9。",
+    "summary": "在 `gallery-mlflow-search` 实验中写入 3 条不同 `acc` 的 Run，按 `metrics.acc DESC` 查询前 3 名，断言榜首 `acc ≥ 0.9`。",
     "sample": "metrics.acc 降序"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "mlflow.search_runs",
-      "text": "返回 DataFrame，可 order_by metrics.*。"
+      "target": "mlflow.search_runs(experiment_ids=[...], order_by=[...])",
+      "text": "返回值是一张熟悉的 Pandas 表格，包含 `run_id`、`status`、`metrics.xxx`、`params.xxx`、`tags.xxx` 等所有列，后续画对比图或挑冠军极其顺手。"
+    },
+    {
+      "target": "order_by=['metrics.acc DESC'] 降序排冠军",
+      "text": "用 `DESC` 让高分排在最前面（如果是 `loss` 越小越好就用 `ASC`），配合 `max_results=3` 只捞前几名，大实验库下查询飞快。"
+    },
+    {
+      "target": "按 experiment 隔离不同项目的实验",
+      "text": "先用 `get_experiment_by_name` 拿到目标实验 ID 再查，不会把别的项目里的同名指标混在一起排。"
     }
   ],
   "modify": [
     {
-      "change": "过滤",
-      "how": "filter_string=\"metrics.acc > 0.8\""
+      "change": "加上过滤条件：只看准确率高于 0.85 且状态成功的实验",
+      "how": "传入 `filter_string=\"metrics.acc > 0.85 AND attributes.status = 'FINISHED'\"`。"
+    },
+    {
+      "change": "不依赖 Pandas，直接拿原生 Python 对象列表",
+      "how": "传 `output_format='list'`，会返回 `Run` 对象列表，适合没装 Pandas 的轻量脚本。"
     }
   ],
-  "limits": "需 pandas。",
+  "limits": "默认返回格式依赖环境中已安装 `pandas`；此外如果实验名下一次 Run 也没写入某项指标，该行对应的 `metrics.xxx` 列会是 `NaN`。",
   "refs": [
     "mlflow-search"
   ],

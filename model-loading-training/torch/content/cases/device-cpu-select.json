@@ -3,10 +3,10 @@
   "domain": "tensor",
   "group": "device",
   "level": "basic",
-  "title": "device 选择：优先 CUDA 否则 CPU",
-  "goal": "检测 cuda 可用性并把张量放到选定 device。",
+  "title": "写一段全平台通用的设备选择代码：有 CUDA 显卡用 GPU，没有自动回退 CPU",
+  "goal": "写死 `.cuda()` 的代码一拿到没显卡的笔记本上就当场崩溃！养成第一行先探测 `device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')` 的好习惯，后续建张量和挪模型全用 `device=device`，一套代码通吃笔记本和算力集群。",
   "result": {
-    "summary": "打印 device；张量 device 一致。",
+    "summary": "自动检测本机 CUDA 可用性并选定目标 `device`，在对应设备上创建全 1 张量并断言 `x.device.type` 完全一致。",
     "sample": "device=cpu\\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "torch.device",
-      "text": "统一描述 cpu/cuda:0。"
+      "target": "torch.device('cuda' if torch.cuda.is_available() else 'cpu')",
+      "text": "有 NVIDIA 显卡就自动切到 `cuda`，没显卡就稳稳留在 `cpu`，无需手动改代码。"
+    },
+    {
+      "target": "直接在目标设备上创建张量（device=device）",
+      "text": "相比先在 CPU 建好再 `.to(device)` 拷贝过去，直接传 `device=device` 省去一次额外内存搬运。"
+    },
+    {
+      "target": "铁律：参与运算的两个张量必须在同一个设备上",
+      "text": "如果模型在 `cuda` 而输入数据留在 `cpu`，前向传播会立刻报经典的 `Expected all tensors to be on the same device` 错误。"
     }
   ],
   "modify": [
     {
-      "change": "强制 CPU",
-      "how": "device = torch.device('cpu')。"
+      "change": "同时兼容苹果芯片 Mac 的 GPU 加速（MPS）",
+      "how": "写成 `device = torch.device('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')`。"
+    },
+    {
+      "change": "把已有模型和输入批次一起搬到目标设备",
+      "how": "调用 `model = model.to(device)` 以及在训练循环里 `x, y = x.to(device), y.to(device)`。"
     }
   ],
-  "limits": "本 gallery 默认 CPU 可复现。",
+  "limits": "本案例库默认保证在纯 CPU 环境下也能 100% 可复现跑通；若在多卡机器上需指定特定某张卡，应显式写成 `torch.device('cuda:1')`。",
   "refs": [
     "torch"
   ],

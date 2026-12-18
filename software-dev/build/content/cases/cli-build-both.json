@@ -3,10 +3,10 @@
   "domain": "cli",
   "group": "both",
   "level": "basic",
-  "title": "CLI：同时构建 sdist 与 wheel",
-  "goal": "默认 python -m build，断言两类产物都在。",
+  "title": "用默认 python -m build 一次同时构建 sdist 和 wheel",
+  "goal": "不带过滤开关直接运行 python -m build --outdir ...，验证一次命令同时产出 .tar.gz 和 .whl 两类发布产物。",
   "result": {
-    "summary": "一次命令产出 sdist+wheel。",
+    "summary": "单次构建同时生成 .tar.gz 源码包与 .whl 轮子包，满足 PyPI 发布标准。",
     "sample": "both ok\nPASS"
   },
   "setup": {
@@ -28,18 +28,15 @@
   "run": "python examples/cli_build_both.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "python -m build",
-      "text": "默认同时构建 sdist 与 wheel。"
-    }
+    "不指定 --sdist 或 --wheel 时，python -m build 会自动执行两步：先从源码目录构建 sdist，再把刚打出来的 sdist 解压出来构建 wheel——这样能顺便验证“源码包里没有漏掉任何打包必需文件”。",
+    "发布到 PyPI 时，同时上传 sdist 和 wheel 是官方最佳实践（wheel 给绝大多数用户秒装，sdist 兜底小众架构）。",
+    "脚本分别断言 *.tar.gz 和 *.whl 均已生成。"
   ],
   "modify": [
-    {
-      "change": "跳过清理",
-      "how": "查阅当前 CLI 的 --no-isolation 等开关。"
-    }
+    "构建完成后运行 twine check dist/* 校验 README 渲染与元数据合规，再用 twine upload dist/* 发布到 PyPI 或私有制品库。",
+    "如果不想让 wheel 从 sdist 二次构建，可显式同时传 --sdist --wheel 直接从源码树并行各打一份。"
   ],
-  "limits": "产物写入 -o 指定目录；重复运行应可覆盖/并存。",
+  "limits": "重复对同一 --outdir 运行构建会覆盖或并存旧版本产物，正式发布前务必先清空 dist/ 目录以免误传旧包。",
   "refs": [
     "build-docs"
   ],

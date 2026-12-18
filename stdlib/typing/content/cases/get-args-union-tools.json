@@ -3,10 +3,10 @@
   "domain": "runtime",
   "group": "introspect",
   "level": "basic",
-  "title": "get_args：枚举 Literal 工具名",
-  "goal": "从 Literal 工具名取出集合；并演示 Union args。",
+  "title": "用 get_args() 在运行时把 Literal 里的允许值直接提取成白名单",
+  "goal": "在程序运行时通过 typing.get_args() 把 Literal['search', 'calc', 'retrieve'] 拆出元组，做到“类型声明和运行时白名单同源，只写一遍”。",
   "result": {
-    "summary": "tools 含 search/calc/retrieve。",
+    "summary": "get_origin() 与 get_args() 准确解析出了 Literal 类型及全部三个合法工具名。",
     "sample": "tools: ['calc', 'retrieve', 'search']\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/get_args_union_tools.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "get_args / get_origin",
-      "text": "运行时拆开泛型/字面量，便于动态校验。"
-    }
+    "如果代码里既在类型标注写了 Literal['a', 'b']，又在校验逻辑里手抄了一遍 ALLOWED = {'a', 'b'}，日后新增选项时极易忘改其中一处。",
+    "typing.get_args(ToolName) 会在运行时直接返回 ('search', 'calc', 'retrieve') 元组，一份定义同时服务静态类型检查和运行时校验。",
+    "get_origin(tp) 则用来判断外层包装类型是什么（比如 Literal、Union、list 或 dict），写通用反射/序列化工具时必不可少。"
   ],
   "modify": [
-    {
-      "change": "校验输入",
-      "how": "if name not in get_args(ToolName): raise。"
-    }
+    "用 ALLOWED_TOOLS = frozenset(get_args(ToolName)) 缓存成不可变集合，之后在接口入口做 if name not in ALLOWED_TOOLS: 校验既快又稳。",
+    "处理嵌套的 Union[Literal['a'], Literal['b']] 时，递归展开 get_args() 即可收集所有叶子值。"
   ],
-  "limits": "对 TypedDict 要用 get_type_hints，不是 get_args。",
+  "limits": "如果在模块顶部写了 from __future__ import annotations，类属性上的标注会变成字符串，直接读 __annotations__ 拿不到真类型对象，必须通过 get_type_hints() 解析。",
   "refs": [
     "py-typing"
   ],

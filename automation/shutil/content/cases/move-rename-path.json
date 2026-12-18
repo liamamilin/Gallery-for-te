@@ -3,10 +3,10 @@
   "domain": "move",
   "group": "mv",
   "level": "basic",
-  "title": "move 重命名/移动",
-  "goal": "文件移到新名。",
+  "title": "用 shutil.move() 安全移动或重命名文件与目录（自动兼容跨分区）",
+  "goal": "调用 shutil.move(src, dst) 移动/重命名路径，确保源路径消失、目标路径内容完整就位。",
   "result": {
-    "summary": "目标存在。",
+    "summary": "成功将源文件移动并重命名到目标位置，源位置不再残留旧文件。",
     "sample": "moved"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/move_rename_path.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "move",
-      "text": "跨设备时复制+删除。"
-    }
+    "os.rename() 或 Path.rename() 在同一个硬盘分区里很快，但只要跨了不同磁盘或挂载卷（比如从本地盘移到外接移动硬盘）就会直接抛 OSError: Invalid cross-device link。",
+    "shutil.move(src, dst) 聪明得多：同分区内直接秒级原子重命名，跨分区时则自动退化成“copy2 复制过去 -> 再删除源文件”，一套代码通吃所有场景。",
+    "既能移动单个文件，也能把整棵非空文件夹连根搬走。"
   ],
   "modify": [
-    {
-      "change": "目录",
-      "how": "移动整个目录"
-    }
+    "注意一个常见差异：如果 dst 是一个**已经存在的文件夹**，shutil.move 会把 src 搬进 dst 文件夹里面；如果 dst 是不存在的路径，则把 src 直接改名成 dst。",
+    "做文件整理脚本（按扩展名归类下载文件夹）时，先 dst_dir.mkdir(exist_ok=True) 再 shutil.move(str(f), str(dst_dir / f.name)) 最稳妥。"
   ],
-  "limits": "目标存在行为依平台。",
+  "limits": "跨分区移动本质是“先拷贝再删源”，大文件耗时较长且不具备原子性——如果拷贝到一半断电，目标位置可能留下残缺文件而源文件仍在。",
   "refs": [
     "py-shutil"
   ],

@@ -3,10 +3,10 @@
   "domain": "cfg",
   "group": "resolver",
   "level": "intermediate",
-  "title": "自定义 Resolver 超时",
-  "goal": "lifetime/timeout 配置后查询。",
+  "title": "实例化独立 Resolver 并精确配置 timeout 与 lifetime 超时上限",
+  "goal": "创建 dns.resolver.Resolver(configure=True)，分别设置单次尝试超时 timeout=2.0 与总生命周期上限 lifetime=3.0。",
   "result": {
-    "summary": "配置生效或 SKIP。",
+    "summary": "成功构建独立配置好的 Resolver 实例，timeout 与 lifetime 均按预期生效。",
     "sample": "timeout=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/resolver_timeout_config.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Resolver",
-      "text": "可设 nameservers。"
-    }
+    "dnspython 的全局默认解析器一旦遇到某个响应极慢的 DNS 服务器，可能卡住好几秒；在并发扫描或 Web 接口里必须自己掌控超时。",
+    "分清两个极易混淆的参数：timeout 是“问单个 DNS 服务器等几秒没回就换下一个”，而 lifetime 是“整次查询不管试几个服务器，总共最多只能花几秒”。",
+    "独立创建 Resolver 实例还能让你只给这批查询指定专用 DNS（如 r.nameservers = ['1.1.1.1']），绝不干扰进程里其他代码。"
   ],
   "modify": [
-    {
-      "change": "nameservers",
-      "how": "8.8.8.8"
-    }
+    "在高并发批量域名检测脚本里，同时给 r.cache = dns.resolver.LRUCache() 打开内存缓存，重复查同一域名直接毫秒级命中。",
+    "在完全没有 /etc/resolv.conf 的极简容器或自定义网络里，传 Resolver(configure=False) 再手动赋 r.nameservers = ['223.5.5.5', '1.1.1.1']。"
   ],
-  "limits": "网络失败则 SKIP。",
+  "limits": "lifetime 必须大于或等于 timeout；如果设得太短（如 0.1 秒），跨洲际解析冷门权威域名时极易误报超时。",
   "refs": [
     "dns-resolver"
   ],

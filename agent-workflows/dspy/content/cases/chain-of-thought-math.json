@@ -3,10 +3,10 @@
   "domain": "reasoning",
   "group": "cot",
   "level": "basic",
-  "title": "用 ChainOfThought 逐步解算术折扣题",
-  "goal": "在 Predict 之上换成 ChainOfThought，先输出 reasoning 再给出最终数字答案。",
+  "title": "一行代码升级成思维链（ChainOfThought）：先写推导过程再给折扣算术答案",
+  "goal": "直接让大模型一口气报出“48 元打八折再减 5 元等于多少”，小模型经常心算出错。在 DSPy 里你不需要改任何提示词，只需把 `dspy.Predict(MathQA)` 换成 `dspy.ChainOfThought(MathQA)`，它会自动多加一个 `reasoning` 字段逼着模型先一步步算再交卷。",
   "result": {
-    "summary": "打印推理过程与最终应付金额。",
+    "summary": "先打印模型的逐步计算推理过程（`reasoning`），再打印最终应付金额（`answer`）。",
     "sample": "reasoning: 先打八折…再减5…\nanswer: 33.4"
   },
   "setup": {
@@ -30,25 +30,29 @@
   "input": "固定题：「商店原价 48 元，打八折后再减 5 元，应付多少元？」",
   "explain": [
     {
-      "target": "dspy.ChainOfThought",
-      "text": "在 Signature 输出前自动注入 reasoning 字段，引导逐步思考。"
+      "target": "dspy.ChainOfThought(MathQA) 零改写升级",
+      "text": "复用完全一样的 `MathQA` 签名定义，DSPy 自动在输出里注入 `reasoning` 字段，让模型先写出“48 × 0.8 = 38.4，38.4 - 5 = 33.4”再填 `answer`。"
     },
     {
-      "target": "pred.reasoning / pred.answer",
-      "text": "调用后可读中间推理与最终答案；数值格式因模型而异。"
+      "target": "result.reasoning 与 result.answer 分开取用",
+      "text": "推理草稿和最终答案天然分属两个属性——业务代码直接拿干净的 `result.answer`，排错时再翻 `result.reasoning` 看模型哪一步算歪了。"
+    },
+    {
+      "target": "从“调提示词”变成“换推理策略模块”",
+      "text": "同样一个 `Signature`，你可以随意在 `Predict`（快）、`ChainOfThought`（准）、`Refine`（带重试）之间一键切换对比效果。"
     }
   ],
   "modify": [
     {
-      "change": "换题型",
-      "how": "改 MathQA 的 docstring 与 question 字符串，例如单位换算或比例题。"
+      "change": "让最终答案直接解析成 Python `float` 数字类型",
+      "how": "把签名里的 `answer: str` 改成 `answer: float = dspy.OutputField(desc='最终应付金额数字')`。"
     },
     {
-      "change": "要求只输出整数",
-      "how": "收紧 OutputField desc，或外套 Refine/BestOfN 用 reward 约束。"
+      "change": "对比不加思维链时的表现差异",
+      "how": "把 `dspy.ChainOfThought(MathQA)` 临时改回 `dspy.Predict(MathQA)` 跑同一道题对比准确率。"
     }
   ],
-  "limits": "本地小模型偶发算术误差；生产应用应对答案做解析校验。",
+  "limits": "加上思维链会输出更多推理文字，延迟和 Token 消耗比普通 `Predict` 高；对于高精度财务计算，仍建议交给 Python 计算器工具执行而不是纯靠语言模型心算。",
   "refs": [
     "modules",
     "cheatsheet",

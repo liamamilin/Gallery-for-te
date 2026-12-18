@@ -3,10 +3,10 @@
   "domain": "parametrize-marks",
   "group": "parametrize",
   "level": "basic",
-  "title": "parametrize：一组逻辑测多组 prompt",
-  "goal": "用 @pytest.mark.parametrize 对翻译/摘要/分类三类 prompt 共用同一断言。",
+  "title": "用 @pytest.mark.parametrize 一套代码批量测多组提示词输入",
+  "goal": "你想测翻译、摘要、分类三种不同提示词是不是都能正常返回结果，但测试步骤一模一样，复制粘贴 3 个几乎相同的函数很难维护。本案例用参数化装饰器把数据表和验证逻辑拆开，一个函数自动展开成 3 条独立测试。",
   "result": {
-    "summary": "3 passed；一条测试函数展开为三条用例。",
+    "summary": "1 个测试函数自动展开执行 3 组输入并全部通过（`3 passed`）。",
     "sample": "3 passed\n摘要：一组测试函数展开为 3 条用例，适合评测多 prompt 回归。\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "假 complete 函数按关键词路由，无外网。",
   "explain": [
     {
-      "target": "@pytest.mark.parametrize",
-      "text": "参数列表中每一行变成独立用例；失败时只报告该组输入。"
+      "target": "@pytest.mark.parametrize('task, prompt, expected', [...])",
+      "text": "数据列表里有几行，pytest 就会自动生成几条独立用例分别运行，不用自己写 `for` 循环。"
+    },
+    {
+      "target": "独立报告不互相遮挡",
+      "text": "如果用手写 `for` 循环，第 1 组挂了后面就全不跑了；参数化能让 3 组各自独立跑完，清楚告诉你具体哪一组失败。"
+    },
+    {
+      "target": "评测集驱动思维",
+      "text": "把提示词和预期结果收拢成一张表，以后每发现一个线上坏案例，只需往表里加一行就能永久防回归。"
     }
   ],
   "modify": [
     {
-      "change": "从 CSV/JSON 加载用例表",
-      "how": "把参数列表改为读 fixtures/prompts.json 再传入 parametrize。"
+      "change": "把测试数据抽到外部 JSON/CSV 文件",
+      "how": "在文件顶部 `json.loads(...)` 读取 `fixtures/prompts.json`，直接传给 `parametrize`，非程序员也能补充评测样例。"
+    },
+    {
+      "change": "组合两个维度做笛卡尔积全覆盖",
+      "how": "在同一个测试函数上叠加两个 `@pytest.mark.parametrize`，自动测遍“所有模型 × 所有提示词”的组合。"
     }
   ],
-  "limits": "假模型仅演示结构；真实评测需固定种子或录制响应。",
+  "limits": "本案例用确定性假模型演示测试结构；接入真实大模型做回归评测时，建议配合固定随机种子、录制响应或宽容语义打分。",
   "refs": [
     "pytest-parametrize"
   ],

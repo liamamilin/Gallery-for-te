@@ -3,10 +3,10 @@
   "domain": "elements",
   "group": "dict",
   "level": "basic",
-  "title": "元素 to_dict 序列化",
-  "goal": "to_dict",
+  "title": "把文档元素列表转换成纯字典（dict），方便存成 JSON 或发给接口",
+  "goal": "`partition_*` 返回的是 `unstructured` 专属的 Python 对象，没法直接 `json.dumps()` 存盘或通过 HTTP 发给别的微服务。调用每个元素的 `.to_dict()` 方法，就能一键转成标准字典结构，保留类型、文本、唯一 ID 和完整元数据。",
   "result": {
-    "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+    "summary": "解析 `fixtures/sample.txt` 并将所有元素转为字典列表，打印元素个数与首条字典的前 8 个字段键名，断言包含 `text` 或 `type`。",
     "sample": "PASS"
   },
   "setup": {
@@ -27,17 +27,29 @@
   "input": "fixtures",
   "explain": [
     {
-      "target": "to_dict",
-      "text": "to_dict"
+      "target": "[e.to_dict() for e in elements]",
+      "text": "把每个 `Element` 对象序列化成包含 `type`、`element_id`、`text`、`metadata` 的标准 Python 字典，可直接交给 `json.dump()` 落盘。"
+    },
+    {
+      "target": "保留 element_id 方便增量去重",
+      "text": "字典里自带基于内容生成的 `element_id`，后续往向量库做增量同步时可以直接拿它当主键或做去重判断。"
+    },
+    {
+      "target": "解耦解析阶段与入库阶段",
+      "text": "在大型知识库工程里，通常先把所有文档批量解析并存成 JSON/JSONL 中间件，再由下游任务按需切块和向量化，不用每次改参数都重跑耗时的文档解析。"
     }
   ],
   "modify": [
     {
-      "change": "换自己的文件",
-      "how": "改 filename= 路径。"
+      "change": "直接写成 JSON 文件，并且以后还能反序列化回 Element 对象",
+      "how": "使用内置工具 `from unstructured.staging.base import elements_to_json, elements_from_json`，可直接文件级读写并还原对象。"
+    },
+    {
+      "change": "导出成 Pandas DataFrame 方便做数据质量统计",
+      "how": "调用 `from unstructured.staging.base import convert_to_dataframe`，一行就能把元素列表变成表格，统计各类元素占比。"
     }
   ],
-  "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+  "limits": "转成字典后体积会比纯文本大不少（尤其是开启坐标提取的 PDF 元素，每个元素都会带多边形坐标框），存盘前可根据需要裁剪 `metadata` 里用不到的字段。",
   "refs": [
     "un-docs"
   ],

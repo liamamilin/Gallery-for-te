@@ -3,10 +3,10 @@
   "domain": "isolation",
   "group": "patch",
   "level": "standard",
-  "title": "monkeypatch 注入假 API Key 与客户端",
-  "goal": "setenv + setattr 替换 get_client，让业务函数不触网即可测通。",
+  "title": "用 monkeypatch 临时注入假密钥和假客户端，测完自动还原不留痕迹",
+  "goal": "业务代码里读了 `os.environ['OPENAI_API_KEY']` 并调用 `get_client()` 连外网，测试时怎么既不改动真实系统环境变量、又不花钱联网？本案例用内置 `monkeypatch` 临时偷梁换柱，测试一结束自动恢复原状。",
   "result": {
-    "summary": "1 passed；环境与客户端在用例结束自动还原。",
+    "summary": "1 项测试通过：全程不触网测通业务函数，退出用例后环境变量与原函数自动复原。",
     "sample": "1 passed\n摘要：setenv 提供假 Key，setattr 替换 get_client；测试不触网、用例结束自动还原。\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "驱动写入 app.py + test_client.py 到临时目录。",
   "explain": [
     {
-      "target": "monkeypatch.setenv",
-      "text": "临时设置环境变量，用例结束恢复原值（含「原本不存在」）。"
+      "target": "monkeypatch.setenv('KEY', 'val')",
+      "text": "只在当前这一条测试期间临时塞入一个环境变量；不管测试通过还是崩溃，结束后都会自动删掉或恢复旧值。"
     },
     {
-      "target": "monkeypatch.setattr",
-      "text": "替换模块属性/函数；此处把 get_client 换成返回 FakeClient。"
+      "target": "monkeypatch.setattr(mod, 'get_client', ...)",
+      "text": "临时把模块里的 `get_client` 函数替换成返回 `FakeClient` 的替身，让上层业务逻辑照常跑完而不发真实网络请求。"
+    },
+    {
+      "target": "告别手工保存与还原",
+      "text": "相比手动改 `os.environ` 再写 `try/finally` 还原，monkeypatch 更干净，彻底避免污染后续测试。"
     }
   ],
   "modify": [
     {
-      "change": "改用 monkeypatch.delenv",
-      "how": "删除 Key 并断言业务抛出「缺少 OPENAI_API_KEY」。"
+      "change": "测试“缺少 API Key 时能否友好报错”",
+      "how": "用 `monkeypatch.delenv('OPENAI_API_KEY', raising=False)` 临时删掉密钥，再用 `pytest.raises(...)` 断言抛出预期提示。"
+    },
+    {
+      "change": "替换当前工作目录或系统路径",
+      "how": "直接调用 `monkeypatch.chdir(tmp_path)`，把当前目录临时切进隔离沙盒。"
     }
   ],
-  "limits": "若业务在 import 时就读环境，需在 import 前 patch 或重构延迟读取。",
+  "limits": "如果业务代码在文件刚 `import` 时就把环境变量读进全局常量，事后 `setenv` 会来不及生效，需把读取逻辑改成函数内延迟读取。",
   "refs": [
     "pytest-monkeypatch"
   ],

@@ -3,10 +3,10 @@
   "domain": "safety",
   "group": "escape",
   "level": "intermediate",
-  "title": "autoescape：转义脚本标签",
-  "goal": "开启 autoescape 后危险 HTML 被转义；Markup 可标记安全。",
+  "title": "开启 autoescape 自动转义危险脚本标签，防御 XSS 注入",
+  "goal": "配置开启自动转义的 Environment，向模板传入恶意负载 '<script>x</script>'，验证尖括号被安全转义成 HTML 实体。",
   "result": {
-    "summary": "尖括号被转义为实体。",
+    "summary": "恶意脚本被自动转义为 '&lt;script&gt;x&lt;/script&gt;'，浏览器只会当纯文本显示而不执行。",
     "sample": "&lt;script&gt;x&lt;/script&gt;\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/autoescape_html.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "autoescape=True",
-      "text": "对 HTML 上下文自动转义。"
-    }
+    "select_autoescape(enabled_extensions=('html',), default_for_string=True) 同时为 .html 文件和 env.from_string(...) 字符串模板开启了自动转义。",
+    "当用户输入 '<script>x</script>' 被渲染进页面时，Jinja2 自动把 < 和 > 替换成 &lt; 和 &gt;，从源头阻断跨站脚本（XSS）攻击。",
+    "只有经过严格后端清洗、确认绝对可信的富文本片段，才应使用 markupsafe.Markup(...) 标记放行。"
   ],
   "modify": [
-    {
-      "change": "信任片段",
-      "how": "用 Markup('<b>ok</b>') 或 |safe（需确信可信）。"
-    }
+    "把 select_autoescape 扩展到 ('html', 'htm', 'xml', 'svg')，覆盖所有可能被浏览器解析执行脚本的格式。",
+    "在代码审查中把模板里的 |safe 过滤器列为高危审计点，绝不对未经清洗的用户输入加 |safe。"
   ],
-  "limits": "关闭 autoescape 或滥用 |safe 会导致 XSS；默认应对不可信输入开启。",
+  "limits": "如果在渲染不可信用户输入时误关了 autoescape 或滥用 |safe，会直接引入高危 XSS 漏洞；同时注意 autoescape 保护的是 HTML 文本节点，放进 <script> 或 HTML 属性时还需额外注意上下文。",
   "refs": [
     "jinja2-api"
   ],

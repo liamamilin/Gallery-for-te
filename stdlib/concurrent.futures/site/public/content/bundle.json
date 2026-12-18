@@ -4,73 +4,73 @@
   "taxonomy": [
     {
       "id": "thread-io",
-      "name": "线程池 IO 扇出",
-      "description": "ThreadPoolExecutor 并发跑阻塞 IO / SDK 调用。",
+      "name": "用线程池同时跑多个等待型任务（网络/接口）",
+      "description": "使用 ThreadPoolExecutor 把多个耗时在等待（IO）上的任务并发派发出去，支持按提交顺序批量映射或灵活提交单条任务。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "submit",
-          "submit 扇出"
+          "并发提交多个阻塞任务"
         ],
         [
           "map",
-          "map 批量"
+          "保序批量映射处理"
         ]
       ]
     },
     {
       "id": "process-cpu",
-      "name": "进程池 CPU",
-      "description": "ProcessPoolExecutor 跑 CPU 密集任务（绕开 GIL）。",
+      "name": "用进程池吃满多核 CPU 做重计算",
+      "description": "使用 ProcessPoolExecutor 启动多个独立进程，绕开 Python 的全局解释器锁（GIL），真正并行加速纯计算任务。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "process-map",
-          "进程 map"
+          "多进程批量计算"
         ],
         [
           "process-submit",
-          "进程 submit"
+          "多进程单任务提交"
         ]
       ]
     },
     {
       "id": "futures-api",
-      "name": "Future 控制",
-      "description": "as_completed、wait、timeout、异常传播与取消。",
+      "name": "掌控任务进度、抢最快结果、设超时与抓异常",
+      "description": "利用 Future（未来结果凭证）配合 as_completed、wait 和 timeout，精细控制任务谁先完先收谁、超久就放弃以及异常怎么还原。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "as-completed",
-          "as_completed"
+          "按完成先后实时收进度"
         ],
         [
           "wait",
-          "wait"
+          "抢最快完成的结果"
         ],
         [
           "timeout",
-          "超时与取消"
+          "设置等待超时"
         ],
         [
           "errors",
-          "异常"
+          "捕获子任务内部异常"
         ]
       ]
     },
     {
       "id": "lifecycle",
-      "name": "执行器生命周期",
-      "description": "with 管理、复用执行器。",
+      "name": "复用同一个执行器，省去反复建池开销",
+      "description": "把多批任务放进同一个 with 上下文里的执行器连续跑，减少线程创建和销毁的额外耗时。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "reuse",
-          "复用"
+          "复用执行器跑多批任务"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "futures-api",
       "group": "as-completed",
       "level": "basic",
-      "title": "as_completed：打印任务进度",
-      "goal": "对 6 个 Future 用 as_completed 输出 进度 k/n。",
+      "title": "谁先算完先收谁，并实时打印完成进度",
+      "goal": "把一批耗时不同的任务交给线程池，利用 as_completed 按完成先后依次取出结果并输出“已完成/总数”。",
       "result": {
-        "summary": "进度到 6/6。",
+        "summary": "所有任务按实际完成顺序陆续返回，控制台实时打印了从 1/N 到 N/N 的进度。",
         "sample": "进度 1/6 -> ...\nPASS"
       },
       "setup": {
@@ -113,18 +113,15 @@
       "run": "python examples/as_completed_progress.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "as_completed",
-          "text": "按完成顺序产出 Future。"
-        }
+        "as_completed(futures) 会返回一个迭代器，只要池子里有任何一个任务刚跑完，它就立刻把对应的 Future 对象交给你，不用傻等最慢的那个。",
+        "配合 enumerate(..., start=1) 计数，可以在每完成一条任务时马上打印进度或写一条日志，用户体验比黑屏干等好得多。",
+        "因为返回顺序取决于各任务实际耗时，如果还需要知道结果对应哪条输入，通常把 {future: task_id} 存成字典方便反查。"
       ],
       "modify": [
-        {
-          "change": "带超时",
-          "how": "as_completed(fs, timeout=1)。"
-        }
+        "把打印语句换成 tqdm 进度条的 pbar.update(1)，就能给批量下载或批量调大模型接口加上直观的终端进度条。",
+        "如果只需要统计总耗时，可以在 with 块前后记录 time.perf_counter() 做对比。"
       ],
-      "limits": "超时后未完成的 Future 仍在跑，需要自行 cancel。",
+      "limits": "as_completed 返回的结果顺序是不固定的；如果下游需要严格按输入列表顺序对齐结果，应该改用 executor.map() 或按原索引重排。",
       "refs": [
         "py-cf"
       ],
@@ -148,10 +145,10 @@
       "domain": "lifecycle",
       "group": "reuse",
       "level": "basic",
-      "title": "复用执行器跑两批 map",
-      "goal": "同一 with ThreadPoolExecutor 内连续两批 map。",
+      "title": "复用同一个线程池连续跑两批批量任务",
+      "goal": "在同一个 with ThreadPoolExecutor() 上下文里先后提交两批 map 任务，避免每次批处理都重新创建和销毁线程。",
       "result": {
-        "summary": "batch1/batch2 正确。",
+        "summary": "同一线程池顺利完成两批数据映射，两批结果均保序返回且线程在退出 with 时统一回收。",
         "sample": "[2, 4, 6] [8, 10]\nPASS"
       },
       "setup": {
@@ -166,18 +163,15 @@
       "run": "python examples/executor_reuse.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "with Executor",
-          "text": "退出 with 会 shutdown(wait=True)。"
-        }
+        "创建操作系统线程和销毁线程池都有固定开销；把一个 ThreadPoolExecutor 复用于连续多批任务可以省下这部分重复成本。",
+        "with 语句退出时会自动调用 executor.shutdown(wait=True)，确保所有在途任务收尾后才释放线程资源，防止程序提前退出丢任务。",
+        "每批 executor.map() 都会按输入顺序生成结果，外层套上 list(...) 就能拿到完整列表。"
       ],
       "modify": [
-        {
-          "change": "非阻塞关闭",
-          "how": "shutdown(wait=False, cancel_futures=True)（3.9+）。"
-        }
+        "如果是长期运行的 Web 服务，可以把一个全局共享的 ThreadPoolExecutor 在应用启动时创建、在服务停机钩子里显式 shutdown()。",
+        "把 max_workers 调成适合目标接口并发上限的数字（例如 8 或 16），避免一次性打爆对方服务器的限流阈值。"
       ],
-      "limits": "进程池复用时注意内存与子进程泄漏。",
+      "limits": "执行器一旦调用 shutdown()（或离开 with 块）就不能再提交新任务，否则会抛出 RuntimeError。",
       "refs": [
         "py-cf"
       ],
@@ -201,10 +195,10 @@
       "domain": "futures-api",
       "group": "errors",
       "level": "basic",
-      "title": "Future 异常在 result() 重新抛出",
-      "goal": "工作函数抛 RuntimeError，主线程 result() 捕获；exception() 非空。",
+      "title": "让工作线程里的异常在调用 result() 时原样抛出",
+      "goal": "理解 Future 对子任务异常的封装机制：子线程报错不会立刻炸掉主线程，而是在主线程取 result() 时重新抛出。",
       "result": {
-        "summary": "捕获 tool crashed。",
+        "summary": "子任务抛出 RuntimeError 后，主线程在调用 future.result() 时准确捕获到了同一异常。",
         "sample": "捕获: tool crashed\nPASS"
       },
       "setup": {
@@ -219,18 +213,15 @@
       "run": "python examples/future_exception_propagate.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Future.exception",
-          "text": "返回异常实例；未完成则阻塞（可 timeout）。"
-        }
+        "如果工作线程里抛出异常，concurrent.futures 会先把它安静地接住并保存在对应的 Future 对象里，不会让整个程序瞬间崩溃。",
+        "直到主线程调用 future.result() 取结果时，这个异常才会被原样重新抛出，方便你用标准的 try/except 做精细兜底或重试。",
+        "如果不想触发异常抛出、只想先检查有没有出错，也可以改调 future.exception() 直接拿到异常对象（没出错则返回 None）。"
       ],
       "modify": [
-        {
-          "change": "批量容错",
-          "how": "as_completed 中 try/except 每个 result()。"
-        }
+        "在批量任务循环里给每条 future.result() 单独包一层 try/except，就能做到“单条失败记日志，其余 99 条继续成功”。",
+        "捕获异常后记录输入 ID 和报错信息到失败清单，跑完后统一重试失败项。"
       ],
-      "limits": "不要忽略 Future 异常，否则可能在解释器关机时才显现。",
+      "limits": "如果你提交了一个任务却从未调用过它的 result() 或 exception()，里面的报错会被彻底静默吞掉，排障时极易漏看。",
       "refs": [
         "py-cf"
       ],
@@ -254,10 +245,10 @@
       "domain": "futures-api",
       "group": "timeout",
       "level": "basic",
-      "title": "result(timeout)：等待超时",
-      "goal": "对睡眠 1s 的 Future 设 0.05s 超时，捕获 TimeoutError。",
+      "title": "给单个任务设置等待超时，超久就主动放弃",
+      "goal": "在调用 future.result(timeout=...) 时限定最长等待秒数，超时后捕获 TimeoutError 避免主流程无限卡死。",
       "result": {
-        "summary": "打印捕获 TimeoutError。",
+        "summary": "面对故意休眠的慢任务，result(timeout=...) 在设定时间后准确抛出 TimeoutError。",
         "sample": "捕获 TimeoutError（预期）\nPASS"
       },
       "setup": {
@@ -272,18 +263,15 @@
       "run": "python examples/future_timeout.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Future.result",
-          "text": "timeout 到期抛 concurrent.futures.TimeoutError。"
-        }
+        "调用外部接口或第三方工具时难免遇到网络假死；传 timeout=0.05 给 future.result() 能保证主线程最多只等 50 毫秒。",
+        "超时后会立刻抛出 concurrent.futures.TimeoutError，让你有机会降级返回缓存值、切备用节点或报错提示用户。",
+        "注意超时只表示“主线程不等了”，已经在线程里跑起来的阻塞函数不会凭空被强行杀掉，线程仍会跑到自然结束。"
       ],
       "modify": [
-        {
-          "change": "超时后继续等",
-          "how": "再次 fut.result() 无 timeout。"
-        }
+        "在捕获 TimeoutError 后补一句 future.cancel()，如果任务还在队列里排队没开始跑，就能直接取消省下资源。",
+        "退出线程池 with 块时若不想苦等卡死的旧线程，可改用 executor.shutdown(wait=False, cancel_futures=True)。"
       ],
-      "limits": "TimeoutError 不会自动取消工作线程。",
+      "limits": "Python 线程无法从外部强制杀死，正在执行阻塞调用的线程即使触发了 result(timeout=...) 仍会继续占着工作线程直到底层调用自己超时返回。",
       "refs": [
         "py-cf"
       ],
@@ -307,10 +295,10 @@
       "domain": "process-cpu",
       "group": "process-map",
       "level": "standard",
-      "title": "进程池 map：CPU 字符统计",
-      "goal": "ProcessPoolExecutor.map 对多段文本做 CPU 计数。",
+      "title": "用进程池绕开 GIL，多核并行做 CPU 密集计算",
+      "goal": "使用 ProcessPoolExecutor.map 把纯计算型字符统计分发给多个独立进程并行执行，真正吃满多核 CPU。",
       "result": {
-        "summary": "4 个正整数计数。",
+        "summary": "多进程并行完成了全部文本的字符统计，结果顺序与输入严格一致。",
         "sample": "counts: [...]\nPASS"
       },
       "setup": {
@@ -325,18 +313,15 @@
       "run": "python examples/process_pool_cpu_map.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ProcessPoolExecutor",
-          "text": "子进程绕开 GIL；函数必须可 pickle。"
-        }
+        "Python 的多线程受限于 GIL（全局解释器锁），同一时刻只能有一个线程跑 Python 字节码，所以纯计算任务用线程池反而可能更慢。",
+        "ProcessPoolExecutor 会拉起多个独立的 Python 子进程，各自拥有独立的解释器和锁，可以同时跑在不同的 CPU 核心上。",
+        "把调用入口包在 if __name__ == '__main__': 里是硬性要求，否则在 macOS/Windows 的 spawn 启动模式下子进程导入脚本时会陷入无限递归创建。"
       ],
       "modify": [
-        {
-          "change": "workers=4",
-          "how": "max_workers=4。"
-        }
+        "数据量有成千上万条且每条计算很轻时，给 map 传 chunksize=50，把任务打包分块派发能大幅减少进程间通信开销。",
+        "通过 max_workers=os.cpu_count() 根据当前机器核数动态决定进程数，避免把机器卡死。"
       ],
-      "limits": "模块级函数 + `if __name__ == '__main__'` 必需（尤其 Windows/macOS spawn）。",
+      "limits": "子进程间传递的参数和返回值必须能被 pickle 序列化（不能传 lambda 或打开的文件句柄），且启动进程比建线程慢，小任务用进程池反而得不偿失。",
       "refs": [
         "py-cf",
         "py-multiprocessing"
@@ -361,10 +346,10 @@
       "domain": "process-cpu",
       "group": "process-submit",
       "level": "standard",
-      "title": "进程池 submit：并行打文档重叠分",
-      "goal": "submit 可 pickle 顶层函数，as_completed 收集 score。",
+      "title": "向进程池逐条提交顶层函数并用 Future 回收打分结果",
+      "goal": "使用 ProcessPoolExecutor.submit 配合 as_completed，把文档重合度打分任务并行派给多进程并逐个汇总。",
       "result": {
-        "summary": "3 条含 score 的字典。",
+        "summary": "所有文档对均在子进程中完成重合度计算，主进程按完成顺序顺利收回全部分数。",
         "sample": "[{'score': ...}, ...]\nPASS"
       },
       "setup": {
@@ -379,18 +364,15 @@
       "run": "python examples/process_pool_submit.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "submit",
-          "text": "返回 Future；参数/返回值需可序列化。"
-        }
+        "与 map 相比，submit 更适合“每次提交参数结构各异、或者想边算完边汇总”的场景，每次 submit 返回一个独立的 Future。",
+        "传给 ProcessPoolExecutor.submit 的 score_doc 必须是模块顶层定义的函数（不能是嵌套局部函数或 lambda），因为子进程要靠模块名和函数名反序列化找到它。",
+        "搭配 as_completed 遍历，主进程可以一边收子进程算完的分数一边做聚合统计。"
       ],
       "modify": [
-        {
-          "change": "改评分",
-          "how": "替换 score_doc 内逻辑。"
-        }
+        "需要把结果和原文档编号绑定时，在函数返回值里顺手带上 doc_id（如 (doc_id, score)），或者用 {fut: doc_id} 映射表。",
+        "在提交前把超大只读词典放到 initializer 参数里让每个子进程初始化一次，避免每条任务都重复 pickle 发送大对象。"
       ],
-      "limits": "闭包/lambda/局部函数通常无法 pickle。",
+      "limits": "同样受限于 pickle 序列化和进程启动开销；在 Windows 和 macOS 上务必保留 if __name__ == '__main__': 保护。",
       "refs": [
         "py-cf"
       ],
@@ -414,10 +396,10 @@
       "domain": "thread-io",
       "group": "submit",
       "level": "basic",
-      "title": "线程池 submit：8 路阻塞调用扇出",
-      "goal": "ThreadPoolExecutor + submit/as_completed 并发模拟阻塞 SDK。",
+      "title": "用线程池把 8 路耗时接口调用同时发出去（扇出并发）",
+      "goal": "用 ThreadPoolExecutor.submit 把多个模拟阻塞网络请求并发发出，把总耗时从“逐个叠加”压缩到“接近最慢单次”。",
       "result": {
-        "summary": "8 个结果，耗时远小于串行。",
+        "summary": "8 路阻塞调用并发执行完毕并全部收回结果，总耗时远低于串行累加时间。",
         "sample": "结果数: 8\nPASS"
       },
       "setup": {
@@ -432,18 +414,15 @@
       "run": "python examples/thread_pool_io_fanout.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "ThreadPoolExecutor",
-          "text": "适合阻塞 IO；受 GIL，不适合重 CPU。"
-        }
+        "面对 HTTP 请求、数据库查询或大模型 API 调用，CPU 大部分时间都在干等远端回包；用线程池把它们同时发出去，等待时间就能重叠在一起。",
+        "max_workers 控制最大并发路数，既能显著提速，又像一道闸门防止瞬间并发过高把远端接口或本机连接数打满。",
+        "示例通过 submit 批量派发后用 as_completed 收集结果，是写批量抓取、批量评测脚本最常用的“扇出-汇聚”模板。"
       ],
       "modify": [
-        {
-          "change": "改 workers",
-          "how": "max_workers=8。"
-        }
+        "把 blocking_call 替换成真实的 requests.get 或 OpenAI SDK 调用，并结合 tenacity 给单次请求加上自动重试。",
+        "如果希望最终输出仍然按请求 ID 排序，收集完列表后按 item['id'] 排一次序即可。"
       ],
-      "limits": "不要在已持锁时再 submit 同锁任务，易死锁。",
+      "limits": "线程数不是越多越好：开几百上千个线程会带来大量内存和上下文切换开销；超高并发纯 IO 场景更适合用 asyncio 异步协程。",
       "refs": [
         "py-cf"
       ],
@@ -468,10 +447,10 @@
       "domain": "thread-io",
       "group": "map",
       "level": "basic",
-      "title": "线程池 map：保序批量规范化文本",
-      "goal": "ex.map(normalize, docs) 返回与输入同序的结果列表。",
+      "title": "用线程池 map 保序批量清洗文本列表",
+      "goal": "调用 ThreadPoolExecutor.map 对一批文本并发执行去空格和转小写操作，同时保证输出列表顺序与输入一一对应。",
       "result": {
-        "summary": "得到 lower/strip 后的三串。",
+        "summary": "全部文本并发清洗完毕，返回列表与原输入保持严格一致的顺序。",
         "sample": "['hello', 'world', 'agent']\nPASS"
       },
       "setup": {
@@ -486,18 +465,15 @@
       "run": "python examples/thread_pool_map.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "Executor.map",
-          "text": "保序；内部仍并发，遇异常会在迭代时抛出。"
-        }
+        "executor.map(fn, items) 的用法和内置 map() 几乎一模一样，但底层会自动把任务分给线程池里的多个工人并行处理。",
+        "和 as_completed 不同，map() 保证按输入列表的原始下标顺序吐出结果，非常适合后续要和原表格逐行对齐的场景。",
+        "注意 map() 返回的是生成器，如果某个元素处理时抛了异常，会在迭代到该位置时才抛出来。"
       ],
       "modify": [
-        {
-          "change": "加 chunksize",
-          "how": "进程池 map 可设 chunksize 减 IPC。"
-        }
+        "如果函数需要多个参数，可以给 map 同时传多个等长列表（executor.map(fn, list_a, list_b)），或用 functools.partial 固定公共参数。",
+        "给 map 加上 timeout=10 参数，限制整批迭代的总等待上限，防止某条任务拖死整批。"
       ],
-      "limits": "map 惰性迭代；list() 才会等全部。",
+      "limits": "如果第一条任务特别慢、后面九条早已算完，迭代 map() 时仍会卡在第一条等它出结果，没法像 as_completed 那样先处理后面完成的结果。",
       "refs": [
         "py-cf"
       ],
@@ -521,10 +497,10 @@
       "domain": "futures-api",
       "group": "wait",
       "level": "standard",
-      "title": "wait(FIRST_COMPLETED)：取最快结果",
-      "goal": "三路 worker 抢第一，取消其余（尽力）。",
+      "title": "用 wait(FIRST_COMPLETED) 抢最快结果并取消其余任务",
+      "goal": "同时向多个候选源发起请求，只要最快的那个返回结果就立刻采纳，并尝试取消还没跑完的其他任务。",
       "result": {
-        "summary": "得到一个 worker-* 胜者。",
+        "summary": "wait 在最快任务完成瞬间即刻返回，主线程取到最快结果并对未完成任务调用了 cancel()。",
         "sample": "先完成: worker-0\nPASS"
       },
       "setup": {
@@ -539,18 +515,15 @@
       "run": "python examples/wait_first_completed.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "wait",
-          "text": "return_when=FIRST_COMPLETED|FIRST_EXCEPTION|ALL_COMPLETED。"
-        }
+        "wait(futures, return_when=FIRST_COMPLETED) 会把任务分成 done（已完成）和 not_done（未完成）两个集合，只要有任意一个完成就立刻解除阻塞。",
+        "这种“竞速（hedged request）”模式常用于多镜像源下载或同时问多个冗余节点，能显著拉低长尾延迟。",
+        "对 not_done 集合逐个调用 f.cancel() 可以取消仍在队列里排队、尚未开跑的冗余任务，节省资源。"
       ],
       "modify": [
-        {
-          "change": "等全部",
-          "how": "默认 ALL_COMPLETED。"
-        }
+        "把 return_when 改成 FIRST_EXCEPTION，就能实现“全员正常就等全部完，但只要有一个报错就立刻中断告警”的快速失败策略。",
+        "给 wait(..., timeout=1.0) 加上全局超时，哪怕所有候选节点都慢也能在 1 秒后兜底返回。"
       ],
-      "limits": "已开始执行的线程任务 cancel() 往往无效，只能丢弃结果。",
+      "limits": "f.cancel() 只能取消尚未开始执行的任务；已经跑进工作线程里的任务无法强行打断，退出 with 块时默认仍会等它们收尾。",
       "refs": [
         "py-cf"
       ],

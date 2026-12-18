@@ -3,10 +3,10 @@
   "domain": "join-sql",
   "group": "sql",
   "level": "standard",
-  "title": "createOrReplaceTempView 跑 SQL",
-  "goal": "注册临时视图后 SQL 查询。",
+  "title": "把 DataFrame 注册成临时视图，直接用 Spark SQL 查询",
+  "goal": "调用 createOrReplaceTempView('t') 将内存表注册成 SQL 视图，执行 SELECT COUNT(*) AS c FROM t 并核对结果等于 2。",
   "result": {
-    "summary": "COUNT=2。",
+    "summary": "Spark SQL 成功查出 c=2，与 DataFrame API 底层共享同一优化器。",
     "sample": "2"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/temp_view_sql.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "TempView",
-      "text": "用 SQL 查 DataFrame。"
-    }
+    "createOrReplaceTempView('t') 把任意 DataFrame 挂到当前 SparkSession 的临时目录里，之后就能用熟悉的 SQL 语法做复杂多表关联、CTE 子查询和窗口统计。",
+    "spark.sql('SELECT COUNT(*) AS c FROM t') 返回的依然是标准 DataFrame，你可以随时在 SQL 和 Python DataFrame API 之间自由混用。",
+    "两者共用同一套 Catalyst 查询优化器和 Tungsten 执行引擎，性能完全一致，团队里熟悉 SQL 的分析师和工程师可以无缝协作。"
   ],
   "modify": [
-    {
-      "change": "全局",
-      "how": "createGlobalTempView。"
-    }
+    "把长 SQL 拆成带 WITH cte AS (...) 的公共表表达式，查完的结果再接 .withColumn(...) 做 Python 侧后处理。",
+    "需要在同一应用内跨多个 SparkSession 共享视图时，改用 createOrReplaceGlobalTempView('t') 并通过 global_temp.t 访问。"
   ],
-  "limits": "会话结束视图消失。",
+  "limits": "临时视图的生命周期严格绑定在当前 SparkSession 内，一旦调用 spark.stop() 或会话结束，视图就会自动销毁，不会持久化到磁盘或 Hive 元数据中。",
   "refs": [
     "sql"
   ],

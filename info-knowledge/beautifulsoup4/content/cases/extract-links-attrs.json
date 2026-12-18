@@ -3,10 +3,10 @@
   "domain": "extract",
   "group": "attrs",
   "level": "basic",
-  "title": "提取全部 a[href] 链接与属性",
-  "goal": "遍历页面中的 <a>，收集绝对/相对 href 与 link text。",
+  "title": "批量提取网页里所有带 href 的链接地址与显示文字",
+  "goal": "找出文档中全部拥有 href 属性的 <a> 标签，成对收集链接目标地址和可读文字。",
   "result": {
-    "summary": "得到两条链接记录。",
+    "summary": "成功抽取出站内相对链接与站外绝对链接，并配对拿到各自锚文本。",
     "sample": "links=[{'text': '文档', 'href': '/docs'}, {'text': '外链', 'href': 'https://example.com'}]\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/extract_links_attrs.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "tag.get('href')",
-      "text": "安全读取属性，缺失时返回 None。"
-    },
-    {
-      "target": "find_all('a', href=True)",
-      "text": "只取带 href 的锚点。"
-    }
+    "soup.select('a[href]') 或 soup.find_all('a', href=True) 只会挑选真正带 href 属性的链接，自动过滤掉那些仅当锚点或 JS 占位按钮的空 <a> 标签。",
+    "用 a.get('href') 读取链接地址、a.get_text(strip=True) 读取用户看到的点击文字，是写爬虫和站内死链检查器的核心第一步。",
+    "注意网页里经常混有像 '/docs' 这样的相对路径，后续发请求前通常要配合 urllib.parse.urljoin(base_url, href) 拼成完整网址。"
   ],
   "modify": [
-    {
-      "change": "过滤外链",
-      "how": "用 href.startswith('http') 判断。"
-    }
+    "结合 urllib.parse.urljoin('https://example.com', href) 统一转成绝对 URL，再用 urlparse(url).netloc 区分站内链接和外链。",
+    "抽取图片清单时把同样的写法套到 soup.select('img[src]') 上，读取 img.get('src') 和 img.get('alt', '')。"
   ],
-  "limits": "相对路径需自行用 urljoin 拼接基址。",
+  "limits": "如果页面链接是由前端 JavaScript 异步渲染出来的（单页应用 SPA），单纯解析静态 HTML 字符串看不到这些链接，需先用无头浏览器渲染。",
   "refs": [
     "bs4-docs"
   ],

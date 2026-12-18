@@ -3,10 +3,10 @@
   "domain": "render",
   "group": "forms",
   "level": "basic",
-  "title": "forms：字段校验与 cleaned_data",
-  "goal": "用 Form 校验合法/非法提交并读取 cleaned_data。",
+  "title": "用 Django Form 自动校验提交数据并读取类型安全的 cleaned_data",
+  "goal": "定义要求标题非空（≤40字）且数量 ≥ 1 的 ItemForm，分别测试合法提交与非法提交，确认自动完成类型转换与错误拦截。",
   "result": {
-    "summary": "合法表单 cleaned；缺字段 is_valid=False。",
+    "summary": "合法表单 is_valid() 为 True 且 qty 自动转成整数 3；空标题与 qty=0 被拦截（is_valid() 为 False）。",
     "sample": "ok True title Demo\nok False\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/forms_validation_clean.py",
   "input": "字典充当 POST 数据。",
   "explain": [
-    {
-      "target": "is_valid",
-      "text": "触发 full_clean；通过后才有 cleaned_data。"
-    }
+    "Web 请求传来的表单字段永远是字符串（如 '3'）；Django Form 一举搞定三件事：必填/长度/范围校验、自动转换成正确 Python 类型（'3' → int 3）、以及把校验通过的干净字段收进 form.cleaned_data。",
+    "必须先调用 good.is_valid() 返回 True 后，才存在 cleaned_data 字典；非法数据（如空标题或 qty=0）会让 bad.is_valid() 返回 False，并把具体出错原因记录在 bad.errors 里。",
+    "这样后端业务代码永远不需要自己手写一堆 if/try 转换和判空。"
   ],
   "modify": [
-    {
-      "change": "自定义 clean_title",
-      "how": "strip 并拒绝空白标题。"
-    }
+    "在表单类里增加 def clean_title(self): 自定义单字段清洗规则（比如自动 .strip() 并禁止敏感词），或在 def clean(self): 里做跨字段联合校验。",
+    "如果表单字段与数据库模型高度重合，直接继承 forms.ModelForm 绑定 Model，一行代码省去重复定义字段。"
   ],
-  "limits": "形式验证。",
+  "limits": "示例用字典直接测试表单校验逻辑；在真实网页 POST 提交里还需配合模板中的 {% csrf_token %} 防御跨站请求伪造。",
   "refs": [
     "django-forms"
   ],

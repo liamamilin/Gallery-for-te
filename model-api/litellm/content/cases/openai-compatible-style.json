@@ -3,10 +3,10 @@
   "domain": "proxy",
   "group": "openai-style",
   "level": "standard",
-  "title": "openai/ 前缀 + api_base 指向 Ollama /v1",
-  "goal": "用 OpenAI 兼容风格通过 LiteLLM 访问本机 /v1。",
+  "title": "用 openai/ 前缀 + 自定义 api_base，统一调用任意 OpenAI 兼容接口",
+  "goal": "市面上很多私有部署的推理引擎（vLLM、SGLang、LM Studio、Ollama 的 `/v1` 接口或公司内部网关）都长得和 OpenAI API 一模一样，但模型名字是自定义的。只需在模型名前加 `openai/` 并填上 `api_base`，LiteLLM 就能直接按 OpenAI 协议去连它。",
   "result": {
-    "summary": "compat-ok 类回复。",
+    "summary": "通过 `openai/<model>` + 本机 `/v1` 兼容地址顺利连上 Ollama 并返回 `compat-ok`。",
     "sample": "reply: compat-ok"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "只输出 compat-ok",
   "explain": [
     {
-      "target": "openai/model",
-      "text": "前缀表示按 OpenAI 协议请求；api_base 可指向任意兼容网关。"
+      "target": "model=f'openai/{CHAT}' 强制走 OpenAI 协议",
+      "text": "加 `openai/` 前缀不是说真要去连 OpenAI 官网，而是告诉 LiteLLM：“按标准 OpenAI Chat Completions 协议打包请求，但把模型名原样发给我指定的服务器”。"
+    },
+    {
+      "target": "api_base=f'{OLLAMA}/v1' 注意末尾的 /v1",
+      "text": "OpenAI 兼容接口通常挂在 `/v1` 路径下，少写 `/v1` 经常会报 404 找不到路径。"
+    },
+    {
+      "target": "api_key 占位符不可省略",
+      "text": "虽然本机 Ollama 根本不校验密钥，但 OpenAI 协议客户端要求必须传一个非空 `api_key`（如 `'ollama'`），否则本地校验就会提前报错。"
     }
   ],
   "modify": [
     {
-      "change": "接云端",
-      "how": "去掉自定义 api_base，设 OPENAI_API_KEY。"
+      "change": "对接公司自建的 vLLM 或第三方中转站",
+      "how": "把 `api_base` 换成 `https://你的域名/v1`，把 `api_key` 换成对方分配的真实令牌，再把 `CHAT` 换成服务暴露的模型 ID。"
+    },
+    {
+      "change": "在请求里附加自定义 HTTP 请求头（如网关鉴权头）",
+      "how": "传入 `extra_headers={'X-Team-Id': 'ai-lab'}`。"
     }
   ],
-  "limits": "与 litellm proxy 服务端是不同部署形态；本例是库内 OpenAI 风格调用。",
+  "limits": "本案例是在 Python 代码里直接调用 LiteLLM 库来访问兼容端口；如果你需要把 LiteLLM 本身部署成一个独立 HTTP 代理网关给非 Python 语言用，那是另一个独立的 `litellm --config` Proxy 服务形态。",
   "refs": [
     "litellm-proxy",
     "litellm-providers"

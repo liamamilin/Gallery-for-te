@@ -3,10 +3,10 @@
   "domain": "modify",
   "group": "edit",
   "level": "intermediate",
-  "title": "删除广告节点并改写正文",
-  "goal": "decompose 广告 div，再把正文 p 文本改成新内容后输出。",
+  "title": "用 decompose() 彻底删掉广告节点并改写正文文字",
+  "goal": "从解析好的 DOM 树里定位 class='ad' 的广告块并彻底移除，再把 <p> 里的正文替换为新内容。",
   "result": {
-    "summary": "广告移除、正文已改写。",
+    "summary": "广告节点从 HTML 树中完全消失，正文段落被更新为新文本。",
     "sample": "clean=<div id=\"main\"><p>已清洗</p></div>\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/modify_decompose.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "tag.decompose()",
-      "text": "从树中彻底删除节点及其内容。"
-    },
-    {
-      "target": "tag.string = ...",
-      "text": "替换标签的文本子节点。"
-    }
+    "tag.decompose() 会把节点从文档树中连根拔起并销毁释放内存；如果你想把节点摘下来插到别处复用，则改用 tag.extract()。",
+    "修改节点文字只需直接给 p.string = '新正文' 赋值（注意这会替换该标签内部原有子节点）。",
+    "这种“先洗树、再导出/抽正文”的套路非常适合做离线阅读器、去广告网页存档和邮件 HTML 清洗。"
   ],
   "modify": [
-    {
-      "change": "用 extract()",
-      "how": "返回被移除子树，可继续使用。"
-    }
+    "批量清理整页干扰元素时写：for bad in soup.select('script, style, .ad, footer, nav'): bad.decompose()。",
+    "往树里插入全新标签时，用 new_tag = soup.new_tag('span', attrs={'class': 'badge'}); new_tag.string = 'NEW'; p.append(new_tag)。"
   ],
-  "limits": "改写后若需保留子标签，应改用 clear+append 而不是赋值 string。",
+  "limits": "在遍历某个父节点的直接 .children 迭代器时原地调用 decompose() 可能影响迭代，稳妥做法是先用 select() 或 list(...) 收集待删节点再统一循环删除。",
   "refs": [
     "bs4-docs"
   ],

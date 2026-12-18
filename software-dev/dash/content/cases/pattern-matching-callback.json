@@ -3,10 +3,10 @@
   "domain": "callbacks",
   "group": "pattern",
   "level": "basic",
-  "title": "ALL：动态 Input 拼接",
-  "goal": "用 ALL 模式匹配多个 item Input。",
+  "title": "用 ALL 模式匹配动态汇总不定数量的同类输入框",
+  "goal": "给多个输入框使用字典型 ID {'type': 'item', 'index': i}，并用 Input({'type': 'item', 'index': ALL}, 'value') 一次性收集全部值拼成字符串。",
   "result": {
-    "summary": "A | B。",
+    "summary": "成功注册 ALL 模式匹配回调，能够把多个动态输入框的值用 ' | ' 拼接展示。",
     "sample": "A | B\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/pattern_matching_callback.py",
   "input": "无。",
   "explain": [
-    {
-      "target": "ALL",
-      "text": "模式匹配一批动态 id。"
-    }
+    "传统静态 ID 要求提前写死有几个输入框；当你允许用户点击“加一项”动态增删表单行时，必须用到 Dash 的模式匹配回调（Pattern-Matching Callbacks）。",
+    "把每个动态控件的 id 写成字典 {'type': 'item', 'index': 0/1/...}，在回调里用 ALL 通配符声明 Input({'type': 'item', 'index': ALL}, 'value')，Dash 会自动把页面上所有 type='item' 的当前值打包成一个列表传给 join_values(values)。",
+    "这种机制让动态筛选器、待办清单和可增删对比卡片都能用极少代码优雅实现。"
   ],
   "modify": [
-    {
-      "change": "MATCH",
-      "how": "按 index 更新单项。"
-    }
+    "如果只想让第 i 行的删除按钮只更新第 i 行自己（而不是汇总所有行），把通配符从 ALL 换成 MATCH。",
+    "给“加一项”按钮再补一个回调，往 items 容器的 children 列表追加新的 dcc.Input(id={'type': 'item', 'index': n_clicks}, value='')，即可体验完整动态增删。"
   ],
-  "limits": "未动态增删 DOM 实测。",
+  "limits": "示例未在真实浏览器中模拟动态增删 DOM 节点，仅验证了模式匹配回调定义与服务启动；注意不要把 dict ID 里的键名拼错，否则匹配不到任何输入。",
   "refs": [
     "dash-docs"
   ],

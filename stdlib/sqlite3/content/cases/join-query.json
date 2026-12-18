@@ -3,10 +3,10 @@
   "domain": "crud",
   "group": "join",
   "level": "basic",
-  "title": "JOIN：关联 users 与 orders",
-  "goal": "内连接查出用户订单金额。",
+  "title": "用 JOIN 把“用户表”和“订单表”拼在一起查询",
+  "goal": "在关系型数据库里，用户信息和订单流水通常分表存放（避免每笔订单都重复存一遍用户资料）。想查“每个用户各下了多少钱的订单”，用 `JOIN ... ON` 按用户 ID 把两张表动态连起来即可。",
   "result": {
-    "summary": "连接结果正确。",
+    "summary": "通过内连接匹配 `users.id = orders.uid`，查出 `[('alice', 10)]`。",
     "sample": "[('alice', 10)]\nPASS"
   },
   "setup": {
@@ -22,17 +22,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "JOIN",
-      "text": "按外键关联多表。"
+      "target": "FROM users u JOIN orders o ON u.id = o.uid",
+      "text": "`u` 和 `o` 是给两张表起的简短别名；`ON u.id = o.uid` 告诉数据库用哪个共同编号把两张表的行对齐拼到一起。"
+    },
+    {
+      "target": "SELECT u.name, o.amount（跨表挑列）",
+      "text": "连好之后，就能在一条结果里同时拿到用户表的姓名和订单表的金额，且加上表别名能避免两张表都有 `id` 列时产生歧义。"
+    },
+    {
+      "target": "con.executescript(...) 一次执行多条 SQL",
+      "text": "初始化测试数据时，用 `executescript` 可以把多条用分号隔开的建表和插入语句一口气跑完（普通 `execute` 一次只能执行一条语句）。"
     }
   ],
   "modify": [
     {
-      "change": "LEFT JOIN",
-      "how": "保留无订单用户。"
+      "change": "把还没下过单的用户也列出来（金额显示为 None）",
+      "how": "把 `JOIN`（默认内连接，只留两边都匹配上的）改成 `LEFT JOIN`（左连接，保留左边所有用户）。"
+    },
+    {
+      "change": "查出每个用户的订单总金额",
+      "how": "在 `JOIN` 后面补上 `GROUP BY u.id, u.name`，把 `o.amount` 改成 `SUM(o.amount)`。"
     }
   ],
-  "limits": "缺索引时大表 JOIN 变慢。",
+  "limits": "当订单表长到几十万行时，如果 `orders.uid` 列没有建索引（`CREATE INDEX idx_orders_uid ON orders(uid)`），每次 `JOIN` 都要全表扫描会明显变慢。",
   "refs": [
     "py-sqlite"
   ],

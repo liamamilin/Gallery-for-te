@@ -3,10 +3,10 @@
   "domain": "metadata",
   "group": "filter",
   "level": "basic",
-  "title": "query 时 where 过滤 lang",
-  "goal": "where 参数",
+  "title": "做向量搜索时顺带按标签过滤（where 参数）：例如只搜中文文档",
+  "goal": "真实知识库里往往混着中英文文档、不同部门资料或者新旧版本手册。如果直接全库搜向量，很容易把英文版或去年的作废政策搜出来。在 `collection.query(..., where={'lang': 'zh'})` 里加上元数据过滤条件，就能先圈定范围再做语义排序！",
   "result": {
-    "summary": "本地 PersistentClient + HashEmbeddingFunction（确定性、无模型下载）跑通。",
+    "summary": "在混合语料库里带上 `where` 语言条件检索，返回结果严格只包含指定语言的文档。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "where",
-      "text": "where 参数"
+      "target": "where={'lang': 'zh'}（精准属性过滤）",
+      "text": "要求返回结果的 `metadata['lang']` 必须严格等于 `'zh'`，先把无关语种/部门/租户的数据一刀切掉，再从剩下的文档里按向量相似度挑最相关的。"
     },
     {
-      "target": "HashEmbeddingFunction",
-      "text": "案例用哈希向量避免下载默认 embedding 模型；生产可换官方 embedding_functions。"
+      "target": "多租户隔离与权限控制的基石",
+      "text": "给每个用户或项目的文档打上 `tenant_id` 标签，查询时强制带上 `where={'tenant_id': current_user_tenant}`，就能防止不同客户之间互相搜到对方机密文档。"
+    },
+    {
+      "target": "支持丰富的比较与组合运算符",
+      "text": "除了等值匹配，还支持 `$ne`（不等于）、`$gt` / `$lt`（大于/小于年份或版本号）、`$in`（在列表中）以及 `$and` / `$or` 组合条件。"
     }
   ],
   "modify": [
     {
-      "change": "换官方默认 embedding",
-      "how": "去掉自定义 embedding_function，让 Chroma 使用默认（可能需下载模型）。"
+      "change": "同时满足两个条件（例如中文 且 年份 ≥ 2025）",
+      "how": "写成 `where={'$and': [{'lang': 'zh'}, {'year': {'$gte': 2025}}]}`。"
+    },
+    {
+      "change": "额外再要求文档正文必须包含某个精确关键词",
+      "how": "叠加 `where_document={'$contains': '退货'}` 参数，实现元数据 + 正文字面双重过滤。"
     }
   ],
-  "limits": "本库用确定性哈希 embedding 做 API 演示，不代表真实语义质量。",
+  "limits": "过滤条件写得太窄时，库里符合条件的文档数可能少于你请求的 `n_results`，ChromaDB 会只返回实际够数的那几条（甚至空列表）；本例用哈希嵌入演示过滤机制，真实检索需换真实语义嵌入模型。",
   "refs": [
     "chroma-docs"
   ],

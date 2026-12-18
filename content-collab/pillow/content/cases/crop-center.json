@@ -3,10 +3,10 @@
   "domain": "geometry",
   "group": "crop",
   "level": "basic",
-  "title": "中心裁剪为正方形",
-  "goal": "按 box 元组 crop。",
+  "title": "从图片正中央裁出一块正方形区域",
+  "goal": "根据原图宽高自动算出居中正方形的四条边坐标 (left, top, right, bottom)，用 img.crop() 裁切并保存。",
   "result": {
-    "summary": "输出正方形。",
+    "summary": "成功从矩形原图正中裁出边长等于较短边的正方形图片并保存。",
     "sample": "size=64x64\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/crop_center.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "crop",
-      "text": "左上右下像素框。"
-    }
+    "Pillow 的坐标系以左上角为 (0, 0)，向右为 x 增大、向下为 y 增大；crop() 接收四元组 (left, upper, right, lower)。",
+    "取 side = min(w, h)，再用 (w - side) // 2 和 (h - side) // 2 算出起点偏移，就能无论横图还是竖图都精准裁出正中央的最大正方形。",
+    "这是制作用户头像、商品卡片缩略图和 Instagram 方形封面最常用的裁切算法。"
   ],
   "modify": [
-    {
-      "change": "裁左上",
-      "how": "改 box。"
-    }
+    "如果需要直接一步到位“裁切并缩放到指定目标比例和像素（如 1200x630 封面）”，直接调用内置的 ImageOps.fit(img, (1200, 630)) 更省事。",
+    "人像照片想偏向保留上半身（避免切掉头顶）时，把 upper 偏移调小一些（例如 (h - side) // 4），或者传 ImageOps.fit(..., centering=(0.5, 0.25))。"
   ],
-  "limits": "越界会报错。",
+  "limits": "居中裁剪只看几何中心，无法识别主体在画面边缘的构图；复杂主体构图需要结合目标检测框坐标来决定裁剪窗口。",
   "refs": [
     "pil-image"
   ],

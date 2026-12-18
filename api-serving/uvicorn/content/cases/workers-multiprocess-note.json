@@ -3,10 +3,10 @@
   "domain": "process",
   "group": "workers",
   "level": "basic",
-  "title": "理解 workers 多进程仅适合 CLI 入口",
-  "goal": "打印 Config.workers，并说明 Server.run 仍是单进程。",
+  "title": "避坑：为什么 Config(workers=2) + Server.run() 其实还是单进程？",
+  "goal": "很多开发者在 Python 脚本里写 `uvicorn.Config(app, workers=4)` 再调 `Server(cfg).run()`，以为已经开了 4 个进程扛并发，结果线上一直只吃 1 颗 CPU 核！本案例把 `Config.workers` 的真相讲透，并给出正确的多进程启动姿势。",
   "result": {
-    "summary": "展示 workers 字段与推荐 CLI。",
+    "summary": "打印 `Config.workers` 配置并对照说明 `Server.run()` 单进程边界与推荐的 CLI 多进程启动命令。",
     "sample": "workers=1 -> 1\nworkers=4 -> 4\n说明: uvicorn.Server(config).run() 始终在当前进程跑 1 个 worker。\n多进程请用 CLI: uvicorn module:app --workers 4\n或: uvicorn.run('module:app', workers=4) 由父进程再拉起子进程。"
   },
   "setup": {
@@ -25,17 +25,29 @@
   "input": "不真正拉起多进程。",
   "explain": [
     {
-      "target": "workers",
-      "text": "父进程监督多个 worker；库内 Server.run 不会 fork。"
+      "target": "Server.run() 只负责跑当前这 1 个进程",
+      "text": "`uvicorn.Server` 本身不包含多进程管理器；多进程（`Multiprocess` 监督器）是由顶层 `uvicorn.run('mod:app', workers=4)` 或命令行 `uvicorn mod:app --workers 4` 拉起的。"
+    },
+    {
+      "target": "多进程必须传“导入字符串”（'module:app'）而不能传内存里的 app 对象",
+      "text": "子进程是全新拉起的 Python 解释器，没法直接接收内存里的函数对象，必须靠 `'myapp:app'` 字符串各自重新导入一遍。"
+    },
+    {
+      "target": "线上常见搭配：Gunicorn + UvicornWorker 或直接 uvicorn --workers",
+      "text": "在 Linux 生产环境，常用 `uvicorn app:app --workers 4`（或容器 K8s 里每 Pod 跑 1 个单进程 Uvicorn 靠多副本水平扩展）。"
     }
   ],
   "modify": [
     {
-      "change": "真多进程",
-      "how": "命令行加 --workers，并由进程管理器托管。"
+      "change": "用命令行正确拉起 4 个并发 Worker 进程",
+      "how": "终端执行 `uvicorn myapp.main:app --host 0.0.0.0 --port 8000 --workers 4`。"
+    },
+    {
+      "change": "在 Python 脚本入口（`if __name__ == '__main__':`）里正确启动多进程",
+      "how": "调用 `uvicorn.run('myapp.main:app', workers=4)`（注意第一个参数必须是字符串而不是变量 `app`）。"
     }
   ],
-  "limits": "Windows 上多进程支持与 Unix 不同；本案例刻意不 fork。",
+  "limits": "Windows 与 Unix（macOS/Linux）上的多进程拉起机制（`spawn` vs `fork`）存在差异，本案例刻意不实际 fork 子进程，只做配置与边界说明。",
   "refs": [
     "deployment",
     "settings"

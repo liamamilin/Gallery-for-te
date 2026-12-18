@@ -3,10 +3,10 @@
   "domain": "platypus",
   "group": "para",
   "level": "basic",
-  "title": "用 Paragraph 流式排版段落",
-  "goal": "SimpleDocTemplate + Paragraph。",
+  "title": "用 Paragraph 实现长段落自动换行与行内富文本标记",
+  "goal": "使用 Platypus 的 Paragraph 配合样本样式表，把多句正文自动按页宽折行并排版进 PDF。",
   "result": {
-    "summary": "PDF 非空。",
+    "summary": "长段落经 SimpleDocTemplate 自动折行排版并成功输出为 PDF 文件。",
     "sample": "paragraph pdf\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/platypus_paragraph.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "Paragraph",
-      "text": "支持部分 HTML 标记的段落。"
-    }
+    "Paragraph 是 Platypus 里处理正文的核心组件：它会根据页面左右边距自动计算每行能放几个字，超宽就自动折行，彻底告别手工切字符串。",
+    "Paragraph 内部还支持轻量的类 HTML 富文本标签，比如 <b>加粗</b>、<i>斜体</i>、<font color='#2563eb'>蓝色</font> 和 <br/> 换行。",
+    "通过 getSampleStyleSheet() 可以快速拿到 Title、Heading1、Normal 等现成基础样式，也可以克隆一份改 leading（行距）和 fontSize（字号）。"
   ],
   "modify": [
-    {
-      "change": "加粗",
-      "how": "文本内 <b>..</b>。"
-    }
+    "把正文的 leading（行高）设成 fontSize * 1.45 左右（例如 10pt 字配 14.5pt 行高），长文阅读舒适度会立刻上一个台阶。",
+    "遇到包含 <、>、& 符号的动态业务文本时，务必先用 xml.sax.saxutils.escape() 转义，防止 Paragraph 把它当成损坏的富文本标签报错。"
   ],
-  "limits": "样式用 getSampleStyleSheet。",
+  "limits": "Paragraph 解析的是严格的 XML 子集标签，任何未闭合的 <b> 或裸露的 & 符号都会导致 build() 直接抛解析错误。",
   "refs": [
     "rl-platypus"
   ],

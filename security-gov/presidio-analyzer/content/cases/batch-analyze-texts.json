@@ -2,10 +2,10 @@
   "id": "batch-analyze-texts",
   "domain": "custom",
   "group": "batch",
-  "title": "批量文本分析",
-  "goal": "对列表分别 analyze。",
+  "title": "批量扫描多段文本列表，快速筛选哪些记录含敏感隐私",
+  "goal": "对包含隐私文本和干净文本的列表逐条调用 analyze()，统计每条的命中情况并标出含 PII 的条目。",
   "result": {
-    "summary": "邮箱与电话有命中。",
+    "summary": "批量完成了全部文本的隐私检测，准确区分出含敏感邮箱的文本与完全干净的文本。",
     "sample": "[1,0,1]\nPASS"
   },
   "packages": [
@@ -15,18 +15,15 @@
   "run": "python examples/batch_analyze_texts.py",
   "input": "脚本内列表。",
   "explain": [
-    {
-      "target": "循环",
-      "text": "无强制 batch API 时可自行循环。"
-    }
+    "初始化 AnalyzerEngine() 时加载 NLP 模型和正则编译需要一定耗时，因此**绝对不要在循环里面反复新建 AnalyzerEngine()**，而是复用同一个实例去扫成千上万条文本。",
+    "批量扫描时，Presidio 还提供了更高层的 BatchAnalyzerEngine，可以直接把一整张表（字典或 pandas DataFrame 的各列）喂进去按列批量检测。",
+    "把扫描结果汇总成“每条是否含 PII + 命中的实体类型清单”，就能快速对整批语料库做合规摸底。"
   ],
   "modify": [
-    {
-      "change": "并行",
-      "how": "注意模型线程安全。"
-    }
+    "面对几十万条客服对话时，使用 presidio_analyzer.BatchAnalyzerEngine 的 analyze_iterator(texts, language='en') 利用底层 spaCy 的 pipe 批处理提速。",
+    "在大模型网关（LLM Gateway）里把这段检测做成前置护栏：一旦发现高敏实体（如信用卡号/密钥）就自动打码后再发给外部模型。"
   ],
-  "limits": "大量文本需缓存管道。",
+  "limits": "包含 NER 模型的批量分析属于 CPU 密集型任务，纯单进程每秒吞吐有限，大规模离线清洗需配合多进程或批处理流水线。",
   "refs": [
     "presidio-docs",
     "presidio-analyzer"

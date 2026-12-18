@@ -4,51 +4,51 @@
   "taxonomy": [
     {
       "id": "core",
-      "name": "Accelerator 核心",
-      "description": "准备模型/优化器、反向、打印。",
+      "name": "一套代码跑通单机/多卡的核心接口",
+      "description": "用 Accelerator 统一接管模型与优化器包装（prepare）、反向传播（backward）、主进程日志打印以及拆包取回原模型（unwrap）。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "prepare",
-          "prepare"
+          "统一包装模型与优化器"
         ],
         [
           "backward",
-          "backward"
+          "统一反向传播入口"
         ],
         [
           "print",
-          "print"
+          "只在主进程打印日志"
         ],
         [
           "unwrap",
-          "unwrap"
+          "拆包取回原始模型"
         ]
       ]
     },
     {
       "id": "train",
-      "name": "训练辅助",
-      "description": "累积梯度、gather、保存状态。",
+      "name": "训练工程辅助：累积、汇总、存档与设备",
+      "description": "涵盖梯度累积（小显存模拟大批量）、跨卡汇总评估张量（gather）、完整训练状态断点续训（save_state）和自动设备识别。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "accum",
-          "梯度累积"
+          "梯度累积上下文"
         ],
         [
           "gather",
-          "gather"
+          "跨进程汇总张量"
         ],
         [
           "state",
-          "save_state"
+          "保存与恢复训练状态"
         ],
         [
           "device",
-          "device"
+          "查看当前计算设备"
         ]
       ]
     }
@@ -70,10 +70,10 @@
       "domain": "core",
       "group": "backward",
       "level": "basic",
-      "title": "accelerator.backward：统一反向入口",
-      "goal": "MSE 损失经 acc.backward 后参数更新。",
+      "title": "用 accelerator.backward 替代原生 loss.backward()",
+      "goal": "用 MSE 均方误差算完损失后，调用 acc.backward(loss) 完成反向传播并执行一步 SGD 更新，验证模型权重确实发生了变化。",
       "result": {
-        "summary": "权重变化。",
+        "summary": "打印 changed=True，证明经 acc.backward 后梯度正常回传并驱动参数更新。",
         "sample": "changed=True\\nPASS"
       },
       "setup": {
@@ -91,18 +91,15 @@
       "run": "python examples/accelerator_backward.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "backward",
-          "text": "在分布式下正确缩放损失；单进程等同 loss.backward。"
-        }
+        "先用 before = model.weight.detach().clone() 拍下更新前的权重快照，方便训练一步后做对照。",
+        "核心变化在于用 acc.backward(loss) 替代传统的 loss.backward()：当你开启 fp16 混合精度或使用 DeepSpeed/FSDP 时，Accelerate 会在这里自动完成梯度缩放（GradScaler）和跨卡梯度同步。",
+        "执行 opt.step() 后用 not torch.allclose(before, model.weight) 确认权重确实更新了，说明整条前向→反向→更新链路畅通。"
       ],
       "modify": [
-        {
-          "change": "混合精度",
-          "how": "Accelerator(mixed_precision='fp16') 需 GPU。"
-        }
+        "初始化时传入 Accelerator(mixed_precision='bf16') 或 'fp16'（在支持的 GPU 上），不用改任何反向传播代码即可开启混合精度加速。",
+        "在 acc.backward(loss) 和 opt.step() 之间加上 acc.clip_grad_norm_(model.parameters(), 1.0)，防止大梯度引发训练发散。"
       ],
-      "limits": "CPU 上 fp16 有限。",
+      "limits": "在纯 CPU 环境下原生 fp16 混合精度支持有限（容易报错或变慢）；混合精度收益主要体现在支持 Tensor Core 的现代 GPU 上。",
       "refs": [
         "acc"
       ],
@@ -125,10 +122,10 @@
       "domain": "train",
       "group": "device",
       "level": "basic",
-      "title": "accelerator.device：查看当前设备",
-      "goal": "打印 acc.device，CPU 环境下为 cpu。",
+      "title": "用 accelerator.device 自动识别当前可用的计算设备",
+      "goal": "初始化 Accelerator 后直接读取 acc.device，自动拿到当前环境对应的计算设备标识（CPU、CUDA 显卡或 Apple MPS）。",
       "result": {
-        "summary": "device 可读。",
+        "summary": "成功打印当前设备名并确认属于合法设备集合（cpu/cuda/cuda:0/mps）。",
         "sample": "device=cpu\\nPASS"
       },
       "setup": {
@@ -146,18 +143,15 @@
       "run": "python examples/accelerator_device.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "device",
-          "text": "避免手写 cuda 判断。"
-        }
+        "创建 acc = Accelerator() 时，框架会自动探测当前机器是否装有可用的 NVIDIA CUDA、Apple Silicon MPS 或其他加速器，没有时平滑回退到 CPU。",
+        "读取 acc.device 即可拿到一个标准的 torch.device 对象，用来把新创建的临时张量放到与模型一致的设备上。",
+        "通过断言验证返回值属于常见设备集合，省去了到处手写 torch.cuda.is_available() 的繁琐判断。"
       ],
       "modify": [
-        {
-          "change": "to device",
-          "how": "tensor.to(acc.device)。"
-        }
+        "调试阶段想强制在 CPU 上跑而不动用显卡时，只需改成 Accelerator(cpu=True) 即可一键切换。",
+        "打印 acc.num_processes、acc.process_index 和 acc.mixed_precision，在训练脚本开头输出一份清晰的环境自检摘要。"
       ],
-      "limits": "本机无 CUDA。",
+      "limits": "本机演示环境没有独立 CUDA 显卡，因此默认探测到的是 CPU 或本机可用设备；在多卡环境下，每个进程拿到的 acc.device 会自动对应各自专属的那张卡（如 cuda:0、cuda:1）。",
       "refs": [
         "acc"
       ],
@@ -180,10 +174,10 @@
       "domain": "core",
       "group": "prepare",
       "level": "basic",
-      "title": "Accelerator.prepare：包装模型与优化器",
-      "goal": "单进程 CPU 下 prepare Linear + Adam，跑一步 forward。",
+      "title": "用 Accelerator.prepare 统一包装模型与优化器",
+      "goal": "初始化 Accelerator，将普通的 PyTorch Linear 模型和 Adam 优化器交给 acc.prepare 统一托管，再在自动识别的设备上跑通一次前向计算。",
       "result": {
-        "summary": "输出 shape 正确。",
+        "summary": "成功在当前设备跑通前向推理，输出形状为 [4, 2]，代码无需手写 .to(device) 或 DDP 包装。",
         "sample": "torch.Size([4, 2])\\nPASS"
       },
       "setup": {
@@ -201,18 +195,15 @@
       "run": "python examples/accelerator_prepare.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "prepare",
-          "text": "统一处理 device/分布式包装；单进程亦可用。"
-        }
+        "创建 acc = Accelerator() 后调用 model, opt = acc.prepare(model, opt)：Accelerate 会根据当前硬件环境自动把模型搬到 CPU/GPU/MPS，并在多卡启动时自动套上分布式（DDP/FSDP）包装。",
+        "构造测试输入时使用 device=acc.device：不用在代码里硬编码 'cuda' 或 'cpu'，同一份脚本从笔记本 CPU 搬到八卡 GPU 集群一行代码都不用改。",
+        "验证输出形状 torch.Size([4, 2]) 正常，说明被包装后的模型对外调用方式与原 PyTorch 模型完全一致。"
       ],
       "modify": [
-        {
-          "change": "准备 dataloader",
-          "how": "prepare(model, opt, loader)。"
-        }
+        "把 DataLoader 和学习率调度器（lr_scheduler）也一并传进 acc.prepare(model, opt, train_loader, scheduler)，多卡时数据会自动按卡切分不重复。",
+        "在命令行用 accelerate launch train.py 启动同一份脚本，即可无缝切换到多卡并行或混合精度模式。"
       ],
-      "limits": "本环境无多 GPU。",
+      "limits": "当前演示环境为单进程 CPU，不会触发真正的多卡分布式通信；多卡运行时请确保所有需要同步的组件（模型、优化器、数据加载器）都经过同一次 prepare。",
       "refs": [
         "acc"
       ],
@@ -235,10 +226,10 @@
       "domain": "core",
       "group": "print",
       "level": "basic",
-      "title": "accelerator.print：仅主进程打印",
-      "goal": "调用 print 封装，确认可执行（单进程即主进程）。",
+      "title": "用 accelerator.print 只在主进程打印干净日志",
+      "goal": "调用 acc.print 输出训练提示并检查 acc.is_main_process，避免多卡并行时每张卡各打一遍导致终端刷屏。",
       "result": {
-        "summary": "is_main_process True。",
+        "summary": "正常输出日志且 acc.is_main_process 为 True（单进程本身即为主进程）。",
         "sample": "main=True\\nPASS"
       },
       "setup": {
@@ -256,18 +247,15 @@
       "run": "python examples/accelerator_print.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "print/is_main_process",
-          "text": "避免多进程重复日志。"
-        }
+        "如果直接用 Python 原生 print(...)，在 8 卡分布式训练时同一句日志会瞬间重复刷出 8 遍，日志极难阅读。",
+        "acc.print('hello from accelerator') 内部自动判断当前进程是不是主进程（rank 0），只在主进程打印一次，其余工作进程静默跳过。",
+        "同时可通过 acc.is_main_process 布尔属性来守护其他只需做一次的副作用操作，比如写本地评估报告或上报实验监控。"
       ],
       "modify": [
-        {
-          "change": "wait_for_everyone",
-          "how": "acc.wait_for_everyone() 同步。"
-        }
+        "把 tqdm 进度条包装成 tqdm(loader, disable=not acc.is_local_main_process)，保证每台机器只显示一条清爽的进度条。",
+        "在保存文件或初始化 Weights & Biases/MLflow 实验记录前，加上 if acc.is_main_process: 避免多进程同时写同一个文件互相覆盖。"
       ],
-      "limits": "单进程演示。",
+      "limits": "本例在单进程下运行，只能看到主进程打印的效果；真正体现去重价值是在 accelerate launch 启动多进程多卡训练时。",
       "refs": [
         "acc"
       ],
@@ -290,10 +278,10 @@
       "domain": "train",
       "group": "gather",
       "level": "basic",
-      "title": "gather：汇总张量（单进程即原样）",
-      "goal": "acc.gather 预测张量，形状保持。",
+      "title": "用 acc.gather 汇总各进程预测张量用于统一算指标",
+      "goal": "调用 acc.gather 收集本地张量，演示在评估阶段如何把分散在不同显卡上的预测结果拼成完整张量再算准确率。",
       "result": {
-        "summary": "gather 后 shape 不变（单进程）。",
+        "summary": "在单进程下成功返回形状保持为 [4] 的张量；多卡环境下则自动拼接所有卡的批次结果。",
         "sample": "torch.Size([4])\\nPASS"
       },
       "setup": {
@@ -311,18 +299,15 @@
       "run": "python examples/gather_for_metrics.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "gather",
-          "text": "多进程拼接各卡张量；单进程返回自身。"
-        }
+        "在多卡评估时，验证集会被拆到每张卡上各算一部分，如果只在本地算准确率，每张卡看到的都不是完整验证集。",
+        "调用 g = acc.gather(t) 会把所有进程上的张量 t 收集并沿第 0 维拼成一份全局完整张量，方便统一计算精准的评估指标。",
+        "单进程运行时 gather 会原样返回，因此同一套评估代码无需为单机和集群写两套分支。"
       ],
       "modify": [
-        {
-          "change": "gather_for_metrics",
-          "how": "处理不等长末 batch。"
-        }
+        "评估验证集样本数不能被卡数整除时，改用 acc.gather_for_metrics((preds, labels))：它会自动剔除分布式采样器为凑齐整除而重复补出来的尾部样本，防止评估指标虚高或偏移。",
+        "在 gather 之前如果各张卡上的序列长度不同，先用 acc.pad_across_processes(t, dim=1, pad_index=pad_id) 拉齐维度再汇总。"
       ],
-      "limits": "多进程才体现拼接。",
+      "limits": "单进程运行时输出形状与输入完全相同，只有在多进程/多卡环境下才会看到第 0 维按进程数成倍拼接；另外传入 gather 的张量在各卡上除第 0 维外其余维度必须一致。",
       "refs": [
         "acc"
       ],
@@ -345,10 +330,10 @@
       "domain": "train",
       "group": "accum",
       "level": "basic",
-      "title": "梯度累积：accumulate 上下文",
-      "goal": "accumulate(2) 下两步 forward 再更新一次语义演示。",
+      "title": "用 acc.accumulate 实现梯度累积（小显存模拟大批量）",
+      "goal": "配置每 2 个微批次累积一次梯度，在 with acc.accumulate(model): 上下文里循环跑 2 步，演示无需手写取模判断的自动梯度累积写法。",
       "result": {
-        "summary": "循环可跑通。",
+        "summary": "顺利跑完 2 个微批次累积周期（steps=2），自动完成梯度延迟同步与参数更新。",
         "sample": "steps=2\\nPASS"
       },
       "setup": {
@@ -366,18 +351,15 @@
       "run": "python examples/grad_accumulation.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "accumulate",
-          "text": "在同步边界控制优化 step，模拟更大 batch。"
-        }
+        "初始化 Accelerator(gradient_accumulation_steps=2)：当显存塞不下大 batch 时，把大 batch 拆成 2 个小批次连续算梯度再合起来更新一次，等效于把批量翻倍。",
+        "用 with acc.accumulate(model): 包住前向、acc.backward(loss)、opt.step() 和 opt.zero_grad()：Accelerate 会自动帮你把 loss 按步数缩放，并在前几步暂缓跨卡同步与参数更新，直到凑满第 2 步才真正更新并清零梯度。",
+        "相比手写 if (step + 1) % accum == 0 的易错模板，accumulate 上下文把多卡 no_sync 优化和边界条件都封装好了。"
       ],
       "modify": [
-        {
-          "change": "改累积步数",
-          "how": "Accelerator(gradient_accumulation_steps=4)。"
-        }
+        "在循环里打印 acc.sync_gradients，观察第 1 步为 False（只累积不更新）、第 2 步为 True（真正更新参数）的切换节奏。",
+        "调整 gradient_accumulation_steps=4 或 8，在不增加单步显存占用的情况下平滑放大有效训练批量。"
       ],
-      "limits": "单进程 CPU；行为与多卡同步相关。",
+      "limits": "本例在单进程 CPU 上只演示了接口用法；多卡环境下 accumulate 还会自动跳过非同步步的跨卡通信以提速，但注意最后一个不完整 epoch 末尾剩余步数也要正确处理。",
       "refs": [
         "acc"
       ],
@@ -400,10 +382,10 @@
       "domain": "train",
       "group": "state",
       "level": "basic",
-      "title": "save_state / load_state：训练状态检查点",
-      "goal": "prepare 后 save_state 到临时目录再 load_state。",
+      "title": "用 save_state / load_state 保存并恢复完整训练检查点",
+      "goal": "将 prepare 后的模型权重、优化器状态和随机数状态整包存入临时检查点目录，再完整加载恢复，验证断点续训往返流程。",
       "result": {
-        "summary": "往返无异常。",
+        "summary": "打印 loaded，成功把完整训练状态落盘并无异常恢复。",
         "sample": "loaded\\nPASS"
       },
       "setup": {
@@ -421,18 +403,15 @@
       "run": "python examples/save_state_checkpoint.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "save_state",
-          "text": "保存模型/优化器/调度器/RNG 等。"
-        }
+        "初始化 Accelerator(project_dir=td) 并 prepare 模型与优化器后，调用 acc.save_state(str(ckpt))：与只存模型权重的 save_pretrained 不同，save_state 会把模型参数、Adam 优化器动量、学习率进度以及各设备随机数种子一并保存。",
+        "随后调用 acc.load_state(str(ckpt)) 即可把所有状态原样拉回，哪怕训练中途机器重启或抢占式 GPU 被回收，也能无缝接着刚才的步数继续练。",
+        "整个目录由 Accelerate 自动按标准结构组织，单卡和多卡都能用同一行代码存读。"
       ],
       "modify": [
-        {
-          "change": "project_dir",
-          "how": "Accelerator(project_dir=...)。"
-        }
+        "初始化时配合 ProjectConfiguration(project_dir=..., automatic_checkpoint_naming=True, total_limit=3)，让框架自动按步数编号存档并只保留最近 3 份，防止硬盘被检查点撑爆。",
+        "若还有自定义计数器（如当前 epoch 或 best_score），可调用 acc.register_for_checkpointing(obj) 把它一并纳入 save_state 自动保存。"
       ],
-      "limits": "目录结构由 accelerate 管理。",
+      "limits": "检查点目录结构由 Accelerate 内部约定管理，不要手动删改里面的文件；恢复状态时必须先构造并 prepare 结构一致的模型和优化器，再调用 load_state。",
       "refs": [
         "acc"
       ],
@@ -455,10 +434,10 @@
       "domain": "core",
       "group": "unwrap",
       "level": "basic",
-      "title": "unwrap_model：取回原始 nn.Module",
-      "goal": "prepare 后 unwrap，类型仍为 Linear。",
+      "title": "用 unwrap_model 拆掉分布式外壳取回原始模型",
+      "goal": "把经过 acc.prepare 包装的模型通过 acc.unwrap_model 还原，核对取回对象的类型依然是原始的 nn.Linear。",
       "result": {
-        "summary": "unwrap 成功。",
+        "summary": "打印 Linear 且 isinstance(raw, nn.Linear) 断言通过，安全拿到无外壳的原模型。",
         "sample": "Linear\\nPASS"
       },
       "setup": {
@@ -476,18 +455,15 @@
       "run": "python examples/unwrap_model.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "unwrap_model",
-          "text": "去掉 DDP/FSDP 包装以便保存。"
-        }
+        "在多卡分布式训练时，acc.prepare(model) 会把原始模型套进 DistributedDataParallel 等外壳里，导致直接调用 model.save_pretrained(...) 或访问自定义属性时找不到方法，且权重键名会多出 'module.' 前缀。",
+        "调用 raw = acc.unwrap_model(model) 会自动剥掉所有分布式和编译包装层，交回干净的原始 nn.Module。",
+        "在训练结束导出最终权重给推理服务使用时，先 unwrap 再保存是避免权重键名不匹配的标准做法。"
       ],
       "modify": [
-        {
-          "change": "保存",
-          "how": "torch.save(acc.unwrap_model(model).state_dict(), ...)。"
-        }
+        "保存 Hugging Face 模型时先写 acc.wait_for_everyone()，再在主进程里执行 acc.unwrap_model(model).save_pretrained(save_dir, save_function=acc.save)。",
+        "如果想在训练中途调用原模型自带的 generate() 方法做抽样预览，也应先用 acc.unwrap_model(model) 取回原对象再调用。"
       ],
-      "limits": "单进程 unwrap 近似恒等。",
+      "limits": "在单进程 CPU 环境下 prepare 不会套 DDP 外壳，因此本例中 unwrap 近似恒等操作；若启用了 FSDP 分片权重，导出完整参数还需配合 acc.get_state_dict(model) 汇总分片。",
       "refs": [
         "acc"
       ],

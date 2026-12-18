@@ -3,10 +3,10 @@
   "domain": "convert",
   "group": "asdict",
   "level": "basic",
-  "title": "asdict / astuple：转字典与元组",
-  "goal": "嵌套 dataclass 转 dict，再 astuple 扁平检查。",
+  "title": "用 asdict 和 astuple 把数据类一键转成字典或元组",
+  "goal": "把结构化的 dataclass 实例快速转换成普通 dict 或 tuple，方便直接喂给 json.dumps、CSV 写入或数据库接口。",
   "result": {
-    "summary": "字典结构正确。",
+    "summary": "Row 实例成功转为 {'user': 'u', 'score': 1} 字典和 ('u', 1) 元组。",
     "sample": "{'user': 'u', 'score': 1}\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/asdict_astuple.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "asdict",
-      "text": "递归转 dict；嵌套 dataclass/list/dict 都会展开。"
-    }
+    "asdict(obj) 会递归把数据类（以及嵌套在里面的子数据类、列表、字典）全部展开成纯 Python 字典，可直接传给 json.dumps() 输出。",
+    "astuple(obj) 则按字段声明顺序打包成元组，非常适合直接喂给 sqlite3 的参数化查询或 csv.writer.writerow()。",
+    "这两个函数返回的都是深拷贝后的新对象，修改转出来的字典不会反过来污染原来的 dataclass 实例。"
   ],
   "modify": [
-    {
-      "change": "自定义 dict_factory",
-      "how": "asdict(obj, dict_factory=OrderedDict)。"
-    }
+    "传入 dict_factory=lambda items: {k: v for k, v in items if v is not None}，就能在转字典时顺手过滤掉值为 None 的空字段。",
+    "遇到 datetime 或 Path 等 JSON 不直接支持的字段时，配合 json.dumps(asdict(r), default=str) 即可快速导出。"
   ],
-  "limits": "深拷贝语义，大对象有成本。",
+  "limits": "asdict 内部会做深拷贝（copy.deepcopy），如果数据类里塞了很大或不可拷贝的对象（如锁、文件句柄），转换会变慢甚至报错。",
   "refs": [
     "py-dc"
   ],

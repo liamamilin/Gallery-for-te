@@ -3,10 +3,10 @@
   "domain": "clips",
   "group": "text",
   "level": "basic",
-  "title": "检查 TextClip API 表面是否可用",
-  "goal": "inspect 或 try 导入 TextClip；记录依赖 ImageMagick 的预期流程。",
+  "title": "检查 TextClip 字幕接口是否可用（规避重外部依赖报错）",
+  "goal": "在真正渲染文字图层前，先检查当前环境能否正常导入 TextClip 类，方便脚本提前降级或提示缺依赖。",
   "result": {
-    "summary": "TextClip 符号存在或明确说明依赖。",
+    "summary": "成功探测到 TextClip 类的导入路径与可用状态，全程未触发耗时的字体渲染。",
     "sample": "TextClip surface checked\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/textclip_api_surface.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "TextClip",
-      "text": "文字剪辑；常需系统 ImageMagick。"
-    }
+    "MoviePy 1.x 的 TextClip 强依赖本机安装并配置好 ImageMagick，而 2.x 改用 Pillow 渲染但仍需指定本机存在的中文字体文件路径，是新手最容易踩坑的组件。",
+    "示例采用先检查 TextClip 能否导入再探查其接口的“防呆写法”，在自动化流水线里可以先确认环境就绪，避免渲染到最后一步才崩。",
+    "确认接口存在后，实际渲染中文时务必显式传入本机中文字体路径（如 PingFang.ttc 或 NotoSansCJK.ttf），否则中文会变成方框乱码。"
   ],
   "modify": [
-    {
-      "change": "换字体",
-      "how": "font= 参数（需本机字体）。"
-    }
+    "实际创建字幕时，用 Pillow 先画好带描边和阴影的透明 PNG 再交给 ImageClip，往往比直接用 TextClip 排版更精准、跨平台更稳。",
+    "配合 method='caption' 和 size=(1600, None) 可以让长句字幕按宽度自动换行。"
   ],
-  "limits": "本案例不渲染文字帧。",
+  "limits": "仅仅能导入 TextClip 不代表本机已有中文字体或旧版 ImageMagick 权限配置正确，正式渲染中文字幕前仍需用真实字体文件测一帧。",
   "refs": [
     "mp-docs",
     "mp-gallery"

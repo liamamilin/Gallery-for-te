@@ -3,10 +3,10 @@
   "domain": "transform-export",
   "group": "resize",
   "level": "basic",
-  "title": "缩放 ColorClip 尺寸（不编码）",
-  "goal": "resized 到新宽，断言 w。",
+  "title": "按目标分辨率缩放视频片段并兼容 MoviePy 1.x/2.x 接口",
+  "goal": "把 320x180 的剪辑缩放到新尺寸并在内存里验证变更后的 size 属性，同时展示 2.x（resized）与 1.x（resize）的兼容写法。",
   "result": {
-    "summary": "宽度变为目标值。",
+    "summary": "缩放后的新剪辑 size 准确变为目标分辨率，全程纯内存计算无耗时编码。",
     "sample": "resized w=160\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/resize_clip.py",
   "input": "无外部输入。",
   "explain": [
-    {
-      "target": "resized",
-      "text": "2.x 方法；旧版 resize。"
-    }
+    "MoviePy 2.x 把变换方法统一改成了返回新对象的过去分词风格（如 .resized()、.subclipped()），示例用 hasattr 兼容检测，保证在不同小版本上都能稳健运行。",
+    "缩放操作同样是惰性生效的：它只是给剪辑挂上一个帧变换管线，直到取帧或导出时才真正缩放像素。",
+    "在统一不同来源的素材分辨率（例如把 4K 素材降到 1080p）时，先缩放再合成能显著省下内存和编码时间。"
   ],
   "modify": [
-    {
-      "change": "按高度",
-      "how": "height=...。"
-    }
+    "只传单边尺寸（如 clip.resized(width=1280) 或 height=720），MoviePy 会自动按原始宽高比等比缩放，避免人物被拉胖或压扁。",
+    "传一个缩放比例浮点数（如 clip.resized(0.5)）即可快速生成一半分辨率的预览草稿版本，渲染速度快 4 倍。"
   ],
-  "limits": "不导出。",
+  "limits": "把低分辨率视频硬放大不会凭空增加清晰度，只会变糊；且非等比强行指定 (w, h) 会导致画面拉伸变形。",
   "refs": [
     "mp-ref"
   ],

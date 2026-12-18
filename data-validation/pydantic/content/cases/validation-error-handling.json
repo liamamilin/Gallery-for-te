@@ -3,10 +3,10 @@
   "domain": "constrain",
   "group": "errors",
   "level": "basic",
-  "title": "把 ValidationError 转成 API 友好的错误结构",
-  "goal": "遍历 errors()，输出 field/code/message/input，并按 error type 映射中文提示。",
+  "title": "把 Pydantic 报错整理成干净的中文提示列表，直接返回给前端",
+  "goal": "Pydantic 默认抛出的 `ValidationError` 原文偏英文且信息较长，直接丢给普通用户看体验不好。本案例演示如何遍历 `exc.errors()`，把底层错误码映射成统一的 `{field, code, message}` 中文错误列表。",
   "result": {
-    "summary": "得到可直接作为 HTTP 400 响应体的 JSON 错误列表；非法 JSON 也被统一为 ValidationError。",
+    "summary": "输出可直接作为 HTTP 400 响应体的结构化错误列表；连损坏的非法 JSON 文本也能被统一收口成同一套格式。",
     "sample": "[{\"field\": \"username\", \"code\": \"string_too_short\", \"message\": \"长度太短\", \"input\": \"ab\"}, ...]\n非法 JSON   : json_invalid"
   },
   "setup": {
@@ -25,28 +25,28 @@
   "explain": [
     {
       "target": "exc.errors()",
-      "text": "list[dict]，含 type/loc/msg/input。"
+      "text": "返回由字典组成的错误明细列表，每条都精确标明了错误类型 `type`、字段路径 `loc`、说明 `msg` 和触发错误的原始值 `input`。"
     },
     {
-      "target": "exc.json()",
-      "text": "直接得到 JSON 字符串。"
+      "target": "按 error type 映射中文提示",
+      "text": "`type`（如 `missing`、`greater_than_equal`）是稳定不变的机器错误码，拿它做中文或多语言翻译最可靠。"
     },
     {
-      "target": "error type",
-      "text": "稳定的机器可读码，适合做 i18n 映射。"
+      "target": "统一收口非法 JSON",
+      "text": "用 `model_validate_json` 时，哪怕对方传的压根不是合法 JSON，也会统一抛出 `ValidationError`（`type='json_invalid'`），不用写两套异常处理。"
     }
   ],
   "modify": [
     {
-      "change": "接入 FastAPI/Flask",
-      "how": "在异常处理器中调用 to_api_errors。"
+      "change": "接入 FastAPI 或 Flask 全局异常处理",
+      "how": "在框架的异常处理器里调用 `to_api_errors(exc)`，让全站所有参数错误返回统一格式。"
     },
     {
-      "change": "隐藏 input",
-      "how": "输出时去掉 input 防止泄露敏感值。"
+      "change": "对外隐藏 input 防止敏感数据回显",
+      "how": "组装返回字典时删掉 `input` 字段，避免用户输错密码或身份证号时被原样反射回响应体。"
     }
   ],
-  "limits": "错误 input 可能包含敏感数据，对外返回前需评估。",
+  "limits": "默认 `errors()` 中的 `input` 字段包含用户提交的原始值，写入日志或返回前端前需评估是否涉及隐私脱敏。",
   "refs": [
     "errors",
     "validation-errors"

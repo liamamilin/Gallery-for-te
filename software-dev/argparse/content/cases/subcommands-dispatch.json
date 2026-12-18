@@ -3,10 +3,10 @@
   "domain": "structure",
   "group": "sub",
   "level": "intermediate",
-  "title": "子命令 add/remove 分发",
-  "goal": "用 add_subparsers 分发子命令。",
+  "title": "用 add_subparsers 实现类似 git 的多子命令结构（add / remove）",
+  "goal": "为主命令 tool 注册 add 和 remove 两个子命令，各自接收 item 参数，验证分别解析后的 cmd 分发标识与参数值。",
   "result": {
-    "summary": "解析成功。",
+    "summary": "成功区分出 add:alpha 与 remove:alpha，缺子命令时自动拦截报错。",
     "sample": "add=add:alpha remove=remove:alpha\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/subcommands_dispatch.py",
   "input": "脚本内构造 argv。",
   "explain": [
-    {
-      "target": "add_subparsers",
-      "text": "dest 存子命令名；required=True 强制选择。"
-    }
+    "p.add_subparsers(dest='cmd', required=True) 把命令行拆成多套独立子命令：dest='cmd' 把用户选中的子命令名存进 ns.cmd，required=True 防止用户什么子命令都不敲。",
+    "每个 sub.add_parser('add') 返回的都是一个完整的子 ArgumentParser，可以各自拥有互不干扰的参数和独立 --help 帮助页（如 tool add --help）。",
+    "验证 ['add', 'alpha'] 和 ['remove', 'alpha'] 分别精确命中对应子命令。"
   ],
   "modify": [
-    {
-      "change": "改默认值",
-      "how": "调整 add_argument 的 default。"
-    }
+    "给每个子解析器绑定处理函数：add_p.set_defaults(func=handle_add)，解析完直接一行 ns.func(ns) 完成分发，省去一长串 if/elif 判断。",
+    "通过 aliases=['rm'] 给 remove 子命令加上短别名，提升老手敲命令的效率。"
   ],
-  "limits": "parse_args 失败时默认 SystemExit(2)。",
+  "limits": "主解析器上的全局参数（如 -v）如果只加在主 parser 上，用户必须把它写在子命令前面（tool -v add）；想让子命令前后都能写，需借助 parents=[common_parser] 共享。",
   "refs": [
     "py-argparse"
   ],

@@ -3,10 +3,10 @@
   "domain": "metrics",
   "group": "counter",
   "level": "basic",
-  "title": "Counter 指标 Console 导出",
-  "goal": "create_counter 累加请求次数。",
+  "title": "用 Counter 计数器累计请求量，按业务标签分组导出到控制台",
+  "goal": "除了单条链路追踪，线上大盘还需要知道“每分钟一共处理了多少请求、其中成功和失败各占多少”。用 OpenTelemetry 的 `meter.create_counter(...)` 创建单调递增计数器，每次调用 `counter.add(1, {'route': ...})` 就能实时累加。",
   "result": {
-    "summary": "PeriodicExportingMetricReader 刷出数值。",
+    "summary": "创建 `gallery.requests` 计数器并累加数值，经 `PeriodicExportingMetricReader` 刷出到控制台，验证统计点正常导出。",
     "sample": "gallery.requests +=3"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "create_counter",
-      "text": "只增不减的累加器。"
+      "target": "Counter（计数器）只增不减，专算总量与 QPS",
+      "text": "适合记录总请求数、总报错数、累计消耗 Token 数等只增不减的指标；监控后端（如 Prometheus）会自动对 Counter 求差值算出每秒速率（QPS）。"
+    },
+    {
+      "target": "counter.add(1, attributes={'status': 'ok'}) 按维度切片",
+      "text": "附带的字典标签能让你在看板里按接口名、状态码或模型名拆开画折线，不用为每个接口单独建一堆 Counter。"
+    },
+    {
+      "target": "PeriodicExportingMetricReader 周期刷盘",
+      "text": "指标数据不会每次 `add()` 都发网络包，而是由 Reader 在内存里聚合好，按固定周期（或退出前 `force_flush()`）批量导出。"
     }
   ],
   "modify": [
     {
-      "change": "标签",
-      "how": "改 attributes 字典"
+      "change": "记录可升可降的瞬时值（比如当前在线人数或队列长度）",
+      "how": "把 `create_counter` 换成 `meter.create_up_down_counter('queue.size')`，支持传正数增加或传负数减少。"
+    },
+    {
+      "change": "统计大模型累计消耗的输入/输出 Token 数",
+      "how": "建 `tok_counter = meter.create_counter('llm.tokens', unit='token')`，每次调用后 `tok_counter.add(n, {'type': 'input', 'model': 'gpt-4o'})`。"
     }
   ],
-  "limits": "export_interval 过短会刷屏。",
+  "limits": "本地演示时 `export_interval_millis` 设得很短以便立刻看到结果，生产环境如果设得过短会疯狂刷屏并增加网络开销（通常设为 15～60 秒）；另外切忌把高基数 ID（如 `user_id`、`request_id`）放进 Metric 标签，否则会撑爆时序数据库。",
   "refs": [
     "otel-metrics"
   ],

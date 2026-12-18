@@ -1,73 +1,73 @@
 {
   "generated": true,
   "title": "zoneinfo Gallery",
-  "description": "zoneinfo 标准库：时区转换、DST、now/时间戳、可用区、fold 与跨区墙钟。",
+  "description": "zoneinfo：标准库时区与日期窗口处理。",
   "taxonomy": [
     {
       "id": "convert",
-      "name": "时区转换",
-      "description": "本地化与区间转换。",
+      "name": "跨时区换算与夏令时偏移识别",
+      "description": "用 Python 3.9+ 标准库 ZoneInfo 把 UTC 时间准确转成上海等本地时间，并自动处理纽约等地的夏令时切换。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础"
+          "UTC 转本地时区"
         ],
         [
           "dst",
-          "夏令时"
+          "观察夏令时偏移变化"
         ]
       ]
     },
     {
       "id": "clock",
-      "name": "当前时间与时间戳",
-      "description": "now/fromtimestamp。",
+      "name": "获取指定时区当前时间与解析时间戳",
+      "description": "直接读取任意城市此刻的带时区时间，或把 Unix 秒级时间戳安全解释为带明确时区的 aware datetime。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "now",
-          "现在"
+          "取目标时区当前时刻"
         ],
         [
           "ts",
-          "时间戳"
+          "时间戳转带时区时间"
         ]
       ]
     },
     {
       "id": "meta",
-      "name": "时区元数据",
-      "description": "可用区与 key。",
+      "name": "查询系统可用时区清单与 IANA 标识",
+      "description": "列出当前环境支持的全部 IANA 标准时区名，并读取 ZoneInfo.key 核对标准名称。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "list",
-          "列表"
+          "列出可用时区"
         ],
         [
           "key",
-          "key"
+          "读取时区标准 key"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "fold 与跨区差值。",
+      "name": "处理秋冬拨表重叠时刻与跨区墙钟差",
+      "description": "用 fold=0/1 精确区分夏令时结束时重复出现的 1 小时，以及正确理解同一瞬间在两地的墙钟小时差。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "fold",
-          "fold"
+          "fold 区分重叠时刻"
         ],
         [
           "delta",
-          "差值"
+          "对比两地墙钟时间"
         ]
       ]
     }
@@ -88,10 +88,10 @@
       "domain": "meta",
       "group": "list",
       "level": "basic",
-      "title": "列出可用时区并检查上海",
-      "goal": "available_timezones 包含 Asia/Shanghai。",
+      "title": "列出当前系统所有可用 IANA 时区并确认包含上海",
+      "goal": "调用 zoneinfo.available_timezones() 获取环境支持的所有标准时区名集合，打印总数并检查 'Asia/Shanghai' 在内。",
       "result": {
-        "summary": "集合含上海。",
+        "summary": "成功读取数百个系统时区名称，确认包含 'Asia/Shanghai'。",
         "sample": "PASS"
       },
       "setup": {
@@ -106,18 +106,15 @@
       "run": "python examples/available_timezones.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "available_timezones",
-          "text": "返回 IANA 名集合。"
-        }
+        "available_timezones() 会扫描系统时区目录（以及已安装的 tzdata 包），返回一个包含所有合法 IANA 时区字符串的集合（通常近 600 个）。",
+        "在给用户做下拉时区选择器或校验外部 API 传来的时区字符串是否合法时，直接用 tz_name in available_timezones() 就能提前拦截非法输入。",
+        "断言 'Asia/Shanghai' in zones 确认基础亚洲时区数据完整可用。"
       ],
       "modify": [
-        {
-          "change": "过滤",
-          "how": "只保留 Asia/*。"
-        }
+        "按大洲前缀筛选出常用亚洲时区：sorted(z for z in available_timezones() if z.startswith('Asia/'))。",
+        "若在 Windows 或精简容器里发现 available_timezones() 为空集合，立刻安装 pip install tzdata 即可解决。"
       ],
-      "limits": "精简系统可能缺区。",
+      "limits": "部分极简 Linux 容器镜像默认未装系统 tzdata 包，可能导致集合为空或缺失部分地区；另外官方标准里中国统一使用 Asia/Shanghai（没有 Asia/Beijing）。",
       "refs": [
         "zi"
       ],
@@ -138,10 +135,10 @@
       "domain": "common",
       "group": "delta",
       "level": "standard",
-      "title": "两时区同一瞬间的墙钟差",
-      "goal": "比较上海与洛杉矶同 UTC 瞬间的 hour 差。",
+      "title": "对比同一 UTC 瞬间在上海与洛杉矶两地的墙钟小时差",
+      "goal": "将同一个 UTC 时刻（2024-06-01 12:00 UTC）分别转换到上海和洛杉矶时区，验证两地显示的本地小时数完全不同。",
       "result": {
-        "summary": "墙钟小时不同。",
+        "summary": "同一物理瞬间上海显示 20:00（+8）、洛杉矶显示 05:00（-7），墙钟小时数不同。",
         "sample": "PASS"
       },
       "setup": {
@@ -156,18 +153,15 @@
       "run": "python examples/cross_zone_delta.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "astimezone",
-          "text": "同一瞬间不同墙钟。"
-        }
+        "同一个 UTC 物理时刻分别调用 .astimezone(ZoneInfo('Asia/Shanghai')) 和 .astimezone(ZoneInfo('America/Los_Angeles'))，得到代表完全同一瞬间的两个本地时间对象。",
+        "上海是晚上 20 点，洛杉矶是清晨 5 点，sh.hour != la.hour；但如果直接算 sh - la，结果精确等于 timedelta(0)，因为它们是同一瞬间。",
+        "跨国会议排期、全球电商大促倒计时都应以一个 UTC 基准时刻出发，分别向各地区渲染本地墙钟。"
       ],
       "modify": [
-        {
-          "change": "日期线",
-          "how": "Pacific/Auckland。"
-        }
+        "计算两地当前真实时差（而非简单做小时相减），应用 (sh.utcoffset() - la.utcoffset()).total_seconds() / 3600，自动正确处理跨午夜日期变化。",
+        "在界面上同时展示 UTC 和本地时间，并附上 sh.strftime('%Y-%m-%d %H:%M %Z') 清晰标出时区缩写。"
       ],
-      "limits": "勿把墙钟相减当时长。",
+      "limits": "切勿把两个不同时区的 .hour 直接相减当成“经过了多少小时”（容易跨日变成负数或差 24 小时），计算真实时间间隔应始终直接对两个 aware datetime 做减法。",
       "refs": [
         "zi"
       ],
@@ -188,10 +182,10 @@
       "domain": "convert",
       "group": "dst",
       "level": "standard",
-      "title": "观察纽约夏令时偏移变化",
-      "goal": "比较 1 月与 7 月 utcoffset。",
+      "title": "对比纽约 1 月与 7 月的 UTC 偏移，观察夏令时自动切换",
+      "goal": "分别构造纽约时间（America/New_York）冬令时（1 月）和夏令时（7 月）的日期对象，对比两者的 utcoffset 差异。",
       "result": {
-        "summary": "夏季偏移不同。",
+        "summary": "1 月偏移为 -5 小时（EST），7 月偏移为 -4 小时（EDT），两者不相等。",
         "sample": "PASS"
       },
       "setup": {
@@ -206,18 +200,15 @@
       "run": "python examples/dst_transition.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "utcoffset",
-          "text": "含 DST 的偏移。"
-        }
+        "如果手工用固定偏移 timezone(timedelta(hours=-5)) 表示纽约时间，到了夏天就会错整整 1 小时；而 ZoneInfo('America/New_York') 内置了完整的历史与现行夏令时切换规则。",
+        "对同一 ZoneInfo 分别查 2024 年 1 月 15 日和 7 月 15 日的 .utcoffset()，系统会自动算出冬季 -5h、夏季 -4h。",
+        "断言 jan != jul，验证 IANA 时区能自动跟随季节切换偏移量。"
       ],
       "modify": [
-        {
-          "change": "伦敦",
-          "how": "Europe/London。"
-        }
+        "同时打印 jan_dt.tzname() 和 jul_dt.tzname()，观察时区缩写自动从 'EST' 变成 'EDT'。",
+        "计算跨夏令时切换日的精确经过时长时，先都转成 UTC 再相减，避免本地墙钟加减出错。"
       ],
-      "limits": "政治规则会变。",
+      "limits": "夏令时起止日期属于各国政治立法规则（历史上多次修改），预测多年以后的未来本地时刻时，必须保持系统时区库或 tzdata 包及时更新。",
       "refs": [
         "zi"
       ],
@@ -238,10 +229,10 @@
       "domain": "common",
       "group": "fold",
       "level": "advanced",
-      "title": "fold 区分秋冬重叠时刻",
-      "goal": "构造 fold=0/1 两个本地时间并比较 utcoffset。",
+      "title": "用 fold=0/1 精确区分夏令时结束时重复出现的 1 小时",
+      "goal": "针对纽约 2024 年 11 月 3 日凌晨 01:30（秋季回拨 1 小时，本地表盘会走两遍 01:30），用 fold=0 和 fold=1 分别标出第一遍与第二遍。",
       "result": {
-        "summary": "偏移不同或至少 fold 不同。",
+        "summary": "准确区分出 fold=0（夏令时 -4h）与 fold=1（冬令时 -5h）两个不同的真实物理时刻。",
         "sample": "PASS"
       },
       "setup": {
@@ -256,18 +247,15 @@
       "run": "python examples/fold_ambiguous.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "fold",
-          "text": "消歧义重叠墙钟时间。"
-        }
+        "在实行夏令时的地区，每年秋天凌晨 2 点时钟会往回拨 1 小时到 1 点，导致当天的 01:30 在本地墙钟上先后出现两次——相隔整整 1 小时。",
+        "Python PEP 495 引入了 fold 参数：fold=0 表示第一次出现（回拨前，仍为夏令时 -04:00），fold=1 表示第二次出现（回拨后，已进入冬令时 -05:00）。",
+        "分别打印两者的 utcoffset() 和 fold，让你在处理跨国定时任务、金融交易对账和航班时刻时不错位 1 小时。"
       ],
       "modify": [
-        {
-          "change": "其他区",
-          "how": "Europe/Berlin。"
-        }
+        "把 a 和 b 分别调用 .astimezone(timezone.utc) 打印出来，直观看到两者对应的 UTC 时间正好相差 1 小时（05:30 UTC vs 06:30 UTC）。",
+        "在春季往前拨 1 小时的“不存在时刻”（如 02:30 根本没出现过），也可通过转 UTC 再转回本地检测是否存在跳表间隙。"
       ],
-      "limits": "无 DST 区 fold 无影响。",
+      "limits": "在没有夏令时的地区（如 Asia/Shanghai 或 UTC），表盘从不回拨，设置 fold=0 和 fold=1 对应的物理时刻和偏移完全相同。",
       "refs": [
         "zi"
       ],
@@ -288,10 +276,10 @@
       "domain": "clock",
       "group": "ts",
       "level": "basic",
-      "title": "时间戳解释为指定时区",
-      "goal": "fromtimestamp 用 ZoneInfo。",
+      "title": "把 Unix 秒级时间戳安全还原成带 UTC 时区的 datetime",
+      "goal": "用 datetime.fromtimestamp(0, ZoneInfo('UTC')) 把纪元起点时间戳 0 还原为 1970-01-01 UTC，验证年份与时区键名。",
       "result": {
-        "summary": "得到 aware datetime。",
+        "summary": "准确还原为 1970-01-01 00:00:00+00:00，年份为 1970 且 tzinfo.key == 'UTC'。",
         "sample": "PASS"
       },
       "setup": {
@@ -306,18 +294,15 @@
       "run": "python examples/fromtimestamp_zone.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "fromtimestamp",
-          "text": "epoch→本地墙钟。"
-        }
+        "Python 3.12+ 已正式弃用容易引发误解的 datetime.utcfromtimestamp(...)（它返回的是不带时区的 naive 对象）。",
+        "现代标准写法是 datetime.fromtimestamp(ts, ZoneInfo('UTC')) 或 datetime.fromtimestamp(ts, timezone.utc)：一步把整数/浮点秒级时间戳变成带明确时区的 aware datetime。",
+        "传入 0 验证还原成 Unix 纪元起点 1970 年且时区为 UTC。"
       ],
       "modify": [
-        {
-          "change": "负时间戳",
-          "how": "测试 1969。"
-        }
+        "如果拿到的是前端 JavaScript 传来的 13 位毫秒级时间戳，先除以 1000.0 再传给 fromtimestamp(ms / 1000.0, ZoneInfo('Asia/Shanghai'))。",
+        "反向把 aware datetime 转回秒级时间戳只需调用 dt.timestamp()。"
       ],
-      "limits": "平台 epoch 范围不同。",
+      "limits": "不同操作系统平台对极端负时间戳（早于 1970 年）或 2038 年以后超大时间戳的支持范围存在细微差异。",
       "refs": [
         "zi"
       ],
@@ -338,10 +323,10 @@
       "domain": "clock",
       "group": "now",
       "level": "basic",
-      "title": "取某时区当前时间",
-      "goal": "datetime.now(ZoneInfo(...)) 带 tzinfo。",
+      "title": "直接获取东京等指定时区的当前时刻（datetime.now）",
+      "goal": "把 ZoneInfo('Asia/Tokyo') 传给 datetime.now(...)，一步拿到带时区信息的当前东京时间并核对 tzinfo.key。",
       "result": {
-        "summary": "tzinfo.key 正确。",
+        "summary": "返回带完整时区的当前东京时间，且 now.tzinfo.key 准确等于 'Asia/Tokyo'。",
         "sample": "PASS"
       },
       "setup": {
@@ -356,18 +341,15 @@
       "run": "python examples/now_in_zone.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "datetime.now",
-          "text": "传入 tz 得到 aware 时间。"
-        }
+        "不传参数调用 datetime.now() 返回的是不带时区标签的本地“裸时间”（naive），一旦服务器部署在云端 UTC 机器上就会和本地开发表现不一致。",
+        "改用 datetime.now(ZoneInfo('Asia/Tokyo')) 可以无视服务器所在地区，稳定获取目标业务时区的当前时刻，并附带准确的 tzinfo 元信息。",
+        "断言 now.tzinfo is not None and now.tzinfo.key == 'Asia/Tokyo'。"
       ],
       "modify": [
-        {
-          "change": "UTC",
-          "how": "timezone.utc。"
-        }
+        "记录日志和数据库入库时间戳时统一用 datetime.now(timezone.utc)，只在给用户生成日报或提醒时转成用户所在时区。",
+        "把时区名做成环境变量（如 APP_TZ='Asia/Shanghai'），方便同一套服务部署给不同地区客户。"
       ],
-      "limits": "依赖系统时钟。",
+      "limits": "准确性依赖宿主机的系统时钟（NTP 同步状态）；如果容器或本机系统时钟本身漂移，所有时区算出来的时间都会同步偏移。",
       "refs": [
         "zi"
       ],
@@ -388,10 +370,10 @@
       "domain": "convert",
       "group": "basic",
       "level": "basic",
-      "title": "UTC 时间转到 Asia/Shanghai",
-      "goal": "aware UTC datetime 转上海时区。",
+      "title": "把带时区的 UTC 时间准确转换到上海时区（Asia/Shanghai）",
+      "goal": "将 2024-01-01 00:00 UTC 通过 astimezone(ZoneInfo('Asia/Shanghai')) 转成北京时间，验证小时数为 8。",
       "result": {
-        "summary": "小时差 +8。",
+        "summary": "成功换算为 2024-01-01 08:00:00+08:00，小时数准确加 8。",
         "sample": "PASS"
       },
       "setup": {
@@ -406,18 +388,15 @@
       "run": "python examples/zoneinfo_convert.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "astimezone",
-          "text": "转换到目标 ZoneInfo。"
-        }
+        "现代 Python（3.9+）已内置标准库 zoneinfo，无需再装老旧第三方库 pytz，直接用 IANA 规范名称 ZoneInfo('Asia/Shanghai') 即可。",
+        "原始对象带 tzinfo=timezone.utc（属于带时区的 aware datetime），调用 .astimezone(ZoneInfo('Asia/Shanghai')) 会保持同一物理瞬间不变，只切换成东八区本地墙钟显示。",
+        "断言 sh.hour == 8，符合“后台统一存 UTC、前端展示再按用户时区 astimezone 转换”的工程最佳实践。"
       ],
       "modify": [
-        {
-          "change": "纽约",
-          "how": "ZoneInfo('America/New_York')。"
-        }
+        "如果手里拿到的是不带时区的 naive datetime（默认已知它是 UTC），先用 dt.replace(tzinfo=timezone.utc) 补标时区，再调 .astimezone(...)。",
+        "把转换结果用 sh.isoformat() 输出成带 +08:00 偏移的标准 ISO 8601 字符串，放进 API JSON 绝无歧义。"
       ],
-      "limits": "需系统 tzdata。",
+      "limits": "zoneinfo 依赖操作系统自带的 IANA 时区数据库；在 Windows 或极简 Docker 镜像中若缺少系统时区库，需要额外安装官方维护的 pip install tzdata 包。",
       "refs": [
         "zi"
       ],
@@ -438,10 +417,10 @@
       "domain": "meta",
       "group": "key",
       "level": "basic",
-      "title": "读取 ZoneInfo.key",
-      "goal": "构造后 key 等于 IANA 名。",
+      "title": "读取 ZoneInfo.key 获取标准 IANA 时区名称",
+      "goal": "构造巴黎时区对象 ZoneInfo('Europe/Paris')，读取其 .key 属性确认与传入的 IANA 标准名完全匹配。",
       "result": {
-        "summary": "key 匹配。",
+        "summary": "成功打印并断言 z.key == 'Europe/Paris'。",
         "sample": "PASS"
       },
       "setup": {
@@ -456,18 +435,15 @@
       "run": "python examples/zoneinfo_key.py",
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
-        {
-          "target": "key",
-          "text": "IANA 标识。"
-        }
+        "ZoneInfo 对象把构造时使用的 IANA 标识字符串保存在 .key 属性中，方便在序列化、写日志或存入数据库时保留精确的时区名（而不仅仅是临时的 +01:00/+02:00 偏移）。",
+        "存储 IANA key（如 'Europe/Paris'）比存固定小时偏移好得多，因为只有知道地区名，将来才能正确还原不同季节的夏令时规则。",
+        "断言 z.key == 'Europe/Paris' 确认标识保留无误。"
       ],
       "modify": [
-        {
-          "change": "固定偏移",
-          "how": "对比 timezone(timedelta)。"
-        }
+        "当拿到任意 aware datetime 时，先用 getattr(dt.tzinfo, 'key', None) 安全提取 IANA 名称，兼容既可能是 ZoneInfo 也可能是 timezone.utc 的情况。",
+        "把用户的偏好时区以字符串 key 存在用户表里，读取后再用 ZoneInfo(user.tz_key) 复原。"
       ],
-      "limits": "fixed offset 无 key。",
+      "limits": "固定偏移时区（如 datetime.timezone.utc 或 timezone(timedelta(hours=8))）并不是 ZoneInfo 实例，它们没有 .key 属性，直接访问 dt.tzinfo.key 会报 AttributeError。",
       "refs": [
         "zi"
       ],

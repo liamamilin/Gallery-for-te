@@ -3,10 +3,10 @@
   "domain": "nonllm",
   "group": "exact",
   "level": "basic",
-  "title": "ExactMatch 精确匹配",
-  "goal": "相同→1，不同→0。",
+  "title": "用 ExactMatch 做“一字不差”精确匹配：专治分类标签、实体名与选择题评测",
+  "goal": "如果任务是抽取股票代码、判断工单分类（`billing`/`technical`）或者回答“中国首都是哪座城市”这种标准短答，回答对就是 `1.0`、差一个字就是 `0.0`。用 `ExactMatch` 一行就能给出干脆利落的 0/1 准确率。",
   "result": {
-    "summary": "ok=1 bad=0。",
+    "summary": "`'北京'` 匹配 `'北京'` 得 `1.0`，不相等样本得 `0.0`，验证二值打分准确无误。",
     "sample": "exact_ok=1.0"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "",
   "explain": [
     {
-      "target": "ExactMatch",
-      "text": "严格字符串相等。"
+      "target": "ExactMatch().score(response=..., reference=...)",
+      "text": "完全相等返回 `1.0`，只要多一个空格、标点或大小写不同就返回 `0.0`，是最严苛的零误差准星。"
+    },
+    {
+      "target": "非常适合结构化抽取与封闭式分类评测",
+      "text": "当你用 Instructor 或 JSON Schema 抽出了确定字段（币种、邮编、状态码）时，用 `ExactMatch` 算整集准确率最直接可信。"
+    },
+    {
+      "target": "零依赖、零延迟",
+      "text": "纯本地比对，完全不需要 LLM 或额外重型包。"
     }
   ],
   "modify": [
     {
-      "change": "归一化",
-      "how": "先 lower/strip 再比"
+      "change": "忽略前后空格与英文字母大小写差异",
+      "how": "传入前做一次轻度归一化：`scorer.score(response=resp.strip().lower(), reference=ref.strip().lower())`。"
+    },
+    {
+      "change": "算出整套测试集的精确匹配准确率（EM Accuracy）",
+      "how": "对所有样本求 `sum(float(scorer.score(response=r, reference=ref).value) for r, ref in pairs) / len(pairs)`。"
     }
   ],
-  "limits": "对生成式答案过严。",
+  "limits": "对开放式生成回答过于严苛（比如标准答案是 `'北京'`，模型答 `'中国的首都是北京。'` 会直接得 `0.0`）；这类场景请改用 `StringPresence` 或大模型语义指标。",
   "refs": [
     "ragas-traditional"
   ],

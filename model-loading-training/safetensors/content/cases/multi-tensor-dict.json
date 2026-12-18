@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "multi",
   "level": "basic",
-  "title": "一次保存完整 state 字典（多张量）",
-  "goal": "模拟小模型 state_dict 多键保存加载。",
+  "title": "一次保存并恢复包含多层参数的完整 state_dict",
+  "goal": "构造模拟神经网络 state_dict 的多键张量字典（含层权重、偏置和分类头），整包保存为 .safetensors 再读回核对键名集合。",
   "result": {
-    "summary": "所有键形状正确。",
+    "summary": "成功写入并读回全部 3 个权重键（layer.weight、layer.bias、head.weight），键集合完全匹配。",
     "sample": "keys=3\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/multi_tensor_dict.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "多键字典",
-      "text": "一个文件容纳整个模型权重集合。"
-    }
+    "构造包含 'layer.weight'、'layer.bias'、'head.weight' 的字典，完整还原真实 PyTorch 模型 model.state_dict() 的层级命名风格。",
+    "单次 save_file(state, path) 会把所有张量的元信息（名称、形状、数据类型、字节偏移）写进文件开头的 JSON 头，再顺序拼接各张量的原始字节。",
+    "读回后断言 set(loaded) == set(state)，确保整套多层权重可以打包成单文件交付而不会丢键。"
   ],
   "modify": [
-    {
-      "change": "分片",
-      "how": "超大模型可用 save_model 分片 API（视版本）。"
-    }
+    "直接传入真实模型的 state_dict：save_file(model.state_dict(), 'model.safetensors')，加载后再用 model.load_state_dict(load_file('model.safetensors')) 恢复。",
+    "加上形状与数值校验：all(torch.equal(loaded[k], v) for k, v in state.items())，确认每一层参数都毫发无损。"
   ],
-  "limits": "极大模型需分片策略。",
+  "limits": "单文件保存适合中小模型；对于几十 GB 的超大语言模型，把所有层塞进一个文件会导致下载和加载不便，通常需要按几 GB 一片切分成多个分片并配 model.safetensors.index.json 索引文件。",
   "refs": [
     "st"
   ],

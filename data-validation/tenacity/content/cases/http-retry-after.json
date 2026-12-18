@@ -3,10 +3,10 @@
   "domain": "scenarios",
   "group": "http",
   "level": "advanced",
-  "title": "遵守 Retry-After：用 wait_exception 按服务端指示等待",
-  "goal": "本机服务依次返回 429（Retry-After: 2）、503（无该头）、200；用 wait_exception 从异常中读取头并决定等待时间。",
+  "title": "礼貌遵守服务端 Retry-After 响应头：对方让等几秒就等几秒",
+  "goal": "很多成熟 API（如 OpenAI、GitHub、Stripe）在返回 `429 Too Many Requests` 限流时，会在响应头里附上 `Retry-After: 2` 明确告诉你“2 秒后再来”。与其自己瞎猜退避时间，不如用 `wait_exception` 读取响应头里的秒数精准等待。",
   "result": {
-    "summary": "第 1 次 429 带 Retry-After:2，等待 2×0.05=0.1 秒；第 2 次 503 无头，默认 1×0.05=0.05 秒；第 3 次得到 done。等待序列断言为 [0.1, 0.05]。",
+    "summary": "本机服务依次返回 429（带 `Retry-After: 2`）、503（无该头）、200；客户端按比例缩放后实际等待序列精确断言为 `[0.1, 0.05]` 并在第 3 次拿到 `'done'`。",
     "sample": "响应: done | 请求数: 3 | 实际等待(缩放后): [0.1, 0.05]\nPASS"
   },
   "setup": {
@@ -24,29 +24,29 @@
   "input": "无；本机临时服务。",
   "explain": [
     {
-      "target": "wait_exception(wait_from_error)",
-      "text": "tenacity 9.x 中的等待策略：谓词接收异常对象，返回要等待的秒数。"
+      "target": "wait_exception(fn) 根据异常内容动态算出等待秒数",
+      "text": "与固定退避不同，`wait_exception` 会把刚刚抛出的异常对象传给你的自定义函数，让你从 `e.headers.get('Retry-After')` 里把服务端指定的秒数掏出来。"
     },
     {
-      "target": "SCALE = 0.05",
-      "text": "把服务端要求的秒数缩小，仅为示例提速；真实场景应去掉缩放。"
+      "target": "拿不到 Retry-After 头时的稳妥兜底",
+      "text": "像第 2 次返回 503 时服务端没给 `Retry-After` 头，自定义函数优雅回退到默认等待值（示例中为 1 单位），不会因为 `None` 或格式不对而报错。"
     },
     {
-      "target": "exc.headers.get('Retry-After')",
-      "text": "urllib 的 HTTPError 暴露响应头；Retry-After 也可能是 HTTP 日期格式，示例只处理整数秒。"
+      "target": "测试时用缩放因子避免真等好几秒",
+      "text": "脚本里把解析出来的秒数乘以 `0.05` 缩放到毫秒级验证，上线时只需把缩放因子改回 `1.0`（并加上 `min(sec, 60)` 封顶防对方给个离谱大数）。"
     }
   ],
   "modify": [
     {
-      "change": "处理日期格式",
-      "how": "用 email.utils.parsedate_to_datetime 解析，计算与当前时间差。"
+      "change": "加上最大等待封顶，防止异常响应头让你睡上一整天",
+      "how": "在解析出 `Retry-After` 数值后返回 `min(max(float(val), 0.5), 60.0)`，把等待区间牢牢锁在 0.5～60 秒内。"
     },
     {
-      "change": "限制最大等待",
-      "how": "在 wait_from_error 里 return min(seconds, 60)。"
+      "change": "同时兼容 HTTP 日期格式的 `Retry-After`（如 `Wed, 21 Oct 2026 ... GMT`）",
+      "how": "当 `float(val)` 失败时，用 `email.utils.parsedate_to_datetime(val)` 解析目标时间并减去当前 UTC 时间。"
     }
   ],
-  "limits": "依赖 wait_exception：在 tenacity 8.5.0 下 ImportError；RTD 的 latest 文档页未收录该类，依据是 9.2.1 源码中的 docstring 与实跑。示例未处理日期格式的 Retry-After。",
+  "limits": "`wait_exception` 依赖较新版本的 Tenacity（实测 9.2.1 可用，在旧版 8.5.0 下会 `ImportError`）；另外本示例只解析纯数字秒数，未处理 HTTP 日期格式的 `Retry-After`。",
   "refs": [
     "tenacity-github",
     "tenacity-pypi",

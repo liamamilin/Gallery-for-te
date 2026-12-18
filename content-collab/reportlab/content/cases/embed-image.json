@@ -3,10 +3,10 @@
   "domain": "assets",
   "group": "image",
   "level": "basic",
-  "title": "在 PDF 中嵌入 PNG 图片",
-  "goal": "Pillow 生成图 + drawImage / Image flowable。",
+  "title": "在 PDF 页面指定位置嵌入本地 PNG 图片",
+  "goal": "使用 Canvas.drawImage() 把本地 PNG 图片按指定坐标和宽高嵌入 PDF，常用于放 Logo、签名或统计图表。",
   "result": {
-    "summary": "PDF 非空。",
+    "summary": "成功将 PNG 图片嵌入 PDF 指定区域并保存，文件结构完整有效。",
     "sample": "image embedded\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/embed_image.py",
   "input": "脚本生成 PNG。",
   "explain": [
-    {
-      "target": "drawImage",
-      "text": "画布嵌入位图。"
-    }
+    "c.drawImage(str(PNG), x, y, width=..., height=...) 会在左下角为 (x, y) 的区域内绘入本地图片（支持 PNG/JPEG 等常见格式）。",
+    "如果图片带有透明背景（比如公司 PNG Logo），加上 mask='auto' 参数就能保留透明底，不会把透明区域压成丑陋的黑块。",
+    "配合 preserveAspectRatio=True 可以让图片在给定框内自动等比缩放，防止压扁变形。"
   ],
   "modify": [
-    {
-      "change": "改尺寸",
-      "how": "width/height。"
-    }
+    "如果是用 Platypus 流式排版文档，改用 reportlab.platypus.Image(str(PNG), width=..., height=...) 作为一个流式元素塞进 story 列表里，它就会跟着段落自动换行分页。",
+    "嵌入内存里刚画好的图表时，用 reportlab.lib.utils.ImageReader(buf) 包装 BytesIO 传给 drawImage，无需先存临时图片文件。"
   ],
-  "limits": "大图会增大 PDF。",
+  "limits": "直接嵌入未经压缩的高分辨率大图会让 PDF 体积暴涨到几十 MB；打印用图一般控制在 200～300 DPI，屏幕阅读控制在 150 DPI 最为均衡。",
   "refs": [
     "rl-canvas"
   ],

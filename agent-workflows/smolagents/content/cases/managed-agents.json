@@ -3,10 +3,10 @@
   "domain": "multi",
   "group": "managed",
   "level": "standard",
-  "title": "经理 Agent 委派 FAQ 子 Agent",
-  "goal": "用 managed_agents 建立主从结构：manager 无工具，faq_specialist 持有 faq_lookup。",
+  "title": "主从多 Agent 委派（managed_agents）：经理自己没工具，把售后问题派给 FAQ 专员",
+  "goal": "把所有部门的工具全塞给同一个大管家容易混乱。在 `smolagents` 里，你可以建一个持有 `faq_lookup` 工具的“售后专员 Agent”，再把它放进“经理 Agent”的 `managed_agents=[faq_specialist]` 里——经理自己零工具，遇到售后问题直接像调函数一样把任务委派给专员。",
   "result": {
-    "summary": "经理委派后返回退款规则的中文说明。",
+    "summary": "经理 Agent 把退款咨询委派给 `faq_specialist`，专员查完 FAQ 工具回报后，经理整理输出中文退款规则说明。",
     "sample": "退款规则：需在签收后7天内申请……退款将原路退回……处理时间为3-7个工作日。"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "固定问题：退款规则是什么？",
   "explain": [
     {
-      "target": "name / description",
-      "text": "子 Agent 必须带 name 与 description，才会被写进经理的 system prompt 当作可调用单元。"
+      "target": "子 Agent 必须写清 name 和 description",
+      "text": "经理是靠子 Agent 的 `name`（如 `faq_specialist`）和 `description` 来知道“手下有谁、各自擅长干嘛”的，这两个字段写得越具体，委派越准。"
     },
     {
-      "target": "managed_agents=[specialist]",
-      "text": "MultiStepAgent 构造参数；经理通过调用同名工具入口委派任务。"
+      "target": "CodeAgent(tools=[], managed_agents=[faq_specialist])",
+      "text": "对经理来说，调用子 Agent 就像调用一个高级 Python 函数（例如 `faq_specialist(task='查询退款政策')`），职责边界非常干净。"
+    },
+    {
+      "target": "隔离复杂工具，防止主脑上下文爆炸",
+      "text": "每个专职子 Agent 只看自己领域的那几个工具和中间步骤，最后只把精炼结论汇报给经理。"
     }
   ],
   "modify": [
     {
-      "change": "增加第二个专家",
-      "how": "再建一个带不同工具的 CodeAgent，一并放入 managed_agents。"
+      "change": "再给经理配第二位“物流专员”子 Agent",
+      "how": "新建带物流查询工具的 `shipping_specialist`，并放进 `managed_agents=[faq_specialist, shipping_specialist]`。"
     },
     {
-      "change": "扩展 FAQ",
-      "how": "编辑 FAQ 字典与 faq_lookup 匹配逻辑。"
+      "change": "把经理换成更强的模型、专员保留本机轻量模型",
+      "how": "分别为 `manager` 和 `faq_specialist` 传入不同的 `model` 实例。"
     }
   ],
-  "limits": "本地小模型可能不会稳定委派；失败时检查 verbosity 日志中是否出现对 faq_specialist 的调用。",
+  "limits": "本地参数量较小的模型担任经理时，偶尔会出现不委派、自己胡乱回答的情况；排查时可把 `verbosity_level` 调高，确认日志中确实出现了对 `faq_specialist` 的调用。",
   "refs": [
     "multi-agents",
     "guided-tour",

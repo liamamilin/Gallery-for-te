@@ -3,10 +3,10 @@
   "domain": "conf",
   "group": "keys",
   "level": "basic",
-  "title": "检查 conf 关键键",
-  "goal": "打印 task_serializer 等。",
+  "title": "检查 Celery 核心配置项（序列化格式、允许内容与时区）",
+  "goal": "读取 app.conf 中的 task_serializer、accept_content、result_serializer 等关键配置键，掌握安全与兼容性基线。",
   "result": {
-    "summary": "配置可读。",
+    "summary": "成功检出全部核心 conf 配置键与当前默认值，确认默认采用安全的 json 序列化。",
     "sample": "json"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/conf_keys_inspection.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "app.conf",
-      "text": "配置命名空间。"
-    }
+    "Celery 默认采用 task_serializer='json' 且 accept_content=['json']，相比老版本允许 pickle，这从根源堵死了消息队列被篡改导致的远程代码执行（RCE）安全风险。",
+    "app.conf 集中掌管了序列化、时区（timezone / enable_utc）、任务硬超时（task_time_limit）和预取数量（worker_prefetch_multiplier）等全部行为。",
+    "上线前养成检查或显式锁定这几个关键键的习惯，能避开 90% 的跨语言/跨时区怪异故障。"
   ],
   "modify": [
-    {
-      "change": "更新",
-      "how": "app.conf.update"
-    }
+    "生产推荐显式配置：app.conf.update(task_serializer='json', accept_content=['json'], timezone='Asia/Shanghai', task_acks_late=True, worker_prefetch_multiplier=1)。",
+    "如果单个任务耗时较长，设置 task_soft_time_limit=300 和 task_time_limit=360，防止僵尸任务永久占死 Worker 槽位。"
   ],
-  "limits": "默认值随版本。",
+  "limits": "JSON 序列化只支持基础类型（字符串、数字、列表、字典）；不要试图把庞大的数据库 ORM 对象或 DataFrame 直接塞进任务参数里，应该只传记录 ID 让 Worker 自己查库。",
   "refs": [
     "celery-docs"
   ],

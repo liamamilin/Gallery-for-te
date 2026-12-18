@@ -3,10 +3,10 @@
   "domain": "app-structure",
   "group": "sub",
   "level": "intermediate",
-  "title": "add_typer 嵌套子应用",
-  "goal": "db init / db migrate。",
+  "title": "用 add_typer 组装多级嵌套子命令应用",
+  "goal": "把不同业务模块的命令拆成独立的 Typer 子应用（例如 db init、db migrate），再挂到主命令行下。",
   "result": {
-    "summary": "命令行为符合预期。",
+    "summary": "通过 app.add_typer(db_app, name='db') 挂载子命令组后，成功调用了 db init 与 db migrate。",
     "sample": "db-init | migrate=002\nPASS"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/subcommand_app.py",
   "input": "CliRunner 注入 argv。",
   "explain": [
-    {
-      "target": "add_typer",
-      "text": "把子 Typer 挂到父应用命名空间。"
-    }
+    "当一个工具功能变多时，把所有命令塞在一个文件里很快会失控；做法是为每个模块各建一个 typer.Typer() 实例。",
+    "主应用调用 app.add_typer(db_app, name='db')，就把子应用下的 init 和 migrate 挂载成了二级命令 db init 和 db migrate。",
+    "这样既能把各模块代码拆分到不同 .py 文件里独立维护，又让用户拥有类似 git 或 docker 的清晰命令层级。"
   ],
   "modify": [
-    {
-      "change": "改选项名",
-      "how": "调整 Option 的长/短选项。"
-    }
+    "继续在子应用里调用 add_typer 可以搭建三级命令（如 cloud db backup），同时自动生成每一级的独立 --help 页面。",
+    "把 db_app 挪到单独的 db_cli.py 文件里再由主入口 import，团队多人并行开发不同子命令时互不冲突。"
   ],
-  "limits": "需已安装 typer；交互 prompt 在测试中用 input 模拟。",
+  "limits": "子命令层级一般控制在 2～3 层以内最顺手，嵌套太深会让用户记不住命令路径，每次都要敲很长一串。",
   "refs": [
     "typer-docs"
   ],

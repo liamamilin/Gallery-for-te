@@ -3,10 +3,10 @@
   "domain": "interact",
   "group": "widgets",
   "level": "basic",
-  "title": "slider + session_state",
-  "goal": "滑块值写入 session_state 并驱动计算结果。",
+  "title": "把滑块绑到 st.session_state，让页面刷新后依然记住用户设定的参数",
+  "goal": "由于 Streamlit 每次交互都会从头重跑脚本，普通局部变量一刷新就归零了。本案例把滑块绑定到 `st.session_state`（会话级记忆字典），拖动滑块后状态被稳稳记住并实时驱动下游计算。",
   "result": {
-    "summary": "factor=3。",
+    "summary": "滑块调整到 `factor=3` 后，状态成功保存在 `session_state` 中并驱动计算结果更新。",
     "sample": "factor 3\nPASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "AppTest 设置滑块=3。",
   "explain": [
     {
-      "target": "st.session_state",
-      "text": "跨 rerun 保持状态。"
+      "target": "st.session_state 会话记忆字典",
+      "text": "属于当前浏览器标签页的持久字典，只要不关闭网页，里面的键值在无数次页面重跑之间都会一直保留。"
+    },
+    {
+      "target": "key='factor' 双向绑定",
+      "text": "给 `st.slider(..., key='factor')` 起一个 `key`，用户拖动滑块时值会自动同步进 `st.session_state['factor']`，无需手动赋值。"
+    },
+    {
+      "target": "适合跨步骤保存状态",
+      "text": "聊天记录、当前翻到第几页、登录用户信息等跨刷新不能丢的数据，全都要放进 `session_state`。"
     }
   ],
   "modify": [
     {
-      "change": "默认值",
-      "how": "改 slider 初值。"
+      "change": "修改滑块初始默认值和步长",
+      "how": "调整 `st.slider('倍率', min_value=1, max_value=10, value=2, step=1, key='factor')`。"
+    },
+    {
+      "change": "用按钮一键把倍率加 1",
+      "how": "通过按钮回调 `on_click` 修改 `st.session_state['factor'] += 1`，实现按钮与滑块双向联动。"
     }
   ],
-  "limits": "键名冲突需统一约定。",
+  "limits": "不同控件的 `key` 在同一页内不能重复，且刷新浏览器（F5）会重置整个 `session_state`；需要跨刷新持久化的数据需存数据库或 URL 参数（`st.query_params`）。",
   "refs": [
     "st-docs",
     "st-apptest"

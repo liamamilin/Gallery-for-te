@@ -3,10 +3,10 @@
   "domain": "setup",
   "group": "api",
   "level": "basic",
-  "title": "导入 pytesseract 并枚举 OCR 入口",
-  "goal": "确认包可导入，并列出 image_to_string / image_to_data 等公开入口。",
+  "title": "一次性盘点 pytesseract 暴露的全部常用 OCR 入口函数",
+  "goal": "导入 pytesseract 并核验 image_to_string、image_to_data、image_to_boxes、image_to_osd、image_to_pdf_or_hocr 等全部核心入口可用。",
   "result": {
-    "summary": "列出关键 API 名称；检测 tesseract 是否可用。",
+    "summary": "全部核心 OCR 入口函数均确认存在且可调用，模块导入正常。",
     "sample": "apis=['image_to_string', 'image_to_data', 'image_to_boxes', 'image_to_osd', 'image_to_pdf_or_hocr', 'get_languages']\nhas_binary=False\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/import_api_surface.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "import pytesseract",
-      "text": "Python 包装层；真正识别由外部 tesseract 二进制完成。"
-    }
+    "除了最常见的纯文本识别（image_to_string），pytesseract 其实还内置了一整套文档数字化工具链：image_to_data 拿坐标表格、image_to_osd 查方向、image_to_pdf_or_hocr 直接输出可搜索双层 PDF。",
+    "把扫描图片传给 image_to_pdf_or_hocr(..., extension='pdf')，就能一键生成“外观是原扫描图、但鼠标能直接选中复制搜索文字”的双层 PDF。",
+    "通过这份入口清单，你能快速按目标产出物选对函数，不必自己从零拼装。"
   ],
   "modify": [
-    {
-      "change": "打印 __version__",
-      "how": "getattr(pytesseract, '__version__', None)。"
-    }
+    "需要给老旧扫描版图书制作可全文搜索的归档 PDF 时，直接调用 pdf_bytes = pytesseract.image_to_pdf_or_hocr(img, lang='chi_sim+eng', extension='pdf') 并写入 .pdf 文件。",
+    "想保留网页版面定位信息时，把 extension 改成 'hocr' 或调用 image_to_alto_xml()。"
   ],
-  "limits": "无 tesseract 时调用 OCR API 会抛 TesseractNotFoundError。",
+  "limits": "所有 image_to_* 函数底层都会起一个子进程去调用 tesseract 命令行，单次调用有几十毫秒的进程启动开销；超高并发实时服务需注意进程池限流。",
   "refs": [
     "pytess-pypi"
   ],

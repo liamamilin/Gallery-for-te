@@ -3,10 +3,10 @@
   "domain": "ocr-api",
   "group": "data",
   "level": "intermediate",
-  "title": "梳理 image_to_data 字典输出字段",
-  "goal": "阅读 Output.DICT 约定，列出 level/left/top/width/height/text/conf 等键。",
+  "title": "梳理 image_to_data 返回的词级坐标、层级与置信度字典字段",
+  "goal": "检视 pytesseract.image_to_data 和 Output 枚举，明确其返回的 12 个核心结构化字段（left/top/width/height/conf/text 等）。",
   "result": {
-    "summary": "列出 DICT 输出关键键名。",
+    "summary": "核对了 image_to_data 的函数签名、Output 枚举类型以及全部预期输出字典键。",
     "sample": "dict_keys=['level', 'page_num', 'block_num', 'par_num', 'line_num', 'word_num', 'left', 'top', 'width', 'height', 'conf', 'text']\noutput_types=['BYTES', 'DATAFRAME', 'DICT', 'STRING']\nPASS"
   },
   "setup": {
@@ -23,22 +23,15 @@
   "run": "python examples/image_to_data_output_keys.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "image_to_data(..., output_type=Output.DICT)",
-      "text": "返回按列对齐的字典，便于框选与置信度过滤。"
-    },
-    {
-      "target": "Output",
-      "text": "STRING/BYTES/DICT/DATAFRAME 等输出类型。"
-    }
+    "相比只吐一大坨纯文本的 image_to_string，image_to_data(..., output_type=Output.DICT) 是做版面还原、关键信息定位和低置信度复核的神器。",
+    "它返回包含 level、page_num、block_num、par_num、line_num、word_num、left、top、width、height、conf、text 的等长列字典（也可以设 Output.DATAFRAME 直接得 pandas 表）。",
+    "最棒的是这里的 (left, top, width, height) 原点在左上角，可以直接喂给 Pillow/OpenCV 画框；conf 字段（0~100，-1 表示非词行）能帮你把识别不准的词挑出来人工复核。"
   ],
   "modify": [
-    {
-      "change": "改用 DATAFRAME",
-      "how": "需安装 pandas。"
-    }
+    "过滤高质量词结果时写：[t for t, c in zip(data['text'], data['conf']) if int(c) > 60 and t.strip()]。",
+    "按 (block_num, par_num, line_num) 分组拼接 text，既保留精确排版行结构又能算出整行外接矩形框。"
   ],
-  "limits": "无二进制时无法得到真实 data 行。",
+  "limits": "使用 Output.DATAFRAME 需要额外安装 pandas；此外遇到复杂多栏报纸或无线表格时，仅靠 block_num 分组仍可能串栏。",
   "refs": [
     "pytess-pypi"
   ],

@@ -3,44 +3,67 @@
   "domain": "i18n-dedupe",
   "group": "chinese",
   "level": "standard",
-  "title": "中文地址/区名模糊匹配（错别字与部分匹配）",
-  "goal": "在 UTF-8 中文候选列表上用 extractOne + ratio/partial_ratio 纠正错别字并匹配子串查询。",
+  "title": "中文地址与区名模糊匹配：自动纠正错别字，精准命中简写子串",
+  "goal": "用户填收货地址时经常打错字（把「北京市朝阳区」打成「北进市朝阳区」），或者只写半截（「南山区」对应「深圳市南山区」）。RapidFuzz 原生支持 UTF-8 中文字符，选对 `ratio` 和 `partial_ratio` 就能轻松兜底。",
   "result": {
-    "summary": "『北进市朝阳区』命中『北京市朝阳区』且分数 ≥80；『南山区』用 partial_ratio 满分命中『深圳市南山区』。",
+    "summary": "错别字查询「北进市朝阳区」用 `ratio` 高分（≥80）命中「北京市朝阳区」；简写子串「南山区」用 `partial_ratio` 以满分 100 命中「深圳市南山区」。",
     "sample": "== 错别字 ==\n结果: ('北京市朝阳区', …)\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install rapidfuzz==3.14.5"],
+    "install": [
+      "pip install rapidfuzz==3.14.5"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["rapidfuzz"],
+  "packages": [
+    "rapidfuzz"
+  ],
   "run": "python examples/chinese_fuzzy_match.py",
   "input": "中文地址列表写死；无分词库。",
   "explain": [
     {
-      "target": "按字符比较",
-      "text": "rapidfuzz 把 Unicode 字符串当序列；中文无空格时 token_* 几乎等同整句 ratio，错别字场景用 ratio/partial_ratio 更直接。"
+      "target": "原生按 Unicode 汉字字符计算，无需额外转码",
+      "text": "RapidFuzz 直接以每个汉字为一个字符单位算编辑距离，不会像旧库那样把 UTF-8 多字节劈碎，中文开箱即用。"
     },
     {
-      "target": "partial_ratio 子串",
-      "text": "短查询『南山区』对长地址可拿满分，适合『用户只打了末级区名』。"
+      "target": "全称纠错用 ratio，简称/区名匹配用 partial_ratio",
+      "text": "「北进市朝阳区」和「北京市朝阳区」长度相同只错 1 个字，`ratio` 最准；「南山区」只是「深圳市南山区」的后半段，用 `partial_ratio` 才能拿到高分。"
+    },
+    {
+      "target": "避免对无空格中文使用 token_* 打分器",
+      "text": "中文地址中间没空格，`token_sort_ratio` 拆不出词来，直接用 `ratio` 和 `partial_ratio` 组合反而最干净高效。"
     }
   ],
   "modify": [
     {
-      "change": "先按字粗分词再 token_set",
-      "how": "processor=lambda s: ' '.join(s) 把每个汉字隔开，再 scorer=fuzz.token_set_ratio。"
+      "change": "忽略地址里的“省/市/区/自治区”后缀差异",
+      "how": "传自定义 `processor=lambda s: re.sub(r'[省市区县\\s]+', '', s)`，让「北京朝阳」和「北京市朝阳区」直接满分命中。"
+    },
+    {
+      "change": "同时解决同音错别字（比如把「朝阳」打成「朝洋」）",
+      "how": "如果字形完全不同但读音相同，可配合 `pypinyin` 先把地址转拼音再算一层模糊分做加权融合。"
     }
   ],
-  "limits": "不包含同义词（『羊城』≠『广州』）；语义匹配需嵌入或词典，不在本案例范围。",
-  "refs": ["rapidfuzz-fuzz", "rapidfuzz-process"],
-  "tags": ["中文", "UTF-8", "错别字", "partial_ratio"],
+  "limits": "纯字面相似度完全不懂语义或别称（比如它不知道「羊城」就是「广州」、「魔都」就是「上海」）；需要理解同义词或别称时，请结合别名词典或向量检索（Embedding）。",
+  "refs": [
+    "rapidfuzz-fuzz",
+    "rapidfuzz-process"
+  ],
+  "tags": [
+    "中文",
+    "UTF-8",
+    "错别字",
+    "partial_ratio"
+  ],
   "kind": "场景组合",
   "verification": {
     "status": "local",
     "note": "2026-12-14 在 rapidfuzz 3.14.5 实跑，退出码 0 并打印 PASS。"
   },
-  "related": ["fuzz-ratio-family", "dedupe-near-names"]
+  "related": [
+    "fuzz-ratio-family",
+    "dedupe-near-names"
+  ]
 }

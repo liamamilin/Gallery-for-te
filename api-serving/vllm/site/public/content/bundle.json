@@ -4,65 +4,65 @@
   "taxonomy": [
     {
       "id": "offline",
-      "name": "离线推理",
-      "description": "LLM.generate + SamplingParams（需 GPU/vLLM 安装）。",
+      "name": "本地离线推理与采样控制（需 GPU）",
+      "description": "在拥有 NVIDIA GPU 的机器上用 `LLM.generate()` 直接拉起高速离线推理：调节温度与 top_p、套用对话模板，以及强制结构化 JSON 输出。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "generate",
-          "generate"
+          "单条离线补全"
         ],
         [
           "sampling",
-          "SamplingParams"
+          "采样参数与结构化约束"
         ],
         [
           "chat",
-          "Chat 模板"
+          "套用 Chat 对话模板"
         ]
       ]
     },
     {
       "id": "server",
-      "name": "OpenAI 兼容服务",
-      "description": "vllm serve / API server。",
+      "name": "一键启动 OpenAI 兼容推理服务",
+      "description": "用 `vllm serve` 把开源大模型包装成完全兼容 OpenAI 协议的 HTTP 接口，让现有代码零改动无缝切换。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "serve",
-          "启动服务"
+          "vllm serve 启动与对接"
         ]
       ]
     },
     {
       "id": "batch",
-      "name": "批处理与流式",
-      "description": "多 prompt、流式输出概念。",
+      "name": "高吞吐批量推理与流式输出概念",
+      "description": "一次喂入多条提示词发挥 vLLM 连续批处理（PagedAttention）吞吐优势，并理清离线批跑 vs 服务端流式的适用分工。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "batch",
-          "批量"
+          "多 Prompt 批量生成"
         ],
         [
           "stream",
-          "流式"
+          "流式输出路径对照"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "环境探测与依赖说明。",
+      "name": "本机 vLLM 硬件与环境探测",
+      "description": "先诚实检查当前机器能不能导入 vLLM、有没有适配 GPU，绝不假装推理成功。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "probe",
-          "环境探测"
+          "环境与 GPU 可用性探测"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "batch",
       "group": "batch",
       "level": "basic",
-      "title": "批量 prompts 一次 generate",
-      "goal": "三个算术 prompt。",
+      "title": "批量喂入多个 Prompt 一次 generate()：榨干 GPU 吞吐的正确姿势",
+      "goal": "如果你把 1000 条待处理文本写进 `for` 循环一条条调 `llm.generate([p])`，GPU 90% 的算力都在空转！把整批列表 `prompts = [p1, p2, p3, ...]` 一次性塞给 `llm.generate(prompts, params)`，vLLM 会用连续批处理把显存和算力同时吃满，速度能快上十几倍。",
       "result": {
-        "summary": "texts 长度 3 或跳过。",
+        "summary": "将 3 条算术提示词组成列表一次性传入 `llm.generate()`，有 GPU 时验证返回 3 条对应结果，无环境时诚实跳过。",
         "sample": "len=3"
       },
       "setup": {
@@ -118,17 +118,29 @@
       "input": "",
       "explain": [
         {
-          "target": "generate(list)",
-          "text": "连续批调度。"
+          "target": "一次传列表：llm.generate(prompts, sampling_params)",
+          "text": "vLLM 内部的调度器会自动把长度不一的提示词动态拼批（Continuous Batching），短的先吐完立刻空出显存给排队的下一条，绝不会像传统静态批处理那样互相干等。"
+        },
+        {
+          "target": "返回结果严格保持输入列表顺序",
+          "text": "哪怕第 3 条比第 1 条先算完，最终返回的 `outputs` 列表顺序依然与你传入的 `prompts` 一一对应，放心直接 `zip(prompts, outputs)`。"
+        },
+        {
+          "target": "离线大数据清洗/标注的性价比之王",
+          "text": "相比一条条走 HTTP API，离线批量 `llm.generate()` 省掉网络往返和并发排队开销，单卡每小时就能跑完数万条短文本。"
         }
       ],
       "modify": [
         {
-          "change": "更多",
-          "how": "加长 prompts"
+          "change": "把 10 万条数据按每批 2000 条分块喂给 `generate()` 并定期存盘断点续跑",
+          "how": "外层按 `2000` 切片循环调用 `llm.generate(chunk, params)`，每跑完一批就追加写进 `.jsonl` 文件，中途断电也不前功尽弃。"
+        },
+        {
+          "change": "为不同 Prompt 分别指定不同的 `SamplingParams`",
+          "how": "`llm.generate(prompts, [params1, params2, params3])` 支持传入与 `prompts` 等长的参数列表，实现同批不同采样策略。"
         }
       ],
-      "limits": "吞吐依赖 GPU。",
+      "limits": "实际吞吐提升高度依赖 GPU 算力与显存带宽；无 GPU 环境下本案例会诚实跳过。",
       "refs": [
         "vllm-offline"
       ],
@@ -150,10 +162,10 @@
       "domain": "offline",
       "group": "chat",
       "level": "basic",
-      "title": "Chat 模板后 generate",
-      "goal": "apply_chat_template → generate。",
+      "title": "套用模型自带的 Chat 模板（apply_chat_template），别把对话模型当续写模型用",
+      "goal": "为什么把一句「法国首都是哪里？」直接扔给 Instruct 对话模型做 `generate()`，它有时不回答问题反而接着往下续写「英国首都是哪里？」？因为对话模型训练时吃的是带特殊角色标签的格式！用 `tokenizer.apply_chat_template(messages)` 自动拼成模型最认得的标准格式，回答质量立刻天壤之别。",
       "result": {
-        "summary": "prompt_head 打印或跳过。",
+        "summary": "调用模型 tokenizer 的 `apply_chat_template` 组装对话提示词再送入 `llm.generate()`，打印模板前缀与回复；无 GPU 时诚实跳过。",
         "sample": "chat template"
       },
       "setup": {
@@ -173,17 +185,29 @@
       "input": "",
       "explain": [
         {
-          "target": "apply_chat_template",
-          "text": "指令模型对话格式。"
+          "target": "tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)",
+          "text": "不同开源模型（Qwen、Llama 3、Mistral）用的角色暗号五花八门（`<|im_start|>`、`<|begin_of_text|>` 等）；调这个函数会自动读取模型自带的 `tokenizer_config.json` 模板，绝不拼错暗号。"
+        },
+        {
+          "target": "add_generation_prompt=True 至关重要",
+          "text": "它会在末尾自动补上「轮到助手开口了」的引导前缀（如 `<|im_start|>assistant\\n`），告诉模型现在该回答而不是继续替用户提问。"
+        },
+        {
+          "target": "新版 vLLM 还提供了更省事的 llm.chat(messages)",
+          "text": "如果你不想手动拿 tokenizer 调模板，新版 vLLM 直接支持 `llm.chat(messages, sampling_params)` 一步到位。"
         }
       ],
       "modify": [
         {
-          "change": "system",
-          "how": "messages 加 system"
+          "change": "直接用高层快捷方法 `llm.chat()` 替代手调 `apply_chat_template`",
+          "how": "写成 `outputs = llm.chat(messages=[{'role': 'user', 'content': '你好'}], sampling_params=params)`。"
+        },
+        {
+          "change": "对支持思考模式的模型（如 Qwen3/DeepSeek-R1）控制是否开启思考链",
+          "how": "可在 `apply_chat_template(..., enable_thinking=False)` 或 `chat_template_kwargs` 里按需开关。"
         }
       ],
-      "limits": "依赖 tokenizer 是否带模板。",
+      "limits": "依赖所选模型的 `tokenizer_config.json` 中内置了 `chat_template` 字段；纯基座模型（Base Model，非 Instruct/Chat 版）通常不带对话模板，直接调用会报错。",
       "refs": [
         "vllm-offline"
       ],
@@ -205,10 +229,10 @@
       "domain": "common",
       "group": "probe",
       "level": "basic",
-      "title": "探测本机能否 import vLLM",
-      "goal": "打印 importable 与默认模型。",
+      "title": "环境自检：诚实探测本机能否导入 vLLM（避免在 Mac 上瞎折腾）",
+      "goal": "vLLM 是专为 Linux + NVIDIA CUDA 显卡打造的超高吞吐推理引擎，在普通 Mac（Apple Silicon）或纯 CPU 机器上通常无法直接跑官方 GPU 路径。动手写推理代码前先跑一遍环境探针，几秒看清当前机器能不能用。",
       "result": {
-        "summary": "不假装成功。",
+        "summary": "探测并打印 `vllm` 的可导入状态、详细原因及默认模型 ID，不可用时诚实报告而不假装成功。",
         "sample": "importable=False/True"
       },
       "setup": {
@@ -228,17 +252,29 @@
       "input": "",
       "explain": [
         {
-          "target": "import vllm",
-          "text": "安装失败常见于非 Linux GPU。"
+          "target": "vllm_importable() 清晰区分“没装”和“缺 CUDA”",
+          "text": "尝试导入 `vllm` 并打印版本号或真实失败原因，让你一眼知道是没安装还是当前平台不支持。"
+        },
+        {
+          "target": "Apple Silicon Mac 上想本地跑开源模型该用什么？",
+          "text": "Mac 统一内存环境首选 `Ollama`、`mlx-lm` 或 `llama.cpp`；Linux 独立 NVIDIA 显卡服务器再上 `vLLM` 榨干吞吐。"
+        },
+        {
+          "target": "统一通过环境变量指定默认测试模型",
+          "text": "通过 `model_id()` 统一读取模型配置，有 GPU 时随时换成 `Qwen/Qwen2.5-1.5B-Instruct` 等任意小模型即可实跑全套案例。"
         }
       ],
       "modify": [
         {
-          "change": "模型",
-          "how": "VLLM_MODEL=..."
+          "change": "在 Linux GPU 服务器上顺手核对 CUDA 与显存容量",
+          "how": "加一句 `import torch; print('cuda=', torch.cuda.is_available(), 'vram_gb=', torch.cuda.get_device_properties(0).total_memory / 1e9 if torch.cuda.is_available() else 0)`。"
+        },
+        {
+          "change": "通过环境变量指定本地离线下载好的模型目录",
+          "how": "运行前执行 `export VLLM_MODEL=/data/models/Qwen2.5-1.5B-Instruct`，无需联网拉 Hugging Face。"
         }
       ],
-      "limits": "Apple Silicon 一般不支持官方 vLLM GPU 路径。",
+      "limits": "官方 vLLM 主力面向 Linux + NVIDIA CUDA（及部分 AMD ROCm / TPU）；Apple Silicon Mac 一般不支持官方 GPU 推理路径，本探针会诚实报告不可用。",
       "refs": [
         "vllm-docs"
       ],
@@ -260,10 +296,10 @@
       "domain": "offline",
       "group": "sampling",
       "level": "intermediate",
-      "title": "Guided decoding JSON 示例",
-      "goal": "有 GPU 尝试；否则打印完整代码。",
+      "title": "用 Guided Decoding（引导解码）在采样层强迫开源模型 100% 吐出合法 JSON",
+      "goal": "很多开源小模型你哪怕在 Prompt 里哀求十遍“只输出 JSON”，它还是会在开头加一句“好的，以下是 JSON：”把程序搞崩！vLLM 的 Guided Decoding 直接在底层词表采样阶段屏蔽非法字符，从数学上保证模型吐出来的每个字都严格符合你的 JSON Schema。",
       "result": {
-        "summary": "不伪造 JSON 成功。",
+        "summary": "具备 vLLM 环境时尝试带 JSON Schema 约束的引导解码；无 GPU 时打印完整可复制参数代码而不伪造成功。",
         "sample": "GuidedDecodingParams 示例"
       },
       "setup": {
@@ -283,17 +319,29 @@
       "input": "",
       "explain": [
         {
-          "target": "GuidedDecodingParams",
-          "text": "约束解码。"
+          "target": "为什么 Guided Decoding 比“写 Prompt 祈祷”靠谱得多？",
+          "text": "它在生成每一个 Token 前，根据 JSON Schema 状态机把所有不合法的候选 Token 概率直接清零（Logits Masking），模型压根没有机会吐出多余废话或错字段名。"
+        },
+        {
+          "target": "无缝对接 Pydantic 模型的 .model_json_schema()",
+          "text": "写好 Pydantic 类后直接调用 `MyModel.model_json_schema()` 就能生成标准约束 Schema 喂给 vLLM，零手写 JSON Schema。"
+        },
+        {
+          "target": "除了 JSON，还支持正则表达式和固定枚举选项",
+          "text": "同样支持 `guided_choice=['positive', 'negative', 'neutral']` 或 `guided_regex`，做分类打标极快极稳。"
         }
       ],
       "modify": [
         {
-          "change": "regex",
-          "how": "GuidedDecodingParams(regex=...)"
+          "change": "在 `vllm serve` 的 OpenAI 兼容接口里通过 HTTP 触发 Guided Decoding",
+          "how": "用 OpenAI SDK 调用时传 `extra_body={'guided_json': MyModel.model_json_schema()}`（或新版 `response_format={'type': 'json_schema', ...}`）。"
+        },
+        {
+          "change": "限制模型只输出指定的几个分类标签之一",
+          "how": "把 `guided_json` 换成 `guided_choice=['billing', 'technical', 'account']`。"
         }
       ],
-      "limits": "API 名随版本可能调整。",
+      "limits": "Guided Decoding 在 vLLM 0.5 → 0.6 → 0.8 之间经历过参数名演进（如 `GuidedDecodingParams` vs `StructuredOutputsParams`），实际部署请以当前安装版本的参数签名为准。",
       "refs": [
         "vllm-sampling"
       ],
@@ -315,10 +363,10 @@
       "domain": "offline",
       "group": "generate",
       "level": "intermediate",
-      "title": "LLM.generate 离线补全",
-      "goal": "加载小模型生成短文本。",
+      "title": "用 LLM.generate() 跑通离线文本补全（无 GPU 时诚实跳过）",
+      "goal": "离线批量处理几万条文本（比如给全库文章生成摘要或打标）时，不需要先起一个 HTTP 服务器再发网络请求——直接用 `vllm.LLM(model=...).generate(prompts, params)` 在进程内高速直跑，吞吐拉满！",
       "result": {
-        "summary": "有 GPU 时非空 text；否则诚实 exit 0。",
+        "summary": "在具备 vLLM 与 GPU 环境时加载模型并生成非空文本；无 GPU/未安装时诚实打印环境要求并正常退出。",
         "sample": "text=..."
       },
       "setup": {
@@ -340,17 +388,29 @@
       "input": "",
       "explain": [
         {
-          "target": "LLM.generate",
-          "text": "批处理引擎入口。"
+          "target": "LLM(model=..., trust_remote_code=True)",
+          "text": "初始化 vLLM 离线推理引擎，自动把模型权重加载到显存并预分配 PagedAttention KV Cache 显存池。"
+        },
+        {
+          "target": "outputs = llm.generate([prompt], sampling_params)",
+          "text": "返回 `RequestOutput` 列表，每条生成结果通过 `outputs[0].outputs[0].text` 取出补全文本。"
+        },
+        {
+          "target": "require_vllm() 诚实门控机制",
+          "text": "在无 GPU 的开发机上运行时自动打印缺失的运行前提并干净退出，绝不伪造一段假生成文字。"
         }
       ],
       "modify": [
         {
-          "change": "模型",
-          "how": "VLLM_MODEL"
+          "change": "控制 vLLM 显存占用比例，避免和其他进程抢显存 OOM",
+          "how": "初始化时传 `LLM(model=..., gpu_memory_utilization=0.75, max_model_len=4096)`（默认会预占 90% 显存）。"
+        },
+        {
+          "change": "在多卡服务器上开启张量并行（Tensor Parallelism）跑 70B 大模型",
+          "how": "加上参数 `tensor_parallel_size=4`，自动把模型权重切分到 4 张 GPU 卡上协同推理。"
         }
       ],
-      "limits": "需 CUDA 与显存。",
+      "limits": "实际运行需要支持 CUDA 的 GPU 与足够显存；且首次加载新模型时会从 Hugging Face 或本地目录读取数 GB 权重。",
       "refs": [
         "vllm-offline"
       ],
@@ -372,10 +432,10 @@
       "domain": "server",
       "group": "serve",
       "level": "basic",
-      "title": "OpenAI 兼容服务启动说明",
-      "goal": "打印 vllm serve 与客户端代码。",
+      "title": "一行 vllm serve 启动 OpenAI 兼容推理服务，现有代码零改动无缝切换",
+      "goal": "在公司 GPU 服务器上部署开源大模型给全团队用，最省事的姿势就是 `vllm serve <模型名>`！它直接暴露标准的 `/v1/chat/completions` 接口，团队里原来调 OpenAI SDK、LangChain、Instructor 的所有代码只要改一下 `base_url` 和 `model` 就能无缝接入。",
       "result": {
-        "summary": "完整命令可见。",
+        "summary": "打印当前环境探测状态、完整的 `vllm serve` 启动命令及标准 OpenAI Python SDK 对接代码示例（不后台强拉 GPU 服务）。",
         "sample": "vllm serve ..."
       },
       "setup": {
@@ -396,17 +456,29 @@
       "input": "",
       "explain": [
         {
-          "target": "vllm serve",
-          "text": "OpenAI-compatible HTTP。"
+          "target": "vllm serve Qwen/Qwen2.5-7B-Instruct --port 8000",
+          "text": "一条命令就能拉起支持连续批处理（Continuous Batching）、流式输出、Function Calling 和多并发的高性能推理服务。"
+        },
+        {
+          "target": "客户端只需把 base_url 指向 http://host:8000/v1",
+          "text": "原生 `OpenAI(base_url='http://localhost:8000/v1', api_key='EMPTY')` 直接可用，完全不需要学习任何私有推理 SDK。"
+        },
+        {
+          "target": "生产上线记得配 --api-key 和 --served-model-name",
+          "text": "用 `--api-key` 加上访问鉴权防内网裸奔，用 `--served-model-name my-qwen` 给冗长的本地磁盘路径起个清爽的对外模型别名。"
         }
       ],
       "modify": [
         {
-          "change": "端口",
-          "how": "--port 8000"
+          "change": "在多卡服务器上启动并开启工具调用解析支持",
+          "how": "追加 `--tensor-parallel-size 2 --enable-auto-tool-choice --tool-call-parser hermes`（不同模型对应不同 parser）。"
+        },
+        {
+          "change": "给客户端代码加上环境变量切换，做到本地/云端一套代码通用",
+          "how": "通过 `OPENAI_BASE_URL` 和 `OPENAI_MODEL` 注入地址和模型名，切回云端 OpenAI 或自建 vLLM 一行代码不改。"
         }
       ],
-      "limits": "本案例不后台拉起 GPU server。",
+      "limits": "本案例不会在本地强行拉起后台 GPU 守护进程，仅输出完整可直接复制的部署命令与客户端调用示例；实际部署需具备兼容 GPU 环境。",
       "refs": [
         "vllm-openai"
       ],
@@ -428,10 +500,10 @@
       "domain": "offline",
       "group": "sampling",
       "level": "basic",
-      "title": "SamplingParams 调温度与 top_p",
-      "goal": "构造采样参数并生成。",
+      "title": "用 SamplingParams 精细控制生成的“确定性”与“创造力”（temperature / top_p）",
+      "goal": "做数据抽取和代码生成希望模型每次输出稳如泰山，写营销文案又希望它多点灵感变化——这些全靠 `SamplingParams` 里的 `temperature`（温度）、`top_p` 和 `max_tokens` 来掌控。",
       "result": {
-        "summary": "打印 params 与 text 或诚实跳过。",
+        "summary": "构造 `SamplingParams` 并执行生成，打印采样参数与生成文本；无 vLLM 环境时诚实跳过。",
         "sample": "temperature=0.8"
       },
       "setup": {
@@ -451,17 +523,29 @@
       "input": "",
       "explain": [
         {
-          "target": "SamplingParams",
-          "text": "解码超参。"
+          "target": "temperature=0.0（贪心解码）vs temperature=0.7～0.9（随机发散）",
+          "text": "温度设为 `0` 时每次都挑概率最高的词，结果最确定、最适合结构化抽取和评测；调高温度会让回答更有变化和文采。"
+        },
+        {
+          "target": "top_p（核采样）与 max_tokens（输出上限）",
+          "text": "`top_p=0.9` 只从累计概率占前 90% 的候选词里抽，砍掉胡言乱语的低概率长尾词；`max_tokens` 防止模型陷入复读机死循环。"
+        },
+        {
+          "target": "stop=['\\n\\n', '###'] 提前刹车词",
+          "text": "一生成到指定的停止词就立刻收手，省 Token 又省延迟。"
         }
       ],
       "modify": [
         {
-          "change": "greedy",
-          "how": "temperature=0"
+          "change": "一次为同一个 Prompt 生成 3 个不同候选回答供择优",
+          "how": "在 `SamplingParams` 里设 `n=3, temperature=0.8`，返回结果的 `output.outputs` 就会包含 3 条独立候选。"
+        },
+        {
+          "change": "压制模型反复车轱辘话（复读机现象）",
+          "how": "适当加上 `repetition_penalty=1.1`（或 `presence_penalty=0.2`）。"
         }
       ],
-      "limits": "参数合法性随版本变。",
+      "limits": "部分采样参数名称与校验规则（例如 `temperature=0` 时不允许 `n > 1`）随 vLLM 版本偶有微调，跨版本升级时注意看参数报错提示。",
       "refs": [
         "vllm-sampling"
       ],
@@ -483,10 +567,10 @@
       "domain": "batch",
       "group": "stream",
       "level": "basic",
-      "title": "流式路径说明 + 离线对照",
-      "goal": "说明 server stream=True；离线跑短生成。",
+      "title": "理清流式输出两条路：服务端走 OpenAI stream=True，离线批跑用 LLM.generate()",
+      "goal": "新手用 vLLM 时常问：“为什么离线 `LLM.generate()` 不能像 ChatGPT 那样一个字一个字 `yield` 出来？”因为离线 `LLM` 对象是为**大批量吞吐**设计的，而面向用户的逐字流式交互应该起 `vllm serve`（或用底层 `AsyncLLMEngine`）走标准 `stream=True`！",
       "result": {
-        "summary": "有 GPU 打印 offline_text；否则跳过。",
+        "summary": "清晰对比服务端流式路径与离线短生成对照：有 GPU 时跑通离线对照输出，无环境时诚实跳过。",
         "sample": "stream 说明"
       },
       "setup": {
@@ -506,17 +590,29 @@
       "input": "",
       "explain": [
         {
-          "target": "stream=True",
-          "text": "服务端 SSE/chunk。"
+          "target": "面向终端用户交互：首选 vllm serve + OpenAI(stream=True)",
+          "text": "把 vLLM 当独立推理服务跑起来，业务后端用普通 OpenAI SDK 开 `stream=True` 逐字消费并转成 SSE 推给前端——解耦、稳健、易扩容。"
+        },
+        {
+          "target": "进程内需要逐 Token 流式：改用 AsyncLLMEngine",
+          "text": "如果一定要在同一个 Python 异步进程内直接逐 Token `async for` 消费，需使用 `vllm.AsyncLLMEngine`（`vllm serve` 底层用的就是它）。"
+        },
+        {
+          "target": "离线批处理（LLM.generate）：专注总吞吐而非首字延迟",
+          "text": "后台跑评测集、批量翻译文档时没人盯着屏幕看打字机，用离线批跑把总耗时压到最短才是王道。"
         }
       ],
       "modify": [
         {
-          "change": "客户端",
-          "how": "OpenAI SDK stream"
+          "change": "对接 `vllm serve` 跑通真正的逐 Token 打字机输出",
+          "how": "用 `client = OpenAI(base_url='http://localhost:8000/v1', api_key='EMPTY')`，调用 `for chunk in client.chat.completions.create(model=..., messages=..., stream=True): print(chunk.choices[0].delta.content or '', end='', flush=True)`。"
+        },
+        {
+          "change": "开启流式时顺带在最后一帧拿到精确 Token 统计",
+          "how": "调用时多加 `stream_options={'include_usage': True}`。"
         }
       ],
-      "limits": "离线 API 通常非 token 流。",
+      "limits": "离线 `LLM.generate()` API 本身不是逐 Token 流式接口；如果业务需要低延迟打字机体验，请部署 `vllm serve` 或使用 `AsyncLLMEngine`。",
       "refs": [
         "vllm-openai"
       ],

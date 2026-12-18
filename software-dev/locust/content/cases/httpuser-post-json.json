@@ -3,34 +3,48 @@
   "domain": "http-user",
   "group": "post",
   "level": "basic",
-  "title": "HttpUser：POST JSON 回显",
-  "goal": "POST JSON 到本地 echo 服务，校验响应体一致。",
+  "title": "用 HttpUser 发送 POST JSON 请求并校验回显内容",
+  "goal": "在本地搭建 JSON 回显服务，让虚拟用户用 self.client.post(..., json=...) 提交负载，验证返回内容一致且零失败。",
   "result": {
-    "summary": "回显匹配且无失败。",
+    "summary": "POST JSON 请求全部成功返回并匹配原负载，压测统计无失败。",
     "sample": "payload={\"q\": \"负载\", \"n\": 3}\nPASS"
   },
   "setup": {
     "python": ">=3.10",
-    "install": ["pip install locust"],
+    "install": [
+      "pip install locust"
+    ],
     "env": [],
     "files": []
   },
-  "packages": ["locust"],
+  "packages": [
+    "locust"
+  ],
   "run": "python examples/httpuser_post_json.py",
   "input": "脚本内构造 payload。",
   "explain": [
-    {"target": "client.post(..., json=)", "text": "自动设置 Content-Type 并序列化。"}
+    "self.client.post('/echo', json=payload) 会自动序列化字典并补上 Content-Type: application/json 请求头，写法与大家熟悉的 requests 几乎完全一致。",
+    "本地 _Handler 读取 Content-Length 字节并原样回写，模拟真实写接口的往返处理。",
+    "验证回显体匹配且 failures == 0，确保写接口压测链路正确。"
   ],
   "modify": [
-    {"change": "路径", "how": "把 /echo 换成真实 API 路径。"}
+    "在 HttpUser 上定义 def on_start(self): 方法，让每个虚拟用户启动时先登录一次拿到 Token 并存进 self.client.headers['Authorization']，后续所有请求自动带鉴权。",
+    "当 URL 包含动态 ID（如 /orders/123）时，给请求加 name='/orders/[id]' 参数，把不同 ID 的统计聚合成一条清晰指标，避免统计表爆炸。"
   ],
-  "limits": "仅演示成功路径；可配合 catch_response 处理 4xx。",
-  "refs": ["locust-writing"],
-  "tags": ["POST", "json"],
+  "limits": "示例仅覆盖 HTTP 200 成功路径；若接口在业务错误时仍返回 200 或需容忍预期内的 404，需结合 catch_response=True 自定义判定。",
+  "refs": [
+    "locust-writing"
+  ],
+  "tags": [
+    "POST",
+    "json"
+  ],
   "kind": "官方能力",
   "verification": {
     "status": "local",
     "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
   },
-  "related": ["catch-response-mark-fail"]
+  "related": [
+    "catch-response-mark-fail"
+  ]
 }

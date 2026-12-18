@@ -3,10 +3,10 @@
   "domain": "api",
   "group": "models",
   "level": "basic",
-  "title": "errors 类型一览",
-  "goal": "导入常见 DockerException。",
+  "title": "认清 docker.errors 四大常用异常类，写出精准容错逻辑",
+  "goal": "导入并梳理 DockerException、APIError、ImageNotFound 和 NotFound 四类异常的继承关系与常见触发场景。",
   "result": {
-    "summary": "类型可用。",
+    "summary": "成功导入并确认四大核心异常类，明确各自的精准捕获分工。",
     "sample": "DockerException"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/types_overview_errors.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "docker.errors",
-      "text": "统一异常。"
-    }
+    "DockerException 是整个 SDK 的顶层基类，连不上守护进程（Docker 未启动）时就会抛它；APIError 代表连上了引擎但服务端返回了 HTTP 4xx/5xx 错误。",
+    "NotFound 和 ImageNotFound 是 APIError 的高频子类：查一个不存在的容器名抛 NotFound，拉一个拼错名字的镜像抛 ImageNotFound。",
+    "分清这几个子类后，你就能写出非常干净的幂等逻辑：比如先 try: c = client.containers.get('redis') except NotFound: 再创建新容器。"
   ],
   "modify": [
-    {
-      "change": "捕获",
-      "how": "try/except APIError"
-    }
+    "捕获 APIError 时可以读取 e.status_code 和 e.explanation，把 Docker 引擎返回的具体冲突原因（如端口 8080 已被占用）直接呈现给用户。",
+    "在启动脚本里专门捕获 NotFound 做“不存在就新建”，而把其他 APIError 原样抛出报警，不掩盖真正的配置错误。"
   ],
-  "limits": "仅 import。",
+  "limits": "底层网络超时（如拉取超大镜像时 read timeout）可能直接抛出 requests.exceptions.ReadTimeout 而不是 DockerException，高可靠脚本里最好一并兜底。",
   "refs": [
     "docker-py"
   ],

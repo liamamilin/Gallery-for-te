@@ -3,10 +3,10 @@
   "domain": "store",
   "group": "memory",
   "level": "basic",
-  "title": "MemoryJobStore 显式配置",
-  "goal": "自定义 jobstores 字典。",
+  "title": "显式配置 MemoryJobStore 理解任务存储后端机制",
+  "goal": "通过 jobstores={'default': MemoryJobStore()} 显式装配调度器存储层，为日后平滑切换到数据库存储打下结构基础。",
   "result": {
-    "summary": "store 类型正确。",
+    "summary": "使用显式 MemoryJobStore 成功初始化调度器并完成任务登记与关闭。",
     "sample": "MemoryJobStore"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/memory_jobstore.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "MemoryJobStore",
-      "text": "默认内存。"
-    }
+    "APScheduler 把“任务存在哪儿”（JobStore）和“任务怎么跑”（Executor）彻底解耦，默认就是把任务存在内存里的 MemoryJobStore。",
+    "显式写出来以后，哪天业务需要重启不丢任务，只需把 MemoryJobStore() 换成 SQLAlchemyJobStore(url='sqlite:///jobs.db')，所有 add_job 业务代码一行不用改。",
+    "你甚至可以同时挂多个命名 jobstore（如 memory 放临时心跳，sqlite 放重要业务预约）。"
   ],
   "modify": [
-    {
-      "change": "SQLAlchemyJobStore",
-      "how": "持久化"
-    }
+    "生产需要跨重启持久化时，改用 SQLAlchemyJobStore 或 RedisJobStore，并确保传入 add_job 的函数是可导入的模块顶层函数（lambda 无法被序列化存进数据库）。",
+    "顺带在 executors={'default': ThreadPoolExecutor(10)} 里一起显式限制后台并发工作线程上限。"
   ],
-  "limits": "进程退出丢失。",
+  "limits": "MemoryJobStore 速度最快、支持传 lambda 匿名函数，但进程一旦退出或重启，所有动态添加的任务都会清空。",
   "refs": [
     "aps-docs"
   ],

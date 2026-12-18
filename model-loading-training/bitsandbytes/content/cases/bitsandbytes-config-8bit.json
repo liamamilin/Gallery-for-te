@@ -3,10 +3,10 @@
   "domain": "quant",
   "group": "config",
   "level": "basic",
-  "title": "BitsAndBytesConfig：构造 8bit 配置对象",
-  "goal": "创建 load_in_8bit 配置；无 transformers/bnb 则 SKIP。",
+  "title": "构造 8 位量化配置对象（BitsAndBytesConfig）",
+  "goal": "用 Transformers 提供的 BitsAndBytesConfig 创建 load_in_8bit=True 配置，验证配置字段可读；若环境缺少依赖则优雅跳过。",
   "result": {
-    "summary": "配置字段可读或跳过。",
+    "summary": "成功构造 8bit 配置并打印 load_in_8bit=True，环境不满足时输出 SKIP_EXTERNAL 并正常结束。",
     "sample": "load_in_8bit=True\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/bitsandbytes_config_8bit.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "BitsAndBytesConfig",
-      "text": "交给 from_pretrained 的量化配置。"
-    }
+    "BitsAndBytesConfig(load_in_8bit=True) 把量化参数封装成统一配置对象，方便后续直接传给 AutoModelForCausalLM.from_pretrained(..., quantization_config=cfg)。",
+    "8 位量化把原本每个参数占 16/32 位的权重压缩成 8 位整数存储，显存占用大约减半，同时尽量保持模型精度。",
+    "外层用 try/except 捕获导入或版本不兼容异常并打印 SKIP_EXTERNAL，保证在无 GPU 或未装依赖的机器上也能安全运行演示脚本。"
   ],
   "modify": [
-    {
-      "change": "llm_int8_threshold",
-      "how": "调整异常值阈值。"
-    }
+    "在配置里增加 llm_int8_threshold=6.0（异常值保留高精度阈值），精细权衡推理速度与长尾特征精度。",
+    "遇到显存依然紧张时，加上 llm_int8_enable_fp32_cpu_offload=True，配合 device_map 把装不下的层卸载到内存。"
   ],
-  "limits": "真正 load 需 CUDA+bnb。",
+  "limits": "构造配置对象本身不消耗显存，但真正把配置交给 from_pretrained 加载权重时，必须具备支持 CUDA 的 NVIDIA 显卡和对应版本的 bitsandbytes。",
   "refs": [
     "bnb"
   ],

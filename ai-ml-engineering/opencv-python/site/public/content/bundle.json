@@ -1,77 +1,77 @@
 {
   "generated": true,
   "title": "OpenCV-Python Gallery",
-  "description": "",
+  "description": "OpenCV：图像与视频帧处理（重依赖，形式验证）。",
   "taxonomy": [
     {
       "id": "env",
-      "name": "环境",
-      "description": "import。",
+      "name": "环境与 OpenCV 版本自检",
+      "description": "确认 `cv2` 成功导入并查看版本号，检查无头服务器环境下是否就绪。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "probe",
-          "探测"
+          "版本探活"
         ]
       ]
     },
     {
       "id": "io",
-      "name": "读写",
-      "description": "imread/imwrite。",
+      "name": "图片读写往返（imread / imwrite）",
+      "description": "把 NumPy 数组保存成 PNG 图片，再从磁盘原样读回来核对尺寸与像素。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "rw",
-          "读写"
+          "写入与读取图片"
         ]
       ]
     },
     {
       "id": "proc",
-      "name": "图像处理",
-      "description": "颜色/滤波/边缘。",
+      "name": "五大高频图像处理操作",
+      "description": "计算机视觉最常用的基础工具箱：彩图转灰度、缩放与高斯模糊、黑白二值化、Canny 边缘提取，以及找物体外轮廓。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "color",
-          "颜色"
+          "色彩空间转换（灰度）"
         ],
         [
           "filter",
-          "滤波"
+          "模糊降噪与尺寸缩放"
         ],
         [
           "edge",
-          "边缘"
+          "Canny 边缘检测"
         ],
         [
           "thresh",
-          "阈值"
+          "黑白二值化"
         ],
         [
           "contour",
-          "轮廓"
+          "查找物体轮廓"
         ]
       ]
     },
     {
       "id": "video",
-      "name": "视频/DNN",
-      "description": "结构说明。",
+      "name": "视频采集与深度推理接口结构（无设备/模型安全跳过）",
+      "description": "了解 `VideoCapture` 读摄像头/视频流和 `cv2.dnn` 加载 ONNX 模型的核心结构，在无摄像头/无权重环境下诚实跳过。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "cap",
-          "Capture"
+          "视频与摄像头接口"
         ],
         [
           "dnn",
-          "DNN"
+          "DNN 推理模块"
         ]
       ]
     }
@@ -96,10 +96,10 @@
       "domain": "proc",
       "group": "edge",
       "level": "basic",
-      "title": "Canny 边缘",
-      "goal": "灰度后 Canny。",
+      "title": "用 Canny 边缘检测勾勒出图像里的清晰线条轮廓",
+      "goal": "想把一张照片或文档的边界线抽出来，用于文档切边、车道线检测或草图提取？`cv2.Canny(gray, low, high)` 是计算机视觉界经久不衰的经典边缘提取算法，直接吐出一张黑底白线的干净边缘图。",
       "result": {
-        "summary": "边缘图。",
+        "summary": "在 `64×64` 画布上绘制白色矩形框并运行 `cv2.Canny`，成功提取出仅含 `0` 和 `255` 的二值边缘图且边缘像素非空。",
         "sample": "edges"
       },
       "setup": {
@@ -118,17 +118,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "Canny",
-          "text": "双阈值。"
+          "target": "双阈值（threshold1, threshold2）的聪明之处",
+          "text": "梯度高于高阈值的像素确定是强边缘，低于低阈值的直接丢弃，介于两者之间的弱边缘**只有跟强边缘连着才保留**——这样既能滤掉孤立噪点，又能防止线条断成虚线。"
+        },
+        {
+          "target": "为什么通常在 Canny 之前先做一次灰度 + 高斯模糊？",
+          "text": "Canny 对像素亮度突变非常敏感，实际照片里先做一遍 `GaussianBlur` 能大幅减少杂乱的背景碎线。"
+        },
+        {
+          "target": "输出是一张干净的 0/255 单通道图",
+          "text": "`255` 代表检测到的白色边缘线条，`0` 代表黑色背景，非常适合直接交给霍夫直线检测或轮廓查找。"
         }
       ],
       "modify": [
         {
-          "change": "阈值",
-          "how": "50,150"
+          "change": "根据图片自身亮度中位数自动估算 Canny 双阈值（免手工瞎猜）",
+          "how": "算 `v = np.median(gray)`，设 `low = int(max(0, 0.66 * v))`、`high = int(min(255, 1.33 * v))`。"
+        },
+        {
+          "change": "按经验比例快速手工微调阈值",
+          "how": "通常保持 `high` 是 `low` 的 2～3 倍（如 `50, 150` 或 `100, 200`）；噪点线太多就整体调高，线条断了就整体调低。"
         }
       ],
-      "limits": "参数敏感。",
+      "limits": "Canny 对高低阈值非常敏感，不同光照和对比度的图片用同一组固定阈值效果可能天差地别；复杂纹理背景（如草地、树叶）下容易检出大量无意义碎边。",
       "refs": [
         "opencv-imgproc"
       ],
@@ -150,10 +162,10 @@
       "domain": "env",
       "group": "probe",
       "level": "basic",
-      "title": "import cv2",
-      "goal": "打印版本。",
+      "title": "环境自检：确认 OpenCV（cv2）成功导入并打印版本号",
+      "goal": "OpenCV 的包名是 `opencv-python`（无界面服务器常装 `opencv-python-headless`），但代码里导入名却是 `cv2`。动手写图像脚本前先跑一遍导入探针，确认版本号且没有缺失系统动态库。",
       "result": {
-        "summary": "可导入。",
+        "summary": "成功导入 `cv2` 并打印当前版本号；若未安装则优雅打印 `SKIP_EXTERNAL`。",
         "sample": "cv2="
       },
       "setup": {
@@ -172,17 +184,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "cv2",
-          "text": "OpenCV Python 绑定。"
+          "target": "pip 装 opencv-python，代码里 import cv2",
+          "text": "这是 Python 生态最经典的“包名和导入名不一致”案例；看到 `cv2.__version__` 正常打出（通常是 `4.x`）就说明核心 C++ 引擎已就绪。"
+        },
+        {
+          "target": "无界面 Linux 服务器首选 opencv-python-headless",
+          "text": "如果你只做后台图像处理、不弹 `cv2.imshow` 窗口，装 `headless` 版能省掉 `libGL.so` 等一堆桌面 GUI 依赖报错。"
+        },
+        {
+          "target": "OpenCV 的图像本质就是 NumPy 数组",
+          "text": "所有图像在 `cv2` 里都是 `dtype=uint8` 的 NumPy `ndarray`，因此可以直接和 NumPy 切片、PyTorch、Matplotlib 无缝配合。"
         }
       ],
       "modify": [
         {
-          "change": "headless",
-          "how": "opencv-python-headless"
+          "change": "查看当前 OpenCV 编译时开启了哪些硬件加速与编解码器（如 FFmpeg、CUDA）",
+          "how": "打印 `cv2.getBuildInformation()` 里的 `FFMPEG` 或 `CUDA` 相关行即可查清。"
+        },
+        {
+          "change": "确认装的是不是无头版本（是否支持弹窗）",
+          "how": "检查 `cv2.getBuildInformation()` 中 `GUI:` 一栏是否为 `NONE`。"
         }
       ],
-      "limits": "GUI 函数需系统后端。",
+      "limits": "能导入 `cv2` 代表图像处理算法可用，但弹窗函数（`cv2.imshow`、`cv2.waitKey`）依赖系统桌面图形后端，在纯命令行 SSH 或 Docker 容器里调用会报错。",
       "refs": [
         "opencv"
       ],
@@ -204,10 +228,10 @@
       "domain": "proc",
       "group": "color",
       "level": "basic",
-      "title": "cvtColor BGR→GRAY",
-      "goal": "灰度转换。",
+      "title": "用 cvtColor 把彩色 BGR 图转成单通道灰度图（多数视觉算法的前置步骤）",
+      "goal": "做边缘检测、OCR 文字识别或二值化之前，彩色信息往往既占内存又添干扰，第一步通常是把 3 通道彩图压成 1 通道黑白灰度图。用 `cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)` 一行搞定。",
       "result": {
-        "summary": "2D 图。",
+        "summary": "将 `16×16×3` 纯蓝 BGR 图像转换为二维灰度图，验证输出形状降为 `(16, 16)` 且符合人眼加权灰度值。",
         "sample": "ndim=2"
       },
       "setup": {
@@ -226,17 +250,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "COLOR_BGR2GRAY",
-          "text": "常用。"
+          "target": "形状从 (H, W, 3) 变成二维 (H, W)",
+          "text": "每个像素从 3 个数（蓝、绿、红）合并成 1 个 0～255 的亮度值，数据量直接降为 1/3。"
+        },
+        {
+          "target": "不是简单取三通道平均，而是按人眼敏感度加权",
+          "text": "公式近似 $0.299R + 0.587G + 0.114B$：人眼对绿色最敏感、对蓝色最不敏感，因此纯蓝 `(255, 0, 0)` 转灰度后亮度只有约 29，而不是 85。"
+        },
+        {
+          "target": "同样靠 cvtColor 解决与 Matplotlib/PIL 混用时的“蓝红互换”",
+          "text": "要把 OpenCV 图片交给 Matplotlib 显示或 PIL 保存前，调一句 `cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)` 就不会人物脸色发蓝了。"
         }
       ],
       "modify": [
         {
-          "change": "HSV",
-          "how": "COLOR_BGR2HSV"
+          "change": "从磁盘读图时一步直接读成灰度图（省去额外转换）",
+          "how": "直接写 `gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)`。"
+        },
+        {
+          "change": "转换到 HSV 色彩空间，方便按颜色（比如“找出画面里所有红色区域”）做抠图",
+          "how": "调用 `hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)`，再配合 `cv2.inRange` 按色相范围筛颜色。"
         }
       ],
-      "limits": "通道顺序 BGR。",
+      "limits": "务必牢记 OpenCV 默认输入通道顺序是 `BGR` 而不是 `RGB`；如果不小心把 PIL 读出来的 `RGB` 图传给 `COLOR_BGR2GRAY`，红蓝权重会对调导致灰度亮度略有偏差。",
       "refs": [
         "opencv-imgproc"
       ],
@@ -258,10 +294,10 @@
       "domain": "video",
       "group": "dnn",
       "level": "advanced",
-      "title": "dnn.readNet 结构（无模型 SKIP）",
-      "goal": "若无模型文件则说明，不伪造成功。",
+      "title": "认识轻量化深度推理模块 cv2.dnn：不装 PyTorch 也能跑 ONNX 模型（无模型安全跳过）",
+      "goal": "很多嵌入式设备或轻量桌面工具不想打包几个 GB 的 PyTorch，只想直接跑一个导出好的 `.onnx` 人脸检测或分类模型。OpenCV 自带 `cv2.dnn` 推理引擎就能零框架依赖跑推理；本案例检查模块可用性并在未提供模型文件时诚实跳过。",
       "result": {
-        "summary": "SKIP。",
+        "summary": "验证 `cv2.dnn` 模块与 `readNet` 接口就绪；未配置 `OPENCV_DNN_MODEL` 时诚实打印跳过说明而不伪造推理结果。",
         "sample": "SKIP"
       },
       "setup": {
@@ -282,17 +318,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "dnn.readNet",
-          "text": "加载 ONNX/Caffe 等。"
+          "target": "cv2.dnn.readNet(model_path) 零深度学习框架依赖",
+          "text": "原生支持读取 ONNX、TensorFlow、Caffe、Darknet（YOLO）等格式的预训练模型，只装一个几十 MB 的 `opencv-python` 就能做端侧推理。"
+        },
+        {
+          "target": "标准推理三步曲：blobFromImage → setInput → forward",
+          "text": "先用 `cv2.dnn.blobFromImage` 把图片缩放、减均值并转成 4 维 NCHW 批次张量，再 `net.setInput(blob)`、`out = net.forward()` 拿到预测结果。"
+        },
+        {
+          "target": "环境变量 OPENCV_DNN_MODEL 控制真假运行",
+          "text": "没放模型文件时明确跳过不报错；把导出好的 `.onnx` 路径设给环境变量即可立刻实跑推理。"
         }
       ],
       "modify": [
         {
-          "change": "OPENCV_DNN_MODEL",
-          "how": "路径"
+          "change": "加载一个本地 ONNX 图像分类模型跑完整推理",
+          "how": "写 `net = cv2.dnn.readNetFromONNX('resnet.onnx'); blob = cv2.dnn.blobFromImage(img, 1/255.0, (224, 224), swapRB=True); net.setInput(blob); logits = net.forward()`。"
+        },
+        {
+          "change": "切换推理后端加速（如 OpenVINO 或 CUDA）",
+          "how": "加载网络后设置 `net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)` 与 `net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)`（或 CUDA）。"
         }
       ],
-      "limits": "需模型文件。",
+      "limits": "没有提供实际模型权重文件时本案例仅校验模块结构并跳过；对于最新复杂架构（如动态尺寸 Transformer 或最新 opset 的 ONNX 模型），`cv2.dnn` 可能会报不支持某些算子，此时建议改用 `onnxruntime`。",
       "refs": [
         "opencv"
       ],
@@ -314,10 +362,10 @@
       "domain": "proc",
       "group": "contour",
       "level": "intermediate",
-      "title": "findContours",
-      "goal": "二值图找轮廓。",
+      "title": "用 cv2.findContours() 找出黑白图里所有物体的边界轮廓",
+      "goal": "二值化把前景物体抠白之后，怎么数出画面里有几个物体、每个物体多大、坐标框在哪？用 `cv2.findContours` 一行就能把每个独立白色区域的边界点集全抓出来，进而算面积、画外接框。",
       "result": {
-        "summary": "至少 1 个。",
+        "summary": "在 `80×80` 黑底图上画一个实心白色矩形并运行 `cv2.findContours`，验证至少检出 1 个完整轮廓。",
         "sample": "n>=1"
       },
       "setup": {
@@ -336,17 +384,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "findContours",
-          "text": "返回轮廓列表。"
+          "target": "contours, hierarchy = cv2.findContours(img, mode, method)",
+          "text": "`contours` 是一个列表，每一项代表一个独立物体的边界坐标点集；`hierarchy` 记录轮廓之间的父子嵌套关系（比如甜甜圈外圈套着内孔）。"
+        },
+        {
+          "target": "RETR_EXTERNAL（只找最外框）与 CHAIN_APPROX_SIMPLE（压缩冗余点）",
+          "text": "`RETR_EXTERNAL` 忽略物体内部孔洞只抓外轮廓；`CHAIN_APPROX_SIMPLE` 把一条直线上中间几十个点压缩成首尾两个端点（矩形只存 4 个角点），既省内存又快。"
+        },
+        {
+          "target": "OpenCV 4 返回 2 个值（旧版 3.x 返回 3 个值）",
+          "text": "现代 OpenCV 4.x 统一返回 `(contours, hierarchy)` 两个元素，不再返回修改后的图像；抄老教程遇到解包报错 `too many values to unpack` 就是这个原因。"
         }
       ],
       "modify": [
         {
-          "change": "RETR_EXTERNAL",
-          "how": "只外轮廓"
+          "change": "给每个检出的物体算面积并画出绿色外接矩形框",
+          "how": "遍历 `for cnt in contours:`，过滤 `if cv2.contourArea(cnt) > 100:`，用 `x, y, w, h = cv2.boundingRect(cnt)` 拿到坐标后 `cv2.rectangle(canvas, (x, y), (x+w, y+h), (0, 255, 0), 2)`。"
+        },
+        {
+          "change": "按面积从大到小排序，直接找出画面里最大的主物体（如扫描文档纸张）",
+          "how": "写 `biggest = max(contours, key=cv2.contourArea)`。"
         }
       ],
-      "limits": "OpenCV 4 返回值顺序。",
+      "limits": "`findContours` 要求输入是单通道二值图（默认白色为前景、黑色为背景），直接传彩色图会报错；另外在极老版本（OpenCV 3.x）中该函数会原地修改输入图且返回 3 元组，跨版本注意区分。",
       "refs": [
         "opencv-imgproc"
       ],
@@ -368,10 +428,10 @@
       "domain": "proc",
       "group": "filter",
       "level": "basic",
-      "title": "GaussianBlur",
-      "goal": "高斯模糊。",
+      "title": "用 GaussianBlur 给图像做高斯模糊：先柔化噪点，再做边缘或阈值检测",
+      "goal": "手机拍的照片或扫描件总带着细碎的颗粒噪点，直接跑边缘检测会检出一堆密密麻麻的假线条。先用 `cv2.GaussianBlur(img, (5, 5), 0)` 做一次轻量高斯平滑，能把高频颗粒抹掉同时保住主要轮廓。",
       "result": {
-        "summary": "同尺寸。",
+        "summary": "对 `32×32` 含白色方块的测试图应用高斯模糊，验证输出与原图尺寸完全一致且边缘像素产生平滑过渡。",
         "sample": "blurred"
       },
       "setup": {
@@ -390,17 +450,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "GaussianBlur",
-          "text": "降噪。"
+          "target": "核大小 (ksize_w, ksize_h) 必须是正奇数（如 (3, 3)、(5, 5)）",
+          "text": "高斯核必须有唯一的正中心像素（比如 5×5 的中心是第 3 行第 3 列），如果手误传了偶数 `(4, 4)`，OpenCV 会直接报错。"
+        },
+        {
+          "target": "sigmaX=0 表示由核大小自动推算标准差",
+          "text": "传 `0` 最省心，核越大画面越糊、去噪越强，但也越容易把细小文字或窄线条糊没。"
+        },
+        {
+          "target": "输出尺寸与原图保持完全一致",
+          "text": "OpenCV 会自动在图像四周做镜像填充，不用担心卷积后图片缩水一圈。"
         }
       ],
       "modify": [
         {
-          "change": "ksize",
-          "how": "(5,5)"
+          "change": "专门去除老照片或扫描件上的黑白“椒盐噪点”（小黑点/小白点）",
+          "how": "改用中值滤波 `cv2.medianBlur(img, 5)`，去孤立噪点比高斯模糊更干净且边缘不发虚。"
+        },
+        {
+          "change": "既想磨皮降噪，又想死保物体清晰锐利的边缘",
+          "how": "改用双边滤波 `cv2.bilateralFilter(img, d=9, sigmaColor=75, sigmaSpace=75)`。"
         }
       ],
-      "limits": "核须奇数。",
+      "limits": "高斯核尺寸必须为正奇数（或传 `(0, 0)` 并显式指定正数 `sigmaX`）；模糊强度过大会丢失细微边缘和文字笔画，需结合下游任务调参。",
       "refs": [
         "opencv-imgproc"
       ],
@@ -422,10 +494,10 @@
       "domain": "io",
       "group": "rw",
       "level": "basic",
-      "title": "imwrite/imread 往返",
-      "goal": "写 PNG 再读回。",
+      "title": "图片读写往返：把 NumPy 图像保存成 PNG，再用 imread 完整读回",
+      "goal": "用 `cv2.imwrite` 把代码画出来或处理好的图像存到磁盘，再用 `cv2.imread` 读回来核对尺寸 `(高, 宽, 3)` 和像素值，掌握 OpenCV 最基础的文件输入输出闭环。",
       "result": {
-        "summary": "shape 一致。",
+        "summary": "构造 `32×48` 三通道纯色图写入临时 PNG，再用 `cv2.imread` 读回，断言 `shape == (32, 48, 3)` 且像素值一致。",
         "sample": "(H,W,3)"
       },
       "setup": {
@@ -444,17 +516,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "imwrite/imread",
-          "text": "BGR 数组。"
+          "target": "OpenCV 的第一大铁律：通道顺序是 BGR 而不是 RGB！",
+          "text": "普通图库（PIL、Matplotlib）按红绿蓝（RGB）排通道，而 OpenCV 历史原因按蓝绿红（BGR）排：`(255, 0, 0)` 是纯蓝，`(0, 0, 255)` 才是纯红！"
+        },
+        {
+          "target": "cv2.imread 找不到文件时不会报错，而是静默返回 None",
+          "text": "这是新手最高频踩的坑：路径写错后 `imread` 返回 `None`，直到下一行取 `img.shape` 才报 `AttributeError`。务必养成读完立刻 `assert img is not None` 的习惯。"
+        },
+        {
+          "target": "PNG 无损保存确保像素一字不差",
+          "text": "保存为 `.png` 是无损压缩，读回来的每个像素值与写入前完全相等；若存 `.jpg` 则会有有损压缩偏差。"
         }
       ],
       "modify": [
         {
-          "change": "质量",
-          "how": "JPEG params"
+          "change": "解决 Windows / 部分环境下 `cv2.imread` 遇到中文文件路径返回 `None` 的坑",
+          "how": "读取改用 `cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)`，写入改用 `cv2.imencode('.png', img)[1].tofile(path)`。"
+        },
+        {
+          "change": "保存带透明背景的 4 通道 PNG（BGRA）",
+          "how": "构造 4 通道数组并在读取时传 `cv2.imread(path, cv2.IMREAD_UNCHANGED)` 保留 Alpha 透明通道。"
         }
       ],
-      "limits": "路径中文需注意。",
+      "limits": "`cv2.imread` 与 `cv2.imwrite` 底层在部分平台（尤其是 Windows）对含中文字符的路径支持不佳，跨平台项目处理中文路径时请优先使用 `np.fromfile` + `cv2.imdecode` 方案。",
       "refs": [
         "opencv"
       ],
@@ -476,10 +560,10 @@
       "domain": "proc",
       "group": "filter",
       "level": "basic",
-      "title": "resize 缩放",
-      "goal": "缩到 64x64。",
+      "title": "用 cv2.resize() 缩放图像尺寸（避开“宽和高顺序写反”的经典坑）",
+      "goal": "把大图缩成缩略图，或者把不同分辨率的图片统一缩成神经网络要求的固定尺寸，全靠 `cv2.resize()`。本案例把 `40×60`（高 40、宽 60）的图缩成 `(30, 20)`，顺便帮你牢记 OpenCV 与 NumPy 长宽顺序相反的铁律。",
       "result": {
-        "summary": "shape 匹配。",
+        "summary": "将 `shape=(40, 60, 3)` 的图像缩放到目标尺寸 `(width=30, height=20)`，验证输出 NumPy 形状精确为 `(20, 30, 3)`。",
         "sample": "(64,64,3)"
       },
       "setup": {
@@ -498,17 +582,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "resize",
-          "text": "插值可选。"
+          "target": "最容易踩的坑：NumPy 是 (高, 宽)，cv2.resize 是 (宽, 高)！",
+          "text": "输入图 `img.shape` 是 `(40, 60, 3)` 表示高 40、宽 60；传给 `cv2.resize(img, (30, 20))` 时第一个数是目标宽度 `30`、第二个数是目标高度 `20`，结果 `out.shape` 变成 `(20, 30, 3)`。"
+        },
+        {
+          "target": "按缩放用途选对插值算法（interpolation）",
+          "text": "缩小图片首选 `cv2.INTER_AREA`（最清晰、无锯齿摩尔纹）；放大图片首选 `cv2.INTER_CUBIC` 或 `cv2.INTER_LINEAR`；放大二值掩码图选 `cv2.INTER_NEAREST` 防止边缘变灰。"
+        },
+        {
+          "target": "不想自己算宽高？可以直接按比例缩放",
+          "text": "把目标尺寸传成 `(0, 0)` 并指定 `fx=0.5, fy=0.5`，就能稳稳按 50% 等比缩小，绝不拉扁变形。"
         }
       ],
       "modify": [
         {
-          "change": "fx/fy",
-          "how": "比例缩放"
+          "change": "保持长宽比把任意图片缩到“最长边不超过 1024 像素”",
+          "how": "先算 `h, w = img.shape[:2]; scale = min(1024 / max(h, w), 1.0)`，再调 `cv2.resize(img, (0, 0), fx=scale, fy=scale, interpolation=cv2.INTER_AREA)`。"
+        },
+        {
+          "change": "给图像分类模型缩成正方形且不变形（补黑边 Letterbox）",
+          "how": "先等比缩放让长边贴合目标尺寸，再用 `cv2.copyMakeBorder` 在短边两侧对称补黑边。"
         }
       ],
-      "limits": "放大失真。",
+      "limits": "强行把小图大幅放大只能靠插值猜测像素，不可避免会变模糊失真；若不保持原长宽比直接硬塞目标 `(w, h)`，画面会被拉扁或拉长。",
       "refs": [
         "opencv-imgproc"
       ],
@@ -530,10 +626,10 @@
       "domain": "proc",
       "group": "thresh",
       "level": "basic",
-      "title": "threshold 二值化",
-      "goal": "THRESH_BINARY。",
+      "title": "用 cv2.threshold() 做黑白二值化：一刀把图像分成纯黑背景和纯白前景",
+      "goal": "做文字 OCR 预处理、条码识别或零件计数时，把灰蒙蒙的 256 级灰度图变成“非黑即白”的纯二值图（只有 0 和 255），能让后续轮廓查找和字符分割准确率大幅飙升。",
       "result": {
-        "summary": "两级像素。",
+        "summary": "对包含 0～255 渐变值的 `16×16` 灰度图以阈值 `127` 执行 `THRESH_BINARY`，验证输出像素仅包含 `{0, 255}` 两级。",
         "sample": "0/255"
       },
       "setup": {
@@ -552,17 +648,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "threshold",
-          "text": "返回 retval, dst。"
+          "target": "ret, binary = cv2.threshold(img, 127, 255, cv2.THRESH_BINARY)",
+          "text": "规则极其直白：凡是亮度 `> 127` 的像素一律变成 `255`（纯白），`≤ 127` 的一律变成 `0`（纯黑）；返回的第一个值 `ret` 是实际生效的阈值。"
+        },
+        {
+          "target": "THRESH_BINARY_INV 可一键反色（黑底白字）",
+          "text": "OpenCV 的 `findContours` 默认把“白色”当物体、“黑色”当背景；处理白纸黑字的文档时用 `THRESH_BINARY_INV` 就能把文字翻成白色前景。"
+        },
+        {
+          "target": "不用手猜 127：叠加 Otsu 大津自动阈值",
+          "text": "把标志位改成 `cv2.THRESH_BINARY + cv2.THRESH_OTSU`（阈值传 `0`），算法会自动分析直方图双峰挑出最佳分割点。"
         }
       ],
       "modify": [
         {
-          "change": "OTSU",
-          "how": "THRESH_OTSU"
+          "change": "开启 Otsu 全自动找最佳全局阈值",
+          "how": "调用 `ret, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)`，`ret` 会告诉你自动算出的阈值。"
+        },
+        {
+          "change": "处理有阴影或光照不均匀的手机拍文档照片",
+          "how": "改用局部自适应阈值 `cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2)`，按每个小局部的亮度动态切黑白。"
         }
       ],
-      "limits": "光照不均用自适应。",
+      "limits": "全局固定阈值（如 `127`）只适合光照均匀的场景；如果照片一侧被台灯照得很亮、另一侧在阴影里，一刀切会把暗处文字整片糊黑，必须改用 `adaptiveThreshold`。",
       "refs": [
         "opencv-imgproc"
       ],
@@ -584,10 +692,10 @@
       "domain": "video",
       "group": "cap",
       "level": "advanced",
-      "title": "VideoCapture 结构（无摄像头 SKIP）",
-      "goal": "构造 VideoCapture(0) 探测 isOpened。",
+      "title": "认识 VideoCapture 视频/摄像头读取接口（无摄像头环境安全探测）",
+      "goal": "不管是要打开笔记本前置摄像头做实时识别，还是把一段 `.mp4` 视频逐帧拆出来送给 AI 分析，OpenCV 里用的都是同一个类：`cv2.VideoCapture`。本案例在无摄像头环境下安全检查其核心方法清单，避免在服务器里强开硬件报错。",
       "result": {
-        "summary": "打开或 SKIP。",
+        "summary": "验证 `cv2.VideoCapture` 具备 `isOpened`、`read`、`release`、`get`、`set` 五个核心接口方法，无摄像头环境安全通过。",
         "sample": "isOpened"
       },
       "setup": {
@@ -606,17 +714,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "VideoCapture",
-          "text": "摄像头/视频文件。"
+          "target": "一套接口通吃摄像头（0）与本地视频文件（'demo.mp4'）",
+          "text": "传整数 `0` 打开默认摄像头，传字符串 `'video.mp4'` 或 RTSP 直播流地址则读取视频文件，后面的逐帧读取循环完全一样。"
+        },
+        {
+          "target": "标准五步循环：isOpened → while read → 处理 → release",
+          "text": "先用 `cap.isOpened()` 确认打开成功，循环 `ret, frame = cap.read()` 拿每一帧直到 `ret` 为 `False`，最后务必 `cap.release()` 释放摄像头或文件句柄。"
+        },
+        {
+          "target": "get() 查帧率/分辨率，set() 跳到指定时间帧",
+          "text": "用 `cap.get(cv2.CAP_PROP_FPS)` 读帧率、`CAP_PROP_FRAME_COUNT` 读总帧数，用 `cap.set(cv2.CAP_PROP_POS_MSEC, 5000)` 直接跳到第 5 秒抽帧。"
         }
       ],
       "modify": [
         {
-          "change": "文件",
-          "how": "VideoCapture(path)"
+          "change": "每隔 1 秒从本地 MP4 视频里抽一帧保存成图片",
+          "how": "算出 `fps = int(cap.get(cv2.CAP_PROP_FPS) or 30)`，循环读取时只在 `idx % fps == 0` 时调 `cv2.imwrite(f'frame_{idx}.jpg', frame)`。"
+        },
+        {
+          "change": "确保中途报错也能正确释放摄像头资源",
+          "how": "把读取循环放进 `try ... finally: cap.release()` 块里，防止摄像头指示灯一直常亮被占用。"
         }
       ],
-      "limits": "无设备时 SKIP。",
+      "limits": "无物理摄像头或无图形/权限环境的容器里调用 `VideoCapture(0)` 会返回 `isOpened() == False`；另外读取部分特殊编码的 MP4/HEVC 视频依赖 OpenCV 内置的 FFmpeg 后端支持。",
       "refs": [
         "opencv"
       ],

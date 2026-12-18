@@ -3,10 +3,10 @@
   "domain": "core",
   "group": "prepare",
   "level": "basic",
-  "title": "Accelerator.prepare：包装模型与优化器",
-  "goal": "单进程 CPU 下 prepare Linear + Adam，跑一步 forward。",
+  "title": "用 Accelerator.prepare 统一包装模型与优化器",
+  "goal": "初始化 Accelerator，将普通的 PyTorch Linear 模型和 Adam 优化器交给 acc.prepare 统一托管，再在自动识别的设备上跑通一次前向计算。",
   "result": {
-    "summary": "输出 shape 正确。",
+    "summary": "成功在当前设备跑通前向推理，输出形状为 [4, 2]，代码无需手写 .to(device) 或 DDP 包装。",
     "sample": "torch.Size([4, 2])\\nPASS"
   },
   "setup": {
@@ -24,18 +24,15 @@
   "run": "python examples/accelerator_prepare.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "prepare",
-      "text": "统一处理 device/分布式包装；单进程亦可用。"
-    }
+    "创建 acc = Accelerator() 后调用 model, opt = acc.prepare(model, opt)：Accelerate 会根据当前硬件环境自动把模型搬到 CPU/GPU/MPS，并在多卡启动时自动套上分布式（DDP/FSDP）包装。",
+    "构造测试输入时使用 device=acc.device：不用在代码里硬编码 'cuda' 或 'cpu'，同一份脚本从笔记本 CPU 搬到八卡 GPU 集群一行代码都不用改。",
+    "验证输出形状 torch.Size([4, 2]) 正常，说明被包装后的模型对外调用方式与原 PyTorch 模型完全一致。"
   ],
   "modify": [
-    {
-      "change": "准备 dataloader",
-      "how": "prepare(model, opt, loader)。"
-    }
+    "把 DataLoader 和学习率调度器（lr_scheduler）也一并传进 acc.prepare(model, opt, train_loader, scheduler)，多卡时数据会自动按卡切分不重复。",
+    "在命令行用 accelerate launch train.py 启动同一份脚本，即可无缝切换到多卡并行或混合精度模式。"
   ],
-  "limits": "本环境无多 GPU。",
+  "limits": "当前演示环境为单进程 CPU，不会触发真正的多卡分布式通信；多卡运行时请确保所有需要同步的组件（模型、优化器、数据加载器）都经过同一次 prepare。",
   "refs": [
     "acc"
   ],

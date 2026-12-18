@@ -3,10 +3,10 @@
   "domain": "structures",
   "group": "literal",
   "level": "basic",
-  "title": "Literal：工具状态白名单",
-  "goal": "Status=Literal[...] 并在运行时用集合校验。",
+  "title": "用 Literal 把状态字符串参数锁死在几个合法字面量里",
+  "goal": "定义 Status = Literal['pending', 'running', 'done', 'error']，让编辑器在写代码时立刻标红拼写错误，并配合运行时白名单兜底。",
   "result": {
-    "summary": "done 通过，weird 拒绝。",
+    "summary": "合法状态值顺利通过并返回，非法状态字符串被明确拒绝拦截。",
     "sample": "done\n拒绝: weird\nPASS"
   },
   "setup": {
@@ -21,18 +21,15 @@
   "run": "python examples/literal_tool_status.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "Literal",
-      "text": "把取值收窄到字面量集合，利于穷尽匹配。"
-    }
+    "很多接口只需要接收几个固定的状态词（如 'pending'、'done'），如果标成普通 str，调用方不小心拼成 'finished' 编辑器根本发现不了。",
+    "用 Literal[...] 列举全部合法取值后，IDE 不仅会自动弹出补全选项，静态检查工具（mypy/pyright）还会在传错词时立刻报错。",
+    "因为 Python 运行时不自动强制检查类型标注，示例在函数里额外配合 allowed 集合做了运行时校验，把静态提示和运行时防线都补齐了。"
   ],
   "modify": [
-    {
-      "change": "加 cancelled",
-      "how": "扩展 Literal 与 allowed 集合。"
-    }
+    "用 get_args(Status) 替代函数里手写的 allowed 集合字面量，以后增删状态只需改 Status 一处。",
+    "如果状态值不仅要校验、还想挂载中文描述或方法，可以进一步升级为 str Enum（Python 3.11+ 用 StrEnum）。"
   ],
-  "limits": "静态检查器能用 Literal；裸运行仍需自写校验。",
+  "limits": "Literal 只能放不可变的字面量（如 str、int、bool、bytes、Enum 成员或 None），不能放浮点数、列表或自定义对象实例。",
   "refs": [
     "py-typing"
   ],

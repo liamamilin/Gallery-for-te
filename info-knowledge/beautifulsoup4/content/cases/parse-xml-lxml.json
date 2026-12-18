@@ -3,10 +3,10 @@
   "domain": "parse",
   "group": "xml",
   "level": "intermediate",
-  "title": "用 lxml-xml 解析 XML 命名空间节点",
-  "goal": "解析带默认命名空间的 XML，按本地名找到 item 文本。",
+  "title": "用 xml 模式解析 XML 文档并保留大小写与节点属性",
+  "goal": "指定 'lxml-xml'（或 'xml'）解析器解析 XML 片段，按标签名遍历 <item> 并读取 id 属性和中文文本。",
   "result": {
-    "summary": "读出两个 item。",
+    "summary": "成功以 XML 模式解析文档，准确读出全部 <item> 节点的 id 属性和内容。",
     "sample": "items=['一', '二']\nPASS"
   },
   "setup": {
@@ -24,22 +24,15 @@
   "run": "python examples/parse_xml_lxml.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "features='xml' / 'lxml-xml'",
-      "text": "按 XML 规则解析（区分大小写、自闭合等）。"
-    },
-    {
-      "target": "item.get('id')",
-      "text": "读取元素属性。"
-    }
+    "HTML 解析器会把所有标签名强制转成小写，还会自作主张补上 <html><body> 外壳；解析真正的 XML（如 RSS、Sitemap、SVG、配置文件）时必须传 'xml' 或 'lxml-xml'。",
+    "XML 模式下大小写严格保留（<userName> 不会变成 <username>），也不会破坏自闭合标签或 XML 命名空间。",
+    "解析后同样可以用熟悉的 soup.find_all('item') 和 item['id'] 来取值，比手写底层 XPath 轻松不少。"
   ],
   "modify": [
-    {
-      "change": "保留命名空间",
-      "how": "用 soup.find('ns:item') 或 attrs 按 Clark 记法匹配。"
-    }
+    "如果环境未装 lxml 又只需要解析标准 XML，可以直接使用 Python 标准库内置的 xml.etree.ElementTree，零第三方依赖。",
+    "处理带命名空间前缀的标签（如 <dc:creator>）时，注意不同解析器下按 'creator' 或 'dc:creator' 匹配的行为，先打印 tag.name 确认。"
   ],
-  "limits": "html.parser 不适合严格 XML；需安装 lxml。",
+  "limits": "'lxml-xml' 强依赖环境已安装 lxml 包；此外面对几百 MB 的巨型 XML 导出文件，BeautifulSoup 会把整棵树装进内存，应改用 lxml.etree.iterparse 流式解析。",
   "refs": [
     "bs4-docs"
   ],

@@ -3,10 +3,10 @@
   "domain": "tensor",
   "group": "ops",
   "level": "basic",
-  "title": "张量创建与基本运算：matmul / reshape",
-  "goal": "创建 float 张量做矩阵乘与 reshape，打印 shape。",
+  "title": "张量（Tensor）入门：创建二维矩阵、用 @ 做矩阵乘法并重塑形状",
+  "goal": "PyTorch 里的“张量（Tensor）”你可以直接把它理解成**“能跑在 GPU 上、还能自动求导的超级 NumPy 数组”**。本案例用最简代码演示创建浮点张量、矩阵相乘（`@`）和 `reshape(-1)` 拉平。",
   "result": {
-    "summary": "输出 shape 正确。",
+    "summary": "对 `(2, 2)` 与 `(2, 3)` 张量执行矩阵乘法得到形状 `[2, 3]`，拉平校验前两项精确等于 `[1.0, 2.0]`。",
     "sample": "torch.Size([2, 3])\\nPASS"
   },
   "setup": {
@@ -24,21 +24,29 @@
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
     {
-      "target": "torch.tensor",
-      "text": "从 Python 数据创建张量。"
+      "target": "c = a @ b 矩阵乘法",
+      "text": "`@` 是 Python 标准的矩阵乘法运算符（等价于 `torch.matmul(a, b)`）：`(2, 2)` 乘 `(2, 3)` 得到 `(2, 3)`，这是神经网络全连接层和注意力机制最核心的运算。"
     },
     {
-      "target": "@ / matmul",
-      "text": "矩阵乘法。"
+      "target": "c.reshape(-1) 自动推算维度拉成一维",
+      "text": "传 `-1` 表示“这一维长度请 PyTorch 帮我自动算”，把 2×3 矩阵直接摊平成长度为 6 的一维向量。"
+    },
+    {
+      "target": "torch.allclose() 比较浮点张量更靠谱",
+      "text": "浮点数计算常有极微小的精度尾差，写断言时用 `torch.allclose(a, b)` 而不是 `==` 才不会误报错。"
     }
   ],
   "modify": [
     {
-      "change": "改 dtype",
-      "how": "dtype=torch.float64。"
+      "change": "和 NumPy 数组零拷贝互相转换",
+      "how": "NumPy 转张量用 `torch.from_numpy(arr)`，CPU 张量转 NumPy 用 `t.detach().numpy()`。"
+    },
+    {
+      "change": "用 `torch.float16` 或 `torch.bfloat16` 半精度节省一半内存",
+      "how": "创建或转换时指定 `dtype=torch.bfloat16`，如 `a = a.to(torch.bfloat16)`。"
     }
   ],
-  "limits": "大张量注意内存。",
+  "limits": "超大张量乘法会瞬间吃满内存或显存；另外注意整数张量（`int64`）与浮点张量（`float32`）做矩阵乘法时不会自动隐式转浮点，需要显式 `.float()` 对齐类型。",
   "refs": [
     "torch"
   ],

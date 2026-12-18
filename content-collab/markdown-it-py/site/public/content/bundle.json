@@ -5,73 +5,73 @@
   "taxonomy": [
     {
       "id": "render",
-      "name": "渲染 HTML",
-      "description": "常见 Markdown 转 HTML。",
+      "name": "把 Markdown 转成标准 HTML 与 GFM 表格",
+      "description": "使用 MarkdownIt 把标题、段落以及 GitHub 风格的表格渲染成干净的 HTML 片段。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础渲染"
+          "基础标题与段落渲染"
         ],
         [
           "gfm",
-          "GFM 表"
+          "开启 GFM 表格语法"
         ]
       ]
     },
     {
       "id": "tokens",
-      "name": "Token 与遍历",
-      "description": "解析 token、提取标题。",
+      "name": "解析成 Token 流并提取目录大纲",
+      "description": "不直接输出 HTML，而是先用 parse() 拿到结构化的词法 Token 流，精准抽取所有二级标题等文档骨架。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "parse",
-          "解析"
+          "解析结构化 Token 流"
         ],
         [
           "headings",
-          "提取标题"
+          "提取指定层级标题"
         ]
       ]
     },
     {
       "id": "config",
-      "name": "规则配置",
-      "description": "启用/禁用规则、链接、代码高亮钩子。",
+      "name": "精细开关语法规则、自动识链接与代码块",
+      "description": "按需禁用斜体等特定语法、自动把裸网址变成可点击超链接，并保留围栏代码块的编程语言标记。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "rules",
-          "规则开关"
+          "按需禁用指定语法规则"
         ],
         [
           "linkify",
-          "自动链接"
+          "自动把裸网址转为链接"
         ],
         [
           "fence",
-          "围栏代码"
+          "围栏代码块与语言标记"
         ]
       ]
     },
     {
       "id": "plugins",
-      "name": "插件扩展",
-      "description": "anchors / attrs 等插件能力。",
+      "name": "行内片段渲染与落地保存为完整 HTML 文件",
+      "description": "支持只渲染单行加粗/链接（不包外层 <p> 标签），以及把渲染结果直接写入本地 .html 文件。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "plugin",
-          "插件"
+          "纯行内片段渲染"
         ],
         [
           "html-out",
-          "写文件"
+          "渲染并保存为 HTML 文件"
         ]
       ]
     }
@@ -104,10 +104,10 @@
       "domain": "config",
       "group": "rules",
       "level": "basic",
-      "title": "禁用 emphasis 使 * 不再斜体",
-      "goal": "disable(['emphasis']) 后渲染。",
+      "title": "禁用斜体规则，让星号 * 原样保留不被转义",
+      "goal": "调用 MarkdownIt().disable(['emphasis']) 关掉斜体解析规则，防止文档里的数学乘号或星号标记被误渲染成 <em>。",
       "result": {
-        "summary": "输出保留字面 * 或非 <em>。",
+        "summary": "包含 *星号* 的文本渲染后未产生 <em> 标签，原始星号被完整保留。",
         "sample": "emphasis disabled\nPASS"
       },
       "setup": {
@@ -124,18 +124,15 @@
       "run": "python examples/disable_emphasis.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "disable",
-          "text": "关闭指定规则名。"
-        }
+        "MarkdownIt 采用模块化规则引擎，每条语法（如 emphasis、image、link、table）都是可以独立启停的命名规则。",
+        "调用 .disable(['emphasis']) 后，*text* 和 _text_ 不再触发斜体渲染，但其他语法（如标题、列表、加粗）照常工作。",
+        "在写评论区、聊天消息或包含大量下划线变量名（如 user_id_count）的文档渲染器时，关掉不需要的规则非常省心。"
       ],
       "modify": [
-        {
-          "change": "禁 link",
-          "how": "disable(['link'])。"
-        }
+        "如果要限制用户只能用极少数安全语法（比如只允许加粗和链接），可以反过来用 MarkdownIt('zero').enable(['emphasis', 'link']) 白名单模式开启。",
+        "想禁止用户在 Markdown 里直接插裸 HTML 脚本时，确保初始化配置里 html 保持默认的 False（不开启原始 HTML 透传）。"
       ],
-      "limits": "规则名需与内置一致。",
+      "limits": "关闭 emphasis 会同时影响星号和下划线触发的斜体/加粗，如果只想保留双星号加粗而只禁用单下划线斜体，需要更细粒度的自定义规则。",
       "refs": [
         "md-api"
       ],
@@ -158,10 +155,10 @@
       "domain": "config",
       "group": "linkify",
       "level": "standard",
-      "title": "自动把裸 URL 变成链接",
-      "goal": "linkify 选项 + enable linkify。",
+      "title": "开启 linkify，自动把正文里的裸网址变成可点击超链接",
+      "goal": "配置 {'linkify': True} 并启用 linkify 规则，让用户随手粘贴的 https://example.com 无需手动写 [文字](网址) 也能变成 <a> 标签。",
       "result": {
-        "summary": "HTML 含 <a href。",
+        "summary": "纯文本中的 https://example.com 被自动包装成了合法的 <a href=...> 超链接。",
         "sample": "linkified\nPASS"
       },
       "setup": {
@@ -180,18 +177,15 @@
       "run": "python examples/enable_linkify.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "linkify=True",
-          "text": "构造时打开自动链接。"
-        }
+        "标准 CommonMark 不会把没加尖括号的裸 URL 识别成链接；markdown-it-py 需要同时在配置字典里打开 linkify: True 并启用 linkify 规则。",
+        "开启后，文本里的网址会自动被识别并生成 <a href='...'> 标签，同时正确避开网址末尾紧跟的句号、括号等标点。",
+        "这和 GitHub 评论区、Notion 的粘贴体验一致，极大降低非技术用户写 Markdown 的门槛。"
       ],
       "modify": [
-        {
-          "change": "关 linkify",
-          "how": "去掉选项。"
-        }
+        "直接使用预设 MarkdownIt('gfm-like') 可以在启用表格、删除线的同时按需搭配 linkify。",
+        "如果需要给自动生成的外部链接统一加上 target='_blank' rel='noopener'，可以微调 link_open 的渲染规则函数。"
       ],
-      "limits": "依赖 linkify-it-py。",
+      "limits": "linkify 功能依赖可选第三方包 linkify-it-py；如果环境没装该包，启用 linkify 时会抛出 ModuleNotFoundError。",
       "refs": [
         "md-api"
       ],
@@ -214,10 +208,10 @@
       "domain": "tokens",
       "group": "headings",
       "level": "basic",
-      "title": "从 token 提取二级标题文本",
-      "goal": "找 heading_open level=2 后取 inline。",
+      "title": "遍历 Token 流精准抽取文档里的所有二级标题（##）",
+      "goal": "用 MarkdownIt().parse() 得到词法 Token 列表，按标签类型筛选出所有 h2 标题文本，自动生成文章目录大纲。",
       "result": {
-        "summary": "得到标题列表。",
+        "summary": "忽略一级标题与正文，准确提取出了全部二级标题文本 ['小节A', '小节B']。",
         "sample": "headings=['小节A','小节B']\nPASS"
       },
       "setup": {
@@ -234,18 +228,15 @@
       "run": "python examples/extract_headings.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "heading_open",
-          "text": "标题开标签 token，tag 为 h2 等。"
-        }
+        "直接用正则表达式 ^## 去匹配 Markdown 标题很容易翻车——代码块里的 Python 注释 # 也会被误判成标题。",
+        "markdown-it-py 的 parse() 会把整篇文档解析成精确的 Token 序列：一个二级标题对应 heading_open(tag='h2') -> inline(content='小节A') -> heading_close。",
+        "只需遍历 Token 列表，遇到 type == 'heading_open' 且 tag == 'h2' 时取紧邻下一个 Token 的 content，就能零误判地抽取出干净目录。"
       ],
       "modify": [
-        {
-          "change": "只取 h1",
-          "how": "过滤 tag=='h1'。"
-        }
+        "把条件改成 t.tag in ('h2', 'h3') 并同时记录层级 int(t.tag[1])，就能直接生成带缩进的多级文章目录（TOC）。",
+        "读取 t.map 属性还能拿到该标题在原始 Markdown 文件中的起止行号，方便做跳转定位或按章节切分文档。"
       ],
-      "limits": "依赖 token 相邻结构。",
+      "limits": "如果标题内部包含行内代码或加粗（如 ## 使用 `foo` 函数），下一个 inline Token 的 content 会保留原始反引号，需要拼接其 children 的纯文本才能去掉语法符号。",
       "refs": [
         "md-api"
       ],
@@ -268,10 +259,10 @@
       "domain": "config",
       "group": "fence",
       "level": "basic",
-      "title": "渲染围栏代码块并保留语言信息",
-      "goal": "```python 代码 → <pre><code>。",
+      "title": "渲染围栏代码块（```python）并保留编程语言类名",
+      "goal": "把带语言标识的三反引号代码块渲染为 <pre><code class='language-python'>，方便前端高亮库直接接管。",
       "result": {
-        "summary": "HTML 含 code 与语言 class。",
+        "summary": "围栏代码块成功渲染为 <pre><code> 结构，且准确保留了 language-python 类名与代码内容。",
         "sample": "fence ok\nPASS"
       },
       "setup": {
@@ -288,18 +279,15 @@
       "run": "python examples/fence_code_block.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "fence",
-          "text": "围栏代码规则。"
-        }
+        "三个反引号加语言名（如 ```python）叫围栏代码块（fenced code block）；markdown-it-py 默认完整支持并会对里面的尖括号自动做 HTML 转义。",
+        "渲染输出的 <code class='language-python'> 正好符合 Prism.js、Highlight.js 等前端代码高亮库的标准约定，放进网页就能直接亮色。",
+        "如果需要在服务器端静态高亮（不依赖前端 JS），可以在实例化 MarkdownIt(options_update={'highlight': my_fn}) 里接入 Pygments。"
       ],
       "modify": [
-        {
-          "change": "换语言",
-          "how": "改 info 字符串。"
-        }
+        "给 highlight 回调接入 Pygments 的 highlight()，导出静态 HTML 或 PDF 时也能拥有专业配色代码框。",
+        "如果在 Token 层检查 t.type == 'fence'，可以通过 t.info 拿到语言名（'python'）、通过 t.content 拿到纯代码文本，方便做文档代码自动测试。"
       ],
-      "limits": "高亮需自行接 highlighter。",
+      "limits": "默认渲染只输出带 language-xxx 类的语义 HTML，本身不含 CSS 配色样式，最终视觉高亮需搭配前端样式表或服务端 Pygments。",
       "refs": [
         "md-docs"
       ],
@@ -322,10 +310,10 @@
       "domain": "plugins",
       "group": "plugin",
       "level": "basic",
-      "title": "仅渲染行内 Markdown",
-      "goal": "renderInline 得到无块级包装的 HTML。",
+      "title": "用 renderInline() 只渲染行内格式，不自动套 <p> 段落标签",
+      "goal": "把“加 **粗** 文本”这类简短标题或按钮文案渲染成 HTML 时，用 renderInline() 避免外层多出一对 <p>...</p>。",
       "result": {
-        "summary": "输出含 <strong> 且无 <p>。",
+        "summary": "成功渲染出 <strong>粗</strong>，且输出字符串中不包含多余的 <p> 标签。",
         "sample": "inline ok\nPASS"
       },
       "setup": {
@@ -342,18 +330,15 @@
       "run": "python examples/inline_render.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "renderInline",
-          "text": "适合嵌入已有段落。"
-        }
+        "常规的 md.render('加 **粗** 文本') 会把整段文本包在 <p>...</p> 里，放进 <h1>、表格单元格或通知条里会导致非法嵌套或多余换行边距。",
+        "md.renderInline() 跳过块级规则（标题、段落、列表），只跑行内规则（加粗、斜体、行内代码、链接），输出干净的内联 HTML。",
+        "非常适合渲染表单字段说明、卡片小标题、FAQ 短句等单行富文本。"
       ],
       "modify": [
-        {
-          "change": "加链接",
-          "how": "源文写 [t](url)。"
-        }
+        "在生成表格或提示框模板时，把每条简短文案统一走 md.renderInline() 处理，既支持加粗/链接又不破坏外层排版。",
+        "若要同时解析成 Token 做分析，也有对应的 md.parseInline() 方法。"
       ],
-      "limits": "不处理块级结构。",
+      "limits": "renderInline 不会解析块级语法（如 # 标题、- 列表或代码块），传入多行段落时换行也不会自动切分成多个 <p>。",
       "refs": [
         "md-api"
       ],
@@ -376,10 +361,10 @@
       "domain": "tokens",
       "group": "parse",
       "level": "basic",
-      "title": "解析 Markdown 得到 token 流",
-      "goal": "parse 返回 Token 列表并统计类型。",
+      "title": "用 parse() 把 Markdown 解析成可遍历的结构化 Token 流",
+      "goal": "查看 MarkdownIt().parse() 产出的 Token 序列结构，理解开闭标签（*_open / *_close）与行内节点（inline）的组织方式。",
       "result": {
-        "summary": "含 heading_open。",
+        "summary": "成功解析出包含 heading_open、inline、heading_close、paragraph_open 等节点的扁平 Token 流。",
         "sample": "tokens has heading_open\nPASS"
       },
       "setup": {
@@ -396,18 +381,15 @@
       "run": "python examples/parse_tokens.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "parse",
-          "text": "得到 token 列表而非 HTML。"
-        }
+        "与直接返回 HTML 字符串的 render() 不同，parse() 暴露了中间表示层（Token 流），每个 Token 都记录了 type、tag、attrs、content 和源码行号 map。",
+        "块级元素成对出现（如 heading_open 与 heading_close），中间夹着一个 inline Token，行内格式（加粗、链接等）再拆在 inline.children 里。",
+        "拿到这层结构化数据后，你可以做文档质检（检查死链、统计字数）、转成 Word/PPT 或按语义切片喂给 RAG 知识库。"
       ],
       "modify": [
-        {
-          "change": "打印 content",
-          "how": "遍历 t.content。"
-        }
+        "需要像操作树一样遍历父子关系时，可用 markdown_it.tree.SyntaxTreeNode(tokens) 把扁平 Token 流转成直观的语法树。",
+        "遍历所有 inline Token 的 children，筛选 t.type == 'link_open' 即可一键抽取出整篇文档里的全部外部链接。"
       ],
-      "limits": "token 结构偏底层。",
+      "limits": "直接修改底层 Token 流后再交给 md.renderer.render(tokens, md.options, {}) 渲染时，必须保证 *_open 和 *_close 严格成对匹配，否则 HTML 标签会错位。",
       "refs": [
         "md-api"
       ],
@@ -431,10 +413,10 @@
       "domain": "render",
       "group": "basic",
       "level": "basic",
-      "title": "将标题与段落渲染为 HTML",
-      "goal": "MarkdownIt().render 输出 h1/p。",
+      "title": "三行代码把 Markdown 标题和正文渲染成标准 HTML",
+      "goal": "使用默认的 CommonMark 规范实例化 MarkdownIt()，将基础标题与段落文本转换为语义清晰的 HTML。",
       "result": {
-        "summary": "HTML 含 <h1>。",
+        "summary": "成功将 '# 标题\\n\\n一段正文。' 渲染为包含 <h1>标题</h1> 与 <p>一段正文。</p> 的 HTML。",
         "sample": "has h1\nPASS"
       },
       "setup": {
@@ -451,22 +433,15 @@
       "run": "python examples/render_basic_html.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "MarkdownIt()",
-          "text": "默认 commonmark 配置。"
-        },
-        {
-          "target": "render",
-          "text": "Markdown → HTML 字符串。"
-        }
+        "MarkdownIt() 默认严格遵循 CommonMark 国际标准，对空白、换行和嵌套边界的处理与主流编辑器高度一致。",
+        "md.render(src) 是最直接的一站式入口：内部依次完成词法解析（parse）和 HTML 拼接（renderer.render），直接返回 UTF-8 字符串。",
+        "出于安全考虑，默认配置关闭了原始 HTML 透传（html=False），文档里手写的 <script> 会被自动转义成纯文本，天然防 XSS。"
       ],
       "modify": [
-        {
-          "change": "加列表",
-          "how": "源文加 - item。"
-        }
+        "如果文档信任度高且确实需要在 Markdown 里手写自定义 <div> 或 <details> 折叠块，初始化时传 MarkdownIt('commonmark', {'html': True})。",
+        "在构建博客或文档站时，把 md = MarkdownIt() 实例复用起来渲染成百上千篇文章，比每次重新实例化更快。"
       ],
-      "limits": "默认不启用 GFM 表。",
+      "limits": "默认 CommonMark 模式不含表格、删除线或任务复选框等 GitHub 扩展语法，需要时应显式 .enable('table') 或加载对应插件。",
       "refs": [
         "md-docs",
         "md-api"
@@ -490,10 +465,10 @@
       "domain": "render",
       "group": "gfm",
       "level": "basic",
-      "title": "启用 table 插件渲染 GFM 表格",
-      "goal": "enable('table') 后渲染。",
+      "title": "开启 table 规则，把 GitHub 风格 Markdown 表格渲染成 HTML <table>",
+      "goal": "在默认 CommonMark 解析器上调用 .enable('table')，把竖线分隔的 GFM 表格转换成带 <thead> 和 <tbody> 的 HTML 表格。",
       "result": {
-        "summary": "HTML 含 <table>。",
+        "summary": "竖线表格成功渲染为标准 <table>/<thead>/<tbody> 结构，单元格数据完整对应。",
         "sample": "has table\nPASS"
       },
       "setup": {
@@ -510,18 +485,15 @@
       "run": "python examples/render_gfm_table.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "enable('table')",
-          "text": "打开表格规则。"
-        }
+        "表格语法属于 GitHub Flavored Markdown（GFM）扩展，默认 CommonMark 不开启；只需链式调用 MarkdownIt('commonmark').enable('table') 即可激活。",
+        "它会自动识别表头行、对齐分隔行（支持 :--- 左对齐、:---: 居中、---: 右对齐）以及数据行，生成语义标准的 HTML 表格。",
+        "无需安装额外插件包，table 和 strikethrough（删除线）规则本身就内置在 markdown-it-py 核心里。"
       ],
       "modify": [
-        {
-          "change": "加对齐",
-          "how": "表头分隔行用 :---。"
-        }
+        "同时开启表格和删除线只需写 .enable(['table', 'strikethrough'])，或者直接使用内置预设 MarkdownIt('gfm-like')。",
+        "配合后端 CSS 给 <table> 加上 border-collapse 和斑马纹样式，就能直接放进网页或导出 PDF 报告。"
       ],
-      "limits": "需显式 enable。",
+      "limits": "Markdown 表格不支持跨行/跨列合并单元格，也不适合单元格内放多段复杂列表；复杂报表仍建议用 HTML 或专用表格组件。",
       "refs": [
         "md-api"
       ],
@@ -544,10 +516,10 @@
       "domain": "plugins",
       "group": "html-out",
       "level": "basic",
-      "title": "渲染结果写入 HTML 文件",
-      "goal": "render 后写 fixtures/out.html。",
+      "title": "把 Markdown 渲染结果直接保存成本地 .html 文件",
+      "goal": "将 Markdown 源文本转成 HTML 后，用 Path.write_text(..., encoding='utf-8') 写入本地输出文件并验证可读。",
       "result": {
-        "summary": "文件含文章标题。",
+        "summary": "成功生成 fixtures/out.html 文件，内容为完整的 UTF-8 编码 HTML 片段。",
         "sample": "wrote html\nPASS"
       },
       "setup": {
@@ -564,18 +536,15 @@
       "run": "python examples/render_to_file.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "Path.write_text",
-          "text": "落盘 HTML。"
-        }
+        "先确保输出目录存在（OUT.parent.mkdir(parents=True, exist_ok=True)），再把 md.render() 返回的字符串显式以 UTF-8 编码落盘，避免中文乱码。",
+        "把渲染逻辑和文件写入解耦，可以轻松扩展成遍历整个 docs/ 文件夹批量生成静态网页的小工具。",
+        "写入后再读回检查核心标签，确保产出文件非空且编码正确。"
       ],
       "modify": [
-        {
-          "change": "加 CSS 链接",
-          "how": "包一层完整 HTML 模板。"
-        }
+        "如果要双击直接在浏览器里美观预览，在写入前把 html 片段套进一个带 <!DOCTYPE html>、<meta charset='utf-8'> 和简洁 CSS 的完整 HTML 骨架模板里。",
+        "搭配 Jinja2 模板引擎，把提取出的文章标题、目录和渲染后的正文分别注入统一页面布局。"
       ],
-      "limits": "本案例不做 XSS 清洗。",
+      "limits": "md.render() 只产出正文片段而不含 <!DOCTYPE html> 与 <meta charset='utf-8'>，直接裸存并在某些旧浏览器打开可能会出现中文编码识别偏差。",
       "refs": [
         "md-docs",
         "md-pypi"

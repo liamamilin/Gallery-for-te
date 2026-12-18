@@ -3,10 +3,10 @@
   "domain": "auth-test",
   "group": "auth",
   "level": "basic",
-  "title": "注入 Authorization 与自定义请求头",
-  "goal": "Client(headers=...) 默认携带 Authorization 与自定义头。",
+  "title": "在客户端统一配置身份认证令牌与追踪头，省去每次手动传参",
+  "goal": "对接第三方 API 时，几乎每个请求都要带 `Authorization: Bearer ...` 令牌和自定义的请求追踪编号（`X-Request-Id`）。本案例在初始化 `Client` 时把公共请求头一次配好，后续发请求自动带上，且允许单次请求按需覆盖。",
   "result": {
-    "summary": "Bearer 与 X-Request-Id 均被收到。",
+    "summary": "服务端成功收到统一注入的 `Bearer` 认证头和自定义 `X-Request-Id` 请求头。",
     "sample": "status: 200\necho  : {'authorization': 'Bearer tok_abc', 'x_request_id': 'req-1'}"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "脚本内起标准库 HTTPServer；无外网。",
   "explain": [
     {
-      "target": "headers=",
-      "text": "Client 级默认头，可被单次请求覆盖。"
+      "target": "Client(headers={...})",
+      "text": "在客户端级别设定默认请求头，之后用这个客户端发出的每一条 GET/POST 都会自动携带，避免漏传。"
+    },
+    {
+      "target": "Authorization: Bearer <token>",
+      "text": "现代 Web API 最通用的身份通行证格式，把令牌放进请求头比放进网址更安全（不会留在浏览器历史里）。"
+    },
+    {
+      "target": "单次请求按需覆盖",
+      "text": "如果某一条特殊请求需要换一个 `X-Request-Id`，在 `client.get(..., headers={...})` 里单独传入即可覆盖默认值。"
     }
   ],
   "modify": [
     {
-      "change": "用 auth=",
-      "how": "httpx.Auth 子类或 BasicAuth。"
+      "change": "对接账号密码基础认证（Basic Auth）",
+      "how": "无需手动拼 Base64，直接传 `auth=('username', 'password')` 即可。"
+    },
+    {
+      "change": "自动刷新过期的 OAuth 令牌",
+      "how": "继承 `httpx.Auth` 编写自定义认证类，在遇到 401 时自动续期并重发请求。"
     }
   ],
-  "limits": "勿把密钥写进仓库；用环境变量。",
+  "limits": "千万不要把真实的 API Key 或 Bearer Token 写死在代码仓库里，务必通过 `os.environ` 从环境变量读取。",
   "refs": [
     "auth",
     "quickstart"

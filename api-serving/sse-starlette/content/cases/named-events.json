@@ -3,10 +3,10 @@
   "domain": "control",
   "group": "named",
   "level": "basic",
-  "title": "progress/result 具名事件",
-  "goal": "同一流上多 event 名。",
+  "title": "同一条 SSE 连接分多路频道：用 progress 和 result 具名事件分别处理",
+  "goal": "跑一个耗时的文档分析或 Agent 任务时，既想在顶部实时更新进度条（`20% → 80%`），又想在最后把完整结果渲染到正文区。给不同消息打上 `event='progress'` 和 `event='result'` 标签，前端按事件名分频道监听，逻辑清清爽爽！",
   "result": {
-    "summary": "text 含 progress 与 result。",
+    "summary": "同一条 SSE 响应流里依次推送 `event: progress` 与 `event: result`，验证响应文本同时包含两类具名事件。",
     "sample": "event: progress"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "",
   "explain": [
     {
-      "target": "ServerSentEvent(event=...)",
-      "text": "事件名写在 event: 行。"
+      "target": "event: progress 与 event: result 分频道路由",
+      "text": "浏览器的 `EventSource` 支持 `es.addEventListener('progress', updateBar)` 和 `es.addEventListener('result', renderCard)`，不用把所有逻辑全堆在 `onmessage` 的 `if/else` 里。"
+    },
+    {
+      "target": "不指定 event 时默认属于 'message' 频道",
+      "text": "只有省略 `event=` 参数的消息才会触发前端的 `es.onmessage` 回调；一旦写了具名 `event`，前端必须用对应的 `addEventListener` 才能收到！"
+    },
+    {
+      "target": "特别适合多步 AI Agent 展示“正在搜索 → 正在总结 → 最终答案”",
+      "text": "每切换一个工具步骤推一条 `progress` 事件，用户全程知道 AI 没卡死。"
     }
   ],
   "modify": [
     {
-      "change": "自定义名",
-      "how": "event='tool_call'"
+      "change": "给前端增加 `tool_start` 和 `tool_end` 事件实时显示工具调用折叠卡片",
+      "how": "在 Agent 调工具前后分别 `yield ServerSentEvent(event='tool_start', data=json.dumps({'tool': name}))`。"
+    },
+    {
+      "change": "如果前端用 `fetch` 而不是 `EventSource` 消费 POST SSE 流",
+      "how": "配合 `@microsoft/fetch-event-source` 库，它同样原生支持按 `event` 字段分发处理。"
     }
   ],
-  "limits": "无 event 行时默认为 message。",
+  "limits": "新手高频踩坑：一旦服务端设置了自定义 `event='progress'`，浏览器里只监听 `es.onmessage` 是**收不到**这条消息的，必须改用 `es.addEventListener('progress', ...)`。",
   "refs": [
     "sse-starlette"
   ],

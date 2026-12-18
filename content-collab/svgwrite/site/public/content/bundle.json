@@ -5,64 +5,64 @@
   "taxonomy": [
     {
       "id": "basic-shapes",
-      "name": "基本图形",
-      "description": "矩形、圆、线、折线。",
+      "name": "画矩形、圆形、直线与折线等基础矢量图元",
+      "description": "用 svgwrite 生成无限放大都不发虚的 SVG 矢量图形：覆盖填充矩形、圆形、直线与多点折线。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "rect",
-          "矩形"
+          "填充矩形"
         ],
         [
           "circle",
-          "圆"
+          "矢量圆形"
         ],
         [
           "line",
-          "线"
+          "直线与折线"
         ]
       ]
     },
     {
       "id": "text-group",
-      "name": "文本与分组",
-      "description": "文本、g 分组、变换。",
+      "name": "添加矢量文字、用 <g> 分组与平移旋转变换",
+      "description": "在画布上精准放置文字标签，用 <g> 标签把多个图形编组共享样式，并用 translate/rotate 轻松做位移和旋转。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "text",
-          "文本"
+          "矢量文字标注"
         ],
         [
           "group",
-          "分组"
+          "元素编组（<g>）"
         ],
         [
           "transform",
-          "变换"
+          "平移与旋转变换"
         ]
       ]
     },
     {
       "id": "path-style",
-      "name": "路径与样式",
-      "description": "path、渐变、保存校验。",
+      "name": "绘制贝塞尔曲线路径、线性渐变与校验输出 XML",
+      "description": "进阶矢量绘图能力：用 SVG Path 指令画平滑曲线、定义 <linearGradient> 渐变填充，并验证导出的 SVG XML 结构合法。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "path",
-          "路径"
+          "贝塞尔曲线路径"
         ],
         [
           "gradient",
-          "渐变"
+          "线性渐变填充"
         ],
         [
           "save",
-          "保存"
+          "保存并校验 XML 合法性"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "text-group",
       "group": "text",
       "level": "basic",
-      "title": "在指定坐标添加文本",
-      "goal": "text 元素。",
+      "title": "在 SVG 画布指定坐标添加清晰可复制的矢量文字",
+      "goal": "使用 dwg.text(...) 在 SVG 里放置带字号和颜色的文字标签并保存文件。",
       "result": {
-        "summary": "SVG 含文本内容。",
+        "summary": "成功输出 text.svg，包含目标文字节点及坐标/样式属性。",
         "sample": "has text\nPASS"
       },
       "setup": {
@@ -115,18 +115,15 @@
       "run": "python examples/add_text.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "text",
-          "text": "文本节点。"
-        }
+        "与把字烧死在像素里的 PNG 不同，SVG 里的 <text> 既是矢量无限清晰的，在浏览器和 PDF 里还可以直接用鼠标选中复制、被搜索引擎检索。",
+        "dwg.text('...', insert=(x, y), font_size=..., fill=...) 的 insert 坐标指文字基线起点；配合 text_anchor='middle' 可以轻松实现水平居中。",
+        "通过 font_family 指定常见无衬线字体栈（如 'PingFang SC, Helvetica, sans-serif'），保证跨系统观感一致。"
       ],
       "modify": [
-        {
-          "change": "改字号",
-          "how": "font_size=。"
-        }
+        "在图标或流程图节点正中央放字时，同时设置 text_anchor='middle' 和 dominant_baseline='central'，文字就能稳稳落在圆心或矩形中心。",
+        "需要同一行文字里有不同颜色或粗细的片段时，在 text 元素里用 .add(dwg.tspan('重点', font_weight='bold', fill='red'))。"
       ],
-      "limits": "中文依赖查看器字体。",
+      "limits": "SVG 原生 <text> 不会自动按框宽折行，多行长文需要手动拆成多个带 dy 偏移的 <tspan>；且最终显示字体依赖查看者电脑上是否装了对应字体。",
       "refs": [
         "svg-docs"
       ],
@@ -149,10 +146,10 @@
       "domain": "text-group",
       "group": "transform",
       "level": "basic",
-      "title": "对形状应用 translate/rotate",
-      "goal": "transform 字符串。",
+      "title": "用 translate 和 rotate 对矢量形状施加平移与旋转变换",
+      "goal": "给 SVG 图形添加 transform 属性，通过平移（translate）和旋转（rotate）轻松摆出斜角元素而不用自己算三角函数坐标。",
       "result": {
-        "summary": "SVG 含 transform。",
+        "summary": "成功生成 transform.svg，形状节点正确携带了平移与旋转变换指令。",
         "sample": "has transform\nPASS"
       },
       "setup": {
@@ -169,18 +166,15 @@
       "run": "python examples/apply_transform.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "transform",
-          "text": "SVG 变换属性。"
-        }
+        "如果要画一个旋转 30 度的菱形或围绕圆心均匀排布的刻度线，自己算每个顶点的 sin/cos 坐标既累又易错。",
+        "SVG 的 transform='translate(x, y) rotate(deg)'（或调用 shape.translate(...) / shape.rotate(...)）让渲染器自动帮你完成矩阵变换，原始图形只需按端正坐标画就行。",
+        "注意多个变换按书写顺序组合时，先平移到中心再旋转，和先旋转再平移的效果完全不同，调试时要留心顺序。"
       ],
       "modify": [
-        {
-          "change": "加 scale",
-          "how": "transform='scale(1.5)'。"
-        }
+        "旋转图形时传三个参数 rotate(angle, cx, cy)（指定旋转中心点），就能让矩形原地绕自己中心转，而不是绕画布左上角 (0, 0) 甩飞出去。",
+        "把 transform 加在外层 <g> 分组上，就能一次性平移、缩放或旋转一整组图标零件。"
       ],
-      "limits": "变换顺序有影响。",
+      "limits": "部分极简 SVG 解析器或早期办公软件导入 SVG 时对复杂嵌套 transform 矩阵兼容性略差，如用于老软件导入尽量保持变换层级扁平。",
       "refs": [
         "svg-docs"
       ],
@@ -203,10 +197,10 @@
       "domain": "basic-shapes",
       "group": "circle",
       "level": "basic",
-      "title": "绘制圆形",
-      "goal": "circle(center, r)。",
+      "title": "指定圆心与半径绘制矢量圆形",
+      "goal": "调用 dwg.circle(center=(cx, cy), r=radius, fill=..., stroke=...) 画出一个边缘锐利的矢量圆并保存。",
       "result": {
-        "summary": "SVG 含 <circle。",
+        "summary": "成功生成 circle.svg，包含准确的 <circle> 节点及圆心、半径和配色属性。",
         "sample": "has circle\nPASS"
       },
       "setup": {
@@ -223,18 +217,15 @@
       "run": "python examples/draw_circle.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "circle",
-          "text": "圆心与半径。"
-        }
+        "dwg.circle() 接收圆心坐标 center=(cx, cy) 和半径 r，再加上常见的 CSS 风格样式参数 fill（填充色）、stroke（描边色）、stroke_width（边宽）。",
+        "在 SVG 里无论把这张图放大到手机图标还是十米巨幅海报，圆弧边缘永远数学级平滑，绝不会出现位图锯齿。",
+        "适合用来画信息图圆点、徽章底板、散点图气泡和节点网络图。"
       ],
       "modify": [
-        {
-          "change": "加描边",
-          "how": "stroke=...。"
-        }
+        "把 fill 设为 'none' 只保留 stroke 和 stroke_dasharray='4,4'，瞬间变成一个漂亮的虚线圆环。",
+        "需要画椭圆时，改用 dwg.ellipse(center=(cx, cy), r=(rx, ry)) 分别指定横纵半轴即可。"
       ],
-      "limits": "center 为坐标元组。",
+      "limits": "如果描边很粗（例如 stroke_width=10）且圆紧贴画布边缘，描边的一半宽度会溢出画布被裁切，画圆时记得把圆心往里留出至少 stroke_width / 2 的余量。",
       "refs": [
         "svg-shapes"
       ],
@@ -257,10 +248,10 @@
       "domain": "basic-shapes",
       "group": "line",
       "level": "basic",
-      "title": "绘制直线与折线",
-      "goal": "line + polyline。",
+      "title": "绘制直线段与多点连续折线（Polyline）",
+      "goal": "分别使用 dwg.line() 画两点直线和 dwg.polyline() 画多点连成的折线，输出成标准 SVG。",
       "result": {
-        "summary": "SVG 含 line 与 polyline。",
+        "summary": "成功生成 lines.svg，准确包含了 <line> 直线和带多点坐标序列的 <polyline> 折线。",
         "sample": "has line polyline\nPASS"
       },
       "setup": {
@@ -277,18 +268,15 @@
       "run": "python examples/draw_line_polyline.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "polyline",
-          "text": "点序列折线。"
-        }
+        "dwg.line(start=(x1, y1), end=(x2, y2), stroke=...) 画一条干净的线段，常用来做网格线、坐标轴或分割线。",
+        "dwg.polyline(points=[(x1, y1), (x2, y2), ...], fill='none', stroke=...) 按顺序把一串坐标点连成折线，非常适合作轻量级迷你趋势图（sparkline）或走势线。",
+        "画折线时**一定要显式写 fill='none'**，因为 SVG 默认会把图形内部涂成黑色，不关填充会把折线和首尾连线围成的区域涂黑。"
       ],
       "modify": [
-        {
-          "change": "改点列",
-          "how": "points 列表。"
-        }
+        "加上 stroke_linecap='round' 和 stroke_linejoin='round'，折线拐角和端点就会变成柔和圆头，视觉质感提升明显。",
+        "如果需要首尾自动闭合形成多边形（如三角形、星形），直接把 polyline 换成 dwg.polygon(points=...)。"
       ],
-      "limits": "polyline 默认不闭合。",
+      "limits": "SVG 折线点集如果直接塞入几万个密集采样点会让文件体积变大且浏览器渲染变慢，大数据轨迹绘图前应先做抽稀简化（如 Douglas-Peucker 算法）。",
       "refs": [
         "svg-shapes"
       ],
@@ -312,10 +300,10 @@
       "domain": "path-style",
       "group": "path",
       "level": "basic",
-      "title": "用 path 绘制贝塞尔曲线",
-      "goal": "d 命令字符串。",
+      "title": "用 SVG Path 指令绘制平滑的贝塞尔曲线",
+      "goal": "使用 dwg.path(d='M ... Q/C ...') 按标准路径语法绘出平滑曲线，解锁任意复杂矢量轮廓的绘制能力。",
       "result": {
-        "summary": "SVG 含 <path。",
+        "summary": "成功写出包含 <path> 曲线节点的 path.svg，路径指令完整合法。",
         "sample": "has path\nPASS"
       },
       "setup": {
@@ -332,18 +320,15 @@
       "run": "python examples/draw_path.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "path",
-          "text": "通用路径。"
-        }
+        "<path> 是 SVG 里最万能的图元，通过简短字母指令驱动画笔：M 移动到起点、L 画直线、Q 画二次贝塞尔曲线、C 画三次贝塞尔曲线、Z 闭合回到起点。",
+        "除了直接传完整 d='...' 字符串，svgwrite 的 Path 对象还支持链式调用 .push('M', x, y).push('C', ...)，在代码里动态拼曲线更不易写错格式。",
+        "流程图里的优雅弧形连线、波形装饰条和自定义图标全都是用 <path> 画出来的。"
       ],
       "modify": [
-        {
-          "change": "改终点",
-          "how": "编辑 d。"
-        }
+        "做节点之间的平滑 S 型连接线时，用起点 (x1, y1) 到终点 (x2, y2) 的三次贝塞尔曲线 M x1 y1 C mx y1, mx y2, x2 y2（其中 mx = (x1 + x2) / 2），效果就像专业架构图软件。",
+        "给路径加上 fill='none' 和 stroke_width=2，防止曲线弓形区域被默认涂黑。"
       ],
-      "limits": "需熟悉 SVG path 语法。",
+      "limits": "手写复杂贝塞尔控制点较抽象，复杂插画建议先在 Figma/Inkscape 画好导出 path 的 d 字符串，再用 svgwrite 批量套数据或换配色。",
       "refs": [
         "svg-shapes"
       ],
@@ -366,10 +351,10 @@
       "domain": "basic-shapes",
       "group": "rect",
       "level": "basic",
-      "title": "绘制填充矩形 SVG",
-      "goal": "Drawing + rect 后 saveas。",
+      "title": "创建 SVG 画布并画出一个带配色的填充矩形",
+      "goal": "用 svgwrite.Drawing(filename, size=...) 建立矢量画布，加入 dwg.rect() 矩形并保存到磁盘。",
       "result": {
-        "summary": "SVG 含 <rect。",
+        "summary": "成功生成 rect.svg，包含指定宽高、圆角/颜色属性的 <rect> 元素。",
         "sample": "has rect\nPASS"
       },
       "setup": {
@@ -386,22 +371,15 @@
       "run": "python examples/draw_rect.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "Drawing",
-          "text": "SVG 文档根。"
-        },
-        {
-          "target": "rect",
-          "text": "矩形元素。"
-        }
+        "svgwrite.Drawing(str(OUT), size=('200px', '120px')) 创建一张矢量图文档；通常还会同时设 profile='tiny' 或默认 'full' 来决定允许的 SVG 特性集。",
+        "dwg.add(dwg.rect(insert=(x, y), size=(w, h), fill=...)) 把矩形挂到画布上，最后 dwg.save() 写出标准文本 XML 文件。",
+        "因为 SVG 本质上是纯文本 XML，文件体积往往只有几百字节，还可以直接放进 Git 做代码 diff 对比。"
       ],
       "modify": [
-        {
-          "change": "改填充色",
-          "how": "fill 参数。"
-        }
+        "加上 rx=8, ry=8 参数就能立刻把直角矩形变成圆角卡片。",
+        "初始化画布时同时设置 viewBox='0 0 200 120'，这张 SVG 放进响应式网页里就会随容器宽度自动等比缩放。"
       ],
-      "limits": "单位默认 px。",
+      "limits": "svgwrite 的 Drawing 对象默认校验属性名是否符合所选 profile（如 'tiny' 不支持部分滤镜和渐变），要用高级特性时保持默认 profile='full'。",
       "refs": [
         "svg-drawing",
         "svg-shapes"
@@ -425,10 +403,10 @@
       "domain": "text-group",
       "group": "group",
       "level": "basic",
-      "title": "用 g 分组多个形状",
-      "goal": "g.add(rect/circle)。",
+      "title": "用 <g> 分组把多个图形打包在一起共享样式",
+      "goal": "创建 dwg.g(...) 分组容器，把多个子形状装进去统一设置公共描边/配色，像设计软件里的“编组”一样管理图层。",
       "result": {
-        "summary": "SVG 含 <g。",
+        "summary": "成功生成 group.svg，多个子图元被整齐归入同一个 <g> 容器并继承组级样式。",
         "sample": "has group\nPASS"
       },
       "setup": {
@@ -445,18 +423,15 @@
       "run": "python examples/group_elements.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "g",
-          "text": "分组容器，可统一变换。"
-        }
+        "当一个徽章或图例由底框、圆点和文字三四个元素组成时，用 g = dwg.g(id='badge', fill=...) 把它们编成一组，既能统一继承公共样式，又能保持 XML 结构一目了然。",
+        "任何写在 <g> 上的属性（如 opacity=0.8、stroke='#333' 或 transform='translate(50, 20)'）都会自动作用到组内所有子元素，子元素也可按需单独覆盖。",
+        "配合 dwg.defs 和 dwg.use(g) 还能把编好组的图标当作复用零件，在画布里复制几十份而不重复写代码。"
       ],
       "modify": [
-        {
-          "change": "组内加线",
-          "how": "g.add(line(...))。"
-        }
+        "按图层建立 bg_group、chart_group、label_group 三个分组并按顺序 add 进画布，就能像 Photoshop 图层一样严格控制谁压在谁上面。",
+        "给 <g> 加上 id='layer-nodes'，导出后前端网页还能直接用 CSS 或 JS 按 ID 给整组加悬停高亮交互。"
       ],
-      "limits": "分组不影响单独定位语义。",
+      "limits": "在 svgwrite 里，先 add 进画布的组在底层，后 add 的在顶层；SVG 没有 CSS 里的 z-index，调整遮挡关系只能靠调整元素添加顺序。",
       "refs": [
         "svg-drawing"
       ],
@@ -479,10 +454,10 @@
       "domain": "path-style",
       "group": "gradient",
       "level": "basic",
-      "title": "定义线性渐变并填充矩形",
-      "goal": "defs 中 linearGradient。",
+      "title": "在 <defs> 里定义线性渐变并用来填充矩形",
+      "goal": "使用 dwg.linearGradient() 定义多段颜色过渡并注册到 dwg.defs，再用该渐变对象填充矩形背景。",
       "result": {
-        "summary": "SVG 含 linearGradient。",
+        "summary": "成功生成 gradient.svg，矩形正确引用了定义在 <defs> 中的线性渐变 ID。",
         "sample": "has gradient\nPASS"
       },
       "setup": {
@@ -499,18 +474,15 @@
       "run": "python examples/linear_gradient.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "linearGradient",
-          "text": "渐变定义。"
-        }
+        "SVG 的渐变、裁剪路径等可复用视觉资源必须先放进 <defs> 定义区（dwg.defs.add(grad)），本身不会直接画在屏幕上，而是通过唯一 ID 被图形引用。",
+        "grad = dwg.linearGradient(start=(0, 0), end=(1, 0)) 定义方向（这里是从左到右水平渐变），再调 grad.add_stop_color(0, '#...') 和 add_stop_color(1, '#...') 设置起止色标。",
+        "svgwrite 很贴心地支持把 grad.get_paint_server() 直接传给 rect 的 fill= 参数，自动生成规范的 url(#grad_id) 引用。"
       ],
       "modify": [
-        {
-          "change": "改色标",
-          "how": "add_stop_color。"
-        }
+        "把 end=(1, 0) 改成 end=(0, 1) 就是从上到下的垂直渐变，改成 (1, 1) 则是 45 度对角线渐变。",
+        "把 linearGradient 换成 dwg.radialGradient() 就能做出柔和的中心向外辐射光晕背景。"
       ],
-      "limits": "需引用 url(#id)。",
+      "limits": "线性渐变属于 SVG Full 规范，初始化 Drawing 时不要设 profile='tiny'（否则会报不支持渐变）；另导出成老旧打印软件时个别工具对多色标透明渐变支持不佳。",
       "refs": [
         "svg-docs"
       ],
@@ -533,10 +505,10 @@
       "domain": "path-style",
       "group": "save",
       "level": "basic",
-      "title": "保存 SVG 并校验 XML 声明与根元素",
-      "goal": "saveas 后读回检查。",
+      "title": "保存 SVG 后用标准库 ElementTree 校验 XML 结构与根元素",
+      "goal": "把画好的 SVG 保存落盘后，用 Python 内置 xml.etree.ElementTree 解析验证它是结构完整的合法 SVG XML。",
       "result": {
-        "summary": "以 <svg 开头结构正确。",
+        "summary": "成功写出 validated.svg 并通过 XML 解析校验，确认根元素为带标准命名空间的 <svg>。",
         "sample": "svg valid root\nPASS"
       },
       "setup": {
@@ -553,18 +525,15 @@
       "run": "python examples/save_and_validate.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "saveas",
-          "text": "写文件。"
-        }
+        "dwg.save(pretty=True) 会把生成的 SVG 排版缩进后写入磁盘，方便人类阅读；写入后再用标准库 xml.etree.ElementTree.parse() 读回检验，能百分之百保证没有非法 XML 字符或残缺标签。",
+        "合法的独立 SVG 文件根节点必须带有 W3C 命名空间 {http://www.w3.org/2000/svg}svg，否则浏览器直接打开 .svg 文件时会把它当成普通 XML 源码树显示。",
+        "把这段校验放进自动化出图流水线的最后一步，可以低成本兜底产出质量。"
       ],
       "modify": [
-        {
-          "change": "改画布尺寸",
-          "how": "size=('400px','300px')。"
-        }
+        "如果不需要落地文件、只想把 SVG 直接内联塞进 HTML 网页里，用 dwg.tostring() 就能直接拿到完整 SVG 字符串。",
+        "验证完 SVG 后若需要同步出一份 PNG 缩略图，可在后续流水线接入 cairosvg 或 resvg 将这份校验过的 SVG 渲染为位图。"
       ],
-      "limits": "不做完整 SVG schema 校验。",
+      "limits": "XML 语法校验只能保证标签闭合和命名空间合法，无法检查视觉上元素是不是重叠或文字有没有超出画布边界（视觉质检仍需渲染成图后查看）。",
       "refs": [
         "svg-drawing",
         "svg-pypi"

@@ -5,56 +5,56 @@
   "taxonomy": [
     {
       "id": "digest",
-      "name": "消息摘要",
-      "description": "SHA-2/SHA-3/BLAKE2/SHAKE。",
+      "name": "计算常用文件/文本指纹（SHA-256、SHA-3 与 BLAKE2b）",
+      "description": "使用 Python 标准库 hashlib 零依赖计算数据指纹：通用标准 SHA-256、新一代 SHA3-256、可变长 SHAKE128 以及高速自定义长度 BLAKE2b。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "sha2",
-          "SHA-2"
+          "标准 SHA-256 十六进制摘要"
         ],
         [
           "sha3",
-          "SHA-3 / SHAKE"
+          "SHA3-256 与可变长 SHAKE128"
         ],
         [
           "blake",
-          "BLAKE2"
+          "高速自定义长度 BLAKE2b"
         ]
       ]
     },
     {
       "id": "stream",
-      "name": "流式与派生",
-      "description": "分块 update、PBKDF2。",
+      "name": "低内存分块算大文件哈希，以及从口令安全派生密钥",
+      "description": "学会用分块 update() 算几个 GB 大文件的 SHA-256 不爆内存，并用 pbkdf2_hmac 加盐慢迭代安全派生口令密钥。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "chunk",
-          "分块"
+          "大文件分块流式算 SHA-256"
         ],
         [
           "kdf",
-          "密钥派生"
+          "口令加盐慢派生（PBKDF2-HMAC）"
         ]
       ]
     },
     {
       "id": "inventory",
-      "name": "算法清单与比较",
-      "description": "algorithms_guaranteed 与常量时间比较。",
+      "name": "核对跨平台内置算法清单与常量时间安全比对",
+      "description": "查看所有平台保证可用的 algorithms_guaranteed 清单，并用 hmac.compare_digest() 防御时序侧信道攻击。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "list",
-          "可用算法"
+          "跨平台保证可用的算法清单"
         ],
         [
           "cmp",
-          "安全比较"
+          "常量时间安全比对摘要"
         ]
       ]
     }
@@ -75,10 +75,10 @@
       "domain": "inventory",
       "group": "list",
       "level": "basic",
-      "title": "列出 algorithms_guaranteed",
-      "goal": "打印保证可用的哈希名。",
+      "title": "列出 hashlib.algorithms_guaranteed，挑选全平台都自带的哈希算法",
+      "goal": "查看所有 Python 发行版跨平台 100% 保证内置的哈希算法集合，确认 sha256 等现代标准算法可用。",
       "result": {
-        "summary": "含 sha256。",
+        "summary": "成功列出全部跨平台保证支持的哈希算法，确认 sha256/sha512/blake2b/sha3_256 均在其中。",
         "sample": "[...]\nPASS"
       },
       "setup": {
@@ -93,18 +93,15 @@
       "run": "python examples/algorithms_guaranteed.py",
       "input": "脚本内构造。",
       "explain": [
-        {
-          "target": "algorithms_guaranteed",
-          "text": "全平台保证；available 可能更多。"
-        }
+        "hashlib 有两个容易混淆的清单：algorithms_guaranteed 是 Python 官方承诺在所有操作系统上一定有的算法，而 algorithms_available 还包含当前机器 OpenSSL 额外带来的算法。",
+        "写跨平台分发的工具时，只从 algorithms_guaranteed 里挑算法（首选 sha256 或 blake2b），绝不会遇到在自己 Mac 上能跑、到了客户 Linux 上报错的尴尬。",
+        "清单里虽然为了兼容历史文件仍保留了 md5 和 sha1，但它们已被密码学攻破，切忌用于安全防伪或签名。"
       ],
       "modify": [
-        {
-          "change": "差集",
-          "how": "available - guaranteed。"
-        }
+        "当允许用户通过命令行参数指定 --algo 时，先检查 if algo not in hashlib.algorithms_guaranteed: 拒绝不支持的算法名。",
+        "Python 3.11+ 可以配合 hashlib.file_digest(f, 'sha256') 一行算完整个文件哈希，底层由 C 语言加速更快。"
       ],
-      "limits": "OpenSSL 构建影响 available。",
+      "limits": "某些开启了 FIPS 严格合规模式的企业 Linux 机器可能会禁用 md5 等弱算法用于安全用途（除非额外传 usedforsecurity=False）。",
       "refs": [
         "py-hashlib"
       ],
@@ -127,10 +124,10 @@
       "domain": "digest",
       "group": "blake",
       "level": "basic",
-      "title": "BLAKE2b 指定 digest_size",
-      "goal": "blake2b(digest_size=16) 短摘要。",
+      "title": "用 BLAKE2b 高速计算自定义长度短指纹（如 16 字节）",
+      "goal": "调用 hashlib.blake2b(data, digest_size=16) 在单步内算出比 SHA-256 更快、且长度可自由定制的 128 位安全摘要。",
       "result": {
-        "summary": "hex 长度 32。",
+        "summary": "成功计算出 16 字节（32 位十六进制）BLAKE2b 摘要，长度精确受控。",
         "sample": "<32-hex>\nPASS"
       },
       "setup": {
@@ -145,18 +142,15 @@
       "run": "python examples/blake2b_digest.py",
       "input": "脚本内构造。",
       "explain": [
-        {
-          "target": "digest_size",
-          "text": "可输出 1–64 字节。"
-        }
+        "很多人想拿短一点的哈希当缓存键或文件去重 ID，于是退回去用不安全的 MD5；其实标准库内置的 BLAKE2b 既比 MD5/SHA-256 在 64 位 CPU 上更快，安全性又达到现代高标准。",
+        "传 digest_size=16（可在 1～64 字节间任选）会直接原生生成对应长度的独立安全摘要，不需要事后硬截断。",
+        "BLAKE2b 还原生支持 key=b'secret' 参数直接充当高速带密钥消息认证码（MAC），功能非常全能。"
       ],
       "modify": [
-        {
-          "change": "加 key",
-          "how": "key=b'secret'。"
-        }
+        "在 32 位嵌入式设备上追求极致速度时可换用对应的 hashlib.blake2s(..., digest_size=16)。",
+        "给缓存键加命名空间防碰撞时，使用 person=b'user-cache-v1' 个性化参数即可让同样输入在不同业务域产出完全不同的哈希。"
       ],
-      "limits": "key 仅用于 blake2。",
+      "limits": "虽然 BLAKE2b 极快且安全，但如果你需要和外部系统（如 Docker 镜像校验、GitHub Release SHA256SUMS）互通对账，仍需沿用生态最通用的 sha256。",
       "refs": [
         "py-hashlib"
       ],
@@ -179,10 +173,10 @@
       "domain": "inventory",
       "group": "cmp",
       "level": "basic",
-      "title": "摘要 + hmac.compare_digest",
-      "goal": "对 hashlib 摘要做常量时间比较。",
+      "title": "用 hmac.compare_digest() 做常量时间比对，杜绝时序攻击",
+      "goal": "比较两个摘要或 API Token 签名时，用 hmac.compare_digest(a, b) 替代普通 == 运算符，确保无论第几个字节不同耗时都一致。",
       "result": {
-        "summary": "相同 True，不同 False。",
+        "summary": "相同摘要返回 True、不同摘要返回 False，且比对过程保持常量时间不泄露位置信息。",
         "sample": "equal True\ndiff False\nPASS"
       },
       "setup": {
@@ -197,18 +191,15 @@
       "run": "python examples/compare_digest_safe.py",
       "input": "脚本内构造。",
       "explain": [
-        {
-          "target": "hmac.compare_digest",
-          "text": "hashlib 本身无此 API；比较摘要用 hmac/secrets。"
-        }
+        "普通的 a == b 比较两个字节串时，一旦发现第 1 个字节不一样就会立刻停下来返回 False——攻击者只要精密测量接口响应时间的微秒差异，就能一个字节一个字节猜出你的密钥签名（这就是时序攻击）。",
+        "hmac.compare_digest(a, b) 无论前面有没有不匹配，都会老老实实把全部字节比完再返回结果，彻底堵死时间侧信道漏洞。",
+        "验证 Webhook 签名（如 Stripe/GitHub）、比对密码派生哈希或校验内部 API Key 时，永远用 compare_digest() 代替 ==。"
       ],
       "modify": [
-        {
-          "change": "比较 hex 字符串",
-          "how": "两端长度须一致。"
-        }
+        "compare_digest 同时支持比对两个 bytes，或者比对两个纯 ASCII 字符串（如两个 hexdigest），但两边类型必须一致。",
+        "在登录验证或 Webhook 鉴权中间件里把所有敏感 Token 比对统一封装进一个 safe_equals() 辅助函数。"
       ],
-      "limits": "不要用 == 比较密钥。",
+      "limits": "如果传入的两个参数长度本身就不同，compare_digest 仍会快速返回 False（只保护内容不泄密，不隐藏长度差异），好在定长哈希摘要的长度天然完全一致。",
       "refs": [
         "py-hashlib"
       ],
@@ -231,10 +222,10 @@
       "domain": "stream",
       "group": "chunk",
       "level": "basic",
-      "title": "文件分块 SHA-256",
-      "goal": "循环 read+update，与整文件对比。",
+      "title": "分块流式计算大文件的 SHA-256，内存恒定绝不爆盘",
+      "goal": "以 64 KB 小块循环读取磁盘文件并反复调用 h.update(chunk)，算出与一次性全读完全一致的 SHA-256 校验和。",
       "result": {
-        "summary": "摘要一致。",
+        "summary": "分块流式计算出的文件 SHA-256 与整文件一次性读入的哈希值逐位完全一致。",
         "sample": "<64-hex>\nPASS"
       },
       "setup": {
@@ -251,18 +242,15 @@
       "run": "python examples/file_digest_chunks.py",
       "input": "脚本内构造。",
       "explain": [
-        {
-          "target": "update()",
-          "text": "可多次调用。"
-        }
+        "如果直接写 hashlib.sha256(path.read_bytes()).hexdigest() 去算一个 10 GB 模型权重或视频文件的哈希，程序瞬间就会把 10 GB 内存吃光崩溃。",
+        "标准解法是二进制只读打开文件，每次读固定一小块（如 65536 字节 = 64 KB）喂给 h.update(chunk)，读到 EOF 后再调 h.hexdigest()，全程内存只占几十 KB。",
+        "无论文件是 10 字节还是 100 GB，算出来的 SHA-256 与命令行 shasum -a 256 完全一模一样。"
       ],
       "modify": [
-        {
-          "change": "加大块",
-          "how": "read(1<<20)。"
-        }
+        "在 Python 3.11+ 环境里，可以直接用标准库内置的一行 C 级高速写法：with open(path, 'rb') as f: digest = hashlib.file_digest(f, 'sha256').hexdigest()。",
+        "配合每读 10 MB 更新一次进度回调，大文件校验时还能给用户展示平滑的进度条。"
       ],
-      "limits": "大文件勿一次读入。",
+      "limits": "读取时务必用 'rb' 二进制模式，切忌用文本模式 'r'（文本模式会转换换行符且遇到非 UTF-8 字节直接崩溃）。",
       "refs": [
         "py-hashlib"
       ],
@@ -286,10 +274,10 @@
       "domain": "stream",
       "group": "kdf",
       "level": "basic",
-      "title": "PBKDF2-HMAC 派生密钥",
-      "goal": "pbkdf2_hmac 派生 32 字节密钥。",
+      "title": "用 pbkdf2_hmac 加随机盐和高迭代次数，从用户口令派生安全密钥",
+      "goal": "调用 hashlib.pbkdf2_hmac('sha256', password, salt, iterations) 把人类好记的口令慢速拉伸成固定长度的强密钥或密码存储哈希。",
       "result": {
-        "summary": "不同口令不同密钥。",
+        "summary": "经过 10 万次迭代成功派生出 32 字节（256 位）定长密钥。",
         "sample": "<64-hex>\nPASS"
       },
       "setup": {
@@ -304,18 +292,15 @@
       "run": "python examples/pbkdf2_hmac_derive.py",
       "input": "脚本内构造。",
       "explain": [
-        {
-          "target": "iterations",
-          "text": "越高越慢，抗暴力。"
-        }
+        "普通 SHA-256 算得太快了——现代显卡一秒能暴力穷举上百亿个常见密码！所以存用户密码或把口令变成加密密钥，必须用故意变慢的 KDF（密钥派生函数）。",
+        "pbkdf2_hmac 通过两大防线挡住暴力破解：一是每个用户独一无二的随机 salt（盐，彻底废掉彩虹表，哪怕两人密码相同存库哈希也完全不同）；二是几十万次循环迭代（拖慢破解速度几十万倍）。",
+        "存库时把 (算法名, 迭代次数, salt, 派生结果) 一起存下来，下次登录用同样的 salt 和次数重算一遍，再用 hmac.compare_digest() 核对。"
       ],
       "modify": [
-        {
-          "change": "随机盐",
-          "how": "每用户 secrets.token_bytes(16)。"
-        }
+        "示例里为了演示用了固定 salt；真实生产里每个用户注册/改密时务必用 secrets.token_bytes(16) 生成全新的真随机盐，且遵循 OWASP 建议将 PBKDF2-HMAC-SHA256 迭代次数设在 600,000 次左右。",
+        "如果允许引入第三方库，现代密码存储更推荐内存困难型算法 Argon2id（argon2-cffi），抗 GPU/ASIC 破解能力比 PBKDF2 更强。"
       ],
-      "limits": "勿用裸 sha256(password)。",
+      "limits": "绝对不要在多个用户间复用同一把静态盐，也不要把迭代次数设得过低（如几百次），否则极易被离线字典暴力破解。",
       "refs": [
         "py-hashlib"
       ],
@@ -338,10 +323,10 @@
       "domain": "digest",
       "group": "sha2",
       "level": "basic",
-      "title": "SHA-256 十六进制摘要",
-      "goal": "调用 hashlib.sha256(...).hexdigest()。",
+      "title": "一行代码计算字符串的 SHA-256 十六进制指纹",
+      "goal": "对 UTF-8 字节串调用 hashlib.sha256(data).hexdigest()，拿到最通用的 64 位小写十六进制哈希字符串。",
       "result": {
-        "summary": "得到 64 位 hex。",
+        "summary": "成功计算出 64 位十六进制 SHA-256 摘要，确定性且防碰撞。",
         "sample": "<64-hex>\nPASS"
       },
       "setup": {
@@ -356,18 +341,15 @@
       "run": "python examples/sha256_hexdigest.py",
       "input": "脚本内构造。",
       "explain": [
-        {
-          "target": "hexdigest()",
-          "text": "返回小写十六进制；digest() 返回原始字节。"
-        }
+        "SHA-256 是当今软件工程里使用最广泛的哈希算法：不管输入是 1 个字还是一本书，它都吐出一个固定 64 字符（256 位）的“数字指纹”。",
+        "原文只要改了一个标点符号，生成的 SHA-256 就会面目全非（雪崩效应），而且几乎不可能伪造出两份不同内容却碰巧撞出相同指纹。",
+        "注意 hashlib 只接收 bytes 字节串，处理中文或普通 str 时必须先显式 .encode('utf-8')。"
       ],
       "modify": [
-        {
-          "change": "改输入",
-          "how": "替换字节串。"
-        }
+        "做内容去重（比如判断同一篇文档或同一条提示词之前有没有算过缓存）时，把规范化后的内容算个 sha256().hexdigest() 当主键最省心。",
+        "如果想省一半存储空间放进数据库二进制列，用 .digest() 拿 32 字节原始 bytes 而不是 64 字符十六进制文本。"
       ],
-      "limits": "口令存储请用 pbkdf2_hmac。",
+      "limits": "SHA-256 是公开无密钥算法，不能证明数据来源（谁都能重算），需要防伪认证请改用 hmac.new(secret_key, data, 'sha256')；且不能直接用来存用户密码。",
       "refs": [
         "py-hashlib"
       ],
@@ -390,10 +372,10 @@
       "domain": "digest",
       "group": "sha3",
       "level": "basic",
-      "title": "SHA3-256 原始字节摘要",
-      "goal": "用 sha3_256.digest() 得到 32 字节。",
+      "title": "用新一代 SHA3-256（Keccak）计算 32 字节原始字节摘要",
+      "goal": "调用 hashlib.sha3_256(data).digest() 获取新一代 NIST 标准 SHA-3 的 32 字节原始摘要。",
       "result": {
-        "summary": "与 SHA-256 不同。",
+        "summary": "成功计算出 32 字节原始 SHA3-256 摘要并核对长度精确为 32 字节。",
         "sample": "<64-hex>\nPASS"
       },
       "setup": {
@@ -408,18 +390,15 @@
       "run": "python examples/sha3_256_digest.py",
       "input": "脚本内构造。",
       "explain": [
-        {
-          "target": "sha3_256",
-          "text": "Keccak 族，输出不同于 sha256。"
-        }
+        "SHA-3（基于海绵结构 Keccak）与传统的 SHA-2（SHA-256）底层数学结构完全独立，天生免疫长度扩展攻击（length extension attack），是 NIST 确立的现代备份与新一代标准。",
+        "调用 .digest() 返回 32 字节原始 bytes，适合直接喂给底层二进制协议、加密密钥材料或区块链签名流程；要打印查看时再调 .hex()。",
+        "Python 3.6+ 标准库已全平台内置 sha3_256 / sha3_512，零额外依赖。"
       ],
       "modify": [
-        {
-          "change": "sha3_512",
-          "how": "替换构造器。"
-        }
+        "需要和传统 SHA-256 互换使用时，API 完全一致，只改函数名即可无缝切换。",
+        "注意以太坊（Ethereum）里常说的 Keccak-256 填充字节与 NIST 正式版 SHA3-256 略有不同，对接区块链生态时别把两者混用。"
       ],
-      "limits": "需内置 SHA-3。",
+      "limits": "由于现代 CPU 对 SHA-256 普遍内置硬件指令集加速，纯软件环境下 SHA3-256 的吞吐速度通常会比 SHA-256 和 BLAKE2b 稍慢一些。",
       "refs": [
         "py-hashlib"
       ],
@@ -442,10 +421,10 @@
       "domain": "digest",
       "group": "sha3",
       "level": "basic",
-      "title": "SHAKE128 可变长度输出",
-      "goal": "hexdigest(8) 与 hexdigest(32)。",
+      "title": "用 SHAKE128 按需输出任意长度的可变长摘要（XOF）",
+      "goal": "调用 hashlib.shake_128(data).hexdigest(length)，按需要自由输出 8 字节短摘要或 32 字节长摘要。",
       "result": {
-        "summary": "短输出是长输出前缀。",
+        "summary": "同一输入分别按需生成了 8 字节（16 十六进制字符）与更长字节的可变长摘要，且短摘要恰好是长摘要的前缀。",
         "sample": "<16-hex>\n<64-hex>\nPASS"
       },
       "setup": {
@@ -460,18 +439,15 @@
       "run": "python examples/shake_128_variable.py",
       "input": "脚本内构造。",
       "explain": [
-        {
-          "target": "hexdigest(n)",
-          "text": "n 为输出字节数。"
-        }
+        "SHAKE128 和 SHAKE256 属于 SHA-3 家族里的“可扩展输出函数（XOF）”，就像一个能按你要求持续挤出任意长度密码学随机流的海绵。",
+        "和固定只吐 32 字节的 SHA-256 不同，调用 .hexdigest(n) 或 .digest(n) 时你传 n 字节它就吐 n 字节，非常适合需要非标准长度密钥材料或短校验码的场景。",
+        "而且同一输入的 8 字节输出正好是 32 字节输出的前 8 字节，行为优雅一致。"
       ],
       "modify": [
-        {
-          "change": "shake_256",
-          "how": "换构造器。"
-        }
+        "需要更高安全强度（256 位安全级）的可变长输出时，把 shake_128 换成 hashlib.shake_256()。",
+        "从一段种子字节确定性地派生出多段不同长度的测试密钥或模拟向量时，用 shake_256(seed).digest(total_len) 再切片非常干净。"
       ],
-      "limits": "普通 sha256 无 length 参数。",
+      "limits": "SHAKE 的 .digest(length) 和 .hexdigest(length) **必须显式传入字节长度参数**，无参调用会直接报 TypeError。",
       "refs": [
         "py-hashlib"
       ],

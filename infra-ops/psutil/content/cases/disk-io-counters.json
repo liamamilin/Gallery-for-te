@@ -3,10 +3,10 @@
   "domain": "disk",
   "group": "io",
   "level": "basic",
-  "title": "disk_io_counters",
-  "goal": "读读写字节计数。",
+  "title": "用 disk_io_counters() 读取系统累计磁盘读写字节与次数",
+  "goal": "调用 psutil.disk_io_counters() 获取累计 read_bytes、write_bytes 等指标，并在受限容器不支持该统计时优雅跳过。",
   "result": {
-    "summary": "有 read_bytes 或 SKIP。",
+    "summary": "成功读取系统磁盘累计读写统计（在无块设备统计的受限环境则安全跳过）。",
     "sample": "read_bytes=..."
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/disk_io_counters.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "disk_io_counters",
-      "text": "部分平台返回 None。"
-    }
+    "disk_io_counters() 返回开机至今累计的 read_count、write_count、read_bytes、write_bytes 等计数器。",
+    "隔 1 秒读两次并把两次的 read_bytes/write_bytes 相减，就能实时算出当前机器的磁盘读写速度（MB/s），第一时间揪出把硬盘打满的慢查询或日志刷屏。",
+    "在部分精简虚拟机或受限沙箱容器里该方法可能返回 None，示例提前做了 if c is None: 判空跳过，代码非常稳健。"
   ],
   "modify": [
-    {
-      "change": "perdisk",
-      "how": "perdisk=True"
-    }
+    "传入 perdisk=True 会返回一个按磁盘设备名（如 disk0、nvme0n1）分组的字典，精准定位哪一块硬盘最忙。",
+    "配合 time.sleep(1) 采样两次差值，把读写速率换算成 MB/s 输出给监控面板。"
   ],
-  "limits": "沙箱可能无权限。",
+  "limits": "部分无特权容器、虚拟云盘或特殊文件系统下 disk_io_counters() 可能返回 None 或缺少 busy_time 字段，业务代码务必判空。",
   "refs": [
     "psutil-docs"
   ],

@@ -3,19 +3,45 @@
   "domain": "layout",
   "group": "menu",
   "level": "basic",
-  "title": "Menu：级联命令",
-  "goal": "文件→新建，invoke(0) 触发回调。",
-  "result": {"summary": "called=['new']。", "sample": "called=['new']\nPASS"},
-  "setup": {"python": ">=3.10", "install": ["# 标准库 tkinter"], "env": [], "files": []},
+  "title": "搭建级联下拉菜单并用代码触发菜单项",
+  "goal": "在窗口上建立主菜单和二级下拉菜单（如“文件 -> 打开”），并验证点击菜单命令后的回调执行。",
+  "result": {
+    "summary": "成功挂载级联菜单并通过 submenu.invoke() 触发目标命令，回调记录符合预期。",
+    "sample": "called=['new']\nPASS"
+  },
+  "setup": {
+    "python": ">=3.10",
+    "install": [
+      "# 标准库 tkinter"
+    ],
+    "env": [],
+    "files": []
+  },
   "packages": [],
   "run": "python examples/menu_basic.py",
   "input": "无。",
-  "explain": [{"target": "add_cascade", "text": "将子 Menu 挂到菜单栏。"}],
-  "modify": [{"change": "快捷键", "how": "add_command(..., accelerator='Cmd+N') 并 bind。"}],
-  "limits": "macOS 应用菜单与系统菜单栏行为可能不同。",
-  "refs": ["tkinter-docs"],
-  "tags": ["Menu"],
+  "explain": [
+    "先创建顶层菜单栏 menubar = tk.Menu(root)，再创建子菜单并用 add_cascade(label=..., menu=...) 挂到顶层菜单下，形成常见的下拉结构。",
+    "子菜单里用 add_command(label=..., command=...) 绑定具体动作；通常还会传 tearoff=0 关闭老式的“虚线撕离菜单”行为。",
+    "调用子菜单的 invoke(index) 可以按条目序号直接触发对应命令，方便在单元测试里验证菜单逻辑。"
+  ],
+  "modify": [
+    "用 add_separator() 在菜单项之间插入分割线，把“保存”和“退出”等不同性质的操作分组隔开。",
+    "配合 accelerator='Ctrl+S' 显示快捷键提示，并在 root.bind('<Control-s>', ...) 中真正绑定快捷键。"
+  ],
+  "limits": "macOS 上应用菜单栏会统一吸附到屏幕最顶部系统栏，与 Windows/Linux 显示在窗口标题栏下方的视觉位置不同。",
+  "refs": [
+    "tkinter-docs"
+  ],
+  "tags": [
+    "Menu"
+  ],
   "kind": "官方能力",
-  "verification": {"status": "local", "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"},
-  "related": ["button-command"]
+  "verification": {
+    "status": "local",
+    "note": "2026-12-15 本地实跑，退出码 0 并打印 PASS（见 reports/VERIFY.md）。"
+  },
+  "related": [
+    "button-command"
+  ]
 }

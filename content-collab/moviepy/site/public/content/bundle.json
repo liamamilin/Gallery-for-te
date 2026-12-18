@@ -5,64 +5,64 @@
   "taxonomy": [
     {
       "id": "clips",
-      "name": "剪辑创建",
-      "description": "ColorClip/ImageClip/TextClip 概念与构造。",
+      "name": "创建纯色底板、静帧图片与文字剪辑",
+      "description": "不急着耗时导出视频，先在内存里快速搭出 ColorClip 纯色幕布、ImageClip 图片画面，并检查 TextClip 文字接口是否就绪。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "color",
-          "纯色剪辑"
+          "纯色视频底板（ColorClip）"
         ],
         [
           "image",
-          "图片剪辑"
+          "图片转静态画面（ImageClip）"
         ],
         [
           "text",
-          "文字剪辑"
+          "文字字幕接口检查（TextClip）"
         ]
       ]
     },
     {
       "id": "compose",
-      "name": "合成与时长",
-      "description": "拼接、叠放、截取。",
+      "name": "首尾拼接、画中画叠层与时间轴裁剪",
+      "description": "在内存时间轴里完成三大剪辑动作：把多段素材顺次拼接、用 CompositeVideoClip 叠放画中画，以及精确截取指定时间片段。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "concat",
-          "拼接"
+          "多段视频首尾拼接"
         ],
         [
           "overlay",
-          "叠放"
+          "多图层画中画合成"
         ],
         [
           "subclip",
-          "截取"
+          "按起止时间截取子片段"
         ]
       ]
     },
     {
       "id": "transform-export",
-      "name": "变换与导出",
-      "description": "缩放、音频、导出表面检查。",
+      "name": "缩放分辨率、核对音轨接口与导出参数检查",
+      "description": "调整画面分辨率，检查音频绑定接口与 write_videofile 导出签名，在真正耗时编码前先验证整条剪辑管线无误。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "resize",
-          "缩放"
+          "画面尺寸缩放"
         ],
         [
           "audio",
-          "音频"
+          "音频剪辑接口检查"
         ],
         [
           "export",
-          "导出 API"
+          "导出接口签名校验"
         ]
       ]
     }
@@ -95,10 +95,10 @@
       "domain": "transform-export",
       "group": "audio",
       "level": "basic",
-      "title": "检查 AudioFileClip / with_audio API 表面",
-      "goal": "导入相关符号并文档化挂载音频的预期流程，不读真实音视频文件编码。",
+      "title": "检查 MoviePy 的音频剪辑类与挂载音轨接口是否可用",
+      "goal": "在不真正读取大音频文件或编码的前提下，检查当前 MoviePy 版本提供的 AudioFileClip、AudioClip 等音频 API 表面。",
       "result": {
-        "summary": "API 符号可导入或兼容层存在。",
+        "summary": "准确检出了当前安装版本的 MoviePy 音频类与挂轨方法，确认音频管线接口就绪。",
         "sample": "audio API surface ok\nPASS"
       },
       "setup": {
@@ -115,22 +115,15 @@
       "run": "python examples/audio_api_surface.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "AudioFileClip",
-          "text": "从音频文件创建音轨。"
-        },
-        {
-          "target": "with_audio",
-          "text": "挂到视频剪辑（旧 set_audio）。"
-        }
+        "MoviePy 2.x 相比 1.x 做过较大 API 调整（例如 set_audio 改名为 with_audio，顶层直接导入 AudioFileClip 而不再走 moviepy.editor）。",
+        "在写跨版本脚本或 CI 环境体检时，先用 hasattr() 探查核心音频类和挂轨方法名，能在几毫秒内确认版本兼容性，避免跑完半小时渲染才报 AttributeError。",
+        "该示例完全在内存做接口自省，不触发 ffmpeg 解码或磁盘 IO，适合做启动前预检。"
       ],
       "modify": [
-        {
-          "change": "静音",
-          "how": "without_audio。"
-        }
+        "实际给视频配背景音乐时，用 AudioFileClip('bgm.mp3').subclipped(0, video.duration) 截齐时长，再调用 video.with_audio(bgm)。",
+        "需要同时保留原声和配乐时，把两段音频传给 CompositeAudioClip([video.audio, bgm]) 混音后再挂回视频。"
       ],
-      "limits": "不解码真实媒体。",
+      "limits": "仅检查 Python 接口存在性，不能替代真实音频文件的解码测试（真实读写仍依赖系统可用的 ffmpeg）。",
       "refs": [
         "mp-docs"
       ],
@@ -153,10 +146,10 @@
       "domain": "clips",
       "group": "color",
       "level": "basic",
-      "title": "构造 ColorClip 并检查 duration/size 属性",
-      "goal": "创建纯色剪辑对象，断言 size 与 duration，不写文件。",
+      "title": "在内存里创建一个纯色视频底板并核对宽高和时长",
+      "goal": "用 ColorClip 造出一块 320x180、持续 1 秒的红色画布，验证其 size 与 duration 属性，无需启动耗时的视频编码。",
       "result": {
-        "summary": "ColorClip 实例属性可读。",
+        "summary": "成功构造 (320, 180) 尺寸、1 秒时长的红色 ColorClip，所有时间轴属性校验通过。",
         "sample": "ColorClip size=(320,180) duration=1\nPASS"
       },
       "setup": {
@@ -173,18 +166,15 @@
       "run": "python examples/colorclip_construct.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "ColorClip",
-          "text": "纯色视频剪辑；需 size/color/duration。"
-        }
+        "MoviePy 的剪辑对象都是惰性求值的（lazy）：创建 ColorClip(size=(320, 180), color=(255, 0, 0), duration=1) 只在内存里登记画面规格和帧生成函数，毫秒级完成。",
+        "纯色底板经常被用来做片头幕布、章节过渡页、或给竖屏素材补黑边/浅色背景的底层画布。",
+        "在真正调用耗时的 write_videofile() 导出之前，直接断言 clip.size 和 clip.duration 可以飞快验证时间轴逻辑有没有算错。"
       ],
       "modify": [
-        {
-          "change": "改时长",
-          "how": "duration=2。"
-        }
+        "调用 clip.get_frame(0.5) 可以直接取出第 0.5 秒的 NumPy RGB 像素数组，方便在单元测试里验证像素颜色是否正确。",
+        "搭配 .with_fps(30) 显式指定帧率，确保后续导出或与其他素材拼接时帧率统一。"
       ],
-      "limits": "不调用 write_videofile。",
+      "limits": "ColorClip 本身不带默认 fps（帧率），如果直接导出成 MP4 必须传入 fps=24 或 fps=30，否则导出阶段会报错。",
       "refs": [
         "mp-docs",
         "mp-ref"
@@ -208,10 +198,10 @@
       "domain": "compose",
       "group": "concat",
       "level": "basic",
-      "title": "拼接两段 ColorClip（内存对象，不导出）",
-      "goal": "concatenate_videoclips 得到组合剪辑并读 duration。",
+      "title": "把两段剪辑首尾拼接成连续时间轴（纯内存验证）",
+      "goal": "用 concatenate_videoclips 把两段 1 秒剪辑首尾相连，验证合并后总时长精确等于两段之和。",
       "result": {
-        "summary": "总时长为两段之和。",
+        "summary": "两段剪辑成功拼接为一条连续视频流，总 duration 精确等于两段时长相加。",
         "sample": "concat duration=2.0\nPASS"
       },
       "setup": {
@@ -228,18 +218,15 @@
       "run": "python examples/concatenate_plan.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "concatenate_videoclips",
-          "text": "按序拼接。"
-        }
+        "concatenate_videoclips([a, b]) 会把列表里的片段按顺序一段接一段排在时间轴上，就像剪辑软件里拖进同一条轨道。",
+        "整个拼接过程在内存里只做时间映射计算，不会立刻渲染每一帧，所以测试和编排几十段分镜也几乎瞬间完成。",
+        "用完剪辑对象后养成调用 clip.close()（或 with 上下文）的习惯，尤其涉及磁盘文件句柄时能防止资源泄漏。"
       ],
       "modify": [
-        {
-          "change": "加 method=compose",
-          "how": "尺寸不一致时。"
-        }
+        "当被拼接的几段视频分辨率不一致时，务必加上 method='compose' 参数，MoviePy 会自动按最大画布居中对齐，避免画面拉伸变形或报错。",
+        "在两段之间传入 padding=-0.5（配合淡入淡出效果）就能做出半秒重叠转场。"
       ],
-      "limits": "不写磁盘视频。",
+      "limits": "默认 method='chain' 要求所有片段分辨率、色彩通道完全一致，混拼不同尺寸素材时容易花屏或报错，需切换为 method='compose'。",
       "refs": [
         "mp-ref"
       ],
@@ -262,10 +249,10 @@
       "domain": "clips",
       "group": "image",
       "level": "basic",
-      "title": "用 PNG 构造 ImageClip（不编码）",
-      "goal": "Pillow 写 PNG → ImageClip，检查 duration 设置。",
+      "title": "把本地 PNG 图片加载成带时长的静态视频片段（ImageClip）",
+      "goal": "用本地一张 PNG 图片构造固定时长的 ImageClip，核对画面宽高与持续时间，不执行真实编码。",
       "result": {
-        "summary": "ImageClip 可构造。",
+        "summary": "成功从 PNG 构造出 ImageClip，画面尺寸与原图一致且 duration 属性准确。",
         "sample": "ImageClip ok\nPASS"
       },
       "setup": {
@@ -284,18 +271,15 @@
       "run": "python examples/imageclip_from_png.py",
       "input": "脚本生成 PNG。",
       "explain": [
-        {
-          "target": "ImageClip",
-          "text": "静态图当作视频帧序列。"
-        }
+        "做口播视频、幻灯片转视频或加片尾定格画面时，最常用的就是把一张设计好的 PNG 变成持续几秒的 ImageClip。",
+        "注意静态图片本身没有“时长”概念，必须显式传 duration=...（或调用 .with_duration(3)），否则无法参与拼接或导出。",
+        "加载后的 ImageClip 可以像普通视频一样叠加字幕、缩放或加淡入淡出特效。"
       ],
       "modify": [
-        {
-          "change": "设 fps 元数据",
-          "how": "with_fps / fps 参数视版本。"
-        }
+        "把一连串按帧编号的 PNG 目录做成动画视频时，改用 ImageSequenceClip(img_paths, fps=30) 会比手动拼接几百个 ImageClip 快得多。",
+        "如果 PNG 带有透明背景（RGBA 通道），叠加到 CompositeVideoClip 上时会自动保留透明抠图效果。"
       ],
-      "limits": "不导出视频。",
+      "limits": "超大分辨率图片（如 6000x4000 相机原图）直接做 ImageClip 会让每帧合成非常吃内存，建议先用 Pillow 缩放到目标视频分辨率（如 1920x1080）再喂给 MoviePy。",
       "refs": [
         "mp-docs"
       ],
@@ -318,10 +302,10 @@
       "domain": "compose",
       "group": "overlay",
       "level": "standard",
-      "title": "CompositeVideoClip 叠放小剪辑",
-      "goal": "主剪辑 + 位移后的前景，检查 size。",
+      "title": "用 CompositeVideoClip 把小画面叠放到大背景上（画中画）",
+      "goal": "把一块小尺寸色块以指定坐标叠放在 320x180 背景画布上，构建多层合成视频并校验最终画布尺寸。",
       "result": {
-        "summary": "合成剪辑 size 正确。",
+        "summary": "CompositeVideoClip 成功合成双层画面，最终输出尺寸严格保持背景画布的 (320, 180)。",
         "sample": "composite ok\nPASS"
       },
       "setup": {
@@ -338,22 +322,15 @@
       "run": "python examples/overlay_composite.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "CompositeVideoClip",
-          "text": "多层叠放。"
-        },
-        {
-          "target": "with_position",
-          "text": "设置位置（API 名随版本可能为 set_position）。"
-        }
+        "CompositeVideoClip([base, overlay]) 按列表顺序从底向上叠放图层：第一个元素在最底层并默认决定最终画布尺寸，后面的图层依次盖在上面。",
+        "通过给上层素材设置 .with_position(('center', 'center')) 或像素坐标 (x, y)，可以精确摆放角标 Logo、画中画摄像头或底部字幕条。",
+        "上层素材还可以用 .with_start(2.0) 指定从第 2 秒才开始出现，轻松实现分时段弹出卡片。"
       ],
       "modify": [
-        {
-          "change": "改位置",
-          "how": "('center','top')。"
-        }
+        "给上层叠加素材加上 .with_opacity(0.8) 做半透明水印，或者传 position=lambda t: (int(50*t), 20) 让元素随时间滑动起来。",
+        "在 CompositeVideoClip(..., size=(1920, 1080)) 里显式锁死输出画布尺寸，防止误把小图放在列表第一位导致整条视频画布缩小。"
       ],
-      "limits": "不导出。",
+      "limits": "图层叠得越多、每帧像素混合计算量越大，真实导出时纯 CPU 逐帧合成速度会明显下降。",
       "refs": [
         "mp-docs"
       ],
@@ -376,10 +353,10 @@
       "domain": "transform-export",
       "group": "resize",
       "level": "basic",
-      "title": "缩放 ColorClip 尺寸（不编码）",
-      "goal": "resized 到新宽，断言 w。",
+      "title": "按目标分辨率缩放视频片段并兼容 MoviePy 1.x/2.x 接口",
+      "goal": "把 320x180 的剪辑缩放到新尺寸并在内存里验证变更后的 size 属性，同时展示 2.x（resized）与 1.x（resize）的兼容写法。",
       "result": {
-        "summary": "宽度变为目标值。",
+        "summary": "缩放后的新剪辑 size 准确变为目标分辨率，全程纯内存计算无耗时编码。",
         "sample": "resized w=160\nPASS"
       },
       "setup": {
@@ -396,18 +373,15 @@
       "run": "python examples/resize_clip.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "resized",
-          "text": "2.x 方法；旧版 resize。"
-        }
+        "MoviePy 2.x 把变换方法统一改成了返回新对象的过去分词风格（如 .resized()、.subclipped()），示例用 hasattr 兼容检测，保证在不同小版本上都能稳健运行。",
+        "缩放操作同样是惰性生效的：它只是给剪辑挂上一个帧变换管线，直到取帧或导出时才真正缩放像素。",
+        "在统一不同来源的素材分辨率（例如把 4K 素材降到 1080p）时，先缩放再合成能显著省下内存和编码时间。"
       ],
       "modify": [
-        {
-          "change": "按高度",
-          "how": "height=...。"
-        }
+        "只传单边尺寸（如 clip.resized(width=1280) 或 height=720），MoviePy 会自动按原始宽高比等比缩放，避免人物被拉胖或压扁。",
+        "传一个缩放比例浮点数（如 clip.resized(0.5)）即可快速生成一半分辨率的预览草稿版本，渲染速度快 4 倍。"
       ],
-      "limits": "不导出。",
+      "limits": "把低分辨率视频硬放大不会凭空增加清晰度，只会变糊；且非等比强行指定 (w, h) 会导致画面拉伸变形。",
       "refs": [
         "mp-ref"
       ],
@@ -430,10 +404,10 @@
       "domain": "compose",
       "group": "subclip",
       "level": "basic",
-      "title": "截取子剪辑并验证新 duration",
-      "goal": "subclipped / subclip 取 [0,0.5]。",
+      "title": "按起止秒数截取子片段并验证新时长",
+      "goal": "从一段 2 秒的视频里截取指定时间区间，核对截取后新剪辑的 duration 是否精确符合区间长度。",
       "result": {
-        "summary": "duration≈0.5。",
+        "summary": "子片段截取成功，新剪辑的 duration 准确缩短为目标区间秒数。",
         "sample": "subclip duration=0.5\nPASS"
       },
       "setup": {
@@ -450,18 +424,15 @@
       "run": "python examples/subclip_duration.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "subclipped",
-          "text": "MoviePy 2.x 常用；旧版为 subclip。"
-        }
+        "裁剪视频高光片段或去掉片头片尾废话，最核心的方法就是 .subclipped(start, end)（1.x 中叫 .subclip(start, end)）。",
+        "参数既可以传浮点数秒数（如 1.5, 4.0），也可以传可读的时分秒字符串（如 '00:01:15', '00:02:00'）或元组 (1, 15)。",
+        "截取操作是非破坏性的：它只返回一个指向原素材指定时间窗的新剪辑对象，不会修改原文件也不会立刻复制数据。"
       ],
       "modify": [
-        {
-          "change": "截后半",
-          "how": "改起止时间。"
-        }
+        "只传开始时间不传结束时间（如 subclipped(5)），表示“砍掉前 5 秒，保留后面全部”。",
+        "把一段长录像按字幕时间戳切成多段精彩片段，再用 concatenate_videoclips 拼成精华集锦。"
       ],
-      "limits": "不导出。",
+      "limits": "如果传入的结束时间超出原剪辑总时长，MoviePy 会报错或截断；动态计算时间点时建议用 min(end, clip.duration) 做边界保护。",
       "refs": [
         "mp-ref"
       ],
@@ -484,10 +455,10 @@
       "domain": "clips",
       "group": "text",
       "level": "basic",
-      "title": "检查 TextClip API 表面是否可用",
-      "goal": "inspect 或 try 导入 TextClip；记录依赖 ImageMagick 的预期流程。",
+      "title": "检查 TextClip 字幕接口是否可用（规避重外部依赖报错）",
+      "goal": "在真正渲染文字图层前，先检查当前环境能否正常导入 TextClip 类，方便脚本提前降级或提示缺依赖。",
       "result": {
-        "summary": "TextClip 符号存在或明确说明依赖。",
+        "summary": "成功探测到 TextClip 类的导入路径与可用状态，全程未触发耗时的字体渲染。",
         "sample": "TextClip surface checked\nPASS"
       },
       "setup": {
@@ -504,18 +475,15 @@
       "run": "python examples/textclip_api_surface.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "TextClip",
-          "text": "文字剪辑；常需系统 ImageMagick。"
-        }
+        "MoviePy 1.x 的 TextClip 强依赖本机安装并配置好 ImageMagick，而 2.x 改用 Pillow 渲染但仍需指定本机存在的中文字体文件路径，是新手最容易踩坑的组件。",
+        "示例采用先检查 TextClip 能否导入再探查其接口的“防呆写法”，在自动化流水线里可以先确认环境就绪，避免渲染到最后一步才崩。",
+        "确认接口存在后，实际渲染中文时务必显式传入本机中文字体路径（如 PingFang.ttc 或 NotoSansCJK.ttf），否则中文会变成方框乱码。"
       ],
       "modify": [
-        {
-          "change": "换字体",
-          "how": "font= 参数（需本机字体）。"
-        }
+        "实际创建字幕时，用 Pillow 先画好带描边和阴影的透明 PNG 再交给 ImageClip，往往比直接用 TextClip 排版更精准、跨平台更稳。",
+        "配合 method='caption' 和 size=(1600, None) 可以让长句字幕按宽度自动换行。"
       ],
-      "limits": "本案例不渲染文字帧。",
+      "limits": "仅仅能导入 TextClip 不代表本机已有中文字体或旧版 ImageMagick 权限配置正确，正式渲染中文字幕前仍需用真实字体文件测一帧。",
       "refs": [
         "mp-docs",
         "mp-gallery"
@@ -539,10 +507,10 @@
       "domain": "transform-export",
       "group": "export",
       "level": "standard",
-      "title": "形式检查 write_videofile 参数表面（不真实编码）",
-      "goal": "确认方法存在并打印推荐参数；显式跳过 ffmpeg 编码。",
+      "title": "检查 write_videofile 导出接口签名与常用参数（不触发耗时编码）",
+      "goal": "在测试或预检阶段检查 clip.write_videofile 方法是否存在及接收的参数列表，确认导出环节准备就绪而不真正跑 ffmpeg 编码。",
       "result": {
-        "summary": "方法可绑定；未执行编码。",
+        "summary": "确认 ColorClip 实例具备可调用的 write_videofile 方法及标准参数签名，耗时仅数毫秒。",
         "sample": "write_videofile surface only\nPASS"
       },
       "setup": {
@@ -559,18 +527,15 @@
       "run": "python examples/write_videofile_surface.py",
       "input": "无外部输入。",
       "explain": [
-        {
-          "target": "write_videofile",
-          "text": "导出需 ffmpeg；本案例禁止实跑编码。"
-        }
+        "真正调一次 write_videofile() 会拉起 ffmpeg 子进程编码视频，既慢又占磁盘；单元测试里只需核对方法签名与前置时间轴构建即可。",
+        "用 inspect.signature(clip.write_videofile) 可以直接看清当前版本支持的参数（如 fps、codec、audio_codec、threads、logger）。",
+        "正式导出通用 MP4 时，最稳妥的跨平台参数组合通常是 codec='libx264', audio_codec='aac', fps=30。"
       ],
       "modify": [
-        {
-          "change": "真导出",
-          "how": "本机装 ffmpeg 后自行去掉 SKIP 标志（库外操作）。"
-        }
+        "正式导出时加上 logger=None 可以关闭终端进度条刷屏（适合后台服务），加上 threads=4 能加速软件编码。",
+        "在 macOS 上想提速导出，可以把编码器参数换成 codec='h264_videotoolbox' 调用苹果硬件加速。"
       ],
-      "limits": "HEAVY：禁止在本 Gallery 验证中真实编码。",
+      "limits": "该方法真实执行时强依赖系统或 imageio-ffmpeg 提供的 ffmpeg 二进制；在无磁盘写权限或磁盘空间不足的目录导出会中途失败。",
       "refs": [
         "mp-docs",
         "mp-pypi"

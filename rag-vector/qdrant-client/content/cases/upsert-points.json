@@ -3,10 +3,10 @@
   "domain": "upsert-search",
   "group": "upsert",
   "level": "basic",
-  "title": "upsert 两条带 payload 的向量",
-  "goal": "PointStruct + upsert",
+  "title": "用 PointStruct + upsert 写入带标签的向量点（新增与覆盖一步搞定）",
+  "goal": "在 Qdrant 里，每条存储记录叫做一个 **Point（点）**，由三部分组成：唯一 `id`（整数或 UUID）、浮点数组 `vector`、以及任意 JSON 字典 `payload`。写入接口叫 `upsert`（update + insert），ID 不存在就新增、已存在就覆盖，重复运行天然幂等。",
   "result": {
-    "summary": "退出码 0 且 PASS；全程 :memory: 无需外部 Qdrant 服务。",
+    "summary": "成功向 `docs` 集合写入两条分别带中英文标签的 4 维向量点，并验证集合内点数准确。",
     "sample": "PASS"
   },
   "setup": {
@@ -24,17 +24,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "upsert",
-      "text": "PointStruct + upsert"
+      "target": "m.PointStruct(id=1, vector=[...], payload={'lang': 'zh', ...})",
+      "text": "标准的点结构封装：ID 支持无符号整数或标准 UUID 字符串，向量长度必须和集合配置的 `size` 严丝合缝。"
+    },
+    {
+      "target": "client.upsert(...) 天然幂等不报错",
+      "text": "不像普通 `insert` 遇到重复 ID 会报错，用 `upsert` 反复跑同一份同步脚本可以安全覆盖刷新，特别适合定时增量同步任务。"
+    },
+    {
+      "target": "批量写入效率远高于逐条循环",
+      "text": "把几百条 `PointStruct` 装进同一个 `points=[...]` 列表一次 `upsert`，网络往返次数和建索引开销都会大幅下降。"
     }
   ],
   "modify": [
     {
-      "change": "改连远程",
-      "how": "QdrantClient(url='http://localhost:6333') 并确保服务已启动。"
+      "change": "用标准 UUID 字符串作为点 ID（避免分布式自增 ID 冲突）",
+      "how": "导入 `import uuid`，写成 `id=str(uuid.uuid4())`（或基于内容哈希的 `str(uuid.uuid5(uuid.NAMESPACE_DNS, text))` 实现内容去重）。"
+    },
+    {
+      "change": "在远程服务器上确保写入落盘后再继续下一步查询",
+      "how": "传参 `client.upsert(collection_name='docs', points=[...], wait=True)`。"
     }
   ],
-  "limits": "本库案例默认 :memory:；持久化/分布式集群需外部服务。",
+  "limits": "Qdrant 自身不负责把文字变成向量（除非额外启用 FastEmbed 集成），因此 `vector` 字段需要你先用嵌入模型算好浮点列表再传入；单次批量建议控制在几百到上千条以防单包过大。",
   "refs": [
     "qdrant-points"
   ],

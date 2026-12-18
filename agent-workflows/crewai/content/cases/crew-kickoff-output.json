@@ -3,10 +3,10 @@
   "domain": "crews",
   "group": "output",
   "level": "basic",
-  "title": "从 kickoff 结果取出 raw 与 tasks_output",
-  "goal": "跑一个单任务 Crew，打印 CrewOutput 的类型、raw、tasks_output 与 token_usage。",
+  "title": "启动 Crew 后，拆解 kickoff() 返回的最终文本、分任务产出与 Token 用量",
+  "goal": "调用 `crew.kickoff()` 后拿到的不是一个普通字符串，而是一个包含丰富信息的 `CrewOutput` 对象。本案例带你认清最常用的三个属性：`raw`（最终文本）、`tasks_output`（每个环节各自的交卷内容）和 `token_usage`（花费统计）。",
   "result": {
-    "summary": "结构化打印 kickoff 返回字段。",
+    "summary": "结构化打印 `CrewOutput` 类型、最终标语文本 `raw`、逐任务输出列表及 Token 用量统计。",
     "sample": "type: CrewOutput\nraw: 一折便携，电享城市自由。\ntasks_output_count: 1"
   },
   "setup": {
@@ -30,21 +30,29 @@
   "input": "固定产品：可折叠电动自行车",
   "explain": [
     {
-      "target": "CrewOutput.raw",
-      "text": "最终可读文本；str(result) 也常落到 raw。"
+      "target": "result.raw（最终成品文本）",
+      "text": "最后一个任务交出来的纯文本结果，日常直接展示给用户或落盘保存时用它最顺手。"
     },
     {
-      "target": "tasks_output",
-      "text": "各 Task 的 TaskOutput 列表，可取逐任务 raw。"
+      "target": "result.tasks_output（全过程留痕）",
+      "text": "一个列表，按顺序保存着小队里**每一个** `Task` 各自产出的中间稿；多成员接力时，想排查是哪个环节写偏了就靠它。"
+    },
+    {
+      "target": "result.token_usage（成本账单）",
+      "text": "记录本次小队运行总共消耗了多少输入/输出 Token，方便上线前做成本核算与预算监控。"
     }
   ],
   "modify": [
     {
-      "change": "断言输出格式",
-      "how": "对 result.raw 做长度或关键词检查，失败则 sys.exit(1)。"
+      "change": "把单任务标语直接转成 Pydantic 结构化对象",
+      "how": "给 `Task` 传入 `output_pydantic=SloganModel`，运行后直接读 `result.pydantic` 即可拿到校验好的对象。"
+    },
+    {
+      "change": "往任务模板里动态传入产品名变量",
+      "how": "在 `Task.description` 里写 `{product}`，启动时传 `crew.kickoff(inputs={'product': '降噪耳机'})`。"
     }
   ],
-  "limits": "token_usage 字段视模型/provider 而定，可能为近似值。",
+  "limits": "`token_usage` 依赖底层模型接口是否如实上报用量字段，部分本地推理后端或中转代理上报的数值可能为 0 或近似估算值。",
   "refs": [
     "crews"
   ],

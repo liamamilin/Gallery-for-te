@@ -4,69 +4,69 @@
   "taxonomy": [
     {
       "id": "partition",
-      "name": "分区解析",
-      "description": "partition_text / html / pdf 得到元素列表。",
+      "name": "多格式文档拆解（Partition）",
+      "description": "把纯文本、网页 HTML、PDF 等杂乱文件自动拆成带类型标签的“文档元素”（如标题、正文、列表项），为知识库入库打底。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "text",
-          "纯文本"
+          "拆解纯文本（TXT）"
         ],
         [
           "html",
-          "HTML"
+          "拆解网页（HTML）"
         ],
         [
           "pdf",
-          "PDF"
+          "拆解 PDF 文档"
         ]
       ]
     },
     {
       "id": "elements",
-      "name": "元素处理",
-      "description": "元素转 dict、按标题分块、清洗空白。",
+      "name": "元素清洗、分块与导出",
+      "description": "把解析出来的文档元素转成 JSON 字典方便保存、按标题聚合成适合大模型的文本块（Chunk），以及压缩多余空格换行。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "dict",
-          "转 dict"
+          "转字典/JSON"
         ],
         [
           "chunk",
-          "分块"
+          "按标题智能分块"
         ],
         [
           "clean",
-          "清洗"
+          "清洗多余空白"
         ]
       ]
     },
     {
       "id": "metadata",
-      "name": "元数据",
-      "description": "从元素读取 category / metadata。",
+      "name": "读取元素来源与类型元数据",
+      "description": "查看每个元素被识别成什么类型（标题还是正文），以及它来自哪个文件、哪一页，方便 RAG 问答溯源引用。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "meta",
-          "元素元数据"
+          "类别与来源元数据"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "依赖与 extras 说明。",
+      "name": "环境与可选依赖检测",
+      "description": "上线前先探测本机装齐了哪些解析模块（纯文本/网页/PDF），避免跑到一半才因缺系统组件崩溃。",
       "color": "slate",
       "kind": "common",
       "groups": [
         [
           "deps",
-          "依赖检测"
+          "可选能力探测"
         ]
       ]
     }
@@ -108,10 +108,10 @@
       "domain": "elements",
       "group": "chunk",
       "level": "standard",
-      "title": "chunk_by_title 分块",
-      "goal": "chunk_by_title",
+      "title": "按标题把零散文档元素聚合成语义完整的文本块（Chunking）",
+      "goal": "做知识库（RAG）时，如果傻傻地按每 500 个字硬切，经常会把标题和它下面的正文劈成两半，导致搜到标题却丢了答案。用 `chunk_by_title` 可以以每个 `Title` 元素为起点，把紧跟其后的正文自然合并成一块，既控制字数又不割裂上下文。",
       "result": {
-        "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+        "summary": "先解析 `fixtures/sample.txt` 再调用 `chunk_by_title`，打印原始元素数、合并后的分块数与首块前 80 字，断言至少产出 1 个块。",
         "sample": "PASS"
       },
       "setup": {
@@ -132,17 +132,29 @@
       "input": "fixtures",
       "explain": [
         {
-          "target": "chunk_by_title",
-          "text": "chunk_by_title"
+          "target": "chunk_by_title(elements) 做了什么？",
+          "text": "遇到 `Title` 元素就强制开启一个新块，并把后续的 `NarrativeText`、`ListItem` 等依次拼进来，直到遇到下一个标题或达到最大字符上限。"
+        },
+        {
+          "target": "elements 数 vs chunks 数",
+          "text": "原本可能被拆成十几条零散段落的元素，经按标题聚合后往往变成 2～5 个语义完整的大块，直接提升向量检索的命中率。"
+        },
+        {
+          "target": "返回的是 CompositeElement 组合块",
+          "text": "每个 chunk 依然支持 `str(chunk)` 取合并后的完整文本，同时内部还保留了 `chunk.metadata.orig_elements` 用来追溯它是由哪些原始段落拼成的。"
         }
       ],
       "modify": [
         {
-          "change": "换自己的文件",
-          "how": "改 filename= 路径。"
+          "change": "精确控制每块的最大字数和“太短就合并”的阈值",
+          "how": "传入 `chunk_by_title(elements, max_characters=800, new_after_n_chars=600, combine_text_under_n_chars=200)`，防止出现只有十几个字的碎块。"
+        },
+        {
+          "change": "长段落被强制切开时保留一点前后重叠（Overlap）",
+          "how": "加上参数 `overlap=80`，让超长块被拆分时在相邻块之间保留 80 个字符的上下文衔接。"
         }
       ],
-      "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+      "limits": "`chunk_by_title` 非常依赖上游解析器正确识别出了 `Title`；如果文档本身没有标题或标题识别不准，它就会退化成普通的按字数上限切块。",
       "refs": [
         "un-chunking"
       ],
@@ -163,10 +175,10 @@
       "domain": "elements",
       "group": "clean",
       "level": "basic",
-      "title": "清洗多余空白",
-      "goal": "clean_extra_whitespace",
+      "title": "一键压缩乱七八糟的多余空格、制表符和连续空行",
+      "goal": "从网页、PDF 或老文档里抽出来的文字经常夹杂着一长串空格、`\\t` 制表符和连续空行，不仅看着别扭，还会白白浪费大模型的 Token 额度。用 `clean_extra_whitespace` 一行就能把所有连续空白压缩成单个标准空格。",
       "result": {
-        "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+        "summary": "将 `'Hello   world\\n\\n\\tGallery'` 清洗为 `'Hello world Gallery'`，断言不再包含双空格且保留核心词。",
         "sample": "PASS"
       },
       "setup": {
@@ -187,17 +199,29 @@
       "input": "fixtures",
       "explain": [
         {
-          "target": "clean_extra_whitespace",
-          "text": "clean_extra_whitespace"
+          "target": "clean_extra_whitespace(raw) 的压缩规则",
+          "text": "它会把文本中所有连续的空格、换行符（`\\n`）和制表符（`\\t`）统一折叠成一个普通的半角空格，并去掉首尾多余空白。"
+        },
+        {
+          "target": "为什么在向量化之前做空白清洗？",
+          "text": "多余的空白和换行既会稀释文本块的有效字数，也可能影响 Embedding 模型和关键词匹配；清洗后同样预算下能塞进更多有效信息。"
+        },
+        {
+          "target": "属于 unstructured.cleaners 独立清洗工具箱",
+          "text": "不需要走完整的 `partition` 流程，任何从别处拿到的脏字符串都可以直接调用它做轻量清洗。"
         }
       ],
       "modify": [
         {
-          "change": "换自己的文件",
-          "how": "改 filename= 路径。"
+          "change": "把整个清洗流水线串起来（去项目符号、去尾随标点、去多余空白）",
+          "how": "引入 `from unstructured.cleaners.core import clean`，调用 `clean(text, extra_whitespace=True, dashes=True, bullets=True)` 一次性做多项清洗。"
+        },
+        {
+          "change": "直接原地清洗已解析出的 Element 对象",
+          "how": "每个元素都自带 `.apply()` 方法，循环 `for e in elements: e.apply(clean_extra_whitespace)` 就能直接更新元素里的文字。"
         }
       ],
-      "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+      "limits": "`clean_extra_whitespace` 会把所有换行符也变成空格，因此如果你需要保留段落换行结构或 Markdown 代码块缩进，请不要直接对整篇文档使用它，而应只对单个段落或摘要调用。",
       "refs": [
         "un-cleaning"
       ],
@@ -218,10 +242,10 @@
       "domain": "common",
       "group": "deps",
       "level": "basic",
-      "title": "探测 text/html/pdf 等模块可导入性",
-      "goal": "importlib 探测",
+      "title": "启动前探测本机装齐了哪些文档解析模块（TXT/HTML/PDF/分块/清洗）",
+      "goal": "`unstructured` 是一个“按需装插件”的大工具箱：默认只装轻量文本/HTML 解析，PDF、Word、OCR 都要单独装 extras 扩展。上线或写脚本前先用 `importlib` 跑一遍能力自检，能提前知道这台机器支持哪些格式、缺什么依赖。",
       "result": {
-        "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+        "summary": "探测 `text`、`html`、`pdf`、`chunk`、`clean` 五个模块的可导入状态并打印字典，断言基础的 `text` 和 `html` 均正常可用。",
         "sample": "PASS"
       },
       "setup": {
@@ -242,17 +266,29 @@
       "input": "fixtures",
       "explain": [
         {
-          "target": "deps",
-          "text": "importlib 探测"
+          "target": "importlib.import_module(mod) 动态试探",
+          "text": "按模块路径字符串尝试导入，成功返回 `'ok'`，失败则捕获异常并返回 `'missing:异常类型'`，不会因为某个可选格式没装就让整个程序崩溃。"
+        },
+        {
+          "target": "核心能力 vs 重型可选能力",
+          "text": "`partition.text`、`partition.html`、`chunking.title`、`cleaners.core` 属于轻量核心；`partition.pdf` 则往往依赖额外的 `pdfminer`/`unstructured-inference` 等扩展。"
+        },
+        {
+          "target": "适合放在服务启动健康检查（Health Check）里",
+          "text": "在文件上传服务启动时跑一遍这个探测表，就能动态决定前端允许用户上传哪些格式，或者自动把 PDF 路由到备用解析器。"
         }
       ],
       "modify": [
         {
-          "change": "换自己的文件",
-          "how": "改 filename= 路径。"
+          "change": "顺便探测 Word（docx）、PPT（pptx）和 Excel（xlsx）解析器是否可用",
+          "how": "在 `mods` 字典里追加 `'docx': 'unstructured.partition.docx'`、`'pptx': 'unstructured.partition.pptx'` 和 `'xlsx': 'unstructured.partition.xlsx'`。"
+        },
+        {
+          "change": "除了 Python 包，再检查系统是否安装了 PDF/OCR 命令行依赖",
+          "how": "用 `shutil.which('pdftoppm')` 和 `shutil.which('tesseract')` 检查 Poppler 与 Tesseract 是否在系统 PATH 中。"
         }
       ],
-      "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+      "limits": "模块能成功 `import` 只说明 Python 代码存在，并不绝对保证底层系统命令行工具（如 `poppler`、`tesseract`、`libreoffice`）也已就位；真正处理 PDF/OCR 前仍需配合一次小样例实测。",
       "refs": [
         "un-docs"
       ],
@@ -273,10 +309,10 @@
       "domain": "metadata",
       "group": "meta",
       "level": "basic",
-      "title": "读取元素 category/metadata",
-      "goal": "element.metadata",
+      "title": "读取每个元素的类别（category）和来源元数据（文件名/页码）",
+      "goal": "做企业知识库问答时，用户不仅要看答案，还要问“这句话出自哪份文档、第几页？”。`unstructured` 在解析时会自动给每个元素挂上 `category`（类别）和 `metadata`（来源信息），本案例演示如何安全地把它们读出来。",
       "result": {
-        "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+        "summary": "解析 `fixtures/sample.html`，打印前 5 个元素的 `category`、类名和来源字段（文件名或页码），断言存在有效类别。",
         "sample": "PASS"
       },
       "setup": {
@@ -297,17 +333,29 @@
       "input": "fixtures",
       "explain": [
         {
-          "target": "metadata",
-          "text": "element.metadata"
+          "target": "e.category 与 type(e).__name__",
+          "text": "`category` 是标准化的元素类别名（如 `'Title'`、`'NarrativeText'`），方便你按类别做过滤——比如只把正文入库，或者把标题抽出来当章节标签。"
+        },
+        {
+          "target": "e.metadata 来源元数据对象",
+          "text": "里面记录了 `filename`（原文件名）、`filetype`（MIME 类型）、`page_number`（页码，PDF/PPT 等分页文档才有）、`languages`（语种）等溯源字段。"
+        },
+        {
+          "target": "用 getattr(..., None) 防御式读取",
+          "text": "不同格式文档拥有的元数据字段不完全一样（比如 HTML 没有页码，纯内存文本没有文件名），用 `getattr` 带默认值可以避免触发 `AttributeError`。"
         }
       ],
       "modify": [
         {
-          "change": "换自己的文件",
-          "how": "改 filename= 路径。"
+          "change": "一次性查看某个元素到底带了哪些非空元数据",
+          "how": "调用 `e.metadata.to_dict()`，它会只返回当前元素实际存在且非空的元数据键值对，排查字段名最直观。"
+        },
+        {
+          "change": "把 `category` 和 `filename` 一起写进向量数据库的过滤字段",
+          "how": "入库前组装 `{'source': e.metadata.filename, 'category': e.category, 'page': e.metadata.page_number or 0}`，问答时就能按文件或页码精准过滤和引用。"
         }
       ],
-      "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+      "limits": "HTML 和纯文本文件天生没有“页码”概念，因此 `page_number` 为 `None`；如果需要获取父级标题归属关系（`parent_id`），需确保上游解析器已正确识别出标题层级。",
       "refs": [
         "un-docs"
       ],
@@ -328,10 +376,10 @@
       "domain": "elements",
       "group": "dict",
       "level": "basic",
-      "title": "元素 to_dict 序列化",
-      "goal": "to_dict",
+      "title": "把文档元素列表转换成纯字典（dict），方便存成 JSON 或发给接口",
+      "goal": "`partition_*` 返回的是 `unstructured` 专属的 Python 对象，没法直接 `json.dumps()` 存盘或通过 HTTP 发给别的微服务。调用每个元素的 `.to_dict()` 方法，就能一键转成标准字典结构，保留类型、文本、唯一 ID 和完整元数据。",
       "result": {
-        "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+        "summary": "解析 `fixtures/sample.txt` 并将所有元素转为字典列表，打印元素个数与首条字典的前 8 个字段键名，断言包含 `text` 或 `type`。",
         "sample": "PASS"
       },
       "setup": {
@@ -352,17 +400,29 @@
       "input": "fixtures",
       "explain": [
         {
-          "target": "to_dict",
-          "text": "to_dict"
+          "target": "[e.to_dict() for e in elements]",
+          "text": "把每个 `Element` 对象序列化成包含 `type`、`element_id`、`text`、`metadata` 的标准 Python 字典，可直接交给 `json.dump()` 落盘。"
+        },
+        {
+          "target": "保留 element_id 方便增量去重",
+          "text": "字典里自带基于内容生成的 `element_id`，后续往向量库做增量同步时可以直接拿它当主键或做去重判断。"
+        },
+        {
+          "target": "解耦解析阶段与入库阶段",
+          "text": "在大型知识库工程里，通常先把所有文档批量解析并存成 JSON/JSONL 中间件，再由下游任务按需切块和向量化，不用每次改参数都重跑耗时的文档解析。"
         }
       ],
       "modify": [
         {
-          "change": "换自己的文件",
-          "how": "改 filename= 路径。"
+          "change": "直接写成 JSON 文件，并且以后还能反序列化回 Element 对象",
+          "how": "使用内置工具 `from unstructured.staging.base import elements_to_json, elements_from_json`，可直接文件级读写并还原对象。"
+        },
+        {
+          "change": "导出成 Pandas DataFrame 方便做数据质量统计",
+          "how": "调用 `from unstructured.staging.base import convert_to_dataframe`，一行就能把元素列表变成表格，统计各类元素占比。"
         }
       ],
-      "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+      "limits": "转成字典后体积会比纯文本大不少（尤其是开启坐标提取的 PDF 元素，每个元素都会带多边形坐标框），存盘前可根据需要裁剪 `metadata` 里用不到的字段。",
       "refs": [
         "un-docs"
       ],
@@ -383,10 +443,10 @@
       "domain": "partition",
       "group": "html",
       "level": "basic",
-      "title": "partition_html 解析 HTML",
-      "goal": "partition_html",
+      "title": "用 partition_html 解析网页文件，自动剥离标签并保留标题/正文结构",
+      "goal": "抓下来的网页到处都是 `<div>`、`<script>` 和导航栏噪音，直接喂给大模型既费钱又干扰回答。用 `partition_html` 可以把 HTML 自动清洗成干净的语义元素列表，原生保留 `<h1>` 标题与 `<p>` 正文的区分。",
       "result": {
-        "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+        "summary": "成功解析 `fixtures/sample.html`，打印元素总数与类别列表（如 `Title`、`NarrativeText`），断言提取文本包含目标关键词。",
         "sample": "PASS"
       },
       "setup": {
@@ -407,17 +467,29 @@
       "input": "fixtures",
       "explain": [
         {
-          "target": "partition_html",
-          "text": "partition_html"
+          "target": "partition_html(filename=...) 自动去标签",
+          "text": "底层解析 HTML DOM 树，自动过滤掉 `<script>`、`<style>` 等非阅读内容，把可见文字转成结构化的 `Element` 列表。"
+        },
+        {
+          "target": "getattr(e, 'category', ...) 读取元素类别",
+          "text": "HTML 里的 `<h1>`/`<h2>` 会被精准映射为 `Title`，`<p>` 映射为 `NarrativeText`，`<li>` 映射为 `ListItem`，比纯文本猜测靠谱得多。"
+        },
+        {
+          "target": "与 TXT/PDF 保持完全一致的输出接口",
+          "text": "返回的列表结构和 `partition_text` 完全一样，下游的分块、清洗、入库代码一行都不用改。"
         }
       ],
       "modify": [
         {
-          "change": "换自己的文件",
-          "how": "改 filename= 路径。"
+          "change": "直接传网页 URL 抓取并解析",
+          "how": "把 `filename=...` 换成 `partition_html(url='https://example.com')`（需要网络可达），或先用 `httpx` 拉下 HTML 后传 `text=html_str`。"
+        },
+        {
+          "change": "跳过网页页眉、页脚或侧边栏导航",
+          "how": "传入 `skip_headers_and_footers=True`，或先用 BeautifulSoup 截取 `<main>` / `<article>` 区域再交给 `partition_html`。"
         }
       ],
-      "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+      "limits": "`partition_html` 处理的是静态 HTML 源码，无法执行页面里的 JavaScript；如果是前端动态渲染的单页应用（SPA），需要先用 Playwright 渲染出完整 HTML 再解析。",
       "refs": [
         "un-partition"
       ],
@@ -438,10 +510,10 @@
       "domain": "partition",
       "group": "pdf",
       "level": "standard",
-      "title": "partition_pdf 解析 PDF（可 partial）",
-      "goal": "partition_pdf",
+      "title": "用 partition_pdf 解析 PDF，并在缺少重型系统依赖时优雅降级",
+      "goal": "PDF 解析往往依赖额外的系统组件（如 `pdfminer`、`poppler`、`tesseract` 等），在不同机器上很容易因缺依赖直接崩溃。本案例展示如何用 `strategy='fast'` 快速提取 PDF 元素，并在环境缺少 PDF 扩展包时给出清晰的 `PARTIAL` 提示而不让流水线炸掉。",
       "result": {
-        "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+        "summary": "本机装齐 PDF 依赖时解析 `fixtures/sample.pdf` 并打印元素；若缺少 PDF extras 或系统依赖则走诚实的 `PARTIAL` 降级分支并正常退出。",
         "sample": "PASS"
       },
       "setup": {
@@ -462,17 +534,29 @@
       "input": "fixtures",
       "explain": [
         {
-          "target": "partition_pdf",
-          "text": "partition_pdf"
+          "target": "strategy='fast' 轻量纯文本提取策略",
+          "text": "`partition_pdf` 支持多种策略：`fast` 直接抽 PDF 内嵌文字，速度快、不加载视觉模型；适合电子版 PDF（而非扫描件）。"
+        },
+        {
+          "target": "两层 try/except 区分“未装包”与“缺系统组件”",
+          "text": "第一层捕获 `import` 失败（未安装 `unstructured[pdf]`），第二层捕获运行时异常（如缺 `poppler`/`tesseract` 系统命令），排障时一眼就能定位缺什么。"
+        },
+        {
+          "target": "诚实报告 PARTIAL 而不是静默吞错",
+          "text": "缺少可选依赖时明确打印 `PARTIAL` 与真实异常原因，方便在 CI 或部署脚本里决定是否回退到 `PyMuPDF` 等轻量方案。"
         }
       ],
       "modify": [
         {
-          "change": "换自己的文件",
-          "how": "改 filename= 路径。"
+          "change": "处理扫描版 PDF 或需要识别复杂双栏表格",
+          "how": "安装完整扩展 `pip install \"unstructured[pdf]\"` 并配好 `poppler`/`tesseract` 后，把 `strategy='fast'` 改为 `strategy='hi_res'` 或 `'ocr_only'`。"
+        },
+        {
+          "change": "按文档页码过滤，只保留第 1～5 页的元素",
+          "how": "解析完成后用 `[e for e in elements if (e.metadata.page_number or 0) <= 5]` 过滤即可。"
         }
       ],
-      "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+      "limits": "`unstructured` 的 PDF 解析（尤其是 `hi_res` 和 OCR 模式）对系统级依赖和内存要求较重；如果只需要高速提取普通电子版 PDF 文字，轻量的 `PyMuPDF` 往往更省事。",
       "refs": [
         "un-partition"
       ],
@@ -493,10 +577,10 @@
       "domain": "partition",
       "group": "text",
       "level": "basic",
-      "title": "partition_text 解析 txt",
-      "goal": "partition_text",
+      "title": "用 partition_text 把纯文本文件自动拆成“标题 + 正文”元素列表",
+      "goal": "普通读文件只能拿到一整坨字符串，分不清哪行是标题、哪行是正文。用 `unstructured` 的 `partition_text` 读取 `.txt` 文件，它会自动按排版规律把文档拆成一个个带类型的元素对象（如 `Title`、`NarrativeText`），直接对接下游 RAG 流水线。",
       "result": {
-        "summary": "依赖齐全时本地跑通；PDF 可能因 extras 缺失走 PARTIAL 分支仍打印 PASS。",
+        "summary": "成功解析 `fixtures/sample.txt`，输出元素总数与前 5 条元素的类型名和摘要文本，断言结果非空且包含核心关键词。",
         "sample": "PASS"
       },
       "setup": {
@@ -517,17 +601,29 @@
       "input": "fixtures",
       "explain": [
         {
-          "target": "partition_text",
-          "text": "partition_text"
+          "target": "partition_text(filename=...) 是什么？",
+          "text": "“Partition（分区拆解）”是 `unstructured` 的核心入口：不管输入什么格式，都统一吐出一个 `Element` 对象列表，省得为每种文件写不同的解析逻辑。"
+        },
+        {
+          "target": "type(e).__name__ 展示自动识别的结构类型",
+          "text": "解析器会根据行长、标点、空行等特征自动判断每段是 `Title`（标题）、`NarrativeText`（叙述正文）还是 `ListItem`（列表项）。"
+        },
+        {
+          "target": "str(e) 直接取元素的纯文本内容",
+          "text": "每个元素对象都实现了字符串转换，直接 `str(e)` 就能拿到它的文字，拼接或入库非常顺手。"
         }
       ],
       "modify": [
         {
-          "change": "换自己的文件",
-          "how": "改 filename= 路径。"
+          "change": "直接解析内存里的字符串而不是磁盘文件",
+          "how": "把 `filename=...` 换成 `partition_text(text=raw_str)`，适合处理从接口或数据库读出来的文本。"
+        },
+        {
+          "change": "按段落边界切分而不是按空行猜标题",
+          "how": "传入 `paragraph_grouper=...` 自定义合并函数，或先用 `min_partition` 控制最短分段长度。"
         }
       ],
-      "limits": "PDF 重度依赖可能缺失；见 VERIFY 中 partial 说明。",
+      "limits": "纯文本本身没有排版标签，`partition_text` 只能靠启发式规则（如短行、无句号）猜测哪行是标题，遇到非标准格式或中英混排时可能会把短正文误判成 `Title`。",
       "refs": [
         "un-partition"
       ],

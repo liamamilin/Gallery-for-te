@@ -1,65 +1,65 @@
 {
   "generated": true,
   "title": "duckdb Gallery",
-  "description": "DuckDB：嵌入式分析库，SQL 聚合/窗口、CSV/Parquet 与 pandas 互查。",
+  "description": "DuckDB：嵌入式分析型 SQL 引擎。",
   "taxonomy": [
     {
       "id": "sql",
-      "name": "SQL 查询",
-      "description": "内存库查询、窗口与连接。",
+      "name": "免部署直接跑高性能 SQL 分析",
+      "description": "不用装 MySQL 或 Postgres 服务器，在 Python 进程里直接跑聚合、联表和累计窗口函数。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础"
+          "基础查询与汇总"
         ],
         [
           "analytics",
-          "分析"
+          "联表与窗口分析"
         ]
       ]
     },
     {
       "id": "io",
-      "name": "文件与关系",
-      "description": "CSV/Parquet 与 pandas 互操作。",
+      "name": "直查 CSV/Parquet 文件与 pandas 表格",
+      "description": "不用提前导库，直接拿 SQL 查询本地 CSV、Parquet 大文件，甚至直接查内存里的 pandas DataFrame。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "files",
-          "文件"
+          "直查 CSV 与 Parquet"
         ],
         [
           "pandas",
-          "pandas"
+          "用 SQL 查 pandas 表"
         ]
       ]
     },
     {
       "id": "ddl",
-      "name": "表管理",
-      "description": "CREATE TABLE / COPY。",
+      "name": "把查询结果固化成新表",
+      "description": "用 CTAS 一句 SQL 把中间分析结果存成新表，方便后续反复查询。",
       "color": "blue",
       "kind": "outcome",
       "groups": [
         [
           "table",
-          "建表"
+          "物化建表（CTAS）"
         ]
       ]
     },
     {
       "id": "common",
-      "name": "通用操作",
-      "description": "参数化查询。",
+      "name": "安全传参防 SQL 注入",
+      "description": "用占位符绑定外部查询条件，彻底告别危险的字符串拼接 SQL。",
       "color": "rose",
       "kind": "common",
       "groups": [
         [
           "params",
-          "参数"
+          "参数化查询"
         ]
       ]
     }
@@ -85,10 +85,10 @@
       "domain": "ddl",
       "group": "table",
       "level": "basic",
-      "title": "CREATE TABLE AS 物化查询结果",
-      "goal": "CTAS 生成新表并计数。",
+      "title": "用 CREATE TABLE AS 把一条复杂查询的结果固化成新表",
+      "goal": "做多步数据分析时，如果每次都嵌套三四层子查询，SQL 又长又难读还会重复算。本案例用 `CREATE TABLE ... AS SELECT`（简称 CTAS）把筛选汇总后的结果直接存成一张中间表，再快速统计行数。",
       "result": {
-        "summary": "新表 2 行。",
+        "summary": "成功物化生成包含 2 行数据的新表并通过计数验证。",
         "sample": "2\nPASS"
       },
       "setup": {
@@ -106,17 +106,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "CREATE TABLE AS",
-          "text": "物化 SELECT 结果。"
+          "target": "CREATE TABLE new_tbl AS SELECT ...",
+          "text": "不用先手写一堆列名和类型去建空表，直接把 `SELECT` 查出来的结构和结果一步落成新表。"
+        },
+        {
+          "target": "拆解复杂分析链路",
+          "text": "把“清洗层 → 汇总层 → 指标层”拆成几张清晰的中间表，调试和复查每一步结果轻松很多。"
+        },
+        {
+          "target": "内存库 vs 磁盘库",
+          "text": "默认 `duckdb.connect()` 建的是内存表，脚本跑完自动消失；想要永久保留，连接时传一个 `.duckdb` 文件路径即可。"
         }
       ],
       "modify": [
         {
-          "change": "临时表",
-          "how": "CREATE TEMP TABLE。"
+          "change": "改成只在本会话有效的临时中间表",
+          "how": "把 `CREATE TABLE` 改成 `CREATE TEMP TABLE`，就算连着磁盘库也不会污染正式表清单。"
+        },
+        {
+          "change": "允许重复运行脚本覆盖旧结果",
+          "how": "写成 `CREATE OR REPLACE TABLE ... AS SELECT ...`，重跑不会报“表已存在”。"
         }
       ],
-      "limits": "磁盘库才持久。",
+      "limits": "内存模式下的表随进程结束释放；只有连接本地磁盘文件（如 `duckdb.connect('analytics.duckdb')`）时，建出的表才会真正持久化保存。",
       "refs": [
         "dd-docs"
       ],
@@ -137,10 +149,10 @@
       "domain": "sql",
       "group": "analytics",
       "level": "basic",
-      "title": "GROUP BY 汇总销量",
-      "goal": "按 sku 求和 qty。",
+      "title": "用 SQL GROUP BY 按商品汇总总销量，一句话出报表",
+      "goal": "手里有一张订单流水表，想快速算出每种商品（`sku`）一共卖了多少件，DuckDB 让你在纯 Python 脚本里直接写出标准且极快的 SQL `GROUP BY` 汇总查询。",
       "result": {
-        "summary": "A=7。",
+        "summary": "按 `sku` 分组求和成功，核对商品 `A` 的总销量为 7。",
         "sample": "A 7\nPASS"
       },
       "setup": {
@@ -158,17 +170,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "GROUP BY",
-          "text": "SQL 聚合。"
+          "target": "GROUP BY sku",
+          "text": "把所有相同商品编号的记录归成同一组，再对每组内部做求和（`SUM`）、计数（`COUNT`）或求均值（`AVG`）。"
+        },
+        {
+          "target": "列式向量化引擎提速",
+          "text": "DuckDB 底层是专门面向分析的列式数据库，算百万行 `GROUP BY` 通常只要几十毫秒，比传统行式数据库快一个数量级。"
+        },
+        {
+          "target": "直接返回 Python 列表或 DataFrame",
+          "text": "查完调用 `.fetchall()` 拿原生元组列表，或者调用 `.df()` 直接变回 pandas DataFrame 继续画图。"
         }
       ],
       "modify": [
         {
-          "change": "HAVING",
-          "how": "HAVING SUM(qty)>=5。"
+          "change": "只保留总销量达到 5 件以上的热销商品",
+          "how": "在 `GROUP BY sku` 后面追加 `HAVING SUM(qty) >= 5`。"
+        },
+        {
+          "change": "按总销量从高到低排个排行榜",
+          "how": "在末尾追加 `ORDER BY total_qty DESC` 即可。"
         }
       ],
-      "limits": "NULL 分组单独一桶。",
+      "limits": "分组列里如果存在空值（`NULL`），SQL 会把所有 `NULL` 归成单独一组输出；汇总前如需剔除应加 `WHERE sku IS NOT NULL`。",
       "refs": [
         "dd-docs"
       ],
@@ -189,10 +213,10 @@
       "domain": "sql",
       "group": "basic",
       "level": "basic",
-      "title": "INNER JOIN 订单与维表",
-      "goal": "连接后得到 category。",
+      "title": "用 SQL INNER JOIN 把订单表和商品维表按编号拼在一起",
+      "goal": "订单流水里只记了商品编码 `sku`，商品属于哪个品类（`category`）存在另一张商品资料表里。本案例用标准 SQL `INNER JOIN` 将两张表关联，查出每笔订单对应的品类名称。",
       "result": {
-        "summary": "A->food。",
+        "summary": "两张表按 `sku` 精准关联，成功查出商品 `A` 对应的品类为 `food`。",
         "sample": "food\nPASS"
       },
       "setup": {
@@ -210,17 +234,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "JOIN",
-          "text": "等值连接。"
+          "target": "INNER JOIN ... ON o.sku = p.sku",
+          "text": "按两张表共有的编号字段做等值匹配，只保留两边都能对得上号的记录。"
+        },
+        {
+          "target": "表别名（o / p）简化书写",
+          "text": "给长表名起单字母别名，避免两张表都有同名列时产生歧义报错。"
+        },
+        {
+          "target": "支持直接连磁盘文件与内存表",
+          "text": "在 DuckDB 里，你甚至可以把一张内存表直接 `JOIN` 到硬盘上的一个 CSV 或 Parquet 文件上。"
         }
       ],
       "modify": [
         {
-          "change": "LEFT",
-          "how": "LEFT JOIN 保留无匹配。"
+          "change": "保留所有订单，即使某些商品还没录进商品表",
+          "how": "把 `INNER JOIN` 改成 `LEFT JOIN`，未匹配的商品品类会显示为 `NULL`。"
+        },
+        {
+          "change": "同时把单价也拼进来顺便算每单金额",
+          "how": "在 `SELECT` 里加上 `o.qty * p.price AS amount`。"
         }
       ],
-      "limits": "类型需可比较。",
+      "limits": "用于连接的两个字段数据类型必须兼容（比如都是文本或都是整数）；若右表存在重复主键，关联后订单行数会被意外放大。",
       "refs": [
         "dd-docs"
       ],
@@ -241,10 +277,10 @@
       "domain": "io",
       "group": "pandas",
       "level": "standard",
-      "title": "直接 SQL 查询 pandas DataFrame",
-      "goal": "register DataFrame 后聚合。",
+      "title": "不导库！直接用 SQL 查询内存里已有的 pandas DataFrame",
+      "goal": "很多人写复杂多表关联或窗口统计时，觉得写 SQL 比写一长串 pandas 链式方法爽快得多。DuckDB 可以直接把你内存里的 pandas DataFrame 注册成一张虚拟表，零搬运直接跑 SQL 聚合。",
       "result": {
-        "summary": "均价 15。",
+        "summary": "把 DataFrame 注册给 DuckDB 后执行 SQL 汇总，准确算出平均单价 15。",
         "sample": "15.0\nPASS"
       },
       "setup": {
@@ -264,17 +300,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "register",
-          "text": "把 DataFrame 当表名查询。"
+          "target": "con.register('tbl', df)",
+          "text": "把内存里的 pandas 表格挂上一个 SQL 表名，之后就能像查数据库表一样对它写任意复杂 SQL。"
+        },
+        {
+          "target": "pandas 与 SQL 自由混搭",
+          "text": "清洗和画图用 pandas，复杂分组、多表关联和窗口函数用 DuckDB SQL，各取所长无缝衔接。"
+        },
+        {
+          "target": "零拷贝箭头桥接（Arrow）",
+          "text": "DuckDB 与 pandas/PyArrow 共享列式内存布局，读取百万行 DataFrame 也几乎没有导库等待时间。"
         }
       ],
       "modify": [
         {
-          "change": "df.sql",
-          "how": "新版本可用 relational API。"
+          "change": "查完结果直接转回 pandas DataFrame",
+          "how": "在 `con.execute('SELECT ...')` 后面直接接 `.df()` 就能拿回新的 DataFrame。"
+        },
+        {
+          "change": "不显式 register 直接按局部变量名查",
+          "how": "DuckDB 也支持在同作用域下直接 `duckdb.sql('SELECT AVG(price) FROM df')` 扫描当前变量 `df`。"
         }
       ],
-      "limits": "大 DF 注意复制成本。",
+      "limits": "虽然读取很快，但如果把几千万行结果集一次性 `.df()` 拉回 pandas，仍受本机内存与 pandas 对象转换成本限制，建议先在 SQL 里聚合再导出。",
       "refs": [
         "dd-py"
       ],
@@ -295,10 +343,10 @@
       "domain": "common",
       "group": "params",
       "level": "basic",
-      "title": "参数化查询避免拼接",
-      "goal": "用 ? 占位符按 sku 查询。",
+      "title": "用 ? 占位符写参数化 SQL，安全传入查询条件杜绝 SQL 注入",
+      "goal": "把用户输入直接用 f-string 拼进 SQL（例如 `f\"WHERE sku = '{user_input}'\"`）不仅遇到单引号就会报错，还存在严重的 SQL 注入安全漏洞。本案例用 `?` 占位符把值和 SQL 语句分开传递，既安全又整洁。",
       "result": {
-        "summary": "命中 A。",
+        "summary": "通过 `?` 绑定参数成功按 `sku` 精准命中商品 `A`。",
         "sample": "(1,'A')\nPASS"
       },
       "setup": {
@@ -316,17 +364,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "?",
-          "text": "绑定参数防注入。"
+          "target": "WHERE sku = ? 占位符",
+          "text": "SQL 里只留问号坑位，具体查询值作为第二个列表参数传给 `execute(sql, ['A'])`，数据库会自动安全转义。"
+        },
+        {
+          "target": "彻底阻断 SQL 注入",
+          "text": "即便外部传入 `' OR '1'='1` 这种恶意字符串，数据库也只会把它当普通文字去比对，绝不会当成 SQL 指令执行。"
+        },
+        {
+          "target": "自动处理引号与类型",
+          "text": "不用自己操心字符串要不要加单引号、日期怎么格式化，参数绑定全部替你搞定。"
         }
       ],
       "modify": [
         {
-          "change": "命名",
-          "how": "用 $sku 视版本支持。"
+          "change": "改成按名字绑定多个参数防填错顺序",
+          "how": "改用命名占位符 `WHERE sku = $sku AND qty >= $min_qty`，第二个参数传字典 `{'sku': 'A', 'min_qty': 2}`。"
+        },
+        {
+          "change": "传入多个参数做区间筛选",
+          "how": "写 `WHERE price BETWEEN ? AND ?`，参数传 `[10, 50]`。"
         }
       ],
-      "limits": "占位风格因 API 略有差异。",
+      "limits": "占位符只能用来传“数据值”（如条件值、插入值），不能用来动态替换表名或列名；动态表名/列名必须先经过白名单校验。",
       "refs": [
         "dd-py"
       ],
@@ -347,10 +407,10 @@
       "domain": "io",
       "group": "files",
       "level": "standard",
-      "title": "COPY/读 Parquet 往返",
-      "goal": "表导出 parquet 再读回计数。",
+      "title": "把表导出成高性能 Parquet 列式文件，再直接用 SQL 读回验证",
+      "goal": "相比又大又慢的 CSV，Parquet 是现代数据工程最通用的列式压缩格式——体积常只有 CSV 的五分之一，还自带每列数据类型。本案例用 `COPY ... TO` 导出 Parquet 文件，再直接拿 SQL 读回统计行数。",
       "result": {
-        "summary": "2 行。",
+        "summary": "成功将数据导出为 `.parquet` 文件并重新用 SQL 读回，确认保留全部 2 行记录。",
         "sample": "2\nPASS"
       },
       "setup": {
@@ -368,17 +428,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "COPY",
-          "text": "导出为 Parquet。"
+          "target": "COPY tbl TO '...parquet' (FORMAT PARQUET)",
+          "text": "DuckDB 原生高速导出语句，一条 SQL 就能把整张表或任意查询结果压成标准 Parquet 文件。"
+        },
+        {
+          "target": "SELECT * FROM 'file.parquet' 直查文件",
+          "text": "DuckDB 甚至不需要建表导入，直接把文件路径写在 `FROM` 后面就能像查数据库一样筛选和汇总。"
+        },
+        {
+          "target": "按列裁剪只读需要的列",
+          "text": "遇到几十列的宽表 Parquet 时，如果你只 `SELECT sku, qty`，DuckDB 压根不会去读硬盘上其他列，速度快到飞起。"
         }
       ],
       "modify": [
         {
-          "change": "压缩",
-          "how": "CODEC 'ZSTD'。"
+          "change": "开启更高压缩比节省硬盘空间",
+          "how": "在导出选项里加上 `(FORMAT PARQUET, COMPRESSION 'ZSTD')`。"
+        },
+        {
+          "change": "一次性把整个文件夹下几十个 Parquet 合并查",
+          "how": "直接写 `SELECT COUNT(*) FROM 'data/2026-*.parquet'`，通配符自动合并所有分片。"
         }
       ],
-      "limits": "需写权限路径。",
+      "limits": "导出目标目录必须已存在且具备写入权限；如果磁盘上已有同名文件，`COPY TO` 默认会直接覆盖。",
       "refs": [
         "dd-docs"
       ],
@@ -399,10 +471,10 @@
       "domain": "io",
       "group": "files",
       "level": "basic",
-      "title": "read_csv_auto 读临时 CSV",
-      "goal": "写入 CSV 后用 read_csv_auto 查询。",
+      "title": "用 read_csv_auto 自动识别表头和类型，直接拿 SQL 查本地 CSV",
+      "goal": "临时收到一份几百 MB 的 CSV 报表，用 Excel 打不开、写 pandas 又占内存，用 DuckDB 的 `read_csv_auto` 一句 SQL 就能直接查、直接过滤汇总，连分隔符、表头和日期格式都会自动猜好。",
       "result": {
-        "summary": "两行。",
+        "summary": "写入临时 CSV 后通过 `read_csv_auto` 零配置查回全部 2 行记录。",
         "sample": "2\nPASS"
       },
       "setup": {
@@ -420,17 +492,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "read_csv_auto",
-          "text": "自动探测分隔符与类型。"
+          "target": "read_csv_auto('path.csv')",
+          "text": "自动采样文件头部，智能推断分隔符（逗号/分号/制表符）、有没有表头行以及每一列的准确数据类型。"
+        },
+        {
+          "target": "边扫盘边聚合不撑爆内存",
+          "text": "DuckDB 可以流式扫描超过电脑内存大小的超大 CSV，只把最终聚合结果留在内存里。"
+        },
+        {
+          "target": "免 ETL 临时探查神器",
+          "text": "收到新数据先跑两句 `SUMMARIZE SELECT * FROM read_csv_auto(...)`，几秒钟就能摸清全表分布。"
         }
       ],
       "modify": [
         {
-          "change": "header",
-          "how": "header=false。"
+          "change": "读取没有表头行的纯数据 CSV",
+          "how": "传入选项：`read_csv_auto('raw.csv', header=false)`，列会被自动命名为 `column0, column1...`。"
+        },
+        {
+          "change": "把坏行跳过或强制某列按文本读（如前导零邮编）",
+          "how": "传入 `ignore_errors=true` 或 `types={'zip_code': 'VARCHAR'}`。"
         }
       ],
-      "limits": "脏数据需手动选项。",
+      "limits": "如果文件前几千行都是纯数字、后面突然冒出一行脏文字，自动类型推断可能会报错，遇到脏数据文件应显式传 `all_varchar=true` 或指定 `types`。",
       "refs": [
         "dd-docs"
       ],
@@ -451,10 +535,10 @@
       "domain": "sql",
       "group": "basic",
       "level": "basic",
-      "title": "VALUES 查询并 fetchall",
-      "goal": "执行 SELECT 从 VALUES 取两行。",
+      "title": "零建表快速试跑 SQL：用 VALUES 构造临时数据并取回结果",
+      "goal": "想验证一段 SQL 写法、做教学示例或写单元测试时，专门建库建表再插数据太麻烦了。本案例在进程内嵌的 DuckDB 连接里直接用 `VALUES` 现场造两行数据并 `fetchall()` 取回 Python 元组。",
       "result": {
-        "summary": "两行元组。",
+        "summary": "无需创建物理表，直接从内联 `VALUES` 查出 2 行元组数据。",
         "sample": "[(1,'A'),(2,'B')]\nPASS"
       },
       "setup": {
@@ -472,17 +556,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "execute",
-          "text": "运行 SQL 返回结果集。"
+          "target": "duckdb.connect() 嵌入式零部署",
+          "text": "像 SQLite 一样直接嵌入在 Python 进程里，不需要装服务、开端口或配账号密码，装完包 `import duckdb` 就能用。"
+        },
+        {
+          "target": "VALUES (...) 现场造测试行",
+          "text": "直接在 SQL 语句里写死几行迷你测试数据，做公式验证和写单元测试极其清爽。"
+        },
+        {
+          "target": "execute(...).fetchall()",
+          "text": "执行 SQL 并把所有结果行一次性取成 Python 元组列表；如果只要第一行可以用 `.fetchone()`。"
         }
       ],
       "modify": [
         {
-          "change": "过滤",
-          "how": "WHERE id=1。"
+          "change": "加上条件过滤只取指定行",
+          "how": "在 `VALUES` 后面给列起名并加条件，如 `SELECT * FROM (VALUES (1, 'a'), (2, 'b')) AS t(id, name) WHERE id = 1`。"
+        },
+        {
+          "change": "直接把结果转成字典列表或 pandas 表",
+          "how": "调用 `.df().to_dict(orient='records')` 或 `.pl()`（Polars）。"
         }
       ],
-      "limits": "默认连接是进程内嵌。",
+      "limits": "默认的无参连接属于进程内临时内存库，程序退出后不会留下任何文件；多进程同时写入同一个持久化 `.duckdb` 文件时需注意单写者锁限制。",
       "refs": [
         "dd-py"
       ],
@@ -503,10 +599,10 @@
       "domain": "sql",
       "group": "analytics",
       "level": "standard",
-      "title": "窗口函数计算累计销量",
-      "goal": "SUM(qty) OVER (ORDER BY day) 累计。",
+      "title": "用窗口函数一行算出“按天累计销量”，同时保留每天的原始明细",
+      "goal": "普通 `GROUP BY` 会把所有行压缩成一行总数，但看业务增长曲线时，你既想保留每天各自卖了多少，又想在旁边多出一列“截至当天一共累计卖了多少”。SQL 窗口函数（`OVER (ORDER BY day)`）一步就能搞定。",
       "result": {
-        "summary": "末日累计 6。",
+        "summary": "保留每日明细行的同时新增累计销量列，末日累计值准确等于 6。",
         "sample": "6\nPASS"
       },
       "setup": {
@@ -524,17 +620,29 @@
       "input": "无外部输入；数据在脚本内构造。",
       "explain": [
         {
-          "target": "OVER",
-          "text": "窗口不折叠行。"
+          "target": "SUM(qty) OVER (ORDER BY day)",
+          "text": "窗口函数的核心语法：`OVER (...)` 定义了一个“滑动计算窗口”，在不折叠原行数的情况下，把从第一天到当前行的销量逐日累加。"
+        },
+        {
+          "target": "明细与累计同屏对照",
+          "text": "相比先分组再自连接，窗口函数只扫描一次数据，语义直白且执行极快。"
+        },
+        {
+          "target": "还能轻松算排名和环比",
+          "text": "把 `SUM` 换成 `ROW_NUMBER()`（排名）、`LAG()`（取昨天的值算环比）或 `AVG()`（移动平均），语法几乎完全一致。"
         }
       ],
       "modify": [
         {
-          "change": "分区",
-          "how": "PARTITION BY sku。"
+          "change": "按每个商品各自独立算累计销量",
+          "how": "在括号里加上分区：`SUM(qty) OVER (PARTITION BY sku ORDER BY day)`。"
+        },
+        {
+          "change": "改成“最近 7 天滚动合计”而非从头累计",
+          "how": "加上窗口帧范围：`OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)`。"
         }
       ],
-      "limits": "帧子句影响边界。",
+      "limits": "当同一天出现多条相同 `day` 记录时，默认 `RANGE` 帧会把同一天的所有行同时算进累计值；如需严格逐行累加应显式指定 `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`。",
       "refs": [
         "dd-docs"
       ],

@@ -3,10 +3,10 @@
   "domain": "memory",
   "group": "inspect",
   "level": "standard",
-  "title": "流式观察 Agent 中间步骤与回放",
-  "goal": "用 run(stream=True)、replay()、write_memory_to_messages() 检查中间 MemoryStep。",
+  "title": "实时流式观察 Agent 每一步做了什么（stream=True），并事后回放完整记忆",
+  "goal": "多步 Agent 一旦跑了 5 秒没出结果，开发者最想知道“它现在卡在第几步？写了啥代码？工具返回了啥？”。本案例演示用 `agent.run(..., stream=True)` 边跑边拿每一步事件，跑完后还能用 `replay()` 和 `write_memory_to_messages()` 回放完整轨迹。",
   "result": {
-    "summary": "打印逐步 yield 的步骤类型、最终结果，以及 memory 消息视图片段。",
+    "summary": "逐条打印流式产出的 `MemoryStep` 类型与最终结果，并展示回放日志和导出的标准消息视图片段。",
     "sample": "- yielded: ToolCall\n- yielded: ActionStep\n- yielded: FinalAnswerStep\nFinalAnswerStep(output=42)"
   },
   "setup": {
@@ -31,25 +31,29 @@
   "input": "调用 double(21) 得到 42。",
   "explain": [
     {
-      "target": "run(stream=True)",
-      "text": "返回生成器，必须迭代才会继续执行；每步 yield MemoryStep 或最终输出。"
+      "target": "agent.run(task, stream=True) 实时吐出每步事件",
+      "text": "开启 `stream=True` 后返回值变成生成器，每走完一个思考/执行步就会立刻 `yield` 一个步骤对象，非常适合给 Web 前端推实时进度条。"
     },
     {
-      "target": "agent.replay / write_memory_to_messages",
-      "text": "跑完后可回放或把 memory 转成聊天消息列表便于调试。"
+      "target": "agent.replay() 事后一键重放排错",
+      "text": "任务跑完后调 `replay()` 可以把当时每一步的思考、代码和报错原汁原味重新打印一遍，复盘极方便。"
+    },
+    {
+      "target": "agent.write_memory_to_messages() 导出标准对话记录",
+      "text": "把内部步骤记忆转成标准的 role/content 消息列表，方便存进数据库审计日志或做后续评测分析。"
     }
   ],
   "modify": [
     {
-      "change": "接到 UI",
-      "how": "在 for 循环里把 step 推到前端或 Gradio。"
+      "change": "只把执行出错的步骤单独高亮记录下来",
+      "how": "在 `for step in agent.run(..., stream=True):` 循环里检查 `getattr(step, 'error', None)`，非空时写入告警日志。"
     },
     {
-      "change": "详细回放",
-      "how": "agent.replay(detailed=True)。"
+      "change": "连续追问第二个问题时保留上一轮记忆",
+      "how": "第二次调用时传 `agent.run('再把刚才的结果加 10', reset=False)`，不清空历史记忆接着算。"
     }
   ],
-  "limits": "stream 模式必须消费生成器；verbosity_level=0 时终端日志较少，依赖自行打印。",
+  "limits": "开启 `stream=True` 时必须用 `for` 循环把生成器消费完，Agent 才会真正一步步跑完；若只调了 `agent.run(..., stream=True)` 而不迭代，任务根本不会启动。",
   "refs": [
     "agents-ref",
     "guided-tour"

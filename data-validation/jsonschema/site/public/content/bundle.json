@@ -4,69 +4,69 @@
   "taxonomy": [
     {
       "id": "validate-data",
-      "name": "校验数据是否符合 Schema",
-      "description": "用 Schema 判断一份 JSON/字典是否合格：一次校验、指定 Draft、收集全部错误。",
+      "name": "检查 JSON 数据合不合格",
+      "description": "用一份“结构说明书（JSON Schema）”判断任意字典或 JSON 是否合规：单次校验、指定标准版本批量复用，以及一次性扫出所有错误。",
       "color": "amber",
       "kind": "outcome",
       "groups": [
         [
           "basic",
-          "基础 validate"
+          "最简一次校验"
         ],
         [
           "draft",
-          "Draft / Validator 类"
+          "编译复用（Validator）"
         ],
         [
           "errors",
-          "错误收集与路径"
+          "扫出全部错误与路径"
         ]
       ]
     },
     {
       "id": "formats-refs",
-      "name": "格式检查与 $ref",
-      "description": "email/uri 等 format、自定义 format，以及本地 $ref / definitions 复用。",
+      "name": "格式校验与公共结构复用",
+      "description": "开启邮箱/网址等格式检查、注册手机号等自定义格式规则，以及用 `$ref` 在同一份 Schema 里复用地址等公共子结构。",
       "color": "mint",
       "kind": "outcome",
       "groups": [
         [
           "format",
-          "FormatChecker"
+          "邮箱与自定义格式"
         ],
         [
           "ref",
-          "$ref 与 definitions"
+          "$ref 复用子结构"
         ]
       ]
     },
     {
       "id": "schema-meta",
-      "name": "校验 Schema 本身与常见失败",
-      "description": "先确认 Schema 合法；再用典型失败（required / type / additionalProperties）读懂报错。",
+      "name": "先验 Schema 自己对不对与读懂常见报错",
+      "description": "上线前先检查你写的规则本身有没有拼写错误，并熟悉五种最高频的校验失败关键字，方便翻译成给用户看的中文提示。",
       "color": "rose",
       "kind": "outcome",
       "groups": [
         [
           "meta",
-          "check_schema"
+          "校验 Schema 自身"
         ],
         [
           "failures",
-          "常见失败形态"
+          "五种高频失败对照"
         ]
       ]
     },
     {
       "id": "llm-scenarios",
-      "name": "LLM / 工具参数场景",
-      "description": "把模型产出的 tool arguments 用 JSON Schema 卡住类型与必填字段（本地模拟，无外网）。",
+      "name": "拦截大模型工具调用参数（实战）",
+      "description": "在真正执行大模型发来的工具调用前，用 JSON Schema 死死卡住必填项、数值上限和格式，防参数越界。",
       "color": "lilac",
       "kind": "outcome",
       "groups": [
         [
           "tools",
-          "工具参数校验"
+          "大模型工具参数拦截"
         ]
       ]
     }
@@ -111,10 +111,10 @@
       "domain": "schema-meta",
       "group": "meta",
       "level": "basic",
-      "title": "check_schema：先确认 Schema 合法，再校验实例",
-      "goal": "对合法 Schema 调用 Draft202012Validator.check_schema；对含非法 type 的 Schema 捕获 SchemaError。",
+      "title": "先验一验你写的 Schema 本身对不对（check_schema），别让规则语法错误混进线上",
+      "goal": "万一你在写 JSON Schema 时手抖把 `'type': 'string'` 拼成了 `'type': 'strng'` 或 `'not-a-real-type'`，等到线上来请求才炸就晚了。用 `Draft202012Validator.check_schema(schema)` 提前给规则做体检，有错立刻抛 `SchemaError`。",
       "result": {
-        "summary": "合法 Schema 通过并可校验实例；type=not-a-real-type 抛 SchemaError。",
+        "summary": "合法 Schema 通过 `check_schema` 校验并可用于后续数据检查；包含 `'type': 'not-a-real-type'` 的非法 Schema 被立刻拦下并抛出 `SchemaError`。",
         "sample": "== 合法 Schema ==\ncheck_schema 通过\n实例校验通过: {'n': 3}\n== 非法 Schema ==\n捕获 SchemaError: 'not-a-real-type' is not valid under any of the given schemas\nPASS"
       },
       "setup": {
@@ -132,21 +132,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "check_schema(schema)",
-          "text": "用该 Draft 的元 Schema 校验『Schema 文档本身』。加载用户上传的 Schema 时务必先跑这一步。"
+          "target": "check_schema(schema) 区分“规则写错了”还是“数据传错了”",
+          "text": "它检查的是 Schema 自身是否符合 JSON Schema 元规范：规则写错抛 `SchemaError`，用户数据不合规才抛 `ValidationError`，两者截然分开。"
         },
         {
-          "target": "SchemaError vs ValidationError",
-          "text": "Schema 坏了是 SchemaError；实例不符合 Schema 是 ValidationError。不要混用。"
+          "target": "适合放在配置加载或 CI 单元测试里",
+          "text": "如果项目把几十份 JSON Schema 存在独立 `.json` 文件里，加一条 pytest 把所有文件过一遍 `check_schema`，提交代码时就能拦住拼写失误。"
+        },
+        {
+          "target": "注意：关键字拼错有时不会被元校验拦下",
+          "text": "JSON Schema 允许自定义扩展关键字，所以把 `'required'` 拼成 `'requried'` 可能被当成自定义注释忽略，而把标准关键字的值写错（如非法 `type`）则一定会被 `check_schema` 抓出来。"
         }
       ],
       "modify": [
         {
-          "change": "构造缺 type 的 properties 项",
-          "how": "把 properties.n 写成 {}，观察是否仍通过（空 Schema 通常合法）。"
+          "change": "批量体检目录下所有的 `.schema.json` 文件",
+          "how": "用 `for p in Path('schemas').glob('*.json'): Draft202012Validator.check_schema(json.loads(p.read_text()))` 加入 CI 检查。"
+        },
+        {
+          "change": "在接收用户自定义 Schema 的平台里先校验再保存",
+          "how": "在保存接口里 `try: Draft202012Validator.check_schema(payload) except SchemaError as e: return 400, e.message`。"
         }
       ],
-      "limits": "构造 Validator 时默认也会 check_schema；显式调用便于在创建 Validator 前给出独立错误信息。",
+      "limits": "构造 `Validator` 实例并在调用 `validate()` 时默认也会检查 Schema，但显式提前调用 `check_schema()` 能在服务启动或保存配置时就给出独立清晰的 `SchemaError` 提示。",
       "refs": [
         "jsonschema-validate",
         "jsonschema-docs",
@@ -174,10 +182,10 @@
       "domain": "schema-meta",
       "group": "failures",
       "level": "basic",
-      "title": "五种常见失败：required / type / enum / minimum / additionalProperties",
-      "goal": "用同一份 Schema 依次触发最常见的五种 ValidationError.validator，便于写友好错误映射。",
+      "title": "五种最高频校验失败速查：required / type / enum / minimum / additionalProperties",
+      "goal": "想给接口写一套“把英文校验报错自动翻译成友好中文”的映射表，最先该覆盖哪些规则？本案例用同一份 Schema 依次触发最常见的五种失败关键字，把它们的 `err.validator` 名称和触发形态一次看透。",
       "result": {
-        "summary": "五种载荷分别得到对应关键字，顺序断言稳定。",
+        "summary": "五组测试数据依次精准触发 `required`、`type`、`enum`、`minimum`、`additionalProperties` 五种关键字，顺序与预期完全一致。",
         "sample": "== 五种常见失败 ==\n  required               -> required: 'role' is a required property\n  type                   -> type: '高' is not of type 'integer'\n  enum                   -> enum: 'root' is not one of [...]\n  minimum                -> minimum: 0 is less than the minimum of 1\n  additionalProperties   -> additionalProperties: ... ('hack' was unexpected)\nPASS"
       },
       "setup": {
@@ -195,21 +203,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "err.validator",
-          "text": "用关键字做 switch/映射表，比解析英文 message 更稳。"
+          "target": "required（缺必填字段）与 additionalProperties（多了非法字段）",
+          "text": "一缺一多，合起来就能把请求字典的字段集合卡得严丝合缝，防止前端传错字段名（比如把 `user_id` 传成 `userId`）被静默忽略。"
         },
         {
-          "target": "只取第一个错误",
-          "text": "本例用 next(iter_errors)；若要一次展示全部，改用完整列表（见 iter-all-errors）。"
+          "target": "type（类型不符）与 minimum（数值越界）",
+          "text": "`type` 拦住把数字传成字符串等类型错；`minimum`/`maximum` 拦住年龄为负数或评分超过 100 等业务范围越界。"
+        },
+        {
+          "target": "enum（不在允许的固定选项内）",
+          "text": "把状态、角色、分类锁死在给定列表里，防止出现大小写不一或凭空多出的非法取值。"
         }
       ],
       "modify": [
         {
-          "change": "加上 pattern 失败",
-          "how": "给 role 加 pattern，再喂一个不匹配的字符串。"
+          "change": "写一个轻量中文报错翻译函数覆盖这五种高频错误",
+          "how": "建一个字典把 `required`/`type`/`enum`/`minimum`/`additionalProperties` 映射到中文格式化模板，其余兜底回退到 `err.message`。"
+        },
+        {
+          "change": "顺手加上字符串长度和数组个数限制",
+          "how": "在 Schema 字段上加 `minLength`/`maxLength`（字符串长度）以及 `minItems`/`maxItems`（数组长度）并加入映射表。"
         }
       ],
-      "limits": "oneOf/anyOf 失败时 validator 可能是 oneOf，message 较长；需要再下钻 context。",
+      "limits": "当 Schema 使用 `oneOf` 或 `anyOf` 组合多个分支且全部失败时，`err.validator` 会变成 `'oneOf'`/`'anyOf'` 且报错信息较长，需要进一步遍历 `err.context` 查看每个子分支的具体失败原因。",
       "refs": [
         "jsonschema-errors",
         "jsonschema-validate"
@@ -239,10 +255,10 @@
       "domain": "formats-refs",
       "group": "format",
       "level": "standard",
-      "title": "自定义 format=phone：用 @checker.checks 注册断言",
-      "goal": "在 FormatChecker 上注册 phone，拒绝不符合 ^\\+?[0-9]{8,15}$ 的字符串。",
+      "title": "用 @checker.checks('phone') 注册自定义手机号格式校验器",
+      "goal": "JSON Schema 内置格式里没有“手机号”、“身份证号”或“订单号”这类业务格式。只要在 `FormatChecker()` 实例上用装饰器 `@checker.checks('phone')` 挂一个普通 Python 判断函数，Schema 里就能优雅地写 `'format': 'phone'` 并在各处复用。",
       "result": {
-        "summary": "+8613800138000 通过；abc-123 与过短号码抛 format 错误。",
+        "summary": "`'+8613800138000'` 通过自定义 `phone` 格式校验；`'abc-123'` 与过短号码均被精准拦截并抛出 `format` 错误。",
         "sample": "== 合法 phone ==\n通过: {'phone': '+8613800138000'}\n== 非法 phone ==\n捕获: 'abc-123' is not a 'phone'\n== 位数过短 ==\n捕获: '12345' is not a 'phone'\nPASS"
       },
       "setup": {
@@ -260,21 +276,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "@checker.checks(\"phone\", raises=ValueError)",
-          "text": "装饰器把函数挂到 FormatChecker；校验失败时应 raise，才能生成可读的 ValidationError。"
+          "target": "@checker.checks('phone') 注册自定义规则",
+          "text": "被装饰的函数接收待检值 `val`，先确认 `isinstance(val, str)` 再用正则 `^\\+?[0-9]{8,15}$` 判断，返回 `True` 通过、`False` 触发 `ValidationError`。"
         },
         {
-          "target": "非 str 返回 True",
-          "text": "format 只约束字符串形态；类型交给 type 关键字，避免重复报错。"
+          "target": "为什么先判断 isinstance(val, str)？",
+          "text": "按 JSON Schema 约定，`format` 只约束字符串类型，遇到非字符串时应放行（交给 `type: 'string'` 去报错），避免自定义函数里因为传进整数而抛 `TypeError` 崩溃。"
+        },
+        {
+          "target": "把复杂校验逻辑从 Schema 里解耦出来",
+          "text": "像身份证校验码计算、银行卡 Luhn 算法这种正则写不出来的规则，用自定义 `FormatChecker` 几行 Python 就能完美接入。"
         }
       ],
       "modify": [
         {
-          "change": "改成校验工号",
-          "how": "注册 format=\"emp_id\"，断言 ^E[0-9]{6}$。"
+          "change": "注册一个带校验位计算的自定义格式（如中国大陆 11 位手机号）",
+          "how": "写 `@checker.checks('cn_mobile') def is_cn_mobile(v): return isinstance(v, str) and bool(re.fullmatch(r'1[3-9]\\d{9}', v))`。"
+        },
+        {
+          "change": "让自定义校验函数里抛出的 `ValueError` 也自动转成 `ValidationError`",
+          "how": "在装饰器里声明 `raises=ValueError`，写成 `@checker.checks('iso_date', raises=ValueError)`，函数里直接调用 `date.fromisoformat(v)` 即可。"
         }
       ],
-      "limits": "自定义 format 不会出现在 Schema 元校验的「已知 format 列表」里；这是应用层约定。",
+      "limits": "自定义的 `format` 名字属于你自己的应用层约定，不会出现在标准元校验的已知格式列表中；如果把这份 Schema 发给其他语言的服务，对方也需要注册同名校验器才能生效。",
       "refs": [
         "jsonschema-format",
         "jsonschema-docs"
@@ -301,10 +325,10 @@
       "domain": "validate-data",
       "group": "draft",
       "level": "basic",
-      "title": "Draft202012Validator：编译一次 Schema，is_valid / validate 复用",
-      "goal": "显式选用 Draft 2020-12 的 Validator 类，对多份实例做 is_valid 判断与 validate 抛错。",
+      "title": "用 Draft202012Validator 编译一次 Schema，反复高速批量校验",
+      "goal": "如果要在循环里校验上万条记录，或者只想拿一个 `True/False` 结果而不想写 `try/except`，直接实例化 `Draft202012Validator(schema)`：既明确锁死了 JSON Schema 2020-12 标准版本，又能反复调用 `is_valid()` 和 `validate()`。",
       "result": {
-        "summary": "合法 score 通过 is_valid；120 超出 maximum；同一 Validator 可批量复用。",
+        "summary": "合法 `score` 通过 `is_valid()`；`120` 超出 `maximum` 返回 `False` 并抛出异常；同一个 Validator 实例成功复用校验多条数据。",
         "sample": "Validator 类: Draft202012Validator\n== is_valid ==\n合法: True 非法: False\n== validate 抛错 ==\n异常类型: ValidationError | 120 is greater than the maximum of 100\n== 同一 Validator 复用 ==\n批量结果: [True, True, True]\nPASS"
       },
       "setup": {
@@ -322,21 +346,29 @@
       "input": "无；Schema 含 $schema draft/2020-12。",
       "explain": [
         {
-          "target": "Draft202012Validator(SCHEMA)",
-          "text": "把 Schema 编译成可复用对象；热路径上比反复调用 validate() 更合适。"
+          "target": "显式指定 Draft202012Validator 的好处",
+          "text": "JSON Schema 有 Draft-07、2019-09、2020-12 等多个版本，关键字行为略有差异；显式选定 `Draft202012Validator` 能避免环境升级后默认版本变化带来的隐患。"
         },
         {
-          "target": "is_valid",
-          "text": "返回 bool，不抛异常；适合过滤/门禁。需要细节时用 validate 或 iter_errors。"
+          "target": "validator.is_valid(data) 返回布尔值",
+          "text": "不需要知道具体错在哪、只做快速分流（比如把合法和脏数据分到两个列表）时，直接用 `is_valid()` 比捕获异常干净得多。"
+        },
+        {
+          "target": "一次构造、多次复用",
+          "text": "在服务启动时把 Validator 构造好存成全局变量，每次请求到来直接调用，避免重复检查 Schema 自身带来的开销。"
         }
       ],
       "modify": [
         {
-          "change": "改用 Draft-07",
-          "how": "换成 Draft7Validator，并把 $schema 改为 http://json-schema.org/draft-07/schema#。"
+          "change": "按 Schema 顶层的 `$schema` 字段自动选择对应 Draft 版本",
+          "how": "用 `from jsonschema.validators import validator_for`，调用 `cls = validator_for(schema); v = cls(schema)` 即可自动匹配。"
+        },
+        {
+          "change": "批量把 1000 条记录拆成“合格”与“不合格”两拨",
+          "how": "用列表推导式 `good = [x for x in rows if v.is_valid(x)]` 和 `bad = [x for x in rows if not v.is_valid(x)]`。"
         }
       ],
-      "limits": "未声明 $schema 时 validate() 会按实现默认 Draft 推断；生产建议显式指定 Validator 类。",
+      "limits": "当 Schema 未写明 `$schema` 字段时，顶层 `validate()` 会按库默认 Draft 推断；生产环境建议始终在 Schema 里写清 `$schema` 或显式实例化对应版本的 Validator 类。",
       "refs": [
         "jsonschema-docs",
         "jsonschema-validate",
@@ -365,10 +397,10 @@
       "domain": "validate-data",
       "group": "errors",
       "level": "standard",
-      "title": "读 ValidationError：absolute_path / schema_path / validator_value",
-      "goal": "在嵌套对象上触发 maximum 失败，打印定位字段所需的全部错误字段。",
+      "title": "读懂 ValidationError 里的路径与限制值，精准定位深层嵌套字段",
+      "goal": "当三层嵌套的字典里 `user.profile.age` 填成了 `200` 报错时，光看一长串英文报错很难直接高亮到前端对应输入框。学会读取 `absolute_path`、`schema_path` 和 `validator_value`，就能把任何深层错误精准翻译成中文提示。",
       "result": {
-        "summary": "age=200 触发 maximum；absolute_path 为 user.profile.age；validator_value=150。",
+        "summary": "`age=200` 触发 `maximum` 错误，精确读取出 `absolute_path` 为 `user.profile.age`、违规上限 `validator_value=150`。",
         "sample": "== 嵌套字段越界 ==\nmessage: 200 is greater than the maximum of 150\nabsolute_path: ['user', 'profile', 'age']\nabsolute_schema_path: ['properties', 'user', ... 'maximum']\nvalidator: maximum\nvalidator_value: 150\ninstance 片段: 200\nPASS"
       },
       "setup": {
@@ -386,21 +418,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "absolute_path",
-          "text": "实例中的路径，可直接映射到 UI 字段或 JSON Pointer。"
+          "target": "err.absolute_path（出错字段在数据里的坐标）",
+          "text": "返回一个由键名和数组下标组成的队列（如 `['user', 'profile', 'age']`），用 `.` 拼起来就是人类一眼看懂的 `user.profile.age`（新版本也可直接读 `err.json_path`）。"
         },
         {
-          "target": "validator / validator_value",
-          "text": "失败的关键字及其约束值（如 maximum → 150），便于生成中文提示：『年龄不能超过 150』。"
+          "target": "err.validator 与 err.validator_value",
+          "text": "`validator` 告诉你触犯了哪条规矩（`'maximum'`），`validator_value` 告诉你规矩里的具体门槛值（`150`），`err.instance` 则是用户实际填的脏值（`200`）。"
+        },
+        {
+          "target": "err.schema_path（触犯了 Schema 里的哪一行规则）",
+          "text": "调试复杂嵌套 Schema 时，`schema_path` 会标出规则在 Schema 字典里的位置，方便定位是不是规则本身写得太严。"
         }
       ],
       "modify": [
         {
-          "change": "改成缺必填",
-          "how": "删掉 age，断言 absolute_path 停在 profile，validator 为 required。"
+          "change": "把英文报错自动翻译成友好的中文表单提示",
+          "how": "根据 `err.validator` 查模板字典，例如 `'maximum': f'{path} 不能超过 {err.validator_value}（当前为 {err.instance}）'`。"
+        },
+        {
+          "change": "直接读取标准 JSONPath 字符串",
+          "how": "在 `jsonschema` 4.x 中可以直接访问 `err.json_path`，它会直接返回 `'$.user.profile.age'`。"
         }
       ],
-      "limits": "message 默认英文；面向用户时请用 validator + path 自己拼文案。",
+      "limits": "`err.message` 默认始终是英文技术描述，不适合直接弹给普通中文用户；面向最终用户时请结合 `absolute_path`、`validator` 和 `validator_value` 自行组装中文文案。",
       "refs": [
         "jsonschema-errors",
         "jsonschema-docs"
@@ -427,10 +467,10 @@
       "domain": "formats-refs",
       "group": "format",
       "level": "basic",
-      "title": "FormatChecker：打开后才强制 format=email",
-      "goal": "对比未传 / 传入 FormatChecker 时，畸形邮箱字符串的不同行为。",
+      "title": "为什么写了 format: email 还是放行了乱填的邮箱？记得打开 FormatChecker！",
+      "goal": "这是 `jsonschema` 排名第一的新手大坑：Schema 里明明写了 `'format': 'email'`，结果传 `'not-an-email'` 居然校验通过了！因为规范里 `format` 默认只当“注释”不强制检查，必须显式传入 `format_checker=FormatChecker()` 才会真正生效。",
       "result": {
-        "summary": "无 checker 时 not-an-email 仍 is_valid；有 checker 时抛 format 错误；合法邮箱通过。",
+        "summary": "不传 `FormatChecker` 时 `'not-an-email'` 仍返回 `is_valid=True`；传入 `FormatChecker()` 后立刻抛出 `format` 错误，合法邮箱正常通过。",
         "sample": "== 无 FormatChecker：畸形 email 也会通过 ==\nbare.is_valid(not-an-email) = True\n== 有 FormatChecker：拒绝畸形 email ==\n捕获: 'not-an-email' is not a 'email'\n== 合法 email ==\n通过: {'email': 'user@example.com'}\nPASS"
       },
       "setup": {
@@ -448,21 +488,29 @@
       "input": "无。",
       "explain": [
         {
-          "target": "format 默认不强制",
-          "text": "JSON Schema 规范把 format 标为注解性；python-jsonschema 需显式传入 format_checker=FormatChecker() 才会校验。"
+          "target": "为什么默认不校验 format？",
+          "text": "JSON Schema 2020-12 标准把 `format` 默认定义为“注解（annotation）”而非硬性断言，因此 `Draft202012Validator(schema)` 不传 `format_checker` 时会直接忽略所有 `format` 规则。"
         },
         {
-          "target": "FormatChecker()",
-          "text": "内置 email、uri、date、ipv4 等；具体集合见文档。自定义见 custom-format-checker。"
+          "target": "显式开启：format_checker=FormatChecker()",
+          "text": "构造 Validator 时传入 `FormatChecker()`（或 `Draft202012Validator.FORMAT_CHECKER`），就会对内置支持的 `email`、`ipv4`、`date-time` 等格式执行严格校验。"
+        },
+        {
+          "target": "部分内置 format 需要额外可选依赖",
+          "text": "像 `email` 基础检查自带可用，而 `uri`、`date-time`、`idn-email` 等更复杂的格式往往需要安装 `jsonschema[format]` 扩展包才会生效。"
         }
       ],
       "modify": [
         {
-          "change": "改成校验 date",
-          "how": "把 format 改为 date，实例用 2026-12-14 / 昨天 对比。"
+          "change": "把 `format_checker` 也顺手传给单次 `validate()` 函数",
+          "how": "写成 `validate(data, schema, format_checker=FormatChecker())` 即可生效。"
+        },
+        {
+          "change": "对邮箱做更严格的业务正则校验（比如只允许公司域名邮箱）",
+          "how": "在 Schema 字段里同时加上 `'pattern': r'^[^@\\s]+@company\\.com$'`，不依赖内置 `email` 的宽松检查。"
         }
       ],
-      "limits": "内置 email 检查不是完整 RFC 5322；严格业务规则请用自定义 format 或 pattern。",
+      "limits": "内置 `email` 检查只是轻量级校验，并不是完整的 RFC 5322 邮箱规范；如果业务对邮箱、URL 或日期格式有极高要求，请配合 `pattern` 正则或自定义 `FormatChecker`。",
       "refs": [
         "jsonschema-format",
         "jsonschema-validate",
@@ -490,10 +538,10 @@
       "domain": "validate-data",
       "group": "errors",
       "level": "basic",
-      "title": "iter_errors：一次扫出全部校验失败",
-      "goal": "用 Draft202012Validator.iter_errors 收集一份脏数据上的全部错误，而不是停在第一个。",
+      "title": "用 iter_errors() 一次扫出整份数据的全部错误，不用修一个再报一个",
+      "goal": "用户填完一张 10 个字段的表单点提交，如果后端每次只报第 1 个错，用户得提交 4 次才能改完，体验极差！用 `validator.iter_errors(data)` 一次把所有违规项全扫出来打包返回，效率瞬间翻倍。",
       "result": {
-        "summary": "空 name、负 age、过短 email、多余 extra 共 4 个错误；关键字含 minLength / minimum / additionalProperties。",
+        "summary": "对同时存在空 `name`、负 `age`、过短 `email`、多余 `extra` 的脏数据一次扫出全部 4 条错误，关键字涵盖 `minLength`、`minimum`、`additionalProperties`。",
         "sample": "共 4 个错误：\n  [(root)] additionalProperties: ...\n  [age] minimum: ...\n  [email] minLength: ...\n  [name] minLength: ...\n涉及关键字: ['additionalProperties', 'minLength', 'minimum']\nPASS"
       },
       "setup": {
@@ -511,21 +559,29 @@
       "input": "无；坏实例写在脚本内。",
       "explain": [
         {
-          "target": "iter_errors(instance)",
-          "text": "返回迭代器；适合表单一次性标红所有字段。validate() 等价于取第一个错误并 raise。"
+          "target": "validator.iter_errors(data) 返回错误迭代器",
+          "text": "与 `validate()` 逢错即停不同，`iter_errors()` 会把整棵 JSON 树走完，把每一处不合规都作为独立的 `ValidationError` 对象逐条产出。"
         },
         {
-          "target": "absolute_path",
-          "text": "用 '.'.join(map(str, err.absolute_path)) 得到可读字段路径；根级错误路径为空。"
+          "target": "对结果排序保证报错顺序稳定",
+          "text": "按 `(list(e.absolute_path), e.validator)` 排序后，每次返回的报错顺序完全确定，写自动化测试或给前端展示时不会忽前忽后。"
+        },
+        {
+          "target": "无错时迭代器为空",
+          "text": "`errors = list(v.iter_errors(data))` 为空列表就代表校验 100% 通过，非常适合接口层的统一参数校验中间件。"
         }
       ],
       "modify": [
         {
-          "change": "按路径排序输出",
-          "how": "已在示例中 sorted(..., key=lambda e: list(e.absolute_path))；可改成按 validator 分组。"
+          "change": "把所有错误拼成前端表单可直接标红的 `{字段路径: 错误原因}` 列表",
+          "how": "收集 `[{'field': '.'.join(map(str, e.absolute_path)) or 'root', 'rule': e.validator, 'msg': e.message} for e in v.iter_errors(data)]`。"
+        },
+        {
+          "change": "把收集到的全部错误一次性喂回大模型让它一轮改完",
+          "how": "用 `'\\n'.join(f'- {e.json_path}: {e.message}' for e in errors)` 拼成清单塞进下一轮纠错提示词，省掉多轮重试的 Token 费。"
         }
       ],
-      "limits": "某些 anyOf/oneOf 会产出多条相关错误，展示前可能需要去重或按 schema_path 折叠。",
+      "limits": "当 Schema 中包含 `anyOf` 或 `oneOf` 联合分支时，单个字段失败可能会产出多条连带错误，给终端用户展示前建议按 `schema_path` 折叠或去重。",
       "refs": [
         "jsonschema-errors",
         "jsonschema-validate"
@@ -553,10 +609,10 @@
       "domain": "llm-scenarios",
       "group": "tools",
       "level": "standard",
-      "title": "本地 Fake：校验 LLM 工具 arguments（缺字段→越界→合格）",
-      "goal": "用 JSON Schema 卡住 search_docs 工具参数：第 1 轮缺 query，第 2 轮 top_k/format 失败，第 3 轮通过。无外网、无真实 API。",
+      "title": "实战：在执行大模型工具调用前，用 JSON Schema 拦截缺参、越界与脏格式",
+      "goal": "大模型（Function Calling）吐出来的工具参数看似是 JSON，实则经常漏传必填项、把 `top_k` 填成 `999` 拖垮数据库，或者多塞莫名其妙的参数。本案例用本地模拟展示如何用 JSON Schema 逐轮拦下脏参数，直到第 3 轮拿到安全可执行的参数。",
       "result": {
-        "summary": "轮 1 命中 required+additionalProperties；轮 2 命中 maximum+format；轮 3 得到可执行 arguments。",
+        "summary": "第 1 轮拦下 `required` + `additionalProperties`；第 2 轮拦下 `maximum` + `format`；第 3 轮全部校验通过，产出可安全执行的 `search_docs` 参数。",
         "sample": "== 第 1 次：缺必填 + 额外字段 ==\n错误关键字: ['additionalProperties', 'required']\n== 第 2 次：top_k 越界 / since 非 date ==\n路径: ['top_k', 'filters.since']\n关键字: ['format', 'maximum']\n== 第 3 次：合格，可交给本地工具执行 ==\n可执行 arguments: {...}\nPASS"
       },
       "setup": {
@@ -574,25 +630,29 @@
       "input": "无；fake_model_tool_call 脚本化三轮输出，不访问任何模型。",
       "explain": [
         {
-          "target": "Fake 工具参数",
-          "text": "模拟 Agent 框架里 model 产出的 arguments 字典。接入真实 SDK 时，把该字典原样交给同一个 Validator。"
+          "target": "同一份 JSON Schema 两用：既喂给大模型，又用来拦截大模型",
+          "text": "你传给 OpenAI/Claude `tools` 参数里的 `parameters` 本身就是标准 JSON Schema——直接拿同一份 Schema 实例化 `Draft202012Validator`，零重复定义就能在执行工具前做硬校验。"
         },
         {
-          "target": "FormatChecker + date",
-          "text": "filters.since 使用 format=date；必须传入 FormatChecker，否则『昨天』也会通过。"
+          "target": "开启 additionalProperties: False + FormatChecker()",
+          "text": "大模型特别爱“自作聪明”多传几个没定义的参数，或者把日期格式写歪；同时打开这两项可以把幻觉参数挡在工具执行之外。"
         },
         {
-          "target": "additionalProperties: False",
-          "text": "防止模型幻觉出未知键（本例 unknown），避免下游工具收到意外参数。"
+          "target": "把收集到的错误拼成反馈送回下一轮对话",
+          "text": "用 `iter_errors()` 一次抓出本轮所有参数问题，以 `tool` 错误消息回传给大模型，它通常下一轮就能自动修正。"
         }
       ],
       "modify": [
         {
-          "change": "换成自己的 tool Schema",
-          "how": "替换 TOOL_ARGS_SCHEMA 的 properties/required，保持校验与错误收集逻辑不变。"
+          "change": "把它封装成通用工具执行网关 `safe_run_tool(name, args)`",
+          "how": "按工具名查表取出对应的 `Validator`，先校验 `args`；有错直接返回 `{'error': errors}` 给模型重试，无错再调用真实 Python 函数。"
+        },
+        {
+          "change": "限制字符串最大长度防止恶意或异常超长查询",
+          "how": "在 `query` 字段上加 `'minLength': 1, 'maxLength': 200`，避免模型把整篇文章塞进检索关键词里。"
         }
       ],
-      "limits": "本案例不调用真实 LLM；验证状态为 local（逻辑全在本地）。若接 OpenAI/Anthropic，需自行处理 API Key 与网络。",
+      "limits": "本案例为纯本地模拟（无外网、无真实 LLM 调用），只验证参数拦截与多轮校验管线本身；接入真实大模型时，还需配合外层最大重试次数限制，防止模型陷入死循环。",
       "refs": [
         "jsonschema-validate",
         "jsonschema-format",
@@ -622,10 +682,10 @@
       "domain": "formats-refs",
       "group": "ref",
       "level": "standard",
-      "title": "本地 $ref：用 $defs 复用 Address，挂到 Person.home/office",
-      "goal": "在 Draft 2020-12 Schema 中定义 $defs.address，经 $ref 引用；演示合法实例与 zip pattern 失败路径。",
+      "title": "用 $defs 和 $ref 复用公共子结构：写一次 Address，同时挂给家庭和公司地址",
+      "goal": "一份人员或订单 Schema 里经常有“家庭地址”、“公司地址”、“收货地址”，结构一模一样，复制粘贴三遍既臃肿又难改。把地址定义在顶层 `$defs` 里，然后用 `{'$ref': '#/$defs/address'}` 引用，改一处处处生效。",
       "result": {
-        "summary": "含 home/office 的 Person 通过；home.zip=ABC 时 absolute_path 为 home.zip，validator=pattern。",
+        "summary": "包含 `home` 和 `office` 两套地址的 `Person` 数据通过校验；当 `home.zip='ABC'` 不符合邮编正则时，精准报错 `absolute_path=home.zip`、`validator=pattern`。",
         "sample": "== 合法 Person ==\n通过: 张三 上海\n== home.zip 不符合 pattern ==\n路径: ['home', 'zip'] | 'ABC' does not match '^[0-9]{5,6}$'\nPASS"
       },
       "setup": {
@@ -643,21 +703,29 @@
       "input": "无；全部为进程内字典。",
       "explain": [
         {
-          "target": "\"$ref\": \"#/$defs/address\"",
-          "text": "Draft 2020-12 用 $defs（旧稿用 definitions）。#/ 开头表示同一份文档内的 JSON Pointer。"
+          "target": "$defs 公共组件库（Draft 2020-12 标准写法）",
+          "text": "在 Schema 顶层建一个 `$defs` 字典（老版本 Draft-07 里叫 `definitions`），把反复出现的子对象（如 `address`、`money`）集中定义在这里。"
         },
         {
-          "target": "错误路径穿过 $ref",
-          "text": "报错的 absolute_path 仍是实例路径 home.zip，不会停在 $ref 关键字上。"
+          "target": "{'$ref': '#/$defs/address'} 本地指针引用",
+          "text": "`#` 代表当前这份 Schema 自身，后面跟路径就能把 `address` 的全部规则原样引用到 `home` 和 `office` 字段上。"
+        },
+        {
+          "target": "报错路径依然精准落到具体字段（home.zip）",
+          "text": "即使规则写在 `$defs` 里，校验失败时 `absolute_path` 依然会准确指向 `home.zip` 而不是 `$defs.address.zip`，排障毫不迷路。"
         }
       ],
       "modify": [
         {
-          "change": "只允许 home，去掉 office",
-          "how": "删除 properties.office；或把 office 也标进 required。"
+          "change": "写出“无限层级递归结构”（比如目录树或评论回复树）",
+          "how": "在 `$defs.node` 的 `children` 数组项里引用自身 `{'$ref': '#/$defs/node'}`，就能校验任意深度的树形 JSON。"
+        },
+        {
+          "change": "在引用 `address` 的同时给公司地址单独加一个描述说明",
+          "how": "在 Draft 2020-12 中允许 `$ref` 与同级关键字并存，可直接写 `{'$ref': '#/$defs/address', 'description': '公司办公地址'}`。"
         }
       ],
-      "limits": "跨文件 / 远程 $ref 需要 retrieval URI 与 referencing 配置；本案例仅覆盖文档内本地引用。",
+      "limits": "本案例仅演示“同一份文档内”的本地 `$ref` 引用；如果需要跨文件或引用远程 HTTP Schema，在 `jsonschema` 4.18+ 中需配合 `referencing.Registry` 显式配置本地检索表，不要让线上服务随意发外网拉 Schema。",
       "refs": [
         "jsonschema-docs",
         "json-schema-org",
@@ -686,10 +754,10 @@
       "domain": "validate-data",
       "group": "basic",
       "level": "basic",
-      "title": "用 validate() 校验字典：合法通过，缺字段/类型错抛 ValidationError",
-      "goal": "对一份 Python 字典调用 jsonschema.validate(instance, schema)；演示成功路径与两种典型失败。",
+      "title": "一行 validate() 校验字典：合格静默通过，缺字段或类型错立刻拦截",
+      "goal": "收到外部接口、配置文件或前端传来的 JSON 字典时，手动写一堆 `if 'age' in data and isinstance(...)` 又啰嗦又容易漏。写一份 JSON Schema 交给 `jsonschema.validate(data, schema)`，一行就能把必填项和数据类型全部卡死。",
       "result": {
-        "summary": "合法 {name, age} 静默通过；缺 age 抛 required；age 为字符串抛 type。",
+        "summary": "合法字典 `{name, age}` 静默通过；缺少 `age` 时抛出 `required` 错误；`age` 误传为字符串时抛出 `type` 错误。",
         "sample": "== 合法实例 ==\n通过: {'name': '张三', 'age': 30}\n== 缺少必填字段 ==\n捕获 ValidationError: 'age' is a required property\n== 类型错误 ==\n捕获 ValidationError: '三十' is not of type 'integer'\nPASS"
       },
       "setup": {
@@ -707,25 +775,29 @@
       "input": "无外部输入；实例写在脚本内。",
       "explain": [
         {
-          "target": "validate(instance=..., schema=...)",
-          "text": "成功时无返回值；失败抛 jsonschema.exceptions.ValidationError。默认只报第一个错误。"
+          "target": "validate(instance, schema) 的静默成功约定",
+          "text": "数据完全合规时 `validate()` 什么也不返回（返回 `None`）；只要有一处不合规就立刻抛出 `ValidationError`，非常适合写在入口守卫处。"
         },
         {
-          "target": "additionalProperties: False",
-          "text": "禁止 Schema 未声明的键；适合卡住 LLM 或 API 多吐字段。"
+          "target": "required 与 properties 分工",
+          "text": "`properties` 定义每个字段应该长什么样（如 `age` 必须是整数），但默认字段都是可选的——必须写进 `required` 列表里，缺失时才会报错。"
+        },
+        {
+          "target": "err.validator 快速定位违规类型",
+          "text": "捕获 `ValidationError` 后看 `err.validator` 就能知道是缺字段（`'required'`）还是类型不对（`'type'`），不用去解析英文报错句子。"
         }
       ],
       "modify": [
         {
-          "change": "允许额外字段",
-          "how": "删掉 additionalProperties，或改为 True。"
+          "change": "禁止调用方多传未定义的野字段",
+          "how": "在 Schema 顶层加上 `'additionalProperties': False`，只要字典里出现未声明的键就会立刻报错。"
         },
         {
-          "change": "限制年龄上限",
-          "how": "在 age 上加 \"maximum\": 150。"
+          "change": "校验从磁盘读进来的 JSON 字符串",
+          "how": "先用 `data = json.loads(raw_text)` 转成 Python 字典，再把 `data` 传给 `validate(data, schema)`。"
         }
       ],
-      "limits": "validate() 默认不检查 format；见 format-checker-email。要收集全部错误见 iter-all-errors。",
+      "limits": "`validate()` 每次调用都会重新解析一遍 Schema、默认不启用 `format` 检查（见邮箱格式案例），而且遇到第一个错误就会停下抛出；高频校验或需要收集全部错误时请改用 `Validator` 类。",
       "refs": [
         "jsonschema-docs",
         "jsonschema-validate"

@@ -3,10 +3,10 @@
   "domain": "io",
   "group": "file",
   "level": "basic",
-  "title": "File：读取上传字节数",
-  "goal": "Blocks 挂 File，对 fixtures/hello.txt 统计字节。",
+  "title": "用 gr.File 接收上传文件并读取字节大小",
+  "goal": "在 Blocks 中挂载限定 .txt 后缀的 gr.File 组件，编写兼容路径字符串与文件对象的 summarize 函数统计临时文本字节数。",
   "result": {
-    "summary": "bytes=13。",
+    "summary": "成功读取 fixtures/hello.txt 并返回准确的字节数摘要（bytes=13）。",
     "sample": "bytes=13\nPASS"
   },
   "setup": {
@@ -25,18 +25,15 @@
   "run": "python examples/file_input_bytes.py",
   "input": "脚本写入 fixtures/hello.txt。",
   "explain": [
-    {
-      "target": "gr.File",
-      "text": "文件路径或临时文件对象。"
-    }
+    "Gradio 的 gr.File 在不同版本和配置下传给后端函数的可能是路径字符串（str）、Path 对象或带 .name 属性的临时文件对象；summarize 里用 isinstance + getattr 做了兼容处理，稳妥不踩坑。",
+    "file_types=['.txt'] 在前端文件选择框阶段就先过滤后缀，防止用户误传不兼容的二进制大文件。",
+    "f.change(summarize, inputs=f, outputs=out) 实现“一上传完立刻自动解析展示摘要”，不用额外多点一次提交按钮。"
   ],
   "modify": [
-    {
-      "change": "图片",
-      "how": "file_types 改图片并读尺寸。"
-    }
+    "设置 file_count='multiple' 一次接收用户拖入的多个文件，在后端循环逐个汇总。",
+    "如果只需要文本内容，也可传 type='filepath' 明确约定只接收路径字符串，再配合 Path(path).read_text(encoding='utf-8') 读取。"
   ],
-  "limits": "未真实拖拽上传。",
+  "limits": "本例用本地临时文件直接测试后端函数，未模拟浏览器拖拽上传；生产环境接收用户上传文件时应限制文件大小并注意清理临时目录。",
   "refs": [
     "gr-docs"
   ],

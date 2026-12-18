@@ -3,10 +3,10 @@
   "domain": "parallel",
   "group": "fanout",
   "level": "basic",
-  "title": "并行检查库存与配送后合并成一条摘要",
-  "goal": "用 StateGraph 固定多出边让 stock 与 delivery 同超步并行，再多入边 join 合并笔记。",
+  "title": "同时并行检查“库存”和“配送时效”，两路汇总后再输出一条结论",
+  "goal": "下单前既要查仓库有没有货，又要算快递几天能到——这两件事互不依赖，如果串行等完一个再查另一个白白浪费时间。本案例用多条固定边让两个节点同时起跑（fan-out），都完成后自动汇合到 `join` 节点（fan-in）拼出最终摘要。",
   "result": {
-    "summary": "合并后的 summary 同时含库存与配送结论。",
+    "summary": "库存检查与配送检查在同一轮并行完成，汇合节点输出同时包含两项结论的完整摘要。",
     "sample": "缺货；配送较慢"
   },
   "setup": {
@@ -24,25 +24,29 @@
   "input": "stock=0、days=7；无交互。",
   "explain": [
     {
-      "target": "START 多出边",
-      "text": "对 stock 与 delivery 各 add_edge(START, ...)，同一 super-step 并行执行。"
+      "target": "从 START 同时连出两条边（扇出 fan-out）",
+      "text": "`add_edge(START, 'check_stock')` 和 `add_edge(START, 'check_delivery')` 让两个检查节点在同一个执行步里同时启动。"
     },
     {
-      "target": "多入边 join",
-      "text": "add_edge(['stock','delivery'], 'join') 等待两边都完成后进入 join。"
+      "target": "两个节点各自写不同字段，避免写冲突",
+      "text": "`check_stock` 只更新 `stock_note`，`check_delivery` 只更新 `shipping_note`，互不踩脚；如果需要写同一个列表字段，则要给它配 `operator.add` 合并器。"
+    },
+    {
+      "target": "多路汇入同一个 join 节点（扇入 fan-in）",
+      "text": "把两条分支都连向 `join` 节点，LangGraph 会自动等两边都跑完才触发 `join`，保证汇总时两个字段都已经就位。"
     }
   ],
   "modify": [
     {
-      "change": "增加第三路并行检查",
-      "how": "新增 risk 节点，START 再连一条边，join 入边列表加上 risk。"
+      "change": "再并行加一路“优惠券可用性检查”",
+      "how": "新增 `check_coupon` 节点与 `coupon_note` 状态字段，从 `START` 连过去再连进 `join` 即可。"
     },
     {
-      "change": "动态数量并行",
-      "how": "改用 Send map-reduce（见 map-reduce-send），不要硬编码多出边。"
+      "change": "处理分支数量不固定的动态列表",
+      "how": "固定边只适合已知几个分支；数量随输入变化时改用 `Send` 案例里的 map-reduce 模式。"
     }
   ],
-  "limits": "固定并行边适合已知分支数；动态列表请用 Send。勿用 RunnableParallel 冒充图并行。",
+  "limits": "并行节点如果同时返回了同一个没有合并器（reducer）的普通字段，LangGraph 会报并发写冲突错误；务必让并行分支写不同字段或显式定义合并规则。",
   "refs": [
     "langgraph",
     "graph-api",

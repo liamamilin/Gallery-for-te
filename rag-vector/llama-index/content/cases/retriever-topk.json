@@ -3,10 +3,10 @@
   "domain": "index-query",
   "group": "retrieve",
   "level": "basic",
-  "title": "as_retriever 取 top-3 节点",
-  "goal": "as_retriever",
+  "title": "只搜不生成：用 as_retriever 直接捞出最相关的 Top-3 原始段落（Node）",
+  "goal": "有时候你并不想让 LlamaIndex 直接替你调大模型写回答——比如你想自己检查召回质量、把召回结果丢给自定义 Prompt、或者和其他检索路做混合融合。此时用 `index.as_retriever(similarity_top_k=3)`，只拿最相关的原始段落和分数即可。",
   "result": {
-    "summary": "使用 MockEmbedding/MockLLM 本地跑通 API；不冒充真实 LLM 语义质量。",
+    "summary": "对 5 条文档建索引后调用 `retriever.retrieve('主题 2')`，精准返回 Top-3 节点对象列表。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,21 +26,29 @@
   "input": "无",
   "explain": [
     {
-      "target": "as_retriever",
-      "text": "as_retriever"
+      "target": "retriever = index.as_retriever(similarity_top_k=3)",
+      "text": "只执行向量检索这一步、完全不触发聊天大模型调用，速度极快且省去 LLM 费用。"
     },
     {
-      "target": "MockEmbedding / MockLLM",
-      "text": "诚实演示索引/检索/对话管线；若接 Ollama/OpenAI 请替换 Settings.embed_model 与 Settings.llm。"
+      "target": "NodeWithScore 对象（node.text 与 node.score）",
+      "text": "返回的每个元素都装着召回出来的原文段落（`n.text`）、原始标签（`n.metadata`）以及相似度得分（`n.score`），排查 RAG 效果差到底是“没搜到”还是“模型答不好”时必备。"
+    },
+    {
+      "target": "调试 RAG 的黄金第一步",
+      "text": "每次觉得知识库答非所问，先用 `as_retriever` 打印前 3 条召回段落看一眼——80% 的问题其实出在检索没捞对，而不是大模型笨。"
     }
   ],
   "modify": [
     {
-      "change": "接 Ollama embedding",
-      "how": "安装对应集成包并设置 Settings.embed_model / llm。"
+      "change": "按相似度分数阈值过滤掉不相关的凑数段落",
+      "how": "拿到 `nodes` 后过滤 `[n for n in nodes if (n.score or 0) >= 0.7]`，或搭配 `SimilarityPostprocessor(similarity_cutoff=0.7)`。"
+    },
+    {
+      "change": "打印每条召回结果的得分和前 50 字预览",
+      "how": "循环 `for n in nodes: print(round(n.score or 0, 4), n.text[:50])`。"
     }
   ],
-  "limits": "默认不调用外部模型；查询/聊天文本由 MockLLM 生成，仅验证管线。",
+  "limits": "本例使用 `MockEmbedding` 验证 Top-K 检索接口形态，得分不代表真实语义相似度；生产检索请替换真实嵌入模型。",
   "refs": [
     "li-retrievers"
   ],

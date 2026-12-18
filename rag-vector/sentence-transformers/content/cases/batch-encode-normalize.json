@@ -3,10 +3,10 @@
   "domain": "embed",
   "group": "batch",
   "level": "basic",
-  "title": "批编码并 L2 归一化",
-  "goal": "batch_size + normalize_embeddings",
+  "title": "批量编码 20 条句子并做 L2 归一化（让点积直接等于余弦相似度）",
+  "goal": "给几万条文档算向量时，一条条调 `encode()` 很慢，一次性全塞进去又可能撑爆内存。设置合适的 `batch_size=8` 分批加速，同时打开 `normalize_embeddings=True` 把每条向量长度统一缩成 1，之后算相似度只需做最快的矩阵点乘！",
   "result": {
-    "summary": "首次运行会下载模型权重；成功则打印 PASS。",
+    "summary": "按每批 8 条编码 20 句话，输出形状 `(20, 384)`，且每条向量的 L2 模长均精确等于 `1.0`。",
     "sample": "PASS"
   },
   "setup": {
@@ -26,17 +26,29 @@
   "input": "无（需可下载 Hugging Face 模型）",
   "explain": [
     {
-      "target": "batch_size",
-      "text": "batch_size + normalize_embeddings"
+      "target": "batch_size=8 分批平衡速度与内存",
+      "text": "一次喂给模型 8 句话并行算（GPU 上可调到 64/128），比单条循环快数倍，又能把内存峰值稳稳压住。"
+    },
+    {
+      "target": "normalize_embeddings=True（L2 单位长度归一化）",
+      "text": "把每个向量的长度缩放到 1.0；归一化之后，“点积（dot product）”在数学上严格等于“余弦相似度”，既省算力又适配绝大多数向量库（FAISS/Qdrant/Milvus）。"
+    },
+    {
+      "target": "show_progress_bar=False 安静脚本输出",
+      "text": "写后端服务或日志脚本时关掉进度条，避免终端日志被一堆 `tqdm` 刷新符刷花。"
     }
   ],
   "modify": [
     {
-      "change": "换更小/更大模型",
-      "how": "改脚本顶部 MODEL 常量。"
+      "change": "在 Mac Apple Silicon（M1–M4）上开启 GPU 加速编码",
+      "how": "把 `device='cpu'` 改成 `device='mps'`，千条以上文本编码速度可提升数倍。"
+    },
+    {
+      "change": "把编码好的向量矩阵直接存盘成 `.npy` 供下次秒读",
+      "how": "加上 `np.save('embeddings.npy', emb)`，下次直接 `np.load('embeddings.npy')`。"
     }
   ],
-  "limits": "依赖网络下载模型；本库统一 device=cpu。",
+  "limits": "首次运行需要联网从 Hugging Face 下载约 90 MB 模型权重并缓存到本地；后续运行即可完全离线秒开。",
   "refs": [
     "st-usage"
   ],

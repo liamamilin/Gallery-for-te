@@ -3,10 +3,10 @@
   "domain": "ctrl",
   "group": "shutdown",
   "level": "advanced",
-  "title": "misfire_grace_time",
-  "goal": "为 job 设置 misfire_grace_time。",
+  "title": "配置 misfire_grace_time 控制错过触发点时是否补跑",
+  "goal": "给任务设置 misfire_grace_time（宽限秒数），避免服务器短暂卡顿或重启恢复后错过原定时间被默默跳过或积压补跑。",
   "result": {
-    "summary": "字段可读。",
+    "summary": "成功在注册任务时写入自定义 misfire_grace_time 参数并核对生效。",
     "sample": "grace=5"
   },
   "setup": {
@@ -23,18 +23,15 @@
   "run": "python examples/misfire_grace_time.py",
   "input": "无外部输入；数据在脚本内构造。",
   "explain": [
-    {
-      "target": "misfire_grace_time",
-      "text": "错过触发宽限。"
-    }
+    "如果一个任务定在 09:00:00 跑，但当时机器 CPU 满载或线程池占满，拖到 09:00:05 才轮到它，这就叫一次“漏触发（misfire）”。",
+    "APScheduler 默认宽限期只有 1 秒——超时 1 秒就会直接把这次执行扔掉并打印日志！调大 misfire_grace_time=60 表示只要晚到在 60 秒以内，依然照常补跑。",
+    "反过来，如果某个任务只关心准点（晚到就干脆放弃等下个周期），可以把宽限期设小或设为 1。"
   ],
   "modify": [
-    {
-      "change": "coalesce",
-      "how": "合并 misfire"
-    }
+    "如果希望不管晚到多久都要补跑，可以设 misfire_grace_time=None（无限宽限），同时强烈建议配上 coalesce=True 把错过的好几次合并成只补跑 1 次。",
+    "也可以在初始化调度器时用 job_defaults={'misfire_grace_time': 30, 'coalesce': True} 为所有任务设统一默认值。"
   ],
-  "limits": "语义依赖触发器。",
+  "limits": "misfire_grace_time 设得过大且不配 coalesce=True 时，若服务停机两小时后重启，可能会瞬间把积压的几十次周期任务一口气全部触发打爆系统。",
   "refs": [
     "aps-docs"
   ],
